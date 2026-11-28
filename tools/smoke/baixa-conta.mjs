@@ -41,11 +41,12 @@ async function rodar(largura) {
   const ontem = await pag.evaluate(() => diasSoma(hojeISO(), -1));
   await pag.evaluate(() => { go("financeiro"); finTab = "pagar"; viewFinanceiro(); });
   const c0 = await pag.evaluate(() => {
-    const c = (DB.fin.contasPagar || [])[0]; if (!c) throw new Error("a Demo não gerou conta de custo fixo"); c.pago = false; c.forma = "Boleto"; delete c.pagoEm; delete c.pagoForma; rmContaLanc(c.id); save(); viewFinanceiro();
-    return { id: c.id, venc: c.vencimento }; });
+    const ym = hojeISO().slice(0, 7); const i = (DB.fin.contasPagar || []).findIndex((x) => (x.vencimento || "").slice(0, 7) === ym);   // conta do mês: é o que a lista mostra
+    if (i < 0) throw new Error("a Demo não tem conta de custo fixo no mês"); const c = DB.fin.contasPagar[i]; c.pago = false; c.forma = "Boleto"; delete c.pagoEm; delete c.pagoForma; rmContaLanc(c.id); save(); viewFinanceiro();
+    return { id: c.id, venc: c.vencimento, i }; });
   const estado = () => pag.evaluate((id) => { const c = DB.fin.contasPagar.find((x) => x.id === id); const l = DB.lancamentos.find((x) => x.fromConta === id);
     return { pago: !!c.pago, pagoEm: c.pagoEm || "", pagoForma: c.pagoForma || "", forma: c.forma, lData: l ? l.data : null, caixa: l ? liqDe(l)[0].data : null }; }, c0.id);
-  const btnLista = () => pag.locator(`[onclick="contaToggle('contasPagar',0)"]`).first();
+  const btnLista = () => pag.locator(`[onclick="contaToggle('contasPagar',${c0.i})"]`).first();
 
   // 1) clique real no "○ Pago" da lista: abre o modal com a forma prevista e a data de hoje
   checa(await btnLista().count() === 1, `${largura}: não achei o botão de baixa da conta na lista`);
@@ -69,7 +70,7 @@ async function rodar(largura) {
   checa(/pago: PIX em/.test(await pag.locator("body").innerText()), `${largura}: a lista não mostra a forma efetiva`);
 
   // 2) no modal da conta: mostra a efetiva, desfazer limpa e volta ao vencimento
-  await pag.evaluate(() => contaModal("contasPagar", 0)); await pag.waitForTimeout(200);
+  await pag.evaluate((i) => contaModal("contasPagar", i), c0.i); await pag.waitForTimeout(200);
   checa(/Pago em PIX no dia/.test(await pag.locator(".modal").innerText()), `${largura}: o modal da conta não mostra a forma efetiva`);
   await pag.locator(".modal-foot button", { hasText: "Desfazer a baixa" }).click(); await pag.waitForTimeout(300);
   e = await estado();
