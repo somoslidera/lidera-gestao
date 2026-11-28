@@ -3,8 +3,8 @@
 //   python3 ../preview_build.py && node pwa.mjs
 //
 // Confere: manifest e ícones (tamanhos reais), meta tags do iPhone, service worker ativo que NÃO guarda a
-// página e não mexe no /pdv/, tela "Sem internet", safe areas (simuladas com --sa-*), dica de instalar no
-// iPhone (Safari) e no Android (pedido do Chrome), app instalado (sem dica, link externo abre fora) e o
+// página e não mexe no /pdv/, tela "Sem internet", safe areas (simuladas com --sa-*), onboarding de instalar no
+// 1º acesso (iPhone Safari/Chrome/Instagram, Android Chrome/Samsung) e o botão do menu, app instalado e o
 // computador igual a antes. 1280 e 390 px, sem rolagem lateral, sem erro de JS e sem chamada ao banco.
 import { chromium } from "playwright";
 import { createServer } from "node:http";
@@ -115,8 +115,9 @@ const fim = async (nome, { ctx, pag, erros, banco }) => {
   checa(r.pad === "0px", `1280: body ganhou padding (${r.pad})`);
   checa(Math.abs(r.main - r.h) < 1, `1280: .main com ${r.main}px numa janela de ${r.h}px`);
   checa(r.faixa === "0px", `1280: faixa da barra de status com ${r.faixa}`);
-  await s.pag.evaluate(() => pwaDicaChecar());
-  checa(!(await s.pag.$("#pwaAviso")), "1280: dica de instalar apareceu no computador");
+  await s.pag.evaluate(() => pwaOnboarding(false));
+  checa(!(await s.pag.$("#pwaAviso")), "1280: onboarding de instalar apareceu no computador");
+  checa(!(await s.pag.isVisible(".side-pwa")), "1280: botão Instalar o app no menu do computador");
   checa(!r.pwa, "1280: html.pwa no navegador comum");
   await fim("1280", s);
 }
@@ -124,7 +125,7 @@ const fim = async (nome, { ctx, pag, erros, banco }) => {
 // ---------- 4. safe areas (iPhone com notch, simulado) ----------
 for (const escuro of [false, true]) {
   const nome = `390 safe area${escuro ? " escuro" : ""}`;
-  const s = await abrir({ ua: IPHONE, mobile: true });
+  const s = await abrir({ ua: IPHONE, mobile: true }, () => localStorage.setItem("flow_pwa_dica", "1"));
   const r = await s.pag.evaluate(async (escuro) => {
     if (escuro) applyTheme("dark");
     const st = document.documentElement.style; st.setProperty("--sa-t", "47px"); st.setProperty("--sa-b", "34px");
@@ -150,55 +151,96 @@ for (const escuro of [false, true]) {
   await fim(nome, s);
 }
 
-// ---------- 5. dica no iPhone (Safari) ----------
+// ---------- 5. onboarding no iPhone ----------
+const sheet = async (pag, ms = 8000) => (await pag.waitForSelector("#pwaAviso", { timeout: ms }).catch(() => null)) ? pag.$eval("#pwaAviso", (e) => e.innerText) : "";
 {
   const s = await abrir({ ua: IPHONE, mobile: true });
-  await s.pag.evaluate(() => pwaDicaChecar());
-  const t = await s.pag.$eval("#pwaAviso", (e) => e.innerText).catch(() => "");
-  checa(/Adicionar à Tela de Início/.test(t), `iPhone: dica não apareceu (${t})`);
-  await s.pag.screenshot({ path: join(PRINTS, "pwa-dica-iphone-390.png") });
+  const t = await sheet(s.pag);
+  checa(/Compartilhar/.test(t) && /Adicionar à Tela de Início/.test(t) && /barra do Safari/.test(t), `iPhone Safari: onboarding do 1º acesso não abriu sozinho com o passo a passo (${t.slice(0, 80)})`);
+  await s.pag.screenshot({ path: join(PRINTS, "pwa-onboarding-iphone-390.png") });
   await s.pag.click("#pwaAviso >> text=Entendi");
-  checa(!(await s.pag.$("#pwaAviso")), "iPhone: Entendi não fechou a dica");
-  await s.pag.evaluate(() => pwaDicaChecar());
-  checa(!(await s.pag.$("#pwaAviso")), "iPhone: dica voltou depois de fechada");
-  await fim("iPhone dica", s);
+  checa(!(await s.pag.$("#pwaAviso")), "iPhone: Entendi não fechou o onboarding");
+  await s.pag.reload({ waitUntil: "load" });
+  checa(!(await sheet(s.pag, 6000)), "iPhone: onboarding voltou no 2º acesso");
+  await s.pag.evaluate(() => toggleSidebar(true)); await s.pag.waitForTimeout(400);
+  checa(await s.pag.isVisible(".side-pwa"), "iPhone: sem o botão Instalar o app no rodapé do menu");
+  await s.pag.click(".side-pwa");
+  checa(/Adicionar à Tela de Início/.test(await sheet(s.pag, 2000)), "iPhone: botão do menu não reabriu o onboarding");
+  await s.pag.keyboard.press("Escape").catch(() => {});
+  await fim("iPhone Safari", s);
 }
-// Chrome no iPhone não instala: sem dica
+{ // fechar por fora (ou pelo voltar) também conta como visto
+  const s = await abrir({ ua: IPHONE, mobile: true });
+  await sheet(s.pag);
+  await s.pag.evaluate(() => closeModal());
+  await s.pag.evaluate(() => pwaOnboarding(false));
+  checa(!(await s.pag.$("#pwaAviso")), "iPhone: fechado por fora, o onboarding voltou");
+  await fim("iPhone fechar por fora", s);
+}
 {
-  const s = await abrir({ ua: IPHONE.replace("Version/17.5", "CriOS/129.0") , mobile: true });
-  await s.pag.evaluate(() => pwaDicaChecar());
-  checa(!(await s.pag.$("#pwaAviso")), "Chrome no iPhone: dica apareceu (só o Safari instala)");
+  const s = await abrir({ ua: IPHONE.replace("Version/17.5", "CriOS/129.0"), mobile: true });
+  const t = await sheet(s.pag);
+  checa(/ao lado do endereço/.test(t) && /Adicionar à Tela de Início/.test(t), `Chrome no iPhone: sem o passo a passo (${t.slice(0, 80)})`);
   await fim("iPhone Chrome", s);
 }
+{
+  const s = await abrir({ ua: IPHONE + " Instagram 300.0", mobile: true });
+  const t = await sheet(s.pag);
+  checa(/dentro de outro aplicativo/.test(t) && /Safari/.test(t) && /Copiar o endereço/.test(t), `Instagram no iPhone: não pediu para abrir no Safari (${t.slice(0, 80)})`);
+  await s.pag.screenshot({ path: join(PRINTS, "pwa-onboarding-instagram-390.png") });
+  await fim("iPhone Instagram", s);
+}
+{ // 390 px sem tela de toque (outros smokes, computador com a janela estreita): não abre sozinho
+  const s = await abrir({});
+  checa(!(await sheet(s.pag, 6000)), "390 sem toque: onboarding abriu sozinho");
+  await fim("390 sem toque", s);
+}
 
-// ---------- 6. dica no Android (pedido do Chrome) ----------
+// ---------- 6. onboarding no Android ----------
 {
   const s = await abrir({ ua: ANDROID, mobile: true });
-  await s.pag.evaluate(() => pwaDicaChecar());
-  checa(!(await s.pag.$("#pwaAviso")), "Android: dica sem o pedido de instalação do Chrome");
-  await s.pag.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.__pediu = true; }; e.userChoice = Promise.resolve({ outcome: "accepted" }); dispatchEvent(e); pwaDicaChecar(); });
-  const t = await s.pag.$eval("#pwaAviso", (e) => e.innerText).catch(() => "");
-  checa(/Instalar/.test(t), `Android: dica não apareceu (${t})`);
-  await s.pag.screenshot({ path: join(PRINTS, "pwa-dica-android-390.png") });
-  await s.pag.click("#pwaAviso >> text=Instalar");
-  checa(await s.pag.evaluate(() => window.__pediu === true), "Android: Instalar não chamou o pedido do Chrome");
-  checa(!(await s.pag.$("#pwaAviso")), "Android: dica não fechou depois de Instalar");
-  await fim("Android dica", s);
+  const t = await sheet(s.pag);
+  checa(/Instalar app/.test(t) && !/Instalar agora/.test(t), `Android sem o pedido do Chrome: passo a passo errado (${t.slice(0, 80)})`);
+  await fim("Android manual", s);
+}
+{
+  const s = await abrir({ ua: ANDROID, mobile: true }, () => addEventListener("load", () => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => { window.__pediu = true; }; e.userChoice = Promise.resolve({ outcome: "accepted" }); dispatchEvent(e); }));
+  const t = await sheet(s.pag);
+  checa(/Instalar agora/.test(t), `Android com o pedido do Chrome: sem o botão Instalar agora (${t.slice(0, 80)})`);
+  await s.pag.screenshot({ path: join(PRINTS, "pwa-onboarding-android-390.png") });
+  await s.pag.click("#pwaAviso >> text=Instalar agora");
+  await s.pag.waitForTimeout(200);
+  checa(await s.pag.evaluate(() => window.__pediu === true), "Android: Instalar agora não chamou o pedido do Chrome");
+  checa(!(await s.pag.$("#pwaAviso")), "Android: onboarding não fechou depois de instalar");
+  await fim("Android Chrome", s);
+}
+{
+  const s = await abrir({ ua: ANDROID.replace("Chrome/129.0.0.0 Mobile", "SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile"), mobile: true });
+  const t = await sheet(s.pag);
+  checa(/Adicionar página a/.test(t), `Samsung Internet: passo a passo errado (${t.slice(0, 80)})`);
+  await fim("Android Samsung", s);
 }
 
 // ---------- 7. app instalado ----------
 {
   const s = await abrir({ ua: IPHONE, mobile: true }, () => Object.defineProperty(navigator, "standalone", { get: () => true }));
+  await s.pag.waitForTimeout(5000);
   const r = await s.pag.evaluate(() => {
-    pwaDicaChecar();
+    pwaOnboarding(false); pwaOnboarding(true);
     const a = document.createElement("a"); a.href = "https://exemplo.invalid/"; a.textContent = "fora"; document.body.appendChild(a);
     const b = document.createElement("a"); b.href = "#/estoque"; b.textContent = "dentro"; document.body.appendChild(b);
     const para = (e) => e.preventDefault(); document.addEventListener("click", para);
     a.click(); b.click(); document.removeEventListener("click", para);
-    return { pwa: document.documentElement.classList.contains("pwa"), dica: !!document.getElementById("pwaAviso"), fora: a.target, dentro: b.target };
+    toggleSidebar(true);
+    const el = document.querySelector(".side-pwa"), bt = el ? getComputedStyle(el).display : "none";
+    toggleSidebar(false);
+    return { pwa: document.documentElement.classList.contains("pwa"), dica: !!document.getElementById("pwaAviso"), fora: a.target, dentro: b.target, bt };
   });
   checa(r.pwa, "instalado: html sem a classe pwa");
-  checa(!r.dica, "instalado: dica de instalar apareceu no app já instalado");
+  checa(!r.dica, "instalado: onboarding apareceu no app já instalado");
+  checa(r.bt === "none", "instalado: botão Instalar o app continua no menu");
   checa(r.fora === "_blank", "instalado: link para outro site não abre fora do app");
   checa(r.dentro === "", "instalado: link interno ganhou target");
   await fim("instalado", s);
@@ -207,4 +249,4 @@ for (const escuro of [false, true]) {
 await nav.close();
 srv.close();
 if (falhas.length) { console.error("FALHOU:\n- " + falhas.join("\n- ")); process.exit(1); }
-console.log("pwa: ok (manifest, ícones, iOS, service worker, /pdv/, offline, safe areas, dica iPhone/Android, instalado, 1280 sem mudança)");
+console.log("pwa: ok (manifest, ícones, iOS, service worker, /pdv/, offline, safe areas, onboarding iPhone/Chrome/Instagram/Android/Samsung, instalado, 1280 sem mudança)");

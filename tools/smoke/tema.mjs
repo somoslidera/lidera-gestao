@@ -77,6 +77,9 @@ async function abrir(url, largura, modo, tema) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   await pag.goto(url + "/?demo=base", { waitUntil: "load" });   // demo simples (sem tools/preview_mock.js)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB);
+  // o onboarding de instalar e o botão "Instalar o app no celular" (#62) só existem no celular com toque e não são
+  // do tema: ficam de fora dos dois lados, para a comparação com a referência continuar sendo igual com igual
+  await pag.evaluate(() => { try { localStorage.setItem("flow_pwa_dica", "1"); } catch (e) {} document.querySelectorAll(".side-pwa").forEach((e) => e.remove()); });
   // sem transições nem animações: o menu (#57) anima seta e submenu, e medir no meio da animação dá centésimos de px de diferença
   await pag.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
   await pag.evaluate(() => document.fonts.ready);
