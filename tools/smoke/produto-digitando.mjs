@@ -1,10 +1,11 @@
-// Campo "Produto" das janelas de Movimentação (entrada/saída) e Transferência:
+// Campo "Produto" das janelas de Movimentação (entrada/saída), Transferência e Item avulso da Requisição:
 // - digitar letra por letra NÃO escolhe produto nem pula o cursor para a quantidade (antes a 1ª letra já puxava um produto);
 // - nome completo (ou escolhido na lista) reconhece o produto e leva o cursor à quantidade;
 // - começo de nome que só um produto tem é reconhecido ao sair do campo, e o foco fica onde a pessoa clicou;
 // - a quantidade digitada fica no campo;
 // - com produto escolhido, produto, quantidade, custo e X ficam na mesma linha e com a mesma altura;
-// - a lista de produtos (própria, sem a datalist do navegador) fica parada logo abaixo do campo; clique, setas + Enter e Esc.
+// - a lista de produtos (própria, sem a datalist do navegador) fica parada logo abaixo do campo; clique, setas + Enter e Esc;
+// - Requisição → Item avulso: mesma lista, só com produtos liberados no setor; Adicionar não pega produto pela 1ª letra.
 // Roda contra o _site/ (sem banco), em 1280 e 390 px.
 //
 //   python3 ../preview_build.py && node produto-digitando.mjs
@@ -119,6 +120,48 @@ async function rodar(largura) {
     await pag.evaluate(() => closeModal());
     checa(!(await pag.$("#estSug")), `${tag}: lista ficou aberta depois de fechar a janela`);
   }
+  // Requisição → Item avulso: lista própria só com produtos do setor, parada abaixo do campo; escolher leva à quantidade; Adicionar não pega produto pela 1ª letra
+  {
+    const tag = `${L} item avulso`;
+    const cfg = await pag.evaluate(() => {
+      const para = (estArmazens().find((a) => a.id !== EST_ARM_PRINCIPAL) || {}).id;
+      if (!para) return null;
+      DB.requisicoes = (DB.requisicoes || []).filter((r) => r.id !== "rq_teste");
+      estRequisicoes().push({ id: "rq_teste", data: hojeISO(), de: EST_ARM_PRINCIPAL, para, status: "aberta", itens: [] });
+      const L = Object.values(DB.insumos).filter(estEstocavel).filter((i) => prodNoSetor(i, para) && !estEhPorc(i) && i.nome.length >= 4).sort((a, b) => a.nome.localeCompare(b.nome));
+      const letra = (n) => lmNorm(n.slice(0, 1));
+      const alvo = L.find((i) => Object.values(DB.insumos).filter(estEstocavel).filter((o) => lmNorm(o.nome).startsWith(letra(i.nome))).length > 1);
+      return alvo ? { para, id: alvo.id, nome: alvo.nome } : null;
+    });
+    if (checa(cfg, `${tag}: sem armazém/produto de teste no restaurante de exemplo`)) {
+      await pag.evaluate(() => estReqAddItem("rq_teste"));
+      await pag.click("#ra_prod");
+      const pos = [];
+      for (const ch of cfg.nome.slice(0, 3)) {
+        await pag.keyboard.type(ch); await pag.waitForTimeout(60);
+        pos.push(await pag.evaluate((para) => { const b = document.getElementById("estSug"); if (!b) return null; const p = b.getBoundingClientRect(), r = document.getElementById("ra_prod").getBoundingClientRect();
+          return { a: Math.round(EST_SUG.lado === "abaixo" ? p.top : p.bottom), colado: EST_SUG.lado === "abaixo" ? Math.abs(p.top - (r.bottom + 4)) <= 1 : Math.abs(p.bottom - (r.top - 4)) <= 1, setor: EST_SUG.itens.every((i) => prodNoSetor(i, para)) }; }, cfg.para));
+      }
+      checa(pos.every((p) => p && p.colado && p.setor) && new Set(pos.map((p) => p && p.a)).size === 1, `${tag}: lista mudou de lugar, não ficou colada ou mostrou produto fora do setor ${JSON.stringify(pos)}`);
+      await pag.click(`#estSug .est-sug-i >> text="${cfg.nome}"`);
+      await pag.waitForTimeout(100);
+      const esc = await pag.evaluate(() => ({ v: document.getElementById("ra_prod").value, id: document.getElementById("ra_prod").dataset.id, foco: document.activeElement.id, lista: !!document.getElementById("estSug") }));
+      checa(esc.v === cfg.nome && esc.id === cfg.id && esc.foco === "ra_q" && !esc.lista, `${tag}: escolher na lista não funcionou ${JSON.stringify(esc)}`);
+      await pag.keyboard.type("3");
+      await pag.click("#modalRoot .modal-foot .btn-primary");
+      await pag.waitForTimeout(100);
+      const it = await pag.evaluate((id) => { const r = estRequisicoes().find((x) => x.id === "rq_teste"); return (r.itens || []).find((x) => x.insumoId === id); }, cfg.id);
+      checa(it && +it.qtd === 3, `${tag}: Adicionar não incluiu o produto escolhido ${JSON.stringify(it)}`);
+      // só a 1ª letra (vários produtos com ela) + Adicionar: não inclui nada
+      await pag.evaluate(() => estReqAddItem("rq_teste"));
+      await pag.click("#ra_prod"); await pag.keyboard.type(cfg.nome.slice(0, 1)); await pag.keyboard.press("Escape");
+      await pag.fill("#ra_q", "2"); await pag.click("#modalRoot .modal-foot .btn-primary"); await pag.waitForTimeout(100);
+      const n = await pag.evaluate(() => (estRequisicoes().find((x) => x.id === "rq_teste").itens || []).length);
+      checa(n === 1, `${tag}: Adicionar escolheu produto pela 1ª letra (${n} itens)`);
+      await pag.evaluate(() => { closeModal(); DB.requisicoes = DB.requisicoes.filter((r) => r.id !== "rq_teste"); });
+    }
+  }
+
   // 4) alinhamento: com produto escolhido (linha de saldo embaixo), produto, quantidade, custo e X ficam na mesma linha e com a mesma altura
   const alin = await pag.evaluate((id) => {
     const medir = (row) => { const r = (sel) => { const e = row.querySelector(sel); return e ? e.getBoundingClientRect() : null; };
