@@ -11067,7 +11067,7 @@ function podeEditarSetoresProduto(){return !MEMBRO_PERMS||MEMBRO_NIVEL==='admin'
 function nProdutosDaSub(grupo,sub){return Object.values(DB.insumos).filter(i=>(i.grupo||'CMV')===(grupo||'CMV')&&(i.sub||i.cat||'')===sub).length;}
 function setoresSemPrincipal(){return estArmazens().filter(a=>a.id!==EST_ARM_PRINCIPAL);}
 function estArmValido(id){return estArm(id)?id:EST_ARM_PRINCIPAL;}
-function estArmSelect(id,sel,attrs){const lista=meusSetores()?armazensPermitidos():estArmazens();return `<select class="input" id="${id}" ${attrs||''}>${lista.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`;}
+function estArmSelect(id,sel,attrs,extra){const lista=meusSetores()?armazensPermitidos():estArmazens();return `<select class="input" id="${id}" ${attrs||''}>${lista.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nome)}</option>`).join('')}${extra||''}</select>`;}
 function estEstocavel(ins){return !!(ins&&(ins.tipo!=='preparado'||ins.estocavel));}   // tem estoque próprio?
 function estPor(ins){if(!ins.estoquePor||typeof ins.estoquePor!=='object')ins.estoquePor={[EST_ARM_PRINCIPAL]:+ins.estoqueAtual||0};return ins.estoquePor;}
 function estSaldoArm(ins,arm){return +(estPor(ins)[arm||EST_ARM_PRINCIPAL])||0;}
@@ -11851,6 +11851,11 @@ function estProdComparacaoHTML(){const dias=30;const de=diasSoma(hojeISO(),-dias
    que já descarta setor apagado). Sem isso a tela mostrava "Produção → Produção" e gravava principal → estoque de vendas.
    Com setor de produção: ele é a origem e o destino que faltarem. Sem setor de produção: origem = principal (se permitido)
    ou o setor permitido com saldo dos ingredientes; destino = o setor dele. Devolve a mensagem se não houver o que usar. */
+/* membro da produção sem acesso ao principal: o porcionado entra no setor dele e já sai como retorno pendente ao principal */
+const EST_PROD_RET='__ret_principal';
+function estProdRetDe(d){if(!MEMBRO_PERMS||!meusSetores()||setorPermitido(EST_ARM_PRINCIPAL))return '';const p=podeDevolverDe();if(!p.length)return '';const m=d&&(p.find(a=>a.id===d.armPara)||p.find(a=>a.id===d.armDe));return (m||p[0]).id;}
+function estProdParaMuda(v){const d=estProdDraft;if(!d)return;if(v===EST_PROD_RET){d.envPrincipal=true;d.armPara=estProdRetDe(d)||d.armPara;}else{d.envPrincipal=false;d.armPara=v;}const h=$('#pr_ret_hint');if(h)h.innerHTML=estProdRetHint(d);}
+function estProdRetHint(d){return d&&d.envPrincipal?`<div class="gp-mini" style="margin-top:4px">Entra em ${esc(estArmNome(d.armPara))} e já vai como retorno ao principal: o saldo passa para o principal quando o estoquista aceitar.</div>`:'';}
 function estProdIdsPermitidos(){return meusSetores()?armazensPermitidos().map(a=>a.id):null;}
 function estProdArmsDoMembro(d){if(!d)return '';const ids=estProdIdsPermitidos();if(!ids)return '';
   if(!ids.length)return 'Você não tem setor vinculado. Peça ao administrador.';
@@ -11871,7 +11876,7 @@ function estProducaoModal(subId){if(!pode('producao'))return toast('Seu acesso n
       ${prepPorcao(sub)?`<div class="field"><label>${esc(prepPlural(prepPorcao(sub).nome,2).replace(/^./,c=>c.toUpperCase()))} produzidas <span class="hint">${estQ(prepPorcao(sub).base,bSym(sub.uni))} cada</span></label><input class="input" id="pr_porc" type="number" step="1" min="0" inputmode="numeric" value="${Math.round((prepPorcoesDe(sub,d.qtd)||0)*10)/10}" oninput="estProdPorcoes(this.value)"></div>`:''}</div>
     ${rf.length?`<div class="field"><label>Fornecedor do bruto <span class="hint">muda o rendimento esperado</span></label><select class="input" id="pr_forn" onchange="estProdDraft.forn=this.value;estProdRecalc()"><option value="">Padrão da receita (${estQ(sub.rendimento||1,u)})</option>${rf.map(r=>`<option value="${esc(r.forn)}" ${d.forn===r.forn?'selected':''}>${esc(r.forn)} · rende ${estQ(r.rend,u)}</option>`).join('')}</select></div>`:''}
     <div class="grid-2"><div class="field"><label>Data</label><input type="date" class="input" id="pr_data" value="${d.data}" onchange="estProdDraft.data=this.value"></div>
-      ${multi?`<div class="field"><label>Brutos saem de / porcionado entra em</label><div style="display:flex;gap:6px">${estArmSelect('pr_de',d.armDe,`style="flex:1" onchange="estProdDraft.armDe=this.value;estProdRecalc()"`)}${estArmSelect('pr_para',d.armPara,`style="flex:1" onchange="estProdDraft.armPara=this.value"`)}</div></div>`:`<div class="field"><label>Observação <span class="hint">opcional</span></label><input class="input" id="pr_obs" value="${esc(d.obs)}" placeholder="Ex.: lote da manhã" oninput="estProdDraft.obs=this.value"></div>`}</div>
+      ${multi?`<div class="field"><label>Brutos saem de / porcionado entra em</label><div style="display:flex;gap:6px">${estArmSelect('pr_de',d.armDe,`style="flex:1" onchange="estProdDraft.armDe=this.value;estProdRecalc()"`)}${estArmSelect('pr_para',d.envPrincipal&&estProdRetDe(d)?EST_PROD_RET:d.armPara,`style="flex:1" onchange="estProdParaMuda(this.value)"`,estProdRetDe(d)?`<option value="${EST_PROD_RET}" ${d.envPrincipal?'selected':''}>Estoque principal (pede aceite)</option>`:'')}</div><div id="pr_ret_hint">${estProdRetHint(d)}</div></div>`:`<div class="field"><label>Observação <span class="hint">opcional</span></label><input class="input" id="pr_obs" value="${esc(d.obs)}" placeholder="Ex.: lote da manhã" oninput="estProdDraft.obs=this.value"></div>`}</div>
     <div style="font-size:12.5px;font-weight:600;margin-bottom:4px">Ingredientes consumidos <span class="hint">pela receita, ajuste pelo que realmente usou</span></div>
     <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:6px;padding:0 0 4px"><span>Produto</span><span style="text-align:right">Quantidade</span><span style="text-align:right">Custo</span></div>
     <div id="pr_comps"></div>
@@ -11901,7 +11906,8 @@ function estProdRecalc(deQtd){const d=estProdDraft;const sub=DB.insumos[d.subId]
   const t=$('#pr_tot');if(t)t.innerHTML=`${opQtdAviso(sub,d.qtd)}<span>Custo dos ingredientes <b>${fmtBRL(total)}</b></span><span>Custo por ${uSym(sub.uni)} <b style="color:var(--navy)">${fmtBRL(un)}</b> <span class="gp-mini">(hoje ${fmtBRL(estCustoAtual(sub))})</span></span>${rend}`;
   const piso=estProdPiso(sub,d.comps);const ap=$('#pr_aprov');if(ap){const abaixo=!!(piso&&d.qtd>0&&d.qtd<piso.piso);if(abaixo&&ap.style.display==='none'){ap.innerHTML=estProdAprovHTML(sub,piso,d.qtd);}else if(abaixo){const m=$('#pr_motivo');if(m)ap.querySelector('.alert div div').innerHTML=`<b>Rendimento abaixo do mínimo aceito.</b> Esta produção rendeu ${estQ(d.qtd,uSym(sub.uni))}; o piso para o bruto usado é ${estQ(piso.piso,uSym(sub.uni))} (mínimo ${estQ(piso.minimo,uSym(sub.uni))}${(+sub.toler>0)?', tolerância '+sub.toler+'%':''}). Só conclui com aprovação de um responsável.`;}ap.style.display=abaixo?'block':'none';d.abaixoMin=abaixo;d.piso=piso;}}
 function estProducaoSalvar(){const d=estProdDraft;if(!d)return;if(!pode('producao'))return toast('Seu acesso não permite registrar produção');const sub=DB.insumos[d.subId];if(!sub)return;const qtd=parseFloat(($('#pr_qtd')||{}).value)||d.qtd;if(!(qtd>0))return toast('Informe a quantidade produzida');
-  const selDe=$('#pr_de'),selPara=$('#pr_para');if(selDe)d.armDe=selDe.value;if(selPara)d.armPara=selPara.value;   // grava o que a tela mostra
+  const selDe=$('#pr_de'),selPara=$('#pr_para');if(selDe)d.armDe=selDe.value;if(selPara){if(selPara.value===EST_PROD_RET){d.envPrincipal=true;d.armPara=estProdRetDe(d)||d.armPara;}else{d.envPrincipal=false;d.armPara=selPara.value;}}   // grava o que a tela mostra
+  const retDe=d.envPrincipal?estProdRetDe(d):'';if(d.envPrincipal&&!retDe)return toast('Só setores de produção devolvem ao principal (marque "produção" no armazém em Estoque › configurar)');
   const ids=estProdIdsPermitidos();if(ids&&(!ids.includes(d.armDe)||!ids.includes(d.armPara)))return toast('Você só registra produção nos seus setores: escolha a origem e o destino de novo');
   if(opQtdAviso(sub,qtd)&&!confirm('Quantidade fora do comum: '+estQReqBase(qtd,sub)+' ('+fmtN(qtd/((+sub.rendimento)||1),0)+' receitas). Registrar assim mesmo?'))return;
   const comps=d.comps.filter(c=>c.insumoId&&c.q>0);if(!comps.length)return toast('Informe os ingredientes consumidos');
@@ -11911,8 +11917,10 @@ function estProducaoSalvar(){const d=estProdDraft;if(!d)return;if(!pode('produca
     Object.assign(extra,{abaixoMin:true,piso:piso.piso,minimo:piso.minimo,motivo,aprovadoPor:aprovador,por:quemSou()});}
   const p=estProduzir(Object.assign({subId:sub.id,qtd,data:d.data,armDe:d.armDe,armPara:d.armPara,comps,obs:(($('#pr_obs')||{}).value||'').trim()},extra));if(!p)return toast('Não foi possível registrar');
   if(d.opId!=null&&d.opItem!=null)opRegistrar(d.opId,d.opItem,p);
+  let retOk=false;if(retDe&&d.armPara===retDe&&p.qtd>0){const r={id:uid(),data:d.data||hojeISO(),de:retDe,itens:[{insumoId:sub.id,qEnv:estR(p.qtd,3)}],obs:'Produção de '+fmtDataBR(d.data||hojeISO()),por:quemSou(),criadoEm:new Date().toISOString(),status:'pendente',prodId:p.id};estRetornos().push(r);retOk=true;
+    notificar({perm:'retorno_aceitar'},'Retorno ao principal para conferir: '+estArmNome(r.de),sub.nome+' '+estQ(p.qtd,uSym(sub.uni))+' · enviado por '+r.por,{rota:'estoque',tab:'requisicoes'});}
   if(p.abaixoMin){notificar({admin:true},'Produção abaixo do mínimo: '+sub.nome,estQ(p.qtd,uSym(sub.uni))+' (piso '+estQ(p.piso,uSym(sub.uni))+') · '+p.motivo+' · aprovado por '+p.aprovadoPor,{rota:'estoque',tab:'producao'});}
-  estProdDraft=null;rascLimpar('prod');save();closeModal();estoqueTab='producao';viewEstoque();toast(estQ(p.qtd,uSym(sub.uni))+(prepPorcao(sub)?' ('+prepPorcaoTxt(sub,p.qtd)+')':'')+' de '+sub.nome+' produzido(s) · custo '+fmtBRL(p.custoUn)+'/'+uSym(sub.uni)+(p.abaixoMin?' · ABAIXO DO MÍNIMO, aprovado por '+p.aprovadoPor:''),p.abaixoMin?6000:3000);}
+  estProdDraft=null;rascLimpar('prod');save();closeModal();estoqueTab='producao';viewEstoque();toast(estQ(p.qtd,uSym(sub.uni))+(prepPorcao(sub)?' ('+prepPorcaoTxt(sub,p.qtd)+')':'')+' de '+sub.nome+' produzido(s) · custo '+fmtBRL(p.custoUn)+'/'+uSym(sub.uni)+(p.abaixoMin?' · ABAIXO DO MÍNIMO, aprovado por '+p.aprovadoPor:'')+(retOk?' · enviado ao principal, aguardando o estoquista aceitar':''),(p.abaixoMin||retOk)?6000:3000);}
 function estProducaoVer(id){const p=estProducoes().find(x=>x.id===id);if(!p)return;const s=DB.insumos[p.subId]||{nome:'(removido)',uni:'un'};
   modal(`<div class="modal-head"><h3>Produção de ${fmtDataBR(p.data)} · ${esc(s.nome)}</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">
     <div class="scroll-x"><table><thead><tr><th>Ingrediente</th><th class="num">Qtd</th><th class="num">Custo un.</th><th class="num">Valor</th></tr></thead><tbody>${p.comps.map(c=>{const i=DB.insumos[c.insumoId]||{nome:'?',uni:''};return `<tr><td>${esc(i.nome)}</td><td class="num">${estQ(c.q,uSym(i.uni))}</td><td class="num">${fmtBRL(c.custo)}</td><td class="num">${fmtBRL(c.valor)}</td></tr>`;}).join('')}</tbody><tfoot><tr style="font-weight:700;border-top:2px solid var(--navy)"><td colspan="3">Produzido ${estQ(p.qtd,uSym(s.uni))} · custo por ${uSym(s.uni)} ${fmtBRL(p.custoUn)}</td><td class="num">${fmtBRL(p.custoTotal)}</td></tr></tfoot></table></div>${p.obs?`<div class="gp-mini" style="margin-top:8px">${esc(p.obs)}</div>`:''}${p.forn?`<div class="gp-mini" style="margin-top:4px">Fornecedor do bruto: ${esc(p.forn)} · esperado ${estQ(p.esperado||0,uSym(s.uni))}</div>`:''}${p.abaixoMin?`<div class="alert alert-amber" style="margin-top:8px">${icoWarn}<div><b>Abaixo do mínimo aceito</b> (piso ${estQ(p.piso,uSym(s.uni))}). Motivo: ${esc(p.motivo||'')}. Aprovado por <b>${esc(p.aprovadoPor||'')}</b>${p.por?' · registrado por '+esc(p.por):''}.</div></div>`:''}
@@ -12406,7 +12414,13 @@ function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/
   (theirs||[]).forEach(x=>{const k=x&&x.id!=null&&String(x.id);if(k&&(k in pick)&&!seen.has(k)){out.push(pick[k]);seen.add(k);}});
   return out;
 }
-function _mergeUnion(base,mine,theirs){const out=(mine||[]).slice();(theirs||[]).forEach(x=>{if(!out.some(y=>_eq(y,x)))out.push(x);});return out;}
+/* listas sem id (ex.: itens da ordem de produção): se só um lado mexeu, vale esse lado; se os dois mexeram, parte do meu,
+   tira o que ele apagou e acrescenta o que ele incluiu. Antes era união pura: item apagado aqui voltava a cada mescla. */
+function _mergeUnion(base,mine,theirs){mine=mine||[];theirs=theirs||[];const b=Array.isArray(base)?base:[];
+  if(_eq(mine,b))return theirs;if(_eq(theirs,b))return mine;
+  const tem=(arr,x)=>arr.some(y=>_eq(y,x));
+  const out=mine.filter(x=>!(tem(b,x)&&!tem(theirs,x)));
+  theirs.forEach(x=>{if(!tem(b,x)&&!tem(out,x))out.push(x);});return out;}
 function _mergeObj(base,mine,theirs,atomic){
   base=base||{};const out={};
   new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const iB=k in base,iM=k in mine,iT=k in theirs;
