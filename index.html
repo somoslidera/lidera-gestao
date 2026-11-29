@@ -11066,7 +11066,6 @@ function prodNoSetor(ins,arm){if(!ins||!arm||arm===EST_ARM_PRINCIPAL||!estMultiA
 function podeEditarSetoresProduto(){return !MEMBRO_PERMS||MEMBRO_NIVEL==='admin'||MEMBRO_NIVEL==='gerente';}
 function nProdutosDaSub(grupo,sub){return Object.values(DB.insumos).filter(i=>(i.grupo||'CMV')===(grupo||'CMV')&&(i.sub||i.cat||'')===sub).length;}
 function setoresSemPrincipal(){return estArmazens().filter(a=>a.id!==EST_ARM_PRINCIPAL);}
-function estProdDatalistSetor(id,arm){return `<datalist id="${id}">${Object.values(DB.insumos).filter(i=>estEstocavel(i)&&prodNoSetor(i,arm)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(i=>`<option value="${esc(i.nome)}"></option>`).join('')}</datalist>`;}
 function estArmValido(id){return estArm(id)?id:EST_ARM_PRINCIPAL;}
 function estArmSelect(id,sel,attrs){const lista=meusSetores()?armazensPermitidos():estArmazens();return `<select class="input" id="${id}" ${attrs||''}>${lista.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`;}
 function estEstocavel(ins){return !!(ins&&(ins.tipo!=='preparado'||ins.estocavel));}   // tem estoque próprio?
@@ -11162,7 +11161,7 @@ function estCompraChegou(ins){if(!estCompraAtiva(ins))return false;ins.compra=nu
 function estCompraChegouNota(nv,ins){if(!nv||!ins)return;const vis=Array.isArray(nv.chegou)?nv.chegou:null;if(vis&&vis.includes(ins.id))return;
   if(estCompraAtiva(ins)){const em=String(ins.compra.em||'').slice(0,10);if(vis||!(nv.data&&em&&nv.data<em))estCompraChegou(ins);}
   nv.chegou=(vis||[]).concat(ins.id);}
-function estCompraReqHint(v,de){const el=$('#ra_compra');if(!el)return;const ins=estProdPorNome(v);el.textContent=ins&&estCompraAtiva(ins)&&(+estSaldoArm(ins,de||EST_ARM_PRINCIPAL)||0)<=0.0005?'📦 '+estCompraReqTxt(ins):'';}
+function estCompraReqHint(v,de){const el=$('#ra_compra');if(!el)return;const pi=$('#ra_prod');const ins=(pi&&pi.dataset.id&&DB.insumos[pi.dataset.id])||estProdPorNome(v,false,'final');el.textContent=ins&&estCompraAtiva(ins)&&(+estSaldoArm(ins,de||EST_ARM_PRINCIPAL)||0)<=0.0005?'📦 '+estCompraReqTxt(ins):'';}
 /* ----- integrações: compra, desperdício, venda ----- */
 function estEntradaDeLanc(nv,ins,qi,valor){if(ins&&qi>0)estCompraChegouNota(nv,ins);if(!estCfg().entradas||!ins||!(qi>0))return;estReverter('lanc',nv.id);
   estMov('entrada',ins.id,qi,{custo:valor/qi,origem:'lanc',refId:nv.id,data:nv.data,arm:nv.arm||'',obs:(nv.fornecedor?nv.fornecedor:'')+(nv.nfe?' · NF '+nv.nfe:'')});}
@@ -11339,8 +11338,8 @@ function estSugPos(){if(!EST_SUG)return;const b=document.getElementById('estSug'
   const h=Math.max(110,Math.min(264,EST_SUG.lado==='abaixo'?abaixo:acima));
   b.style.left=Math.max(4,lin.left)+'px';b.style.width=lin.width+'px';b.style.maxHeight=h+'px';
   if(EST_SUG.lado==='abaixo'){b.style.top=(r.bottom+4)+'px';b.style.bottom='';}else{b.style.top='';b.style.bottom=(window.innerHeight-r.top+4)+'px';}}
-function estSugAbrir(inp,soPrim,pick){const q=lmNorm(inp.value);const cmp=(a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'});
-  let L=Object.values(DB.insumos).filter(estEstocavel).filter(i=>!soPrim||i.tipo!=='preparado');
+function estSugAbrir(inp,soPrim,pick,filtro){const q=lmNorm(inp.value);const cmp=(a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'});
+  let L=Object.values(DB.insumos).filter(estEstocavel).filter(i=>!soPrim||i.tipo!=='preparado').filter(i=>!filtro||filtro(i));
   if(q){const ini=[],meio=[];L.forEach(i=>{const n=lmNorm(i.nome);if(n.startsWith(q))ini.push(i);else if(n.includes(q))meio.push(i);});L=ini.sort(cmp).concat(meio.sort(cmp));}else L.sort(cmp);
   L=L.slice(0,50);if(!L.length)return estSugFechar();
   let b=document.getElementById('estSug');if(!b){b=document.createElement('div');b.id='estSug';b.className='est-sug';b.setAttribute('role','listbox');b.onmousedown=e=>e.preventDefault();document.body.appendChild(b);}
@@ -11433,7 +11432,6 @@ function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiA
   const motivos=tipo==='saida'?EST_MOTIVOS_SAIDA:tipo==='perda'?DESP_MOTIVOS:null;
   modal(`<div class="modal-head"><h3>Nova movimentação</h3><button class="x" onclick="estMovDraft=null;closeModal()">${icoX}</button></div>
   <div class="modal-body">
-    ${estProdDatalist('est_prod_dl',tipo==='entrada')}
     ${tipo==='entrada'?`<div style="font-size:11.5px;color:var(--soft);margin:-4px 0 10px">Entrada é só de produtos primários (compra). Preparados e subprodutos entram pela <b>Produção</b>.</div>`:''}
     <div class="pill-filter" style="margin-bottom:14px">${EST_MOV_TIPOS.map(([k,l])=>`<button class="${tipo===k?'on':''}" onclick="estMovModal('${k}','',true)">${l}</button>`).join('')}${(multi||estTransfEntreUnidades())?`<button onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">⇄ Transferir</button>`:''}</div>
     <div class="grid-2">
@@ -11509,7 +11507,7 @@ function estTransfModal(insId,preset){const cfg=estCfg();const arms=estArmazens(
   if(!estTransfDraft.itens.length)estTransfDraft.itens.push({insumoId:'',q:''});
   if(!setorPermitido(estTransfDraft.de)){const p=armazensPermitidos();if(!p.length)return toast('Você não tem setor vinculado. Peça ao administrador.');estTransfDraft.de=p[0].id;if(estTransfDraft.para===estTransfDraft.de)estTransfDraft.para=(estArmazens().find(a=>a.id!==estTransfDraft.de)||{}).id||estTransfDraft.para;}
   modal(`<div class="modal-head"><h3>${estTransfEntreUnidades()?'Transferir estoque':'Transferir entre armazéns'}</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
-  <div class="modal-body">${estProdDatalist('est_prod_dl')}
+  <div class="modal-body">
     <div class="grid-2"><div class="field"><label>De</label>${estArmSelect('tr_de',estTransfDraft.de,`onchange="estTransfDraft.de=this.value;estTransfLinhas()"`)}</div><div class="field"><label>Para</label>${estTransfParaSelect(estTransfDraft.para)}</div></div>
     <div id="tr_unid_box"></div>
     <div class="grid-2"><div class="field"><label>Data</label><input type="date" class="input" id="tr_data" value="${estTransfDraft.data}" onchange="estTransfDraft.data=this.value"></div><div class="field"><label>Observação <span class="hint">opcional</span></label><input class="input" id="tr_obs" value="${esc(estTransfDraft.obs)}" placeholder="Ex.: reposição da tarde" oninput="estTransfDraft.obs=this.value"></div></div>
@@ -12110,9 +12108,11 @@ function estReqGerar(id){const r=estRequisicoes().find(x=>x.id===id);if(!r||!est
   r.itens=itens;save();viewEstoque();toast(itens.filter(x=>x.qtd>0).length+' item(ns) para separar'+(foraSetor?' · '+foraSetor+' ignorado(s) por não estarem liberados para '+estArmNome(r.para):''),foraSetor?5000:3000);}
 function estReqQtd(id,insumoId,v){const r=estRequisicoes().find(x=>x.id===id);if(!r||!estReqEditavel(r))return;const it=(r.itens||[]).find(x=>x.insumoId===insumoId);if(!it)return;it.qtd=parseFloat(v)||0;it.manual=true;save();}
 function estReqRemItem(id,insumoId){const r=estRequisicoes().find(x=>x.id===id);if(!r||!estReqEditavel(r))return;r.itens=(r.itens||[]).filter(x=>x.insumoId!==insumoId);save();viewEstoque();}
+/* Item avulso: escolheu na lista, guarda o produto no campo, mostra o aviso de compra e vai para a quantidade */
+function estReqAvulsoEscolher(id,de){const pi=$('#ra_prod');const ins=DB.insumos[id];if(!pi||!ins)return;pi.value=ins.nome;pi.dataset.id=id;estCompraReqHint(ins.nome,de);const q=$('#ra_q');if(q)q.focus();}
 function estReqAddItem(id){const r=estRequisicoes().find(x=>x.id===id);if(!r)return;
-  modal(`<div class="modal-head"><h3>Item avulso</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">${estProdDatalistSetor('est_prod_dl',r.para)}<div class="field"><label>Produto</label><input class="input" id="ra_prod" list="est_prod_dl" placeholder="Digite o nome…" oninput="estCompraReqHint(this.value,'${esc(r.de||'')}')"><div class="gp-mini" id="ra_compra" style="color:var(--navy);font-weight:600;margin-top:4px"></div></div><div class="field"><label>Quantidade <span class="hint">em porções para os porcionados; nos outros, na unidade do produto</span></label><input class="input" id="ra_q" type="number" step="0.001" min="0"></div></div>
-  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="(function(){const ins=estProdPorNome(document.getElementById('ra_prod').value);let q=parseFloat(document.getElementById('ra_q').value)||0;if(!ins||!(q>0))return toast('Escolha o produto e a quantidade');if(estEhPorc(ins))q=opQtdUni(ins,q);const r=estRequisicoes().find(x=>x.id==='${id}');if(!prodNoSetor(ins,r.para))return toast('Este produto não está liberado para '+estArmNome(r.para)+'. Libere a subcategoria dele em Categorias.');r.itens=(r.itens||[]).filter(x=>x.insumoId!==ins.id);r.itens.push({insumoId:ins.id,nec:0,tem:estR(Math.max(0,estSaldoArm(ins,r.para)),3),qtd:q,manual:true,avulso:true});save();closeModal();viewEstoque();})()">Adicionar</button></div>`);}
+  modal(`<div class="modal-head"><h3>Item avulso</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body"><div class="field"><label>Produto</label><input class="input" id="ra_prod" autocomplete="off" placeholder="Digite o nome…" oninput="this.dataset.id='';estSugAbrir(this,false,id=>estReqAvulsoEscolher(id,'${esc(r.de||'')}'),i=>prodNoSetor(i,'${esc(r.para||'')}'));estCompraReqHint(this.value,'${esc(r.de||'')}')" onclick="estSugAbrir(this,false,id=>estReqAvulsoEscolher(id,'${esc(r.de||'')}'),i=>prodNoSetor(i,'${esc(r.para||'')}'))" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)"><div class="gp-mini" id="ra_compra" style="color:var(--navy);font-weight:600;margin-top:4px"></div></div><div class="field"><label>Quantidade <span class="hint">em porções para os porcionados; nos outros, na unidade do produto</span></label><input class="input" id="ra_q" type="number" step="0.001" min="0"></div></div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="(function(){const pi=document.getElementById('ra_prod');const ins=(pi.dataset.id&&DB.insumos[pi.dataset.id])||estProdPorNome(pi.value,false,'final');let q=parseFloat(document.getElementById('ra_q').value)||0;if(!ins||!(q>0))return toast('Escolha o produto e a quantidade');if(estEhPorc(ins))q=opQtdUni(ins,q);const r=estRequisicoes().find(x=>x.id==='${id}');if(!prodNoSetor(ins,r.para))return toast('Este produto não está liberado para '+estArmNome(r.para)+'. Libere a subcategoria dele em Categorias.');r.itens=(r.itens||[]).filter(x=>x.insumoId!==ins.id);r.itens.push({insumoId:ins.id,nec:0,tem:estR(Math.max(0,estSaldoArm(ins,r.para)),3),qtd:q,manual:true,avulso:true});save();closeModal();viewEstoque();})()">Adicionar</button></div>`);}
 function estReqConfirmar(id){if(!pode('req_separar'))return toast('Só o estoquista conclui a separação');const r=estRequisicoes().find(x=>x.id===id);if(!r||r.status==='separada')return;const itens=(r.itens||[]).filter(x=>+x.qtd>0).map(x=>({insumoId:x.insumoId,q:+x.qtd}));if(!itens.length)return toast('Nenhum item com quantidade');
   const neg=itens.filter(x=>estSaldoArm(DB.insumos[x.insumoId],r.de)<x.q);
   if(!confirm('Confirmar a separação de '+itens.length+' item(ns) de '+estArmNome(r.de)+' para '+estArmNome(r.para)+'?'+(neg.length?'\n\nAtenção: '+neg.length+' item(ns) ficam negativos em '+estArmNome(r.de)+' (faltou entrada ou contagem).':'')))return;
