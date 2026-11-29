@@ -111,6 +111,14 @@ async function rodar(largura) {
     closeModal(); DB.ordensProducao = []; estoqueTab = "producao"; go("estoque"); opNova();
     return estSubprodutos().map((i) => i.nome);
   });
+  const lay = await pag.evaluate(() => {
+    const add = document.querySelector("#op_add"), obs = [...document.querySelectorAll(".modal-body .field")].find((f) => /Observação/.test(f.textContent));
+    const body = document.querySelector(".modal-body").getBoundingClientRect(), ra = add.getBoundingClientRect();
+    return { antes: ra.top < obs.getBoundingClientRect().top, largura: ra.width / body.width, foco: document.activeElement === add };
+  });
+  checa(lay.antes, `${largura} ordem: o campo do preparado não está acima da Observação`);
+  checa(lay.largura > 0.8, `${largura} ordem: o campo do preparado não ocupa a largura (${lay.largura.toFixed(2)})`);
+  checa(largura < 600 || lay.foco, `${largura} ordem: ordem vazia não começa com o cursor no preparado`);
   checa(nomes.length >= 3, `${largura}: a demo tem só ${nomes.length} preparado(s) com estoque`);
   const add = pag.locator("#op_add");
   await add.click(); await add.pressSequentially(nomes[0].slice(0, 1), { delay: 40 });
