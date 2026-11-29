@@ -1,4 +1,5 @@
-// Produção que volta ao principal e mescla de listas sem id.
+// Produção que volta ao principal, listas de preparado e mescla de listas sem id.
+// - Ordem de produção (+ adicionar preparado) e Registrar produção (Subproduto): lista embaixo do campo, 1ª letra não escolhe.
 // - Chefe da produção sem acesso ao principal: o destino do porcionado oferece "Estoque principal (pede aceite)";
 //   o porcionado entra no setor de produção e já sai um retorno pendente, que o estoquista aceita.
 // - Escolhendo a própria Produção não cria retorno; quem mexe no principal não vê a opção.
@@ -102,6 +103,58 @@ async function rodar(largura) {
       return { armPara: p.armPara, qtd: p.qtd, ret: r ? { de: r.de, status: r.status, itens: r.itens } : null, toast: t ? t.textContent : "" };
     }, n0);
   };
+
+  // ---- listas de preparado da Ordem de produção e do Registrar produção: embaixo do campo, sem pegar pela 1ª letra ----
+  const nomes = await pag.evaluate(() => {
+    const base = Object.values(DB.insumos).find((i) => i.tipo === "preparado" && i.estocavel);
+    ["Molho branco teste", "Macaxeira porção teste", "Arroz de castanha teste"].forEach((nome, k) => { const id = "prep_t" + k; DB.insumos[id] = Object.assign(JSON.parse(JSON.stringify(base)), { id, nome }); });
+    closeModal(); DB.ordensProducao = []; estoqueTab = "producao"; go("estoque"); opNova();
+    return estSubprodutos().map((i) => i.nome);
+  });
+  checa(nomes.length >= 3, `${largura}: a demo tem só ${nomes.length} preparado(s) com estoque`);
+  const add = pag.locator("#op_add");
+  await add.click(); await add.pressSequentially(nomes[0].slice(0, 1), { delay: 40 });
+  let lista = await pag.evaluate(() => {
+    const b = document.querySelector("#estSug"), i = document.querySelector("#op_add");
+    if (!b) return null; const rb = b.getBoundingClientRect(), ri = i.getBoundingClientRect();
+    return { n: b.querySelectorAll(".est-sug-i").length, itens: [...b.querySelectorAll(".est-sug-i")].map((x) => x.textContent), dy: rb.top >= ri.bottom ? rb.top - ri.bottom : ri.top - rb.bottom, dx: rb.left - ri.left, ordem: estOrdens()[0].itens.length };
+  });
+  checa(lista && lista.n > 0, `${largura} ordem: a lista não abriu ao digitar`);
+  if (lista) {
+    checa(lista.dy >= 0 && lista.dy <= 8 && Math.abs(lista.dx) <= 2, `${largura} ordem: a lista não está colada ao campo (embaixo ou em cima) (dx ${lista.dx}, dy ${lista.dy})`);
+    checa(lista.ordem === 0, `${largura} ordem: a 1ª letra já incluiu preparado`);
+    checa(lista.itens.every((t) => nomes.includes(t)), `${largura} ordem: a lista tem o que não é preparado com estoque: ${lista.itens.find((t) => !nomes.includes(t))}`);
+  }
+  await pag.screenshot({ path: join(PRINTS, `ordem-lista-${largura}.png`) });
+  await pag.locator("#estSug .est-sug-i").first().click();
+  const esc1 = lista && lista.itens[0];
+  let ord = await pag.evaluate(() => ({ itens: estOrdens()[0].itens.map((it) => DB.insumos[it.subId].nome), campo: document.querySelector("#op_add").value, foco: document.activeElement && document.activeElement.id }));
+  checa(ord.itens.length === 1 && ord.itens[0] === esc1, `${largura} ordem: escolher na lista incluiu ${JSON.stringify(ord.itens)}`);
+  checa(ord.campo === "", `${largura} ordem: o campo ficou com "${ord.campo}"`);
+  await pag.locator("#op_add").click();
+  lista = await pag.evaluate(() => [...document.querySelectorAll("#estSug .est-sug-i")].map((x) => x.textContent));
+  checa(!lista.includes(esc1), `${largura} ordem: a lista oferece de novo o que já está na ordem`);
+  const outro = nomes.find((n) => n !== esc1);
+  await pag.locator("#op_add").fill(outro); await pag.locator("#op_add").press("Enter");
+  ord = await pag.evaluate(() => estOrdens()[0].itens.map((it) => DB.insumos[it.subId].nome));
+  checa(ord.length === 2 && ord[1] === outro, `${largura} ordem: nome completo + Enter incluiu ${JSON.stringify(ord)}`);
+
+  // Registrar produção: campo Subproduto
+  await pag.evaluate((id) => { closeModal(); estProdDraft = null; estProducaoModal(id); }, subId);
+  const atual = await pag.evaluate(() => DB.insumos[estProdDraft.subId].nome);
+  const sub = pag.locator("#pr_sub");
+  await sub.click(); await sub.fill(""); await sub.pressSequentially(nomes.find((n) => n !== atual).slice(0, 1), { delay: 40 });
+  let ps = await pag.evaluate(() => ({ sub: DB.insumos[estProdDraft.subId].nome, lista: document.querySelectorAll("#estSug .est-sug-i").length }));
+  checa(ps.sub === atual && ps.lista > 0, `${largura} subproduto: 1ª letra trocou para ${ps.sub} ou a lista não abriu (${ps.lista})`);
+  await pag.locator(".modal-head h3").click(); await pag.waitForTimeout(350);
+  ps = await pag.evaluate(() => ({ sub: DB.insumos[estProdDraft.subId].nome, campo: document.querySelector("#pr_sub").value }));
+  checa(ps.sub === atual && ps.campo === atual, `${largura} subproduto: sair sem escolher deixou ${ps.sub} / campo "${ps.campo}"`);
+  await sub.click(); await sub.fill(""); await sub.pressSequentially(nomes.find((n) => n !== atual).slice(0, 3), { delay: 40 });
+  const alvo = await pag.locator("#estSug .est-sug-i").first().textContent();
+  await pag.locator("#estSug .est-sug-i").first().click();
+  ps = await pag.evaluate(() => ({ sub: DB.insumos[estProdDraft.subId].nome, campo: document.querySelector("#pr_sub").value }));
+  checa(ps.sub === alvo && ps.campo === alvo, `${largura} subproduto: escolher ${alvo} deixou ${ps.sub} / campo "${ps.campo}"`);
+  await pag.evaluate(() => { closeModal(); estProdDraft = null; });
 
   // 1) chefe da produção só com o setor de produção: oferece o principal com aceite
   await perfil({ nivel: "producao", setores: ["producao"] });
