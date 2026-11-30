@@ -99,6 +99,7 @@
     try{normData();}catch(e){}
     DB._previewMock=1;
     DB.conta=DB.conta||{};DB.conta.nome='Sócio 1';DB.conta.restaurante='Lidera Food';
+    DB.recursos=Object.assign({},DB.recursos||{},{reqInsumo:true});   // requisição por produto ligada no preview (recurso do cliente)
     var f=DB.fin;
     /* ---------- base: tira o que a demo simples tinha só no mês atual (o histórico é refeito aqui) ---------- */
     DB.lancamentos=[];DB.desperdicios=[];DB.cmvRegistros=[];DB.estoqueMov=[];DB.contagens=[];DB.vendasBaixa=[];DB.producoes=[];DB.transferencias=[];DB.requisicoes=[];DB.notificacoes=[];
