@@ -2379,7 +2379,7 @@ function setPeriodo(v){periodo=v;if(v==='custom'&&!periodoCustom.de){const r=per
 function setPeriodoCustom(k,v){periodoCustom[k]=v;periodo='custom';if(periodoCustom.de&&periodoCustom.ate)ROUTES[current].render();}
 function periodoSeletor(){const opts=[['mesAtual','Mês atual'],['mesAnterior','Mês anterior'],['ult3','Últimos 3 meses'],['ano','Este ano'],['anoAnterior','Ano anterior'],['custom','Selecionar período…']];
   return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <select class="input" style="max-width:185px;height:38px" onchange="setPeriodo(this.value)">${opts.map(([v,l])=>`<option value="${v}" ${periodo===v?'selected':''}>${l}</option>`).join('')}</select>
+    <select class="input" style="max-width:185px;height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box" onchange="setPeriodo(this.value)">${opts.map(([v,l])=>`<option value="${v}" ${periodo===v?'selected':''}>${l}</option>`).join('')}</select>
     ${periodo==='custom'?`<input type="date" class="input" style="max-width:150px;height:38px" value="${periodoCustom.de||''}" onchange="setPeriodoCustom('de',this.value)"><span style="color:var(--soft);font-size:12px">até</span><input type="date" class="input" style="max-width:150px;height:38px" value="${periodoCustom.ate||''}" onchange="setPeriodoCustom('ate',this.value)">`:''}
   </div>`;}
 function totaisGerais(R){
