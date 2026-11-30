@@ -306,7 +306,12 @@ th .msel{display:block}th .msel-btn{width:100%;max-width:none;text-transform:non
 .bell svg{width:19px;height:19px}.bell .n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:8px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
 @media(max-width:640px){.bell .n{right:-1px}}
 .bell-pop{position:absolute;right:0;top:46px;width:360px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(15,26,54,.18);z-index:60;text-align:left}
-.bell-pop .bi{padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;font-size:13px;line-height:1.4}.bell-pop .bi.nova{background:#F5F7FC}.bell-pop .bi b{display:block;font-size:13px}.bell-pop .bi small{color:var(--soft)}
+.bell-pop .bi{padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;font-size:13px;line-height:1.4}
+.bell-mk{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:transparent;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.bell-mk:hover{background:var(--line)}
+.bell-dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--soft);box-sizing:border-box}
+.bell-dot.on{background:var(--navy);border-color:var(--navy)}
+@media(max-width:640px){.bell-mk{width:40px;height:40px;right:2px}}.bell-pop .bi.nova{background:#F5F7FC}.bell-pop .bi b{display:block;font-size:13px}.bell-pop .bi small{color:var(--soft)}
 body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.nova{background:#141f36}
 .pill-filter.tabs{row-gap:8px}
 /* folha de pagamento: a coluna do funcionário fica fixa ao rolar de lado */
@@ -12274,8 +12279,11 @@ function notifLida(n){return (n.lidas||[]).includes(meuEmail());}
 function renderBell(){const w=document.getElementById('bellWrap');if(!w)return;if(!CLOUD&&!(window.__MOCK||location.search.includes('tela='))){w.style.display='none';return;}
   const ms=notifMinhas();const novas=ms.filter(n=>!notifLida(n)).length;w.style.display='';const b=document.getElementById('notifN');b.style.display=novas?'flex':'none';b.textContent=novas>99?'99+':novas;
   const pop=document.getElementById('bellPop');if(pop&&pop.style.display!=='none')pop.innerHTML=bellListaHTML(ms);}
-function bellListaHTML(ms){const h=ms.slice(0,30).map(n=>`<div class="bi ${notifLida(n)?'':'nova'}" onclick="bellAbrir('${n.id}')"><b>${esc(n.titulo)}</b>${n.texto?esc(n.texto):''}<br><small>${notifQuando(n.criadoEm)}${n.por?' · '+esc(n.por):''}</small></div>`).join('');
-  return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><b style="font-size:13px">Notificações</b>${ms.some(n=>!notifLida(n))?`<a class="gp-link" style="font-size:12px" onclick="bellLerTodas()">marcar todas como lidas</a>`:''}</div>${h||'<div class="bi" style="color:var(--soft);cursor:default">Nada por aqui.</div>'}`;}
+function bellListaHTML(ms){const h=ms.slice(0,30).map(n=>{const lida=notifLida(n);
+    return `<div class="bi ${lida?'':'nova'}" style="position:relative;padding-right:40px" onclick="bellAbrir('${n.id}')"><b>${esc(n.titulo)}</b>${n.texto?esc(n.texto):''}<br><small>${notifQuando(n.criadoEm)}${n.por?' · '+esc(n.por):''}</small>
+      <button type="button" class="bell-mk" title="${lida?'Marcar como não lida':'Marcar como lida'}" aria-label="${lida?'Marcar como não lida':'Marcar como lida'}" onclick="event.stopPropagation();bellMarcar('${n.id}',${lida?'false':'true'})"><span class="bell-dot ${lida?'':'on'}"></span></button></div>`;}).join('');
+  const temNova=ms.some(n=>!notifLida(n)),temLida=ms.some(n=>notifLida(n));
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px"><b style="font-size:13px">Notificações</b><span style="display:flex;gap:12px">${temNova?`<a class="gp-link" style="font-size:12px" onclick="bellLerTodas()">marcar todas como lidas</a>`:''}${temLida?`<a class="gp-link" style="font-size:12px" onclick="bellDesmarcarTodas()">marcar todas como não lidas</a>`:''}</span></div>${h||'<div class="bi" style="color:var(--soft);cursor:default">Nada por aqui.</div>'}`;}
 function notifQuando(iso){if(!iso)return '';const d=new Date(iso);const dif=(Date.now()-d.getTime())/60000;if(dif<1)return 'agora';if(dif<60)return Math.round(dif)+' min';if(dif<60*24)return Math.round(dif/60)+' h';return fmtDataBR(iso.slice(0,10))+' '+iso.slice(11,16);}
 /* Imprime (ou salva em PDF) a tela atual: clona o conteúdo, troca campos por texto e põe cabeçalho com restaurante, tela, período e data */
 /* ---- apoio das impressões ---- */
@@ -12371,8 +12379,13 @@ function ddToggle(btn){const dd=btn.closest('.dd');const aberto=dd.classList.con
 function ddFora(e){if(!e.target.closest('.dd')){ddFechar();}}
 function ddFechar(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));document.removeEventListener('click',ddFora);}
 function bellToggle(){const pop=document.getElementById('bellPop');if(!pop)return;if(pop.style.display==='none'){pop.innerHTML=bellListaHTML(notifMinhas());pop.style.display='';setTimeout(()=>document.addEventListener('click',bellFora),0);}else{pop.style.display='none';document.removeEventListener('click',bellFora);}}
-function bellFora(e){const w=document.getElementById('bellWrap');if(w&&!w.contains(e.target)){const pop=document.getElementById('bellPop');if(pop)pop.style.display='none';document.removeEventListener('click',bellFora);}}
+function bellFora(e){const w=document.getElementById('bellWrap');if(e.target&&!e.target.isConnected)return;   /* clique num item que a lista acabou de redesenhar não é "fora" */
+  if(w&&!w.contains(e.target)){const pop=document.getElementById('bellPop');if(pop)pop.style.display='none';document.removeEventListener('click',bellFora);}}
 function bellLerTodas(){const me=meuEmail();notifMinhas().forEach(n=>{n.lidas=n.lidas||[];if(!n.lidas.includes(me))n.lidas.push(me);});save();renderBell();const pop=document.getElementById('bellPop');if(pop)pop.innerHTML=bellListaHTML(notifMinhas());}
+/* lida / não lida por notificação (e todas): mexe só no meu e-mail em n.lidas; a mesclagem de 3 vias respeita a remoção */
+function bellRedesenha(){renderBell();const pop=document.getElementById('bellPop');if(pop)pop.innerHTML=bellListaHTML(notifMinhas());}
+function bellMarcar(id,lida){const n=notifs().find(x=>x.id===id);if(!n)return;const me=meuEmail();n.lidas=(n.lidas||[]).filter(e=>e!==me);if(lida)n.lidas.push(me);save();bellRedesenha();}
+function bellDesmarcarTodas(){const me=meuEmail();notifMinhas().forEach(n=>{if((n.lidas||[]).includes(me))n.lidas=n.lidas.filter(e=>e!==me);});save();bellRedesenha();}
 function bellAbrir(id){const n=notifs().find(x=>x.id===id);if(!n)return;const me=meuEmail();n.lidas=n.lidas||[];if(!n.lidas.includes(me)){n.lidas.push(me);save();}
   const pop=document.getElementById('bellPop');if(pop)pop.style.display='none';document.removeEventListener('click',bellFora);
   if(n.rota==='estoque'){estoqueTab=n.tab||'requisicoes';estReqSel=n.reqId||null;go('estoque');}else if(n.rota)go(n.rota);renderBell();}
