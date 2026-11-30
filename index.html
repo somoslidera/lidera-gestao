@@ -13065,6 +13065,7 @@ function projRefSet(fase,v){const o=projCur();if(!o)return;const p=projEnsure(o)
 function cadastroHTML(o){const c=cadDe(o);
   return `<div class="card card-pad" style="max-width:760px">
     <div class="section-head" style="margin-bottom:6px"><div><div class="ttl">Cadastro do cliente</div><div class="desc">Informações de relacionamento. Só a Lidera vê; o cliente não enxerga no app.</div></div><span id="cad_status" style="font-size:12px;color:var(--soft)"></span></div>
+    <div class="field"><label>Nome do restaurante <span class="hint">como aparece para a Lidera e no app do cliente (aceita acento)</span></label><input class="input" id="cad_nome" value="${esc(orgNomeExib(o))}" placeholder="Ex.: Restaurante Lidera" oninput="cadNomeSet('${o.id}',this.value)" onchange="renderAdminList()"></div>
     <datalist id="cad_seg_opts">${CAD_SEGMENTOS.map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist>
     ${CAD_CAMPOS.map(([k,l,ph,tipo])=>{const link=cadLink(k,c[k]);
       return `<div class="field"><label>${l}${link?` <a href="${esc(link)}" target="_blank" rel="noopener" style="font-weight:600;color:var(--gold);margin-left:6px;font-size:11.5px">abrir ↗</a>`:''}</label>
@@ -13095,6 +13096,18 @@ async function adminZerarEstoqueExec(orgId,corte){const o=ADMIN_ORGS.find(x=>x.i
     Object.values(d.insumos||{}).forEach(i=>{Object.keys(i.estoquePor||{}).forEach(a=>{if(!i.estoquePor[a]&&a!==EST_ARM_PRINCIPAL)delete i.estoquePor[a];});});});
   closeModal();const ok=await adminSaveKeys(o,ZERAR_LISTAS.map(x=>x[0]).concat(['insumos']));toast(ok?'Movimentações zeradas até '+fmtDataBR(corte)+' · '+tot+' registro(s) apagado(s)':'Erro ao salvar. Confira a conexão e tente de novo.',6000);renderAdminMain();}
 let _cadSaveT=null;
+/* Nome do restaurante pelo admin: grava só dados.conta.restaurante (o mesmo campo que o dono edita em Perfil),
+   relendo o dados atual antes; a coluna organizacoes.nome, usada por outros apps, não muda. */
+let _cadNomeT=null;
+function cadNomeSet(orgId,valor){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;const v=(valor||'').trim();if(!v)return;
+  o.dados=o.dados||{};o.dados.conta=Object.assign({},o.dados.conta||{},{restaurante:v});
+  const st=$('#cad_status');if(st){st.textContent='Salvando…';st.style.color='var(--amber)';}
+  clearTimeout(_cadNomeT);_cadNomeT=setTimeout(()=>cadNomeSave(o,v),700);}
+async function cadNomeSave(o,v){const st=$('#cad_status');
+  try{const cur=(await sb.from('organizacoes').select('dados').eq('id',o.id).single()).data;const dados=(cur&&cur.dados)||{};dados.conta=Object.assign({},dados.conta||{},{restaurante:v});
+    const r=await sb.from('organizacoes').update({dados}).eq('id',o.id);if(r&&r.error)throw r.error;
+    o.dados.conta=dados.conta;if(st){st.textContent='Salvo ✓';st.style.color='var(--green)';}}
+  catch(e){if(st){st.textContent='Erro ao salvar';st.style.color='var(--red)';}toast('Erro ao salvar o nome');}}
 function cadSet(orgId,campo,valor){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;o.dados=o.dados||{};o.dados._cadastro=o.dados._cadastro||{};o.dados._cadastro[campo]=valor;
   const st=$('#cad_status');if(st){st.textContent='Salvando…';st.style.color='var(--amber)';}
   clearTimeout(_cadSaveT);_cadSaveT=setTimeout(()=>cadSaveOrg(o),700);}
