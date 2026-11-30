@@ -1280,6 +1280,44 @@ body.dark .prm-chip{background:var(--card)}body.dark .prm-nav a:hover{background
 .bd-mapa>summary span{font-size:12px;font-weight:400;color:var(--soft)}
 .bd-mapa>div{padding:0 14px 14px}
 @media(max-width:1100px){.bd-head,.bd-row{grid-template-columns:minmax(150px,1.3fr) 80px minmax(200px,1.6fr) 80px 80px 100px 30px 34px}}
+/* ===== Telas médias (#76, #78, #80): notebook pequeno, tablet deitado, monitor em pé ===== */
+/* Topo: o título nunca encolhe nem fica atrás dos ícones; as ações ficam numa linha e o que não cabe vai para "⋯ Mais" (topFit) */
+@media(min-width:641px){
+  .topbar .tt-wrap{flex:1 0 auto}   /* cresce como antes, mas não encolhe abaixo do título */
+  .topbar #pageTitle{white-space:nowrap}
+  .topbar #topActions{flex:0 1 auto;min-width:0;flex-wrap:nowrap;justify-content:flex-start}   /* o excedente sai pela direita, onde o topFit mede */
+  .topbar #topActions>*,.topbar #topActions>div>*{flex:0 0 auto}
+  .topbar #topActions>div{flex-wrap:nowrap!important}
+  .topbar #topActions .btn{white-space:nowrap}
+  .topbar.top-curto .rota-trilha .rt-mid{display:none}   /* o meio do caminho repete o título */
+  .topbar.top-aperto .tt-wrap{flex:1 1 auto;min-width:0}
+  .topbar.top-aperto #pageTitle{overflow:hidden;text-overflow:ellipsis}
+}
+/* Buffet do dia: com o cartão estreito, cada prato vira 2 linhas (nome e ações em cima, pesos embaixo, com rótulo) */
+.bd-pratos{container:bdp/inline-size}
+@media(min-width:641px){@container bdp (max-width:900px){
+  .bd-head{display:none}
+  .bd-row{grid-template-columns:88px minmax(0,1fr) 88px 88px 112px 30px 34px;gap:8px 10px;align-items:end;padding:12px 0}
+  .bd-row>.bd-prato{grid-row:1;grid-column:1/6}
+  .bd-row>.bd-mais{grid-row:1;grid-column:6}
+  .bd-row>.mini-del{grid-row:1;grid-column:7}
+  .bd-row>.bd-c:not(.bd-prato){grid-row:2}
+  .bd-row>.bd-extra{grid-row:3}
+  .bd-l{display:block;font-size:11px;line-height:1.2;text-transform:uppercase;letter-spacing:.3px;color:var(--soft);font-weight:700;margin-bottom:3px;white-space:normal}
+  .bd-num{text-align:left}
+}}
+/* Novo lançamento: a linha do item cabe sem rolar; com a janela estreita, cada item quebra em 2 linhas (cabeçalho igual) */
+.lm-grade{container:lmg/inline-size}
+@media(min-width:641px){@container lmg (max-width:1169px){
+  .lm-gh,.lm-gr{grid-template-columns:132px minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 72px minmax(0,1fr) minmax(0,1fr)!important;row-gap:6px!important}
+  .lm-gr{padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px!important}
+  .lm-gh>:nth-child(7),.lm-gr>:nth-child(7){grid-column:1}
+  .lm-gh>:nth-child(8),.lm-gr>:nth-child(8){grid-column:2}
+  .lm-gh>:nth-child(9),.lm-gr>:nth-child(9){grid-column:3;text-align:left!important}
+  .lm-gh>:nth-child(10),.lm-gr>:nth-child(10){grid-column:4}
+  .lm-gh>:nth-child(11),.lm-gr>:nth-child(11){grid-column:5/span 2}
+  .lm-gh>:nth-child(12),.lm-gr>:nth-child(12){grid-column:7;justify-self:end}
+}}
 @media(max-width:640px){
   .bd-kpis{grid-template-columns:1fr 1fr!important;gap:10px}
   .bd-kpis .kpi{display:block}
@@ -1295,7 +1333,7 @@ body.dark .prm-chip{background:var(--card)}body.dark .prm-nav a:hover{background
   .bd-bar-fim{margin-left:0;flex:1 1 100%}
   .bd-simul{margin-left:0;flex:1 1 100%}
   .bd-per{flex:1 1 100%;margin:0}
-  .bd-l{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;margin-bottom:3px;white-space:nowrap}
+  .bd-l{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1px;color:var(--soft);font-weight:700;margin-bottom:3px;white-space:nowrap}   /* "DESCARTADO (KG)" cabe na coluna de 390 px (#78) */
   .bd-num{text-align:left}
   .bd-reps-in{min-width:0}
   .bd-chip{font-size:14px;padding:3px 3px 3px 10px}
@@ -6397,7 +6435,7 @@ function addLancamento(){const valor=moneyVal('lc_valor');if(!valor)return toast
 /* ----- Popup de lançamento (uma ou várias linhas) ----- */
 let lancDraft=[];
 let lmEdit=null; // {nf,forn,ids:[...]} quando o modal está editando uma nota já lançada
-const LM_GC='124px minmax(96px,1fr) minmax(104px,1.1fr) minmax(110px,1.3fr) 72px minmax(96px,1fr) minmax(96px,1fr) 98px 60px 96px 98px 80px 28px';
+const LM_GC='132px minmax(84px,1fr) minmax(88px,1.1fr) minmax(92px,1.3fr) 72px minmax(84px,1fr) minmax(80px,1fr) 92px 60px 88px 90px 76px 28px';   // soma mínima ~1168 px: cabe em 1280; abaixo disso .lm-grade quebra a linha em 2
 /* ===== Seletor de categoria › subcategoria (popover de duas colunas; no celular, folha em dois passos) =====
    Substitui os dois selects nos lançamentos: o cliente vê as subcategorias de cada categoria antes de escolher. */
 let _cp=null;
@@ -6482,8 +6520,8 @@ function lancarModal(manterRascunho){if(!manterRascunho){lmEdit=null;lmObs='';lm
       <select class="input" style="width:130px;padding:7px 9px" id="lm_bulk_forma" title="Mesma forma em todas" onchange="lmAplicarTodas('forma',this.value)"><option value="">Forma…</option>${formaOpts}</select>
     </div>
     ${bulkMob}
-    <div style="${ehMobile()?'':'overflow-x:auto'}"><div style="${ehMobile()?'':'min-width:1254px'}">
-      <div class="mob-hide" style="display:grid;grid-template-columns:${LM_GC};gap:8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 2px 5px"><span>Data</span><span style="grid-column:span 2">Categoria › Subcategoria</span><span>Descrição</span><span>NF nº</span><span>Produto</span><span>Fornecedor</span><span>Valor</span><span>Qtd</span><span style="text-align:right">Total</span><span>Forma</span><span>Parcelas</span><span></span></div>
+    <div class="${ehMobile()?'':'lm-grade'}"><div>
+      <div class="mob-hide lm-gh" style="display:grid;grid-template-columns:${LM_GC};gap:8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 2px 5px"><span>Data</span><span style="grid-column:span 2">Categoria › Subcategoria</span><span>Descrição</span><span>NF nº</span><span>Produto</span><span>Fornecedor</span><span>Valor</span><span>Qtd</span><span style="text-align:right">Total</span><span>Forma</span><span>Parcelas</span><span></span></div>
       <div id="lm_rows"></div>
       <div id="lm_perm"></div>
     </div></div>
@@ -6526,7 +6564,7 @@ function renderLmRowsMobile(el){const grupos=ordPt(Object.keys(DB.categorias));c
 function renderLmRows(){const el=$('#lm_rows');if(!el)return;
   if(ehMobile())return renderLmRowsMobile(el);const grupos=ordPt(Object.keys(DB.categorias));const formas=ordPt(DB.formasPagamento||[]);
   el.innerHTML=lancDraft.map((r,i)=>`
-   <div style="display:grid;grid-template-columns:${LM_GC};gap:8px;align-items:center;margin-bottom:6px">
+   <div class="lm-gr" style="display:grid;grid-template-columns:${LM_GC};gap:8px;align-items:center;margin-bottom:6px">
      <input type="date" class="input" style="min-width:0" value="${r.data||''}" onchange="lancDraft[${i}].data=this.value">
      ${catBtn(r.grupo,r.sub,`lancDraft[${i}].grupo=g;lancDraft[${i}].sub=s;renderLmRows()`,'min-width:0;grid-column:span 2')}
      ${lmDescCel(r,i)}
@@ -9719,7 +9757,7 @@ function bdViewDia(){
   $('#view').innerHTML=buffetTabsHTML()+nav+`
   <div class="kpi-grid bd-kpis" id="bd_kpis">${bdKpisHTML(c)}</div>
   ${board?`<details class="card bd-mapa" ${aberto?'open':''} ontoggle="bdMapaAberto=this.open"><summary>Mapa do dia <span>toque numa cuba para ir até o prato</span></summary><div id="bd_board">${board}</div></details>`:''}
-  <div class="card card-pad" style="margin-bottom:16px">
+  <div class="card card-pad bd-pratos" style="margin-bottom:16px">
     <div class="section-head" style="margin-bottom:12px"><div><div class="ttl">Pratos do dia</div><div style="font-size:12px;color:var(--soft);margin-top:2px">Pesos em kg, sem a cuba. Reposição em branco repete o último peso. Para travessa ou unidade, digite a conta: 4x3,1.</div></div></div>
     <div class="bd-head mob-head"><span>Prato</span><span>Abertura (kg)</span><span>Reposições (kg)</span><span>Sobrou (kg)</span><span>Descartado (kg)</span><span>Consumido</span><span></span><span></span></div>
     ${c.itens.map(x=>bdRowHTML(x,opts)).join('')}
@@ -12516,7 +12554,41 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&
 function ddMais(inner,label){return `<div class="dd"><button class="btn btn-ghost" onclick="ddToggle(this)">${label||'⋯ Mais'}</button><div class="dd-menu" onclick="ddFechar()">${inner}</div></div>`;}
 function ddToggle(btn){const dd=btn.closest('.dd');const aberto=dd.classList.contains('open');document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));if(!aberto){dd.classList.add('open');setTimeout(()=>document.addEventListener('click',ddFora),0);}}
 function ddFora(e){if(!e.target.closest('.dd')){ddFechar();}}
-function ddFechar(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));document.removeEventListener('click',ddFora);}
+function ddFechar(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));document.removeEventListener('click',ddFora);if(_topAdiado)topFitAgenda();}
+/* Topo em tela média (#76): o título não encolhe. Se as ações não cabem numa linha, em ordem: (1) o caminho perde o meio,
+   que repete o título; (2) os botões secundários, do fim para o começo, vão para o "⋯ Mais" da tela (ou um criado aqui);
+   (3) só então o título ganha reticências. Roda quando o topo muda (ações, título, sino) e no resize, desfazendo tudo antes de medir.
+   No celular não faz nada (lá as ações rolam numa faixa própria). Botão principal (btn-primary), campos e seletores nunca saem. */
+let _topMov=[],_topDD=null,_topMO=null,_topRaf=0,_topAdiado=false;
+function topFit(){
+  const tb=document.querySelector('.topbar'),acts=document.getElementById('topActions');if(!tb||!acts)return;
+  if(tb.querySelector('.dd.open')){_topAdiado=true;return;}   // não mexe com o menu aberto; refaz ao fechar (ddFechar)
+  _topAdiado=false;
+  if(_topMO)_topMO.disconnect();
+  try{
+    _topMov.forEach(m=>{if(m.pai.isConnected&&m.no.isConnected&&m.no.parentNode!==m.pai)m.pai.insertBefore(m.no,(m.prox&&m.prox.parentNode===m.pai)?m.prox:null);});
+    _topMov=[];if(_topDD&&_topDD.isConnected)_topDD.remove();_topDD=null;
+    tb.classList.remove('top-aperto','top-curto');
+    if(ehMobile()||!acts.children.length)return;
+    const estoura=()=>acts.scrollWidth>acts.clientWidth+1;
+    if(!estoura())return;
+    if(tb.querySelector('.rota-trilha .rt-mid')){tb.classList.add('top-curto');if(!estoura())return;}
+    const c0=acts.firstElementChild,caixa=(acts.children.length===1&&c0.tagName==='DIV'&&!c0.classList.contains('dd'))?c0:acts;
+    let dd=[...caixa.children].find(e=>e.classList.contains('dd'));
+    const lista=[...caixa.children].filter(e=>e!==dd&&e.matches('button.btn,label.btn')&&!e.classList.contains('btn-primary')&&e.offsetParent);
+    while(estoura()&&lista.length){
+      if(!dd){caixa.insertAdjacentHTML('beforeend',ddMais(''));dd=caixa.lastElementChild;_topDD=dd;}
+      const no=lista.pop(),menu=dd.querySelector('.dd-menu');
+      _topMov.push({no,pai:caixa,prox:no.nextSibling});menu.insertBefore(no,menu.firstChild);
+    }
+    if(estoura())tb.classList.add('top-aperto');   // último recurso: o título ganha reticências, nunca some
+  }finally{if(_topMO){_topMO.takeRecords();_topMO.observe(tb,{childList:true,subtree:true,characterData:true});}}
+}
+function topFitAgenda(){cancelAnimationFrame(_topRaf);_topRaf=requestAnimationFrame(topFit);}
+function topFitIniciar(){const acts=document.getElementById('topActions');if(!acts||_topMO)return;
+  _topMO=new MutationObserver(topFitAgenda);_topMO.observe(document.querySelector('.topbar'),{childList:true,subtree:true,characterData:true});
+  window.addEventListener('resize',topFitAgenda);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(topFitAgenda);topFitAgenda();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',topFitIniciar);else topFitIniciar();
 function bellToggle(){const pop=document.getElementById('bellPop');if(!pop)return;if(pop.style.display==='none'){pop.innerHTML=bellListaHTML(notifMinhas());pop.style.display='';setTimeout(()=>document.addEventListener('click',bellFora),0);}else{pop.style.display='none';document.removeEventListener('click',bellFora);}}
 function bellFora(e){const w=document.getElementById('bellWrap');if(e.target&&!e.target.isConnected)return;   /* clique num item que a lista acabou de redesenhar não é "fora" */
   if(w&&!w.contains(e.target)){const pop=document.getElementById('bellPop');if(pop)pop.style.display='none';document.removeEventListener('click',bellFora);}}
