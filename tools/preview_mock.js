@@ -334,6 +334,12 @@
 
     /* ---------- estoque: comprado aguardando chegada, requisições abertas ---------- */
     if(K.linguica)K.linguica.compra={status:'comprado',qtd:r3(K.linguica.estoqueMin||10),fornecedor:FORN.acou,previsao:diasSoma(HOJE,2),em:emISO(HOJE,'08:15'),por:'Colaborador 7'};
+    /* lista de compras: um produto acima do ideal adicionado por causa de uma reserva e um que a pessoa decidiu não comprar */
+    try{var LI=estoqueItens().filter(function(x){return x.ins.tipo!=='preparado'&&!x.ins.compra;});
+      var acima=LI.filter(function(x){return x.min>0&&x.atual>=x.min&&x.custo>0;})[0];
+      if(acima)acima.ins.lcIncluir={qtd:r3(Math.max(1,acima.min)),manual:true,obs:'Reserva de 40 pessoas no sábado',em:emISO(HOJE,'09:10'),por:'Colaborador 7'};
+      var pul=LI.filter(function(x){return x.comprar&&!(x.crit>0&&x.atual<=x.crit)&&(!acima||x.ins!==acima.ins);})[0];
+      if(pul)pul.ins.lcPular={saldo:r3(pul.atual),critico:false,em:emISO(HOJE,'09:12'),por:'Colaborador 7'};}catch(e){}
     var reqHoje=function(id,para,status,itens,extra){var r=Object.assign({id:id,data:HOJE,turno:'dia',de:EST_ARM_PRINCIPAL,para:para,status:status,pratos:[],itens:itens.filter(function(x){return x.insumoId;}),obs:'',criadoEm:emISO(HOJE,'07:40'),transfId:'',por:'Colaborador 1'},extra||{});DB.requisicoes.push(r);return r;};
     reqHoje('mock-req-1','producao','solicitada',[{insumoId:C('tomate'),qtd:6},{insumoId:C('cebola'),qtd:3},{insumoId:C('frango'),qtd:8},{insumoId:C('creme'),qtd:2}],{enviadaEm:emISO(HOJE,'07:45'),obs:'Para o almoço'});
     reqHoje('mock-req-2','bar','pronta',[{insumoId:C('laranja'),qtd:10},{insumoId:C('limao'),qtd:2},{insumoId:C('acucar'),qtd:2}],{enviadaEm:emISO(HOJE,'07:50'),separandoEm:emISO(HOJE,'08:05'),prontaEm:emISO(HOJE,'08:25'),separadoPor:'Colaborador 7',por:'Colaborador 6'});
