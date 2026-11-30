@@ -72,8 +72,19 @@ async function rodar(largura) {
   const clicaTh = (rot) => pag.evaluate((r) => [...document.querySelectorAll("table.est-pos thead th")].find((th) => th.textContent.trim().startsWith(r)).click(), rot);
   const colsOn = () => pag.evaluate(() => (document.querySelector("#estPosCols button.on") || {}).textContent || "");
 
-  // Essencial é o padrão: sem as 6 colunas, com "Compra" logo depois de Crítico
+  // Crítico opcional (30/11/2026): por padrão a coluna se chama "Mínimo" e não há "Crítico"; "Mostrar crítico" liga, por usuário
   let ths = await cab();
+  checa(ths.includes("Mínimo") && !ths.includes("Ideal"), `${largura}: a coluna não se chama Mínimo: ${JSON.stringify(ths)}`);
+  checa(!ths.includes("Crítico"), `${largura}: Crítico aparece por padrão: ${JSON.stringify(ths)}`);
+  checa(await pag.locator("#estPosCols .est-crit-bt").count() === 1 && (await pag.locator("#estPosCols .est-crit-bt").getAttribute("aria-pressed")) === "false", `${largura}: sem a opção "Mostrar crítico" desmarcada`);
+  await pag.evaluate(() => { SORT.estoque = { k: "crit", d: -1 }; viewEstoque(); });   // ordenado por coluna escondida: volta ao padrão
+  checa(await pag.evaluate(() => SORT.estoque.k === "comprar"), `${largura}: ficou ordenado pelo Crítico escondido`);
+  await pag.locator("#estPosCols .est-crit-bt").click();
+  await pag.waitForTimeout(300);
+  ths = await cab();
+  checa(ths.indexOf("Crítico") === ths.indexOf("Mínimo") + 1, `${largura}: "Mostrar crítico" não pôs Crítico depois de Mínimo: ${JSON.stringify(ths)}`);
+  checa(await pag.evaluate(() => localStorage.getItem(estCritChave()) === "1"), `${largura}: "Mostrar crítico" não ficou guardado`);
+  // Essencial é o padrão: sem as 6 colunas, com "Compra" logo depois de Crítico (ligado acima)
   checa(await colsOn() === "Essencial", `${largura}: a visão padrão não é Essencial (${await colsOn()})`);
   SO_COMPLETA.forEach((c) => checa(!ths.includes(c), `${largura}: Essencial mostra a coluna ${c}`));
   checa(!ths.includes("Compra"), `${largura}: coluna Compra aparece sem nenhum item marcado como comprado`);
