@@ -156,6 +156,9 @@
       toast('Painel Lidera de mentira: 6 restaurantes fictícios. Recarregue a página para voltar ao app.');});
   }
 
+  /* telas de senha (#100): no preview não há banco, então o login nunca aparece sozinho. Abre a tela por cima do app. */
+  function telaLogin(){showLogin(false);}
+  function telaNovaSenhaSim(){telaNovaSenha();}
   function zerarDemo(){
     fechar();
     uxConfirma({titulo:'Zerar e recarregar a demonstração?',texto:'Apaga o que você fez neste preview (só neste navegador) e abre o restaurante de demonstração do zero.',sim:'Zerar',nao:'Cancelar',perigo:true},function(){
@@ -240,6 +243,9 @@
       '<button type="button" class="fs-btn" id="fsimPacotes">Produtos em pacote e caixa<div class="fs-d" style="margin:2px 0 0">Arroz em PCT, óleo em CX, refrigerante em FD e notas em CX para conferir</div></button>'+
       '<button type="button" class="fs-btn" id="fsimReceita8">Preparado com 8 ingredientes<div class="fs-d" style="margin:2px 0 0">Molho da casa com porção de 250 g, ovo em bandeja e azeite em garrafa, para o Quanto comprar</div></button>'+
       '<button type="button" class="fs-btn" id="fsimLidera">Painel Lidera (clientes fictícios)<div class="fs-d" style="margin:2px 0 0">Lista de clientes com logo ou iniciais, cabeçalho e Cadastro do cliente; enviar, trocar e remover logo. Recarregue a página para voltar ao app</div></button>'+
+      '<div class="fs-t">Telas de senha</div>'+
+      '<button type="button" class="fs-btn" id="fsimLogin">Tela de login<div class="fs-d" style="margin:2px 0 0">Entrar e Criar conta, com o olho para mostrar a senha. Sem banco, Entrar não entra de verdade. Recarregue a página para voltar ao app</div></button>'+
+      '<button type="button" class="fs-btn" id="fsimNovaSenha">Definir nova senha<div class="fs-d" style="margin:2px 0 0">A tela que abre pelo link do e-mail, com os dois campos de senha. Recarregue a página para voltar ao app</div></button>'+
       '<button type="button" class="fs-btn" id="fsimZerar">Zerar e recarregar demonstração</button>'+
       '<label class="fs-btn" style="display:block">Abrir um arquivo .json exportado<div class="fs-d" style="margin:2px 0 0">Só lê o arquivo escolhido, neste navegador. Nada é enviado. Nunca coloque esse arquivo no repositório.</div><input type="file" accept=".json,application/json" id="fsimArq" style="display:none"></label>'+
       '</div>';
@@ -262,6 +268,8 @@
     q('fsimPacotes').onclick=cenarioPacotes;
     q('fsimReceita8').onclick=cenarioReceita8;
     q('fsimLidera').onclick=painelLidera;
+    q('fsimLogin').onclick=function(){fechar();telaLogin();};
+    q('fsimNovaSenha').onclick=function(){fechar();telaNovaSenhaSim();};
     q('fsimZerar').onclick=zerarDemo;
     q('fsimArq').onchange=function(){carregarArquivo(this);};
   }
@@ -272,7 +280,7 @@
   }
 
   /* API para o teste automatizado (tools/smoke/simulacao.mjs) e para quem preferir o console */
-  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,estado:lerEstado,abrir:abrir};
+  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,estado:lerEstado,abrir:abrir};
 
   // recarregou com uma simulação ligada: entra de novo como o membro de teste
   var st0=lerEstado();
