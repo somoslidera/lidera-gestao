@@ -52,7 +52,7 @@ FAIXA = """
   try{
     if(typeof sb!=='undefined'&&sb){document.getElementById('flowPreviewFaixa').textContent='ERRO: preview conectado ao banco. Feche esta aba.';return;}
     if(location.search.indexOf('vazio=1')>=0)return;
-    var marca='flow_preview_demo_v1';
+    var marca='flow_preview_demo_v2';
     if(localStorage.getItem(marca))return;
     if(typeof buildDemoDados!=='function'||typeof DEMO_SPECS==='undefined'||!DEMO_SPECS.length)return;
     DB=buildDemoDados(DEMO_SPECS[0]);

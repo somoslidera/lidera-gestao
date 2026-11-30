@@ -2,7 +2,7 @@
    O index.html de produção NÃO tem nada disto, e DEMO_SPECS/buildDemoDados (que também criam as demos de
    verdade no painel admin) não mudam. Na primeira visita ao preview, o preview_build.py monta a demo de
    sempre (buildDemoDados(DEMO_SPECS[0])) e chama flowPreviewMock.montar(), que completa essa demo com
-   ~3 meses de histórico: estoque pelo livro, fichas, financeiro, folha, buffet, desperdícios, checklists e
+   histórico desde janeiro (financeiro, folha e compras; o livro do estoque só nos últimos 3 meses): estoque pelo livro, fichas, financeiro, folha, buffet, desperdícios, checklists e
    notificações. Com ?demo=base o preview abre só a demo de sempre (os smokes antigos usam isso); com
    ?vazio=1, a base vazia.
 
@@ -86,15 +86,19 @@
     var ymDe=function(iso){return iso.slice(0,7);};
     var fimDoMes=function(ym){var p=ym.split('-');return ym+'-'+pad2(new Date(+p[0],+p[1],0).getDate());};
     var ymSoma=function(ym,n){var p=ym.split('-');var d=new Date(+p[0],+p[1]-1+n,1);return d.getFullYear()+'-'+pad2(d.getMonth()+1);};
-    var YM=ymDe(HOJE),YM0=ymSoma(YM,-2);
+    /* histórico desde janeiro do ano corrente (no mínimo 3 meses, para o começo do ano não abrir vazio) */
+    var YM=ymDe(HOJE),YM0=YM.slice(0,4)+'-01';if(YM0>ymSoma(YM,-2))YM0=ymSoma(YM,-2);
     var INI=YM0+'-01';
-    var MESES=[YM0,ymSoma(YM,-1),YM];
+    /* o livro do estoque (kardex) é detalhado só nos últimos 3 meses: antes disso, as compras entram só no financeiro.
+       Com o ano inteiro no livro, o JSON passa de 4,5 MB e encosta no limite do localStorage (~5 MB, menor no iPhone). */
+    var EST_INI=ymSoma(YM,-2)+'-01';if(EST_INI<INI)EST_INI=INI;
+    var MESES=[];for(var ymI=YM0;ymI<=YM;ymI=ymSoma(ymI,1))MESES.push(ymI);
     var horaDe=function(n){return pad2(8+(n%10))+':'+pad2((n*17)%60);};
     var emISO=function(iso,hh){return new Date(iso+'T'+(hh||'10:00')+':00').toISOString();};
 
     try{normData();}catch(e){}
     DB._previewMock=1;
-    DB.conta=DB.conta||{};DB.conta.nome='Sócio 1';
+    DB.conta=DB.conta||{};DB.conta.nome='Sócio 1';DB.conta.restaurante='Lidera Food';
     var f=DB.fin;
     /* ---------- base: tira o que a demo simples tinha só no mês atual (o histórico é refeito aqui) ---------- */
     DB.lancamentos=[];DB.desperdicios=[];DB.cmvRegistros=[];DB.estoqueMov=[];DB.contagens=[];DB.vendasBaixa=[];DB.producoes=[];DB.transferencias=[];DB.requisicoes=[];DB.notificacoes=[];
@@ -163,7 +167,7 @@
       estReceitaPara(s,LOTE[k]).forEach(function(x){porLote[x.insumoId]=(porLote[x.insumoId]||0)+x.q*1.05;});});
 
     /* ---------- livro: saldo inicial (implantação) ---------- */
-    var D0=diasSoma(INI,-1);
+    var D0=diasSoma(EST_INI,-1);
     Object.values(DB.insumos).forEach(function(i){if(!estEstocavel(i)||!uso[i.id]||i.tipo==='preparado')return;var r=ROTA[i._f];var q=r3(uso[i.id]*(r?r.cob:4)*rnd(0.6,0.9));if(i.uni==='un')q=Math.ceil(q);
       estMov('ajuste',i.id,0,{delta:q,custo:custoUnitCompra(i),arm:estArmEntradaDe(i),data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});});
     ['estrog','feijoada','molho'].forEach(function(k){var s=K[k];if(!s||!uso[s.id])return;var q=r3(uso[s.id]*2);estMov('ajuste',s.id,0,{delta:q,custo:estCustoAtual(s),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});});
@@ -180,11 +184,21 @@
       q.pago=true;q.pagoEm=q.data;}});};
     var despesa=function(data,g,sub,desc,valor,forma){if(data>HOJE||!(valor>0))return null;var l={id:uid(),data:data,grupo:g,sub:sub,descricao:desc,valor:r2(valor),forma:forma||'PIX',fornecedor:''};DB.lancamentos.push(l);return l;};
 
-    var precoHoje=function(i,data){var dias=gpDias(INI,data)||0;var base=+i._p0||+i.preco||0;return r2(base*(1+dias*0.0006)*rnd(0.97,1.03));};
+    var precoHoje=function(i,data){var dias=gpDias(EST_INI,data)||0;var base=+i._p0||+i.preco||0;return r2(base*(1+dias*0.0006)*rnd(0.97,1.03));};
     Object.values(DB.insumos).forEach(function(i){if(i.tipo!=='preparado')i._p0=custoUnitCompra(i);});
     var tomateSobe=null;   // a última compra do tomate veio bem mais cara ("Preço subiu" na Posição)
     var ultimaHort=null;for(var dd=HOJE;dd>=diasSoma(HOJE,-6);dd=diasSoma(dd,-1)){if(ROTA.hort.dias.indexOf(dow(dd))>=0){ultimaHort=dd;break;}}
     var limaoCx=false;
+
+    /* compra antes do livro do estoque: só o lançamento (CMV, boleto, preço), sem entrada no kardex */
+    function comprarSoFin(data,fk){var r=ROTA[fk];
+      var cond=r.pag?(r.pag.parcelas?{parcelas:r.pag.parcelas}:{vencimento:diasSoma(data,r.pag.dias)}):null;var nf=null;
+      Object.values(DB.insumos).forEach(function(i){if(i._f!==fk||!uso[i.id]||i.tipo==='preparado')return;
+        var q=uso[i.id]*r.cob*rnd(0.5,0.68)+(porLote[i.id]||0)*0.2;/* calibrado: CMV perto dos meses com livro (~30%) */q=i.uni==='un'?Math.ceil(q):Math.ceil(q*2)/2;var emb=insEmb(i);var nEmb=null;if(emb){nEmb=Math.max(1,Math.ceil(q/emb.qtd-1e-9));q=r3(nEmb*emb.qtd);}
+        if(!(q>0))return;if(!nf){nfSeq[fk]++;nf=String(nfSeq[fk]);}
+        var pu=precoHoje(i,data);var l={id:uid(),data:data,grupo:'CMV',sub:i.sub||i.cat||'',descricao:i.nome,valor:r2(pu*q),insumoId:i.id,qtd:emb?nEmb:q,uni:emb?emb.nome:i.uni,forma:cond?'Boleto':'PIX',fornecedor:FORN[fk],nfe:nf};
+        if(cond)aplicarLiquidacoes(l,cond);if(r.bol)(l.liquidacoes||[]).forEach(function(x){x.bol={linha:linhaBoleto(),em:data,por:'Colaborador 7'};});
+        baixaLiq(l,false);DB.lancamentos.push(l);});}
 
     function comprar(data,fk){var r=ROTA[fk];var itens=[];
       Object.values(DB.insumos).forEach(function(i){if(i._f!==fk||!uso[i.id])return;
@@ -270,17 +284,18 @@
         gerarRecorrentesMes(ym);(f.contasPagar||[]).forEach(function(c){if(c.mesRef===ym&&/Energia|Água|Gás/.test(c.descricao||''))c.valor=r2(c.valor*rnd(0.92,1.1));});
         folhaMes(ym);}
       /* receita do dia, um lançamento por meio */
-      var mesIdx=MESES.indexOf(ym);var tot=RECEITA_DIA*FATOR_DIA[w]*(1+0.03*mesIdx)*rnd(0.9,1.1);receitaMes[ym]=(receitaMes[ym]||0)+tot;
+      var mesIdx=MESES.indexOf(ym);var tot=RECEITA_DIA*FATOR_DIA[w]*(1+0.015*mesIdx)*rnd(0.9,1.1);receitaMes[ym]=(receitaMes[ym]||0)+tot;
       MIX.forEach(function(mx){var m=meioPorId(mx[0]);if(!m)return;var v=r2(tot*mx[1]*rnd(0.85,1.15));
         var l={id:uid(),data:d,grupo:'Receita',sub:m.nome,descricao:'Vendas · '+m.nome,valor:v,forma:m.nome,meioId:m.id,fornecedor:''};aplicarLiquidacoes(l,{});
         (l.liquidacoes||[]).forEach(function(q){if(q.data<=HOJE&&!(m.id==='mrIfood'&&q.data>=diasSoma(HOJE,-7)&&q.data<HOJE)){q.pago=true;q.pagoEm=q.data;}});
         DB.lancamentos.push(l);});
       /* compras do dia */
-      Object.keys(ROTA).forEach(function(fk){if(ROTA[fk].dias.indexOf(w)>=0&&(fk!=='emb'||gpDias(INI,d)%14<7))comprar(d,fk);});
-      /* produção, vendas, perdas */
-      ['feijoada','molho','estrog'].forEach(function(k){produzir(d,k);});
-      if(w===3||w===0||d===HOJE)baixar(d);
-      if(gpDias(INI,d)%9===4)desperdicio(d);
+      var noLivro=d>=EST_INI;
+      Object.keys(ROTA).forEach(function(fk){if(ROTA[fk].dias.indexOf(w)>=0&&(fk!=='emb'||gpDias(INI,d)%14<7))(noLivro?comprar:comprarSoFin)(d,fk);});
+      /* produção, vendas, perdas (só no período do livro) */
+      if(noLivro){['feijoada','molho','estrog'].forEach(function(k){produzir(d,k);});
+        if(w===3||w===0||d===HOJE)baixar(d);
+        if(gpDias(INI,d)%9===4)desperdicio(d);}
       /* despesas variáveis */
       var dia=+d.slice(8,10);
       if(dia===20)despesa(d,'Impostos','Simples Nacional','DAS Simples Nacional',(receitaMes[ymSoma(ym,-1)]||RECEITA_DIA*30)*0.062,'Boleto');
@@ -297,14 +312,17 @@
       /* contas fixas que vencem hoje: pagas no dia (sobram as que ainda vão vencer e uma vencida) */
       (f.contasPagar||[]).forEach(function(c){if(c.vencimento===d&&!c.pago){if(ym===YM&&/Internet/.test(c.descricao||'')&&d<HOJE&&d>=diasSoma(HOJE,-10))return;if(d<=HOJE){c.pago=true;syncContaLanc('contasPagar',c);}}});
       /* fim de mês: contagem e Controle de CMV */
-      if(d===fimDoMes(ym)&&d<HOJE){contagem(d,false);
+      if(d===fimDoMes(ym)&&d<HOJE&&d<diasSoma(EST_INI,-1)){var e0=valorEstoque();   // antes do livro: Controle de CMV sem contagem
+        var compras0=DB.lancamentos.filter(function(l){return l.grupo==='CMV'&&ymDe(l.data)===ym;}).reduce(function(s,l){return s+(+l.valor||0);},0);
+        DB.cmvRegistros.push({id:'mock-cmv-'+ym,data:d,ei:eiMes[ym],compras:r2(compras0),ef:e0,vendas:r2(receitaMes[ym])});eiMes[ymSoma(ym,1)]=e0;}
+      if(d===fimDoMes(ym)&&d<HOJE&&d>=diasSoma(EST_INI,-1)){contagem(d,false);
         var compras=DB.lancamentos.filter(function(l){return l.grupo==='CMV'&&ymDe(l.data)===ym;}).reduce(function(s,l){return s+(+l.valor||0);},0);
         var ef=valorEstoque();DB.cmvRegistros.push({id:'mock-cmv-'+ym,data:d,ei:eiMes[ym],compras:r2(compras),ef:ef,vendas:r2(receitaMes[ym])});eiMes[ymSoma(ym,1)]=ef;}
     }
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
 
     /* ---------- metas de faturamento ---------- */
-    MESES.concat([ymSoma(YM,1)]).forEach(function(ym,i){var base=RECEITA_DIA*30.4*(1+0.03*i);var cfg=metasAno(ym.slice(0,4));
+    MESES.concat([ymSoma(YM,1)]).forEach(function(ym,i){var base=RECEITA_DIA*30.4*(1+0.015*i);var cfg=metasAno(ym.slice(0,4));
       cfg.meses[ym]={minimo:Math.round(base*0.92/1000)*1000,realista:Math.round(base*1.02/1000)*1000,desafiador:Math.round(base*1.12/1000)*1000};});
 
     /* ---------- contas a receber ---------- */
