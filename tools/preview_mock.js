@@ -351,6 +351,8 @@
       DB.equipe=(DB.equipe||[]).filter(function(m){return m.id!==a[0];});
       DB.equipe.push({id:a[0],nome:a[1],email:a[0]+'@restaurante-demo.invalid',senha:'',nivel:nivel,permissoes:N.perms.slice(),setores:a[3].slice(),sub:subDe(N)});});
 
+    /* ---------- logo fictícia (#79): aparece no rodapé do menu e em Configurações → Conta ---------- */
+    DB.conta.logo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1D3573"/><circle cx="32" cy="30" r="15" fill="none" stroke="#A48A57" stroke-width="4"/><path d="M24 30h16M32 22v16" stroke="#F2F2F2" stroke-width="4" stroke-linecap="round"/><text x="32" y="58" font-family="Arial" font-size="8" font-weight="700" fill="#F2F2F2" text-anchor="middle">DEMO</text></svg>');
     /* ---------- buffet: os últimos 21 dias, hoje incluído (o mapa já vem da demo) ---------- */
     var bf=DB.buffet||{};var kg=+bf.precoVendaKg||45.9;
     if((bf.cubas||[]).length){DB.buffetDias={};for(var k=20;k>=0;k--){var iso=diasSoma(HOJE,-k);var cons=0;

@@ -124,6 +124,38 @@
     save();refazer();toast('Preparado com 8 ingredientes pronto (veja Estoque › Quanto comprar)');
   }
 
+
+  /* Painel Lidera de mentira (só no preview): banco em memória com 6 restaurantes fictícios, para ver a logo na lista,
+     no cabeçalho e no Cadastro do cliente. Enviar, trocar e remover logo funcionam; recarregar a página volta ao app. */
+  function svgLogo(fundo,letra,cor,forma){var f=forma==='c'?'<circle cx="32" cy="32" r="30" fill="'+fundo+'"/>':'<rect width="64" height="64" rx="12" fill="'+fundo+'"/>';
+    return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+f+'<text x="32" y="42" font-family="Georgia,serif" font-size="30" font-weight="700" fill="'+cor+'" text-anchor="middle">'+letra+'</text></svg>');}
+  function painelLidera(){
+    fechar();
+    var hoje=new Date().toISOString();
+    var base=[['Restaurante Demo Brasa',svgLogo('#1a120d','B','#e0702a','c'),'brasa'],['Pizzaria Exemplo',svgLogo('#7a141b','P','#f2d38a'),'rubi'],
+      ['Cantina Fictícia',svgLogo('#f4ead8','C','#4a2f20','c'),'rustico'],['Hamburgueria Teste',svgLogo('#111','H','#fff','c'),'grafite'],
+      ['Buffet Modelo','',''],['Sushi Demonstração','','']];
+    var ORGS=base.map(function(b,i){return {id:'00000000-0000-4000-8000-00000000000'+(i+1),nome:b[0],status:'ativo',consultor_id:null,responsavel:'Sócio '+(i+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
+      dados:{conta:{restaurante:b[0],logo:b[1],tema:b[2]},_cadastro:{segmento:'Restaurante à la carte',instagram:'https://www.instagram.com/exemplo/'}}};});
+    /* o sb do app é const (null no preview): em vez de banco falso, as funções do painel que leem e gravam trabalham em memória */
+    var acha=function(id){return ORGS.find(function(x){return x.id===id;});};
+    var salvo=function(){var st=document.getElementById('cad_status');if(st){st.textContent='Salvo ✓ (só neste navegador)';st.style.color='var(--green)';}};
+    window.adminCarregarOrgs=function(){return Promise.resolve(ORGS);};
+    window.cadSaveOrg=function(){salvo();return Promise.resolve(true);};
+    window.cadNomeSave=function(o,v){var x=acha(o.id);if(x){x.dados.conta.restaurante=v;}salvo();return Promise.resolve(true);};
+    window.projSaveOrg=function(){return Promise.resolve(true);};
+    window.adminSaveOrgKeys=function(){return Promise.resolve(true);};
+    var conta=function(id,campo,valor){var x=acha(id);if(!x)return;x.dados.conta=Object.assign({},x.dados.conta||{},(function(o){o[campo]=valor;return o;})({}));};
+    window.cadLogoSalvar=function(id,ref){conta(id,'logo',ref);return Promise.resolve();};
+    if(typeof cadContaSalvar==='function')window.cadContaSalvar=function(id,campo,valor){conta(id,campo,valor);return Promise.resolve();};
+    window.logoEnviarArquivo=function(id,f){return logoQuadrado(f).then(logoDataURL);};
+    try{IS_SUPER=true;}catch(e){}
+    Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
+      try{adminModo='clientes';}catch(e){}
+      try{renderAdmin();}catch(e){try{renderAdminList();renderAdminMain();}catch(e2){}}
+      toast('Painel Lidera de mentira: 6 restaurantes fictícios. Recarregue a página para voltar ao app.');});
+  }
+
   function zerarDemo(){
     fechar();
     uxConfirma({titulo:'Zerar e recarregar a demonstração?',texto:'Apaga o que você fez neste preview (só neste navegador) e abre o restaurante de demonstração do zero.',sim:'Zerar',nao:'Cancelar',perigo:true},function(){
@@ -207,6 +239,7 @@
       '<button type="button" class="fs-btn" id="fsimSetoresCen">Restaurante com setores<div class="fs-d" style="margin:2px 0 0">Cozinha, Pizzaria e Churrascaria, com produtos e preparados vinculados e saldo em cada um</div></button>'+
       '<button type="button" class="fs-btn" id="fsimPacotes">Produtos em pacote e caixa<div class="fs-d" style="margin:2px 0 0">Arroz em PCT, óleo em CX, refrigerante em FD e notas em CX para conferir</div></button>'+
       '<button type="button" class="fs-btn" id="fsimReceita8">Preparado com 8 ingredientes<div class="fs-d" style="margin:2px 0 0">Molho da casa com porção de 250 g, ovo em bandeja e azeite em garrafa, para o Quanto comprar</div></button>'+
+      '<button type="button" class="fs-btn" id="fsimLidera">Painel Lidera (clientes fictícios)<div class="fs-d" style="margin:2px 0 0">Lista de clientes com logo ou iniciais, cabeçalho e Cadastro do cliente; enviar, trocar e remover logo. Recarregue a página para voltar ao app</div></button>'+
       '<button type="button" class="fs-btn" id="fsimZerar">Zerar e recarregar demonstração</button>'+
       '<label class="fs-btn" style="display:block">Abrir um arquivo .json exportado<div class="fs-d" style="margin:2px 0 0">Só lê o arquivo escolhido, neste navegador. Nada é enviado. Nunca coloque esse arquivo no repositório.</div><input type="file" accept=".json,application/json" id="fsimArq" style="display:none"></label>'+
       '</div>';
@@ -228,6 +261,7 @@
     q('fsimSetoresCen').onclick=cenarioSetores;
     q('fsimPacotes').onclick=cenarioPacotes;
     q('fsimReceita8').onclick=cenarioReceita8;
+    q('fsimLidera').onclick=painelLidera;
     q('fsimZerar').onclick=zerarDemo;
     q('fsimArq').onchange=function(){carregarArquivo(this);};
   }
@@ -238,7 +272,7 @@
   }
 
   /* API para o teste automatizado (tools/smoke/simulacao.mjs) e para quem preferir o console */
-  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,estado:lerEstado,abrir:abrir};
+  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,estado:lerEstado,abrir:abrir};
 
   // recarregou com uma simulação ligada: entra de novo como o membro de teste
   var st0=lerEstado();
