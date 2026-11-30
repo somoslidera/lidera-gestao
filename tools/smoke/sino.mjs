@@ -40,10 +40,13 @@ for (const w of [1280,390]) { const p = await b.newPage({ viewport: { width: w, 
  const badge=()=>p.evaluate(()=>{const b=document.getElementById('notifN');return b.style.display==='none'?0:+b.textContent;});
  const n0=await badge(); await p.evaluate(()=>bellToggle()); await p.waitForTimeout(200);
  const hash0=await p.evaluate(()=>location.hash);
- await p.locator('#bellPop .bi.nova .bell-mk').first().click(); await p.waitForTimeout(200);
+ await p.locator('#bellPop .bi.nova .ntf-sw').first().click(); await p.waitForTimeout(200);
+ ck(await p.evaluate(()=>{const it=[...document.querySelectorAll('#bellPop .ntf-it')];return it.length>0&&it.every(x=>x.querySelector('.ntf-ico svg'));}), `${w}: toda notificação do popup tem ícone`);
+ ck(await p.evaluate(()=>[...document.querySelectorAll('#bellPop .ntf-it')].every(x=>x.classList.contains('nova')!==x.querySelector('.ntf-sw').classList.contains('on'))), `${w}: chave ligada = lida (e desligada = não lida)`);
+ ck(await p.evaluate(()=>document.querySelector('#bellPop .ntf-it .ntf-ico.ntf-estoque svg rect')!==null), `${w}: requisição usa o ícone de prancheta`);
  ck(await badge()===n0-1, `${w}: marcar uma como lida baixa o contador (${n0}→${await badge()})`);
  ck(await p.evaluate(()=>document.getElementById('bellPop').style.display!=='none') && await p.evaluate(()=>location.hash)===hash0, `${w}: o botão não abre a notificação nem fecha a lista`);
- await p.locator('#bellPop .bi:not(.nova) .bell-mk').first().click(); await p.waitForTimeout(200);
+ await p.locator('#bellPop .bi:not(.nova) .ntf-sw').first().click(); await p.waitForTimeout(200);
  ck(await badge()===n0, `${w}: marcar como não lida volta o contador`);
  await p.getByText('marcar todas como lidas').click(); await p.waitForTimeout(200);
  ck(await badge()===0 && await p.getByText('marcar todas como lidas').count()===0, `${w}: todas como lidas zera o contador e esconde o link`);
@@ -52,5 +55,17 @@ for (const w of [1280,390]) { const p = await b.newPage({ viewport: { width: w, 
  ck(await badge()===Math.min(tot,99) && await p.locator('#bellPop .bi:not(.nova)').count()===0, `${w}: todas como não lidas (${await badge()} de ${tot})`);
  await p.screenshot({ path: S+`bell-${w}.png`, clip: w>600?{x:w-460,y:0,width:460,height:520}:{x:0,y:0,width:390,height:620} });
  ck(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth), `${w}: sem rolagem lateral`);
+ await p.evaluate(()=>{bellLerTodas();bellMarcar(notifMinhas()[0].id,false);});
+ await p.getByText('Ver todas as notificações').click(); await p.waitForTimeout(400);
+ ck(await p.evaluate(()=>location.hash)==='#/notificacoes' && await p.evaluate(()=>document.getElementById('pageTitle').textContent)==='Notificações', `${w}: "Ver todas" abre #/notificacoes`);
+ const nPag=await p.locator('#view .ntf-it').count(); const nTot=await p.evaluate(()=>notifMinhas().length);
+ ck(nPag===nTot && await p.locator('#view .ntf-it .ntf-ico svg').count()===nTot, `${w}: página lista as ${nTot} com ícone`);
+ await p.getByRole('button',{name:/^Não lidas/}).click(); await p.waitForTimeout(200);
+ ck(await p.locator('#view .ntf-it').count()===1, `${w}: filtro "Não lidas" mostra só a não lida`);
+ await p.locator('#view .ntf-it .ntf-sw').first().click(); await p.waitForTimeout(200);
+ ck(await p.locator('#view .ntf-it').count()===0 && await badge()===0, `${w}: chave na página marca como lida e sai do filtro`);
+ ck(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth), `${w}: página sem rolagem lateral`);
+ await p.getByRole('button',{name:/^Todas \(/}).click(); await p.waitForTimeout(200);
+ await p.screenshot({ path: S+`notificacoes-${w}.png`, fullPage:false });
  ck(errs.length===0, `${w}: sem erro de JS ${errs.join(' ')}`); await p.close(); }
 console.log(out.join('\n')); await b.close(); srv.close(); process.exit(ok?0:1);
