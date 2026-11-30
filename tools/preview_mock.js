@@ -99,6 +99,8 @@
     try{normData();}catch(e){}
     DB._previewMock=1;
     DB.conta=DB.conta||{};DB.conta.nome='Sócio 1';DB.conta.restaurante='Lidera Food';
+    /* logo fictícia (#79): aparece no rodapé do menu e em Configurações → Conta */
+    DB.conta.logo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1D3573"/><circle cx="32" cy="30" r="15" fill="none" stroke="#A48A57" stroke-width="4"/><path d="M24 30h16M32 22v16" stroke="#F2F2F2" stroke-width="4" stroke-linecap="round"/><text x="32" y="58" font-family="Arial" font-size="8" font-weight="700" fill="#F2F2F2" text-anchor="middle">DEMO</text></svg>');
     var f=DB.fin;
     /* ---------- base: tira o que a demo simples tinha só no mês atual (o histórico é refeito aqui) ---------- */
     DB.lancamentos=[];DB.desperdicios=[];DB.cmvRegistros=[];DB.estoqueMov=[];DB.contagens=[];DB.vendasBaixa=[];DB.producoes=[];DB.transferencias=[];DB.requisicoes=[];DB.notificacoes=[];
