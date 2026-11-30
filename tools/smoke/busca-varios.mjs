@@ -1,5 +1,6 @@
 // "Adicionar vários de uma vez" na Transferência e na Movimentação: o filtro aceita digitar letra por letra
 // (no celular o campo era recriado a cada letra e o cursor voltava ao começo: "morango" saía ao contrário).
+// Também: em várias telas, o texto das buscas com lupa começa depois do ícone.
 // Confere valor, cursor no fim, o mesmo campo do começo ao fim e a quantidade entrando no rascunho. 1280 e 390 px (toque).
 //
 //   python3 ../preview_build.py && node busca-varios.mjs
@@ -76,6 +77,23 @@ async function rodar(largura) {
     checa(r3.valor === alvo && r3.n >= 1, `${tag}: depois da quantidade, filtro "${r3.valor}" e ${r3.n} produto(s) no rascunho`);
     if (J.nome === "transferência") await pag.screenshot({ path: join(PRINTS, `busca-varios-${largura}.png`) });
     await pag.evaluate(() => closeModal());
+  }
+  // lupa dos campos de busca: o texto começa depois do ícone em todas as telas (o filtro da Requisição tinha padding no style)
+  const telas = [
+    ["requisição", () => { estoqueTab = "requisicoes"; go("estoque"); estReqSel = null; estReqNova(); }],
+    ["produtos", () => go("insumos")],
+    ["fichas", () => go("fichas")],
+    ["posição", () => { estoqueTab = "posicao"; go("estoque"); }],
+    ["contagem", () => { estoqueTab = "contagem"; go("estoque"); }],
+    ["produção", () => { estoqueTab = "producao"; go("estoque"); }],
+    ["lista de compras", () => { estoqueTab = "compras"; go("estoque"); }],
+  ];
+  for (const [nome, abrir] of telas) {
+    await pag.evaluate(abrir).catch(() => {});
+    await pag.waitForTimeout(250);
+    const ruins = await pag.evaluate(() => [...document.querySelectorAll("input.ux-busca")].filter((i) => i.offsetParent).map((i) => ({ ph: i.placeholder, pl: parseFloat(getComputedStyle(i).paddingLeft) })).filter((x) => x.pl < 30));
+    checa(!ruins.length, `${L} ${nome}: busca com o texto por baixo da lupa: ${JSON.stringify(ruins)}`);
+    if (nome === "requisição") await pag.screenshot({ path: join(PRINTS, `busca-lupa-req-${largura}.png`) });
   }
   checa(!erros.length, `${L}: erro de JavaScript: ${erros[0]}`);
   await ctx.close();
