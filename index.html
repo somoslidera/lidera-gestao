@@ -9114,7 +9114,12 @@ async function saveMembro(){const m=DB.equipe.find(x=>x.id===editMembroId);if(!m
     if(btn){btn.disabled=true;btn.textContent='Criando acesso...';}
     let res;try{res=await chamarFn('criar-membro',{acao:'criar',email,senha,nome,orgId:(ORG&&ORG.id)});}catch(e){res={data:{error:(e&&e.message)||'Falha de conexão'}};}
     if(btn){btn.disabled=false;btn.textContent='Salvar membro';}
-    if(!res||!res.data||!res.data.ok)return membroErro(membroErroTraduz(res&&res.data&&res.data.error,email));
+    if(!res||!res.data||!res.data.ok){
+      // o login já existe: se é DESTA conta (perfil com o mesmo org_id), vincula em vez de criar outro
+      const errTxt=((res&&res.data&&res.data.error)||'').toLowerCase();
+      if(/already (been )?registered|email_exists/.test(errTxt)&&ORG){let p=null;try{p=(await sb.from('perfis').select('id,org_id,papel').eq('email',email).maybeSingle()).data;}catch(e){}
+        if(p&&p.org_id===ORG.id&&p.papel==='cliente'){m.authId=p.id;m.criado=true;m.vinculado=true;save();closeModal();viewEquipe();toast('Este e-mail já tinha login neste restaurante: vinculado à Equipe com o nível escolhido.');return;}}
+      return membroErro(membroErroTraduz(res&&res.data&&res.data.error,email));}
     m.authId=res.data.authId;m.criado=true;
     save();closeModal();viewEquipe();toast('Acesso criado! O membro já entra com o e-mail e a senha.');return;
   }
@@ -12663,6 +12668,14 @@ function showUnidades(){
     <div style="text-align:center;margin-top:16px"><a onclick="logout()" style="color:var(--muted);cursor:pointer;font-size:12.5px">Sair</a></div></div>`;
 }
 async function abrirUnidade(id){hideLogin();await entrarComoCliente(id,DONO_EMAIL);}
+/* Quem entra como o quê (regra pura, testada em tools/smoke/acesso.mjs):
+   - administrador da conta = e-mail gravado em conta.email; sem e-mail gravado, só quem entra numa conta com a Equipe ainda vazia;
+   - dono de várias unidades (donoGrupo) também é administrador, se não estiver na Equipe;
+   - quem está na Equipe usa as permissões dela; os demais ficam sem acesso. */
+function acessoLogin(emailLogin,donoEmail,equipe,donoGrupo){emailLogin=(emailLogin||'').trim().toLowerCase();donoEmail=(donoEmail||'').trim().toLowerCase();
+  const naEquipe=emailLogin?(equipe||[]).find(x=>(x.email||'').trim().toLowerCase()===emailLogin)||null:null;
+  const ehAdmin=!!emailLogin&&((donoEmail?emailLogin===donoEmail:(!naEquipe&&!(equipe||[]).length))||(!!donoGrupo&&!naEquipe));
+  return {naEquipe,ehAdmin};}
 async function entrarComoCliente(orgId,email){
   if(!orgId){telaMensagem('Conta sem restaurante vinculado','Sua conta foi criada, mas ainda não está liberada por um administrador. Aguarde a liberação.');return;}
   let org=null;try{org=(await sb.from('organizacoes').select('*').eq('id',orgId).single()).data;}catch(e){}
@@ -12677,16 +12690,20 @@ async function entrarComoCliente(orgId,email){
   DB.conta=DB.conta||{};
   const emailLogin=(email||'').trim().toLowerCase();
   const donoEmail=(DB.conta.email||'').trim().toLowerCase();
-  const naEquipe=emailLogin?(DB.equipe||[]).find(x=>(x.email||'').toLowerCase()===emailLogin):null;
-  const ehAdmin=!!emailLogin&&(donoEmail?emailLogin===donoEmail:!naEquipe);
+  // Dono de várias unidades (organizacoes.consultor_id = ele) entra com acesso total em cada uma.
+  const donoGrupo=!!(ORG&&ORG.consultor_id&&DONO_UID&&ORG.consultor_id===DONO_UID);
+  const {naEquipe,ehAdmin}=acessoLogin(emailLogin,donoEmail,DB.equipe,donoGrupo);
   if(ehAdmin){
-    if(!donoEmail&&emailLogin){DB.conta.email=emailLogin;setTimeout(()=>{try{save();}catch(e){}},800);} // fixa o admin da conta 1x, p/ nunca mais ser limitado se for adicionado à Equipe
+    if(!donoEmail&&emailLogin&&!donoGrupo){DB.conta.email=emailLogin;setTimeout(()=>{try{save();}catch(e){}},800);} // fixa o admin da conta 1x, p/ nunca mais ser limitado se for adicionado à Equipe
   }else if(naEquipe){
     MEMBRO_PERMS=(naEquipe.permissoes||[]).slice();normMembro(naEquipe);
     const ehAdminEquipe=naEquipe.nivel==='admin';
     MEMBRO_SUB=(!ehAdminEquipe&&naEquipe.sub&&typeof naEquipe.sub==='object')?Object.assign({},naEquipe.sub):null;
     MEMBRO_SETORES=ehAdminEquipe?null:(naEquipe.setores||[]).slice();MEMBRO_NOME=naEquipe.nome||emailLogin;MEMBRO_NIVEL=naEquipe.nivel||'';
     if(!MEMBRO_PERMS.length){telaMensagem('Acesso não configurado','Seu acesso ainda não tem áreas liberadas. Fale com o responsável pela conta.');return;}
+  }else{
+    // login desta conta que não é o administrador nem está na Equipe: sem acesso até alguém cadastrar em Equipe
+    telaMensagem('Acesso não configurado','Seu e-mail ainda não está na Equipe deste restaurante. Peça ao responsável pela conta para cadastrar você em Equipe.');return;
   }
   bannerCloud();renderFoot();setSaveStatus('saved');iniciarPoll();
   if(MEMBRO_PERMS){aplicarAcessoMembro();go(MEMBRO_PERMS[0]);}
