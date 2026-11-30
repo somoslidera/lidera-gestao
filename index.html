@@ -10777,6 +10777,26 @@ function estDerivDetTxt(x){const l=estDerivPor(x);const u=uSym(x.uni);if(!l.leng
 /* Posição e lista de compras: ideal e crítico de porcionado em porções */
 function estIdealVal(x,k){const v=k==='min'?x.min:x.crit;if(!v)return '';return estEhPorc(x.ins)?estNPorc(x.ins,v):v;}
 function estIdealSet(id,campo,v){if(!podeIdeal())return toast('Sem permissão para alterar o mínimo e o crítico. Peça ao administrador: Equipe → seu acesso → Alterar estoque mínimo e crítico');const ins=DB.insumos[id];if(!ins)return;const n=parseFloat(v)||0;ins[campo]=estEhPorc(ins)?opQtdUni(ins,n):n;finTouch();}
+/* Posição: Mínimo e Crítico editados na tabela (#99). Reordenar a cada valor fazia a linha mudar de lugar e o próximo
+   número cair em outro produto. Enquanto a pessoa edita, só a linha e os totais do topo se atualizam; a tabela volta a
+   ordenar quando o foco sai dela (ou ao trocar filtro, ordenar, recarregar). */
+let estPosAdiado=false,estPosSoTopo=false;
+function estPosIdealMudou(el){estPosAdiado=true;
+  const tr=el&&el.closest('tr'),id=tr&&tr.dataset.ins;
+  if(id){const x=estoqueItens().find(y=>y.ins.id===id);const c=tr.querySelector('input[oninput*="estoqueCrit"]');
+    if(x&&c){const red=x.crit>0&&x.atual<=x.crit;c.style.borderColor=red?'var(--red)':'';c.style.color=red?'var(--red)':'';c.style.fontWeight=red?'700':'';}}
+  estPosSoTopo=true;try{viewEstoque();}catch(e){}finally{estPosSoTopo=false;}}
+function estPosTrocaTopo(html){const t=document.createElement('template');t.innerHTML=html;const v=$('#view');if(!v)return;
+  ['.kpi-grid','#estPosStatus'].forEach(sel=>{const novo=t.content.querySelector(sel),velho=v.querySelector(sel);if(novo&&velho)velho.replaceWith(novo);});
+  try{kpiFit(v);}catch(e){}}
+function estPosSaiu(ev){if(!estPosAdiado)return;const tb=document.getElementById('estoqueTbody');if(tb&&ev.relatedTarget&&tb.contains(ev.relatedTarget))return;
+  // clique fora (ex.: no cabeçalho para ordenar): espera o clique terminar, para não sumir com o alvo dele
+  const fim=()=>setTimeout(()=>{if(!estPosAdiado||current!=='estoque'||estoqueTab!=='contagem')return;const t=document.getElementById('estoqueTbody');if(t&&t.contains(document.activeElement))return;
+    if(document.querySelector('#modalRoot .modal'))return;telaRedesenhar();},0);
+  if(!estPosApertado)return fim();let ok=false;const uma=()=>{if(ok)return;ok=true;fim();};['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,uma,{once:true,capture:true}));}
+let estPosApertado=false;
+document.addEventListener('pointerdown',()=>{estPosApertado=true;},true);
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{estPosApertado=false;},true));
 function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual);}
 
 /* contagem: porcionado contado em porções; busca e categoria filtram sem perder o que já foi digitado */
@@ -11091,6 +11111,7 @@ function imprimirContagem(cat){
   setTimeout(fim,1500);
 }
 function viewEstoque(){
+  if(!estPosSoTopo)estPosAdiado=false;   // redesenho completo: a Posição volta a ordenar
   const abas=estAbasPermitidas();if(!abas.some(([k])=>k===estoqueTab)){if(!abas.length){$('#topActions').innerHTML='';$('#view').innerHTML=`<div class="card">${emptyState('Sem permissões de estoque','Peça ao administrador para liberar o que você pode fazer em Estoque & Compras.','')}</div>`;return;}estoqueTab=abas[0][0];estReqSel=null;}
   const items=estoqueItens();try{estCritAvisos(items);}catch(e){}
   const valorTotal=items.reduce((s,x)=>s+x.valorEstoque,0);
@@ -11134,7 +11155,7 @@ function viewEstoque(){
     const visiveis=['comprar','nome','min','pacotes','uni'].concat(CRIT?['crit']:[],VCOMPRA?['compra']:[],!MULTI||souDoPrincipal()?['atual']:[],COMP?['grupo','sub','fornecedor']:[],VCUSTO?['custo','ultCompra']:[]);
     if(!visiveis.includes(SORT.estoque.k))SORT.estoque={k:'comprar',d:-1};   // ordenado por coluna que sumiu (visão, filtro "Preço subiu", marca de compra): volta ao padrão
     const filt=applySort('estoque',filt0);window.EST_POS_FILT=filt;const CHIPS=estPosKpisHTML(baseCat,SEMEMB);
-    $('#view').innerHTML=`
+    const _posHtml=`
     ${estTabsHTML()}
     ${souDoPrincipal()&&!podeVerValores()?`<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="kpi"><div class="ic ${comprarList.length?'ic-red':'ic-green'}">${ico('cmv')}</div><div class="k-lbl">Itens a comprar</div><div class="k-val" style="color:${comprarList.length?'var(--red)':'var(--green)'}">${comprarList.length}</div><div class="k-sub" style="color:var(--soft)">abaixo do mínimo</div></div><div class="kpi"><div class="ic ic-navy">${ico('cmv')}</div><div class="k-lbl">Produtos no estoque</div><div class="k-val">${items.length}</div><div class="k-sub" style="color:var(--soft)">${itCMV.length} do CMV · ${itFora.length} fora</div></div></div>${estAlertasHTML(items,CHIPS)}`:souDoPrincipal()?`<div class="kpi-grid kpi5">
       <div class="kpi"><div class="ic ic-navy">${ico('cash')}</div><div class="k-lbl">Estoque CMV</div><div class="k-val">${fmtBRL(valorCMV)}</div><div class="k-sub" style="color:var(--soft)">${itCMV.length} produtos · entra no CMV</div></div>
@@ -11150,11 +11171,11 @@ function viewEstoque(){
       ${estPosColsHTML(COMP)}</div>
     <div class="card"><div class="scroll-x"><table class="tc est-pos">
       <thead><tr>${thS('estoque','Insumo','nome')}${thS('estoque','Mínimo','min',1)}${CRIT?thS('estoque','Crítico','crit',1):''}${VCOMPRA?thS('estoque','Compra','compra',0,'Comprado, aguardando chegada (marcado na Lista de Compras)'):''}${MULTI?ARMS.map(a=>`<th class="num" title="Saldo em ${esc(a.nome)}">${esc(estArmCurto(a))}</th>`).join('')+(souDoPrincipal()?thS('estoque','Total','atual',1):''):thS('estoque','Atual','atual',1)}${thS('estoque','Em pacotes','pacotes',1)}<th class="num" title="Dias de estoque pelo consumo dos últimos 30 dias (vendas baixadas, perdas e saídas)">Cobertura</th>${COMP?thS('estoque','Categoria','grupo')+thS('estoque','Subcategoria','sub')+thS('estoque','Fornecedor','fornecedor'):''}${VCUSTO?thS('estoque','Custo médio','custo',1)+thS('estoque','Última compra','ultCompra',1):''}${VPORC?`<th class="num" title="Subprodutos com porção definida no cadastro: custo médio × tamanho da porção">Custo por porção</th>`:''}${thS('estoque','Unid.','uni',1)}</tr></thead>
-      <tbody id="estoqueTbody">${filt.map(x=>`
+      <tbody id="estoqueTbody" onfocusout="estPosSaiu(event)">${filt.map(x=>`
         <tr data-ins="${x.ins.id}" data-busca="${esc([x.nome,x.cat,x.sub,x.fornecedor,insFornAtual(x.ins)].filter(Boolean).join(' '))}">
           <td><a onclick="estKardex('${x.ins.id}')" title="Ver o kardex (histórico de entradas e saídas)" style="font-weight:700;cursor:pointer">${esc(x.nome)}</a>${x.ins.tipo==='preparado'?'<div style="font-size:11px;color:var(--gold);font-weight:600">subproduto</div>':''}</td>
-          <td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right" value="${estIdealVal(x,'min')}" placeholder="0" title="Estoque mínimo: abaixo dele, o produto entra na lista de compras, que sugere completar até ele${estEhPorc(x.ins)?' (em porções)':''}" oninput="estIdealSet('${x.ins.id}','estoqueMin',this.value)" onchange="viewEstoque()">`:`<span style="color:var(--muted)">${x.min?(estEhPorc(x.ins)?estQP(x.ins,x.min,true):estQ(x.min)):'—'}</span>`}${estEhPorc(x.ins)?'<div class="gp-mini">porções</div>':''}</td>
-          ${CRIT?`<td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right;${x.crit>0&&x.atual<=x.crit?'border-color:var(--red);color:var(--red);font-weight:700':''}" value="${estIdealVal(x,'crit')}" placeholder="—" title="Estoque crítico (ponto de pedido): ao chegar aqui, entra na lista de compras. Vazio = usa o mínimo.${estEhPorc(x.ins)?' Em porções.':''}" oninput="estIdealSet('${x.ins.id}','estoqueCrit',this.value)" onchange="viewEstoque()">`:`<span style="color:${x.crit>0&&x.atual<=x.crit?'var(--red)':'var(--muted)'}">${x.crit?(estEhPorc(x.ins)?estQP(x.ins,x.crit,true):estQ(x.crit)):'—'}</span>`}</td>`:''}
+          <td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right" value="${estIdealVal(x,'min')}" placeholder="0" title="Estoque mínimo: abaixo dele, o produto entra na lista de compras, que sugere completar até ele${estEhPorc(x.ins)?' (em porções)':''}" oninput="estIdealSet('${x.ins.id}','estoqueMin',this.value)" onchange="estPosIdealMudou(this)">`:`<span style="color:var(--muted)">${x.min?(estEhPorc(x.ins)?estQP(x.ins,x.min,true):estQ(x.min)):'—'}</span>`}${estEhPorc(x.ins)?'<div class="gp-mini">porções</div>':''}</td>
+          ${CRIT?`<td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right;${x.crit>0&&x.atual<=x.crit?'border-color:var(--red);color:var(--red);font-weight:700':''}" value="${estIdealVal(x,'crit')}" placeholder="—" title="Estoque crítico (ponto de pedido): ao chegar aqui, entra na lista de compras. Vazio = usa o mínimo.${estEhPorc(x.ins)?' Em porções.':''}" oninput="estIdealSet('${x.ins.id}','estoqueCrit',this.value)" onchange="estPosIdealMudou(this)">`:`<span style="color:${x.crit>0&&x.atual<=x.crit?'var(--red)':'var(--muted)'}">${x.crit?(estEhPorc(x.ins)?estQP(x.ins,x.crit,true):estQ(x.crit)):'—'}</span>`}</td>`:''}
           ${VCOMPRA?`<td class="tc-full est-compra-td">${estCompraTagHTML(x.ins)}</td>`:''}
           ${MULTI?ARMS.map(a=>{const v=estSaldoArm(x.ins,a.id);return `<td class="num" style="${v<-0.0005?'color:var(--red);font-weight:700':''}" title="${v<-0.0005?'Saldo negativo: saiu mais do que entrou neste armazém':''}${v&&estEhPorc(x.ins)?estQReqBase(v,x.ins):''}">${v?(estEhPorc(x.ins)?estQP(x.ins,v,true):estQ(v)):'<span style=\"color:var(--soft)\">—</span>'}</td>`;}).join('')+(souDoPrincipal()?`<td class="num"><b>${estAtualCel(x)}</b></td>`:''):`<td class="num"><b>${estAtualCel(x)}</b></td>`}
           <td class="num">${estPacotesCel(x,SEMEMB)}</td>
@@ -11166,6 +11187,8 @@ function viewEstoque(){
           <td class="num">${uSym(x.uni)}</td>
         </tr>`).join('')}</tbody>
     </table></div></div>`;
+    if(estPosSoTopo)return estPosTrocaTopo(_posHtml);
+    $('#view').innerHTML=_posHtml;
     if(buscaEst){const _e=$('#estBusca');if(_e)filtrarLinhas(_e,'#estoqueTbody');}
     return;
   }
