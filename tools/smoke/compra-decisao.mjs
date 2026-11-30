@@ -1,5 +1,5 @@
 // Teste da decisão de quem compra na Lista de Compras (30/11/2026):
-// "pode esperar" (abaixo do ideal e acima do crítico) com "+ Incluir na compra", "Não vou comprar"
+// "pode esperar" (abaixo do mínimo e acima do crítico) com "+ Incluir na compra", "Não vou comprar"
 // com o bloco dos pulados, e "+ Adicionar produto" para qualquer produto (reserva grande, evento).
 // Roda contra o _site/ (sem banco), em 1280 e 390 px.
 //
@@ -75,7 +75,7 @@ async function rodar(largura) {
   checa(e.lista.includes(P1.nome) && e.lista.includes(P3.nome) && e.lista.includes(P6.nome), `${largura}: lista sem os do crítico/sem crítico: ${JSON.stringify(e.lista)}`);
   checa(!e.lista.includes(P2.nome) && !e.lista.includes(P5.nome) && !e.lista.includes(P4.nome), `${largura}: lista com item que pode esperar ou acima do ideal`);
   checa(e.band.includes(P2.nome) && e.band.includes(P5.nome) && !e.band.includes(P4.nome) && !e.band.includes(P1.nome), `${largura}: bloco "pode esperar" errado: ${JSON.stringify(e.band)}`);
-  checa(/2 abaixo do ideal, acima do crítico/.test(await pag.locator(".lc-espera summary").innerText().catch(() => "")), `${largura}: título do bloco sem a contagem`);
+  checa(/2 abaixo do mínimo, acima do crítico/.test(await pag.locator(".lc-espera summary").innerText().catch(() => "")), `${largura}: título do bloco sem a contagem`);
   checa(await pag.locator('#topActions button[onclick="lcAddModal()"]').count() === 1, `${largura}: falta "Adicionar produto" no topo`);
   await pag.screenshot({ path: join(PRINTS, `lc-decisao-inicio-${largura}.png`), fullPage: true });
 
@@ -117,7 +117,7 @@ async function rodar(largura) {
   // ---- impressão: só o que vai ser comprado ----
   const folha = await pag.evaluate(() => { window.print = () => {}; imprimirTela(); const t = (document.getElementById("printArea") || {}).innerText || ""; return t; });
   checa(folha.includes(P2.nome) && folha.includes(P6.nome), `${largura}: impressão sem os itens da compra`);
-  checa(!folha.includes(P1.nome) && !folha.includes(P3.nome) && !folha.includes(P5.nome) && !/abaixo do ideal, acima/.test(folha), `${largura}: impressão com pulado ou com o bloco "pode esperar"`);
+  checa(!folha.includes(P1.nome) && !folha.includes(P3.nome) && !folha.includes(P5.nome) && !/abaixo do mínimo, acima/.test(folha), `${largura}: impressão com pulado ou com o bloco "pode esperar"`);
   await pag.evaluate(() => { const pa = document.getElementById("printArea"); if (pa) pa.innerHTML = ""; document.body.className = document.body.className.replace(/\bprint-\S+/g, ""); viewEstoque(); });
   await espera(pag);
 
