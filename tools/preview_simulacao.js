@@ -127,7 +127,7 @@
   function zerarDemo(){
     fechar();
     uxConfirma({titulo:'Zerar e recarregar a demonstração?',texto:'Apaga o que você fez neste preview (só neste navegador) e abre o restaurante de demonstração do zero.',sim:'Zerar',nao:'Cancelar',perigo:true},function(){
-      try{localStorage.removeItem(STORE_KEY);localStorage.removeItem('flow_preview_demo_v1');}catch(e){}
+      try{localStorage.removeItem(STORE_KEY);localStorage.removeItem('flow_preview_demo_v2');}catch(e){}
       gravarEstado(null);location.reload();
     });
   }
@@ -141,7 +141,7 @@
       var d=ok(j)?j:(j&&ok(j.dados)?j.dados:null);
       if(!d){toast('Arquivo não parece um Flow exportado (falta "insumos" ou "fichas")');return;}
       var st=lerEstado();DB=d;
-      try{localStorage.setItem('flow_preview_demo_v1','1');}catch(e){}
+      try{localStorage.setItem('flow_preview_demo_v2','1');}catch(e){}
       fechar();
       if(st){if(!entrar(st)){desfazer('Não deu para entrar com o perfil simulado; voltando a dono');return;}}
       save();if(!st)go('dashboard');
