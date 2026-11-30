@@ -11483,12 +11483,17 @@ function estMovResumo(){const el=$('#em_resumo');if(!el||!estMovDraft)return;con
   const c=$('#em_bulk_n');if(c)c.textContent=v.length+' produto(s) na movimentação.';}
 /* lista com busca e quantidade por linha: digitar a quantidade já coloca o produto na movimentação */
 function estMovBulkToggle(){const b=$('#em_bulk');if(!b)return;const aberto=b.style.display!=='none';b.style.display=aberto?'none':'';if(!aberto){estMovLer();estMovBulkRender();const i=$('#em_bulk_busca');if(i&&!ehMobile())i.focus();}}
-function estMovBulkRender(){const b=$('#em_bulk');if(!b)return;const d=estMovDraft;const q=lmNorm(estMovBulkQ);
+/* o campo de busca é desenhado uma vez só; cada letra redesenha só a lista. Antes o campo era recriado a cada letra
+   e no celular o cursor voltava para o começo: "morango" saía ao contrário. */
+function estMovBulkRender(){const b=$('#em_bulk');if(!b)return;
+  if(!$('#em_bulk_busca'))b.innerHTML=`<input class="input" id="em_bulk_busca" autocomplete="off" value="${esc(estMovBulkQ)}" placeholder="🔎 Filtrar por produto ou categoria…" style="margin-bottom:8px" oninput="estMovBulkQ=this.value;estMovBulkLista()">
+    <div id="em_bulk_lista" style="max-height:260px;overflow:auto"></div>
+    <div class="gp-mini" id="em_bulk_n" style="margin-top:6px"></div>`;
+  estMovBulkLista();}
+function estMovBulkLista(){const box=$('#em_bulk_lista');if(!box)return;const d=estMovDraft;const q=lmNorm(estMovBulkQ);
   const L=Object.values(DB.insumos).filter(estEstocavel).filter(i=>d.tipo!=='entrada'||i.tipo!=='preparado').filter(i=>!q||lmNorm(i.nome+' '+(i.cat||'')+' '+(i.sub||'')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'})).slice(0,300);
   const qDe=id=>{const it=d.itens.find(x=>x.insumoId===id);return it?it.q:'';};
-  b.innerHTML=`<input class="input" id="em_bulk_busca" value="${esc(estMovBulkQ)}" placeholder="🔎 Filtrar por produto ou categoria…" style="margin-bottom:8px" oninput="estMovBulkQ=this.value;estMovBulkRender();$('#em_bulk_busca').focus()">
-    <div style="max-height:260px;overflow:auto">${L.map(i=>{const u=uSym(i.uni);const s=estMultiArm()?estSaldoArm(i,d.arm):(+i.estoqueAtual||0);const v=qDe(i.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-size:13px;font-weight:${v?700:500};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.nome)}</div><div style="font-size:11px;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${i.sub||i.cat?' · '+esc(i.sub||i.cat):''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${v||''}" placeholder="${d.tipo==='ajuste'?'saldo':u||'qtd'}" style="text-align:right;padding:6px 8px" oninput="estMovBulkSet('${i.id}',this.value)"></div>`;}).join('')||'<div class="gp-mini">Nenhum produto com esse filtro.</div>'}</div>
-    <div class="gp-mini" id="em_bulk_n" style="margin-top:6px"></div>`;estMovResumo();}
+  box.innerHTML=`${L.map(i=>{const u=uSym(i.uni);const s=estMultiArm()?estSaldoArm(i,d.arm):(+i.estoqueAtual||0);const v=qDe(i.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-size:13px;font-weight:${v?700:500};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.nome)}</div><div style="font-size:11px;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${i.sub||i.cat?' · '+esc(i.sub||i.cat):''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${v||''}" placeholder="${d.tipo==='ajuste'?'saldo':u||'qtd'}" style="text-align:right;padding:6px 8px" oninput="estMovBulkSet('${i.id}',this.value)"></div>`;}).join('')||'<div class="gp-mini">Nenhum produto com esse filtro.</div>'}`;box.scrollTop=0;estMovResumo();}
 function estMovBulkSet(id,v){estMovLer();const d=estMovDraft;const i=d.itens.findIndex(x=>x.insumoId===id);const vazio=v===''||v==null;
   if(!vazio){if(i>=0)d.itens[i].q=v;else{const it={insumoId:id,q:v,custo:estCustoAtual(DB.insumos[id])};const k=d.itens.findIndex(x=>!x.insumoId);if(k>=0)d.itens[k]=it;else d.itens.push(it);}}
   else if(i>=0){d.itens.splice(i,1);if(!d.itens.length)d.itens.push({insumoId:'',q:'',custo:0});}
@@ -11535,16 +11540,20 @@ function estTransfLinhas(foco){const box=$('#tr_linhas');if(!box)return;const d=
 /* lista com busca e quantidade por linha: digitar a quantidade já coloca o produto na transferência */
 let estTransfBulkQ='';
 function estTransfBulkToggle(){const b=$('#tr_bulk');if(!b)return;const aberto=b.style.display!=='none';b.style.display=aberto?'none':'';if(!aberto){estTransfBulkRender();const i=$('#tr_bulk_busca');if(i&&!ehMobile())i.focus();}}
-function estTransfBulkRender(){const b=$('#tr_bulk');if(!b)return;const d=estTransfDraft;const q=lmNorm(estTransfBulkQ);
+function estTransfBulkRender(){const b=$('#tr_bulk');if(!b)return;
+  if(!$('#tr_bulk_busca'))b.innerHTML=`<input class="input" id="tr_bulk_busca" autocomplete="off" value="${esc(estTransfBulkQ)}" placeholder="🔎 Filtrar por produto ou categoria…" style="margin-bottom:8px" oninput="estTransfBulkQ=this.value;estTransfBulkLista()">
+    <div id="tr_bulk_lista" style="max-height:260px;overflow:auto"></div>
+    <div class="gp-mini" id="tr_bulk_n" style="margin-top:6px"></div>`;
+  estTransfBulkLista();}
+function estTransfBulkLista(){const box=$('#tr_bulk_lista');if(!box)return;const d=estTransfDraft;const q=lmNorm(estTransfBulkQ);
   const L=Object.values(DB.insumos).filter(estEstocavel).filter(i=>!q||lmNorm(i.nome+' '+(i.cat||'')+' '+(i.sub||'')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'})).slice(0,300);
   const qDe=id=>{const it=d.itens.find(x=>x.insumoId===id);return it?it.q:'';};
-  b.innerHTML=`<input class="input" id="tr_bulk_busca" value="${esc(estTransfBulkQ)}" placeholder="🔎 Filtrar por produto ou categoria…" style="margin-bottom:8px" oninput="estTransfBulkQ=this.value;estTransfBulkRender();$('#tr_bulk_busca').focus()">
-    <div style="max-height:260px;overflow:auto">${L.map(i=>{const u=uSym(i.uni);const s=estSaldoArm(i,d.de);const v=qDe(i.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-size:13px;font-weight:${v?700:500};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.nome)}</div><div style="font-size:11px;color:${s<-0.0005?'var(--red)':'var(--soft)'}">em ${esc(estArmNome(d.de))}: ${estQ(s,u)}${i.sub||i.cat?' · '+esc(i.sub||i.cat):''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${v||''}" placeholder="${u||'qtd'}" style="text-align:right;padding:6px 8px" oninput="estTransfBulkSet('${i.id}',this.value)"></div>`;}).join('')||'<div class="gp-mini">Nenhum produto com esse filtro.</div>'}</div>
-    <div class="gp-mini" style="margin-top:6px">${d.itens.filter(x=>x.insumoId&&parseFloat(x.q)>0).length} produto(s) na transferência.</div>`;}
+  box.innerHTML=`${L.map(i=>{const u=uSym(i.uni);const s=estSaldoArm(i,d.de);const v=qDe(i.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-size:13px;font-weight:${v?700:500};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.nome)}</div><div style="font-size:11px;color:${s<-0.0005?'var(--red)':'var(--soft)'}">em ${esc(estArmNome(d.de))}: ${estQ(s,u)}${i.sub||i.cat?' · '+esc(i.sub||i.cat):''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${v||''}" placeholder="${u||'qtd'}" style="text-align:right;padding:6px 8px" oninput="estTransfBulkSet('${i.id}',this.value)"></div>`;}).join('')||'<div class="gp-mini">Nenhum produto com esse filtro.</div>'}`;box.scrollTop=0;
+  const c=$('#tr_bulk_n');if(c)c.textContent=d.itens.filter(x=>x.insumoId&&parseFloat(x.q)>0).length+' produto(s) na transferência.';}
 function estTransfBulkSet(id,v){estTransfLer();const d=estTransfDraft;const n=parseFloat(v)||0;const i=d.itens.findIndex(x=>x.insumoId===id);
   if(n>0){if(i>=0)d.itens[i].q=v;else{const vazio=d.itens.findIndex(x=>!x.insumoId);const it={insumoId:id,q:v};if(vazio>=0)d.itens[vazio]=it;else d.itens.push(it);}}
   else if(i>=0){d.itens.splice(i,1);if(!d.itens.length)d.itens.push({insumoId:'',q:''});}
-  estTransfLinhas();const c=$('#tr_bulk .gp-mini:last-child');if(c)c.textContent=d.itens.filter(x=>x.insumoId&&parseFloat(x.q)>0).length+' produto(s) na transferência.';}
+  estTransfLinhas();const c=$('#tr_bulk_n');if(c)c.textContent=d.itens.filter(x=>x.insumoId&&parseFloat(x.q)>0).length+' produto(s) na transferência.';}
 function estTransfAddRecebidos(dias){estTransfLer();const d=estTransfDraft;const desde=diasSoma(hojeISO(),-(dias||7));const acc={};
   estMovs().forEach(m=>{if(m.tipo==='entrada'&&m.data>=desde&&m.q>0&&DB.insumos[m.insumoId])acc[m.insumoId]=(acc[m.insumoId]||0)+m.q;});
   const ids=Object.keys(acc);if(!ids.length)return toast('Nenhuma entrada de estoque nos últimos '+dias+' dias');
