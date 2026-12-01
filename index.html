@@ -1077,7 +1077,6 @@ thead th{letter-spacing:.7px}
 .catpick .cp-col{overflow:auto;padding:6px;max-height:inherit}.catpick .cp-g{border-right:1px solid var(--line);background:var(--bg)}.catpick .cp-h{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;padding:6px 10px 4px;position:sticky;top:0;background:inherit}
 .catpick button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--ink);background:transparent;border:0;cursor:pointer}.catpick .cp-g button.on,.catpick .cp-g button:hover{background:var(--navy);color:#fff}.catpick .cp-s button:hover{background:var(--amber-bg);color:var(--navy)}.catpick .cp-n{margin-left:auto;font-size:11px;opacity:.6}.catpick .cp-g button.on .cp-n{opacity:.8}.catpick .cp-empty{font-size:13px;color:var(--soft);padding:10px}.catpick .cp-only{margin-top:6px;border-top:1px solid var(--line)!important;border-radius:0 0 9px 9px;color:var(--muted);font-size:12px}.catpick .cp-rec{font-size:9.5px;font-weight:800;letter-spacing:.3px;color:var(--green);background:var(--green-bg);border-radius:6px;padding:1px 5px}.catpick .cp-g button.on .cp-rec{background:rgba(255,255,255,.2);color:#fff}
 @media(max-width:640px){.catpick{inset:auto 0 0 0;border-radius:16px 16px 0 0;grid-template-columns:1fr;max-height:78vh;box-shadow:0 -10px 40px rgba(16,32,63,.3)}.catpick .cp-col{max-height:78vh}.catpick .cp-g{border-right:0}.catpick button{padding:12px 14px;font-size:15px}.catpick .cp-back{color:var(--navy);font-weight:700}}
-.nav-badge{margin-left:auto;background:var(--gold);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;min-width:18px;text-align:center;line-height:16px}
 .pc-row{display:grid;grid-template-columns:28px 1fr 118px 96px 96px 96px 118px 64px;gap:6px;align-items:center;margin-bottom:6px}.pc-row .input{padding:6px 8px}.pc-row .money-inp{padding-left:34px}.pc-cob{font-weight:700;font-size:13px;color:var(--navy);text-align:right;white-space:nowrap}
 @media(max-width:640px){.pc-row{grid-template-columns:28px 1fr 1fr 64px;row-gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}.pc-row .pc-x{grid-column:1/5;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.pc-row .pc-x .input{font-size:13px;padding-left:28px}.pc-row .pc-x .money-pre{font-size:11px;left:8px}.pc-row .pc-x .pc-cob{grid-column:1/4;text-align:right;font-size:14px;padding-top:2px}.pc-row .pc-x .pc-cob::before{content:'Cobrança ';font-weight:400;color:var(--soft);font-size:11px}}
 .pt-ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.pt-ctl-f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.3px}.pt-ctl-f .input{padding:6px 9px;font-size:13px;min-width:170px}
@@ -1947,7 +1946,13 @@ body[data-tema=marinho]{--font-num:'Geist','Manrope',Inter,system-ui,sans-serif}
    Cores pela cor do próprio menu (currentColor): vale no claro, no escuro e nos temas opcionais. */
 .nav a .nav-chev{order:9;margin-left:auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin-right:-6px;border-radius:6px;opacity:.45;flex:0 0 auto;transition:transform .16s ease,opacity .12s,background-color .12s}
 .nav a .nav-chev svg,.nav a.active .nav-chev svg{width:14px;height:14px;opacity:1;color:inherit!important}
-.nav a:has(.nav-badge) .nav-chev{margin-left:4px}
+.nav a:has(.nav-ponto) .nav-chev{margin-left:0}
+/* contadores (#135): o número fica no subitem a que pertence (.nav-cont); o item de 1º nível ganha só um ponto (.nav-ponto)
+   quando algum número não está à vista (grupo recolhido, subitem oculto ou sem subpáginas). Cor do próprio menu, sem dourado. */
+.nav a .nav-ponto{order:8;margin-left:auto;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85;flex:0 0 auto}
+.nav .nav-sub a.nav-sa.tem-cont{opacity:.86}
+.nav .nav-sub a.nav-sa.tem-cont:hover,.nav .nav-sub a.nav-sa.tem-cont.on{opacity:1}
+.nav .nav-sub a.nav-sa .nav-cont{order:8;margin-left:auto;flex:0 0 auto;min-width:20px;height:18px;padding:0 6px;border-radius:999px;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11px;font-weight:700;line-height:18px;text-align:center;color:inherit;background:color-mix(in srgb,currentColor 18%,transparent)}
 .nav a .nav-chev:hover{opacity:.95;background:color-mix(in srgb,currentColor 12%,transparent)}
 .nav a.sub-aberto .nav-chev{transform:rotate(90deg)}
 .nav a .nav-chev:focus-visible,.nav-sa:focus-visible,.nav-olho:focus-visible,.nav-edit-b:focus-visible{outline:2px solid var(--gold-soft);outline-offset:1px}
@@ -3449,6 +3454,14 @@ function navOcultosChave(){return 'flow_menu_ocultos_'+String((PERFIL&&PERFIL.id
 function navOcultos(){const v=navLer(navOcultosChave(),[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}
 function navAbertos(){return navLer('flow_menu_abertos',{});}
 function navSubItens(r){try{return NAV_SUB[r]();}catch(e){return [];}}
+/* contadores do menu (#135): {aba:[número, explicação]}. Financeiro: notas aguardando definição de pagamento → Contas a Pagar
+   (onde fica a fila); notas da Sefaz para revisar → Lançamentos (onde fica a caixa da Sefaz). */
+function navContadores(r){if(r!=='financeiro')return {};try{const o={};
+  const pend=(MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc()))?0:pagtoPendentes().length;
+  const nfe=(NFE_CACHE||[]).filter(x=>x&&x.status==='nova').length;
+  if(pend)o.pagar=[pend,pend+(pend>1?' notas aguardando':' nota aguardando')+' definição de pagamento'];
+  if(nfe)o.lanc=[nfe,nfe+(nfe>1?' notas':' nota')+' da Sefaz para revisar'];
+  return o;}catch(e){return {};}}
 function navSubAtualiza(){try{
   const nav=document.getElementById('nav');if(!nav)return;
   const ab=navAbertos();
@@ -3461,11 +3474,16 @@ function navSubAtualiza(){try{
     let box=a.nextElementSibling;if(!box||!box.classList.contains('nav-sub')){box=document.createElement('div');box.className='nav-sub';box.dataset.subDe=r;box.innerHTML='<div class="nav-sub-in"></div>';a.after(box);}
     let ch=a.querySelector('.nav-chev');if(!ch){ch=document.createElement('span');ch.className='nav-chev';ch.setAttribute('role','button');ch.tabIndex=0;ch.innerHTML=ICO_CHEV;a.appendChild(ch);}
     const aberto=tem&&(NAV_EDIT||ab[r]===true);
+    const cont=navContadores(r),fora=Object.keys(cont).filter(k=>!(aberto&&!NAV_EDIT&&vis.some(s=>s.id===r+':'+k)));   // número que não está à vista num subitem
+    let pt=a.querySelector('.nav-ponto');
+    if(fora.length){if(!pt){pt=document.createElement('span');pt.className='nav-ponto';pt.setAttribute('role','img');a.insertBefore(pt,ch);}
+      const dica=Object.keys(cont).map(k=>cont[k][1]).join(' · ');pt.title=dica;pt.setAttribute('aria-label',dica);}
+    else if(pt)pt.remove();
     a.classList.toggle('tem-sub',tem);a.classList.toggle('sub-aberto',aberto);
     ch.style.display=(tem&&!NAV_EDIT)?'':'none';ch.setAttribute('aria-expanded',aberto?'true':'false');ch.setAttribute('aria-label',(aberto?'Recolher':'Mostrar')+' as páginas de '+ROUTES[r].title);ch.title=aberto?'Recolher':'Mostrar as páginas';
     box.hidden=!tem;box.classList.toggle('aberto',aberto);box.inert=!aberto;
-    const html=tem?vis.map(s=>{const on=s.on(),o=oc.has(s.id);
-      return `<a class="nav-sa${on?' on':''}${o?' oculto':''}" data-sub="${esc(s.id)}" tabindex="0"${on?' aria-current="page"':''}><span class="t">${esc(s.nome)}</span>${NAV_EDIT?`<span class="nav-olho" aria-label="${o?'Mostrar':'Ocultar'} ${esc(s.nome)} no menu" title="${o?'Oculto: toque para mostrar':'Toque para ocultar'}">${o?ICO_OLHO_OFF:ICO_OLHO}</span>`:''}</a>`;}).join(''):'';
+    const html=tem?vis.map(s=>{const on=s.on(),o=oc.has(s.id),c=NAV_EDIT?null:cont[s.id.slice(r.length+1)];
+      return `<a class="nav-sa${on?' on':''}${o?' oculto':''}${c?' tem-cont':''}" data-sub="${esc(s.id)}" tabindex="0"${on?' aria-current="page"':''}${c?` title="${esc(c[1])}"`:''}><span class="t">${esc(s.nome)}</span>${c?`<span class="nav-cont" aria-label="${esc(c[1])}">${c[0]}</span>`:''}${NAV_EDIT?`<span class="nav-olho" aria-label="${o?'Mostrar':'Ocultar'} ${esc(s.nome)} no menu" title="${o?'Oculto: toque para mostrar':'Toque para ocultar'}">${o?ICO_OLHO_OFF:ICO_OLHO}</span>`:''}</a>`;}).join(''):'';
     if(box._h!==html){box._h=html;box.firstElementChild.innerHTML=html;}
   }
   nav.querySelectorAll('a[data-route]').forEach(a=>{let l=a.querySelector('.nav-lock');   // obrigatórios: cadeado só no modo de edição
@@ -5688,9 +5706,7 @@ function pagtoPendentes(){const map=new Map();(DB.lancamentos||[]).forEach(l=>{i
     let g=map.get(k);if(!g){g={key:k,nome:liqNome(l),data:l.data,valor:0,ids:[],itens:[],obs:l.obs||'',cats:new Set()};map.set(k,g);}
     g.valor=+(g.valor+(+l.valor||0)).toFixed(2);g.ids.push(l.id);g.itens.push(l);if(l.data&&l.data<g.data)g.data=l.data;g.cats.add(l.grupo||'');if(!g.obs&&l.obs)g.obs=l.obs;});
   return Array.from(map.values()).map(g=>{g.cat=[...g.cats].filter(Boolean).join(', ');g.dias=Math.max(0,Math.round((new Date(hojeISO()+'T12:00:00')-new Date(g.data+'T12:00:00'))/86400000)||0);return g;}).sort((a,b)=>(a.data||'').localeCompare(b.data||''));}
-function pagtoNavBadge(){const a=document.querySelector('#nav a[data-route=financeiro]');if(!a)return;let b=a.querySelector('.nav-badge');
-  const n=(MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc()))?0:pagtoPendentes().length;
-  if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='nav-badge';a.appendChild(b);}b.textContent=n;b.title=n+' nota(s) aguardando definição de pagamento';}
+function pagtoNavBadge(){navSubAtualiza();}   // o número fica no subitem Contas a Pagar do menu (navContadores, #135)
 function pagtoPendHTML(compacto){const pend=pagtoPendentes();if(!pend.length)return '';const tot=pend.reduce((s,g)=>s+g.valor,0);const podeDef=podeFinPagto();
   if(compacto)return `<div class="card card-pad" style="border-color:var(--amber);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div><div style="font-weight:700">⏳ ${pend.length} nota${pend.length>1?'s':''} aguardando definição de pagamento · ${fmtBRL(tot)}</div><div class="gp-mini">${podeDef?'Defina forma, boletos e vencimentos para entrarem no fluxo de caixa.':'O financeiro ainda vai definir forma e vencimentos.'}${pend.some(g=>g.dias>2)?` <span style="color:var(--red);font-weight:600">${pend.filter(g=>g.dias>2).length} há mais de 2 dias.</span>`:''}</div></div>
@@ -7172,8 +7188,7 @@ function nfeInboxRender(){const el=$('#nfeInbox');if(!el||!NFE_CACHE)return;cons
       <div><div style="font-weight:700">📨 Notas recebidas da Sefaz <span class="tag tag-gold" style="font-size:9px;letter-spacing:.3px">${novas.length} para revisar · ${fmtBRL(tot)}</span></div><div class="gp-mini">Chegam sozinhas de hora em hora. Nada entra nos lançamentos sem alguém revisar itens, quantidades e o vínculo com o cadastro.${resumos.length?' <b>'+resumos.length+'</b> aguardando o XML completo.':''}</div></div>
       <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button>${feitas.length?`<button class="btn btn-ghost btn-sm" onclick="nfeHistoricoModal()">Histórico</button>`:''}</div></div>
     ${ab.length?ab.sort((a,b)=>String(b.dhEmi||'').localeCompare(String(a.dhEmi||''))).map(linha).join(''):'<div class="gp-mini" style="padding:6px 0">Nenhuma nota nova para revisar.</div>'}`;}
-function nfeNavBadge(){lancAbaBadge();const a=document.querySelector('#nav a[data-route=financeiro]');if(!a)return;let b=a.querySelector('.nav-badge.nfe');const n=(NFE_CACHE||[]).filter(x=>x.status==='nova').length;
-  if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='nav-badge nfe';b.style.background='var(--gold)';a.appendChild(b);}b.textContent=n;b.title=n+' nota(s) da Sefaz para revisar';}
+function nfeNavBadge(){lancAbaBadge();navSubAtualiza();}   // o número fica no subitem Lançamentos do menu (navContadores, #135)
 async function nfeSync(){toast('Consultando a Sefaz…');const r=await chamarFn('nfe-sync',{acao:'sync',orgId:ORG.id});const d=r.data||{};
   if(!d.ok)return toast('Sefaz: '+(d.erro||'falha'),8000);if(d.pulado)toast(d.pulado,7000);else toast('Sefaz '+d.cStat+' · '+(d.novas||0)+' nota(s) nova(s)'+(d.resumos?' · '+d.resumos+' resumo(s)':'')+(d.canceladas?' · '+d.canceladas+' cancelada(s)':''),8000);
   nfeInboxCarregar();const st=$('#nfe_status');if(st)nfeCarregarStatus();}
