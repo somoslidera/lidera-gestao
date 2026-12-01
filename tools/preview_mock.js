@@ -151,6 +151,20 @@
     FICHAS.forEach(function(a,i){var id='mock-ficha-'+(i+1);var x=a[7]||{};
       DB.fichas[id]={id:id,nome:a[0],cat:a[1],porcoes:1,custoEmbalagem:x.emb!=null?x.emb:(a[3]?1.1:0),precoVenda:a[2],precoIfood:a[3]||0,precos:a[3]?{ifood:a[3],proprio:a[4]}:{},vendasMes:0,tempoPreparo:12,utensilios:'',modoPreparo:[],padraoFinalizacao:'',comps:a[5].map(function(c){return [C(c[0]),c[1]];}).filter(function(c){return c[0];})};
       semana[id]=a[6];});
+    /* fotos fictícias (#58): ilustração em SVG de um prato visto de cima, gerada aqui (sem arquivo nem internet). Uma parte das fichas
+       fica sem foto, para a grade mostrar os dois casos: foto e placeholder pela categoria. */
+    var fotoPrato=function(fundo,borda,itens){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="'+fundo+'"/>'
+      +'<ellipse cx="160" cy="108" rx="104" ry="86" fill="rgba(0,0,0,.14)"/><circle cx="160" cy="100" r="88" fill="#fbfaf6"/><circle cx="160" cy="100" r="88" fill="none" stroke="'+borda+'" stroke-width="5"/><circle cx="160" cy="100" r="66" fill="#f1eee6"/>'
+      +itens.map(function(c){return '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+c[2]+'" fill="'+c[3]+'"/>';}).join('')+'</svg>';
+      return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);};
+    var FOTOS={1:fotoPrato('#6b4a2f','#d8cbb5',[[132,88,30,'#f7f3e8'],[176,80,24,'#5a2e1b'],[170,120,26,'#d9a441'],[136,126,12,'#4f8a3a'],[150,132,8,'#c0392b']]),
+      2:fotoPrato('#3d2a1e','#c9b79c',[[160,100,46,'#2b1a14'],[146,90,12,'#7a3b22'],[176,108,10,'#a0522d'],[120,70,14,'#f7f3e8'],[204,128,12,'#e8a23a']]),
+      3:fotoPrato('#7a2f22','#e2d4bd',[[152,96,44,'#c4502e'],[150,92,30,'#f2d36b'],[200,128,18,'#e7c26a'],[116,124,16,'#f7f3e8']]),
+      4:fotoPrato('#8c3b2a','#e9dcc6',[[160,100,50,'#e8c46a'],[160,100,34,'#c8402a'],[148,92,6,'#f6f0d8'],[172,108,6,'#f6f0d8'],[160,84,5,'#3f7d2c']]),
+      7:fotoPrato('#5e3a5a','#efe3cf',[[160,100,46,'#e8b96a'],[160,100,30,'#c98a3a'],[160,100,12,'#8a4b1c']]),
+      8:fotoPrato('#2f5d3a','#f3e9d2',[[160,100,40,'#f39c1f'],[160,100,30,'#f7b84a'],[188,72,10,'#3f7d2c']])};
+    Object.keys(FOTOS).forEach(function(n){var fi=DB.fichas['mock-ficha-'+n];if(fi)fi.foto=FOTOS[n];});
+    if(K.feijoada)K.feijoada.foto=fotoPrato('#3d2a1e','#c9b79c',[[160,100,56,'#2b1a14'],[140,86,14,'#7a3b22'],[182,112,12,'#a0522d'],[170,80,8,'#5b3a24']]);
     REVENDA.forEach(function(rv){var ins=K[rv[0]];if(!ins)return;ins.revenda=true;var fi=revendaSync(ins);if(!fi)return;fi.precoVenda=rv[1];fi.cat='Bebidas';fi.armVenda='bar';semana[fi.id]=rv[2];});
     /* escala: o consumo pelas fichas fica perto de 31% da receita (CMV) */
     var RECEITA_DIA=5450,FATOR_DIA=[1.3,0.82,0.9,0.95,1.0,1.1,1.22];
@@ -343,6 +357,12 @@
       {id:'mock-cr-3',descricao:'Festa de aniversário (buffet fechado)',grupo:'Receita',sub:'Outras Receitas',vencimento:diasSoma(HOJE,-15),valor:2100,recebido:true,forma:'PIX'}];
     f.contasReceber.forEach(function(c){if(c.recebido)syncContaLanc('contasReceber',c);});
 
+    /* ---------- notas lançadas pelo fiscal aguardando o financeiro definir o pagamento (#135: contador em Contas a Pagar no menu).
+       Sem produto vinculado (não mexem no estoque); a primeira tem 2 itens da mesma NF e conta como 1 nota ---------- */
+    [['mock-pp-1',diasSoma(HOJE,-1),'Embalagens','Sacola kraft média',86.4,FORN.emb,'7101'],['mock-pp-2',diasSoma(HOJE,-1),'Embalagens','Pote com tampa 500 ml',64.9,FORN.emb,'7101'],
+     ['mock-pp-3',diasSoma(HOJE,-3),'Mercearia','Guardanapo de papel',42.5,FORN.atac,'8820']].forEach(function(a){
+      DB.lancamentos.push({id:a[0],data:a[1],grupo:'CMV',sub:a[2],descricao:a[3],valor:a[4],forma:'',fornecedor:a[5],nfe:a[6],pagtoPendente:true});});
+
     /* ---------- estoque: comprado aguardando chegada, requisições abertas ---------- */
     if(K.linguica)K.linguica.compra={status:'comprado',qtd:r3(K.linguica.estoqueMin||10),fornecedor:FORN.acou,previsao:diasSoma(HOJE,2),em:emISO(HOJE,'08:15'),por:'Colaborador 7'};
     /* lista de compras: um produto acima do ideal adicionado por causa de uma reserva e um que a pessoa decidiu não comprar */
@@ -403,7 +423,15 @@
     return true;
   }
 
-  window.flowPreviewMock={montar:montar};
+  /* notas da Sefaz para revisar (#135: contador em Lançamentos no menu). A caixa da Sefaz em Lançamentos depende do servidor e
+     não aparece no preview; aqui só a lista em memória que o contador lê (NFE_CACHE), a cada abertura, nada gravado */
+  function sefazFicticia(){try{if(DB&&DB._previewMock&&typeof NFE_CACHE!=='undefined'&&!NFE_CACHE){var H=hojeISO();
+    NFE_CACHE=[['00000000000000000000000000000000000000009101','Distribuidora Exemplo','9101',812.4],['00000000000000000000000000000000000000004417','Laticínios Exemplo','4417',356.8],
+      ['00000000000000000000000000000000000000002230','Hortifrúti Demo','2230',198.0]].map(function(a,i){return {chave:a[0],fornecedor:a[1],nnf:a[2],serie:'1',valor:a[3],dhEmi:H+'T0'+(8+i)+':00:00',status:'nova',nItens:3+i};});
+    if(typeof navSubAtualiza==='function')navSubAtualiza();}}catch(e){}}
+
+  window.flowPreviewMock={montar:function(){var ok=montar();sefazFicticia();return ok;}};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
+  sefazFicticia();
 })();
