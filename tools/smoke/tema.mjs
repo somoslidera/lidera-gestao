@@ -123,9 +123,13 @@ async function retrato(pag) {
 const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Function("return (" + fn + ")()")(); idx.forEach((i) => { if (els[i]) els[i].style.visibility = "hidden"; }); }, [idx, elsDe.toString()]);
 // Cabeçalho fixo das tabelas (#125, conferido em thead-fixo.mjs): o thead ficou sticky (o navegador o desenha numa camada
 // própria, e o texto muda de suavização), o th ganhou o fundo do cartão (antes transparente, sobre o mesmo cartão) e, na tabela
-// mais larga que a tela, o thead desce com a rolagem (animação ligada à rolagem). Na comparação com a main, esses efeitos são
+// mais larga que a tela, o thead desce com a rolagem (animação ligada à rolagem); a barra de filtros logo acima da tabela também
+// ficou presa (thf-barra). Na comparação com a main, esses efeitos são
 // desfeitos na página daqui (um <style> não entra no retrato); todo o resto continua tendo de bater.
-const neutro125 = (pag) => pag.evaluate(() => { if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
+const neutro125 = (pag) => pag.evaluate(() => {
+  // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
+  document.querySelectorAll(".thf-barra").forEach((e) => { e.classList.remove("thf-barra", "thf-barra-estreita"); e.style.top = ""; e.style.removeProperty("--thf-lados"); e.style.removeProperty("--thf-fundo"); });
+  if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
   st.textContent = "@media screen and (min-width:641px){#view table.thf-larga{border-collapse:collapse!important}#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}}"; document.head.appendChild(st); });
 let comparacoes = 0, numsTrocados = 0;
 // uma combinação (largura × modo): devolve as falhas e quantos números trocaram de fonte
