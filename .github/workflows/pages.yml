@@ -18,11 +18,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publicar:
+  # Dois jobs (modelo oficial do GitHub Pages): o deploy só começa depois que o
+  # job de upload termina. No mesmo job, o deploy-pages às vezes procurava o
+  # artefato 20 ms depois do upload e não achava ("No artifacts named github-pages").
+  montar:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -31,7 +31,7 @@ jobs:
           mkdir _publicar
           cp index.html versao.json CNAME _publicar/
           cp -R pdv _publicar/pdv
-          cp -R assets _publicar/assets
+          if [ -d assets ]; then cp -R assets _publicar/assets; fi
           touch _publicar/.nojekyll
           find _publicar -type f | sort
 
@@ -41,5 +41,12 @@ jobs:
         with:
           path: _publicar
 
+  publicar:
+    needs: montar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4

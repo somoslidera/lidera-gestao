@@ -347,7 +347,8 @@
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
 
     /* ---------- metas de faturamento ---------- */
-    MESES.concat([ymSoma(YM,1)]).forEach(function(ym,i){var base=RECEITA_DIA*30.4*(1+0.015*i);var cfg=metasAno(ym.slice(0,4));
+    /* o mês de hoje fica SEM meta: ao abrir o Dashboard (ou Parâmetros › Metas) o Flow repete a do mês anterior com a marca "repetida de" (#136) */
+    MESES.forEach(function(ym,i){if(ym===YM)return;var base=RECEITA_DIA*30.4*(1+0.015*i);var cfg=metasAno(ym.slice(0,4));
       cfg.meses[ym]={minimo:Math.round(base*0.92/1000)*1000,realista:Math.round(base*1.02/1000)*1000,desafiador:Math.round(base*1.12/1000)*1000};});
 
     /* ---------- contas a receber ---------- */
@@ -362,6 +363,13 @@
     [['mock-pp-1',diasSoma(HOJE,-1),'Embalagens','Sacola kraft média',86.4,FORN.emb,'7101'],['mock-pp-2',diasSoma(HOJE,-1),'Embalagens','Pote com tampa 500 ml',64.9,FORN.emb,'7101'],
      ['mock-pp-3',diasSoma(HOJE,-3),'Mercearia','Guardanapo de papel',42.5,FORN.atac,'8820']].forEach(function(a){
       DB.lancamentos.push({id:a[0],data:a[1],grupo:'CMV',sub:a[2],descricao:a[3],valor:a[4],forma:'',fornecedor:a[5],nfe:a[6],pagtoPendente:true});});
+
+    /* ---------- porcionados abaixo do mínimo (#128): mais 3 bases da produção sem saldo, para a tabela "Porcionados abaixo do mínimo"
+       da Lista de Compras ter várias linhas (porções e equivalente em kg). Só cadastro e mínimo: nenhum movimento no livro. ---------- */
+    [['mock-porc-arroz','Arroz branco (base)','Grãos',3,[['arroz',1200],['oleo',40],['sal',20]],150,'porção',4.5],
+     ['mock-porc-pure','Purê de batata','Hortifruti',2,[['batata',1800],['sal',15]],120,'porção',2.4],
+     ['mock-porc-farofa','Farofa da casa','Grãos',1,[['farofa',900],['sal',10]],50,'colher',1]].forEach(function(a){
+      var p=prep(a[0],a[1],'Molhos',a[2],'kg',a[3],a[4],{estocavel:true,porcaoBase:a[5],porcaoNome:a[6],tempoPreparo:'40 min'});p.estoqueMin=a[7];});
 
     /* ---------- estoque: comprado aguardando chegada, requisições abertas ---------- */
     if(K.linguica)K.linguica.compra={status:'comprado',qtd:r3(K.linguica.estoqueMin||10),fornecedor:FORN.acou,previsao:diasSoma(HOJE,2),em:emISO(HOJE,'08:15'),por:'Colaborador 7'};
