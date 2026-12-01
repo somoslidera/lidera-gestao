@@ -140,6 +140,10 @@
     K.feijoada=prep('mock-feijoada','Feijoada (base)','Molhos','Grãos','kg',12,[['feijao',2500],['linguica',1500],['costela',2000],['bacon',600],['cebola',500],['alho',120],['oleo',150],['sal',60],['cheiro',4]],{estocavel:true,porcaoBase:400,porcaoNome:'porção',tempoPreparo:'3 h'});
     K.molho=prep('mock-molho','Molho de tomate da casa','Molhos','Molhos','kg',5,[['tomate',4000],['extrato',800],['cebola',400],['alho',60],['oleo',100],['sal',30],['acucar',40]],{estocavel:true,porcaoBase:150,porcaoNome:'concha',tempoPreparo:'1 h'});
     K.vinagrete=prep('mock-vinagrete','Vinagrete','Molhos','Hortifruti','g',900,[['tomate',500],['cebola',250],['cheiro',1],['limao',150]]);
+    /* setores com produtos ligados (#130): as subcategorias de comida ficam na Produção e as Bebidas no Bar;
+       laranja, limão e açúcar vão para os dois (sucos e drinques), pelo "Disponível nos setores" do produto */
+    Object.values(DB.insumos).forEach(function(i){if(i.tipo==='preparado')return;var k=catSetorKey(i.grupo||'CMV',i.sub||i.cat||'');if(k!==catSetorKey('CMV','Bebidas'))catSetoresMap()[k]=['producao'];});
+    ['laranja','limao','acucar'].forEach(function(k){if(K[k])K[k].setores=['producao','bar'];});
 
     /* ---------- fichas ---------- */
     var semana={};   // fichaId -> pratos por semana (antes da escala)
@@ -347,7 +351,8 @@
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
 
     /* ---------- metas de faturamento ---------- */
-    MESES.concat([ymSoma(YM,1)]).forEach(function(ym,i){var base=RECEITA_DIA*30.4*(1+0.015*i);var cfg=metasAno(ym.slice(0,4));
+    /* o mês de hoje fica SEM meta: ao abrir o Dashboard (ou Parâmetros › Metas) o Flow repete a do mês anterior com a marca "repetida de" (#136) */
+    MESES.forEach(function(ym,i){if(ym===YM)return;var base=RECEITA_DIA*30.4*(1+0.015*i);var cfg=metasAno(ym.slice(0,4));
       cfg.meses[ym]={minimo:Math.round(base*0.92/1000)*1000,realista:Math.round(base*1.02/1000)*1000,desafiador:Math.round(base*1.12/1000)*1000};});
 
     /* ---------- contas a receber ---------- */
@@ -438,6 +443,9 @@
     notif({admin:true},'Contagem salva com divergência','Contagem de hoje · itens não contados mantidos',emISO(HOJE,'09:40'),{rota:'estoque',tab:'contar'});
     notif({perm:'financeiro'},'Contas vencidas','Há boletos de fornecedor vencidos nos últimos dias',emISO(diasSoma(HOJE,-1),'18:00'),{rota:'financeiro',tab:'pagar'});
 
+    /* #152: produto com embalagem lembrada (pacote com 12 un), no fim para não mexer na sequência dos números acima */
+    guaranaLata();
+
     /* limpa as marcas internas da simulação */
     Object.values(DB.insumos).forEach(function(i){delete i._f;delete i._p0;});
     void tomateSobe;
@@ -452,7 +460,25 @@
       ['00000000000000000000000000000000000000002230','Hortifrúti Demo','2230',198.0]].map(function(a,i){return {chave:a[0],fornecedor:a[1],nnf:a[2],serie:'1',valor:a[3],dhEmi:H+'T0'+(8+i)+':00:00',status:'nova',nItens:3+i};});
     if(typeof navSubAtualiza==='function')navSubAtualiza();}}catch(e){}}
 
-  window.flowPreviewMock={montar:function(){var ok=montar();sefazFicticia();return ok;}};
+  /* #152: nota de TROCA com 3 latas avulsas de um produto que a casa compra em pacote com 12 un.
+     Abre sozinha com ?nota=troca no endereço do preview (ou flowPreviewMock.notaTroca() no console). Nada gravado até clicar em Lançar. */
+  var TROCA_FORN='Bebidas Exemplo',TROCA_ID='mock-guarana-lata';
+  function guaranaLata(){if(typeof DB==='undefined'||!DB||!DB.insumos)return null;var ins=DB.insumos[TROCA_ID];
+    if(!ins){ins={id:TROCA_ID,nome:'Guaraná lata 350 ml',cat:'Bebidas',grupo:'CMV',sub:'Bebidas',tipo:'pronto',uni:'un',preco:38.4,qtd:12,fornecedor:TROCA_FORN,
+        embNome:'pacote',embQtd:12,apelidos:['GUARANA LATA 350ML'],noEstoque:true};DB.insumos[TROCA_ID]=ins;
+      try{estMov('entrada',TROCA_ID,24,{custo:3.2,arm:estArmEntradaDe(ins),data:diasSoma(hojeISO(),-6),hora:'09:10',origem:'manual',motivo:'Compra',obs:'2 pacotes com 12 un'});}catch(e){}}
+    return ins;}
+  function notaTroca(){if(typeof lmAbrirDoXml!=='function')return false;var novo=!(DB&&DB.insumos&&DB.insumos[TROCA_ID]);if(!guaranaLata())return false;if(novo)try{save();}catch(e){}
+    var d={fornecedor:TROCA_FORN,cnpj:'00000000000000',nNF:'7152',data:hojeISO(),natOp:'TROCA PROD.IMPROPRIO',
+      itens:[{desc:'GUARANA LATA 350ML',uCom:'UN',qtd:3,vUn:3.4,vTotal:10.2}]};
+    lmAbrirDoXml(d,{tipo:'troca',semPagto:false,natOp:d.natOp});return true;}
+  if(/[?&]nota=troca(&|$)/.test(location.search)){var tent=0;(function abrir(){tent++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof go==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tent<80)setTimeout(abrir,250);return;}
+    try{if(typeof current==='undefined'||current!=='financeiro')go('financeiro');}catch(e){}
+    setTimeout(notaTroca,300);})();}
+
+  window.flowPreviewMock={montar:function(){var ok=montar();sefazFicticia();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
   sefazFicticia();
