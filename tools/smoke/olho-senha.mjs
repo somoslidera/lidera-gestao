@@ -152,6 +152,24 @@ async function rodar(largura, modo) {
   const a = await medir(pag, "nv_p1"), b = await medir(pag, "nv_p2");
   checa(a.tipo === "password" && b.tipo === "password" && a.pressed === "false" && b.pressed === "false", `${rot} nova senha: a senha continuou à mostra depois de enviar`);
   checa(!b.lateral, `${rot} nova senha: rolagem lateral`);
+  // senha válida: no preview, Salvar nova senha volta para o app
+  await pag.fill("#nv_p1", SENHA); await pag.fill("#nv_p2", SENHA);
+  await pag.focus("#nv_p2"); await pag.keyboard.press("Enter");
+  checa(await pag.evaluate(() => { const s = document.getElementById("authScreen"); return !s || s.style.display === "none"; }), `${rot} nova senha: com senha válida o preview não voltou ao app`);
+
+  // --- Sair pelo menu, como quem homologa: abre o login; Entrar com e-mail e senha volta ao app ---
+  await pag.evaluate(() => { try { closeModal(); } catch (e) {} });
+  if (toque) { await tocar(".menu-btn"); await pag.waitForTimeout(400); }
+  const sair = toque ? ".side-sair" : "[data-sair]:visible";
+  await pag.locator(sair).first().click();
+  await pag.locator('#uxConfirm [data-a="1"]').click();
+  await pag.waitForSelector("#auth_pass", { state: "visible", timeout: 5000 });
+  await pag.fill("#auth_email", "demo@exemplo.com"); await pag.fill("#auth_pass", SENHA);
+  await tocar(olho("auth_pass"));
+  checa((await medir(pag, "auth_pass")).tipo === "text", `${rot} sair: no login aberto pelo Sair, o olho não mostrou a senha`);
+  await pag.screenshot({ path: join(PRINTS, `olho-senha-sair-${modo}-${largura}.png`) });
+  await pag.focus("#auth_pass"); await pag.keyboard.press("Enter");
+  checa(await pag.evaluate(() => document.getElementById("authScreen").style.display === "none" && typeof DB === "object" && !!DB), `${rot} sair: Entrar não voltou para a demonstração`);
 
   // --- nada fica salvo no aparelho ---
   const storeDepois = await pag.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));

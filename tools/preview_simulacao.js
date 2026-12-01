@@ -159,6 +159,17 @@
   /* telas de senha (#100): no preview não há banco, então o login nunca aparece sozinho. Abre a tela por cima do app. */
   function telaLogin(){showLogin(false);}
   function telaNovaSenhaSim(){telaNovaSenha();}
+  /* Sair e entrar de novo no preview: sem banco, o logout do app só recarregaria a página e o login nunca apareceria.
+     Aqui o Sair abre a tela de login de verdade, e Entrar / Criar conta / Salvar nova senha / Enviar link, com os campos
+     válidos, devolvem à demonstração (o caminho de erro continua sendo o do app). Nada vai para servidor nenhum. */
+  function voltarDoLogin(msg){hideLogin();toast(msg);}
+  function campo(id){var e=document.getElementById(id);return e?e.value:'';}
+  var orig={doLogin:doLogin,doSignup:doSignup,doNovaSenha:doNovaSenha,doEsqueci:doEsqueci};
+  window.logout=function(){showLogin(false);};
+  window.doLogin=function(){if(!campo('auth_email').trim()||!campo('auth_pass'))return orig.doLogin();senhaEsconder();voltarDoLogin('Preview sem banco: entrou de volta na demonstração');};
+  window.doSignup=function(){if(!campo('auth_email').trim()||campo('auth_pass').length<6)return orig.doSignup();senhaEsconder();voltarDoLogin('Preview sem banco: nenhuma conta foi criada');};
+  window.doNovaSenha=function(){var a=campo('nv_p1'),b=campo('nv_p2');if(!a||a.length<6||a!==b)return orig.doNovaSenha();senhaEsconder();voltarDoLogin('Preview sem banco: a senha não foi trocada de verdade');};
+  window.doEsqueci=function(){if(!campo('rec_email').trim())return orig.doEsqueci();showLogin(false);toast('Preview sem banco: nenhum e-mail foi enviado');};
   function zerarDemo(){
     fechar();
     uxConfirma({titulo:'Zerar e recarregar a demonstração?',texto:'Apaga o que você fez neste preview (só neste navegador) e abre o restaurante de demonstração do zero.',sim:'Zerar',nao:'Cancelar',perigo:true},function(){
