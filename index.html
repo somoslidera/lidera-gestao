@@ -501,6 +501,15 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 #authScreen .unidade-card .un-sub{font-size:12px;color:var(--soft)}
 #authScreen .auth-wm{font-family:'Fraunces',serif;font-size:34px;font-weight:600;color:var(--navy);text-align:center}
 #authScreen .auth-by{font-size:13px;color:var(--gold);text-align:center;margin-top:-2px;margin-bottom:22px}
+/* Campo de senha com olho (#100): senhaCampo() no JS. O olho fica dentro do campo, à direita; o texto para antes dele. */
+.senha-box{position:relative}
+.senha-box .input{padding-right:48px}
+.senha-box .input::-ms-reveal,.senha-box .input::-ms-clear{display:none}
+.senha-olho{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;background:none;border-radius:10px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.senha-olho:hover{color:var(--ink)}
+.senha-olho:focus-visible{outline:2px solid var(--navy);outline-offset:-6px}
+.senha-olho svg{pointer-events:none}
+body.dark .senha-olho:focus-visible{outline-color:#9fb4e8}
 .cloud-banner{background:var(--gold);color:#fff;font-size:13px;font-weight:600;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
 .cloud-banner button{background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600}
 .admin-wrap{max-width:1240px;margin:0 auto;padding:28px 36px}
@@ -9419,8 +9428,8 @@ function viewConta(){
   else if(contaTab==='seg'){
     if(sb){body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Segurança</div><div class="desc" style="margin-bottom:16px">Troque sua senha de acesso</div>
       <div id="sec_msg" style="display:none;font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:14px"></div>
-      <div class="field" style="max-width:360px"><label>Nova senha</label><input class="input" id="sec_p1" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
-      <div class="field" style="max-width:360px"><label>Confirmar nova senha</label><input class="input" id="sec_p2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')trocarSenha()"></div>
+      <div class="field" style="max-width:360px"><label>Nova senha</label>${senhaCampo('sec_p1',{placeholder:'Mínimo 6 caracteres',autocomplete:'new-password'})}</div>
+      <div class="field" style="max-width:360px"><label>Confirmar nova senha</label>${senhaCampo('sec_p2',{placeholder:'Repita a nova senha',autocomplete:'new-password',enter:'trocarSenha()'})}</div>
       <button class="btn btn-primary" onclick="trocarSenha()">Atualizar senha</button>
       <div style="font-size:12px;color:var(--muted);margin-top:14px">Você está conectado${PERFIL&&PERFIL.email?' como <b>'+esc(PERFIL.email)+'</b>':''}. A nova senha passa a valer imediatamente.</div></div>`;}
     else body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Segurança</div><div class="desc" style="margin-bottom:16px">Senha e autenticação</div>
@@ -12956,6 +12965,27 @@ function aplicarAcessoMembro(){
   const se=document.querySelector('.side-edit');if(se)se.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes('conta'))?'':'none';
 }
 
+/* ---- CAMPO DE SENHA COM OLHO (#100) ----
+   Um componente só para os campos de senha da pessoa (login e Criar conta, nova senha pelo link, Configurações › Segurança).
+   Chaves e tokens das integrações NÃO usam: continuam sempre escondidos.
+   O olho não rouba o foco do campo (pointerdown/mousedown sem default), é type="button" (não envia nada) e o Enter
+   continua no campo. Ao enviar (senhaEsconder) e ao redesenhar a tela a senha volta a ficar escondida. Nada vai para o aparelho. */
+const OLHO_ICO={
+  ver:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  esconder:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8"/><path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>'};
+function senhaCampo(id,o={}){
+  return `<div class="senha-box"><input class="input" id="${id}" type="password" placeholder="${esc(o.placeholder||'')}"${o.autocomplete?` autocomplete="${o.autocomplete}"`:''}${o.enter?` onkeydown="if(event.key==='Enter')${o.enter}"`:''}>`+
+    `<button type="button" class="senha-olho" aria-controls="${id}" aria-label="Mostrar senha" aria-pressed="false" onpointerdown="senhaOlhoSegura(event,this)" onmousedown="event.preventDefault()" onclick="senhaOlho(this)">${OLHO_ICO.ver}</button></div>`;}
+function senhaOlhoSegura(e,b){const i=b.previousElementSibling;b._foco=!!i&&document.activeElement===i;e.preventDefault();}
+function senhaOlhoEstado(b,ver){b.setAttribute('aria-pressed',ver?'true':'false');b.setAttribute('aria-label',ver?'Esconder senha':'Mostrar senha');b.innerHTML=ver?OLHO_ICO.esconder:OLHO_ICO.ver;}
+function senhaOlho(b){const i=b.previousElementSibling;if(!i)return;
+  const foco=b._foco||document.activeElement===i;b._foco=false;
+  const ini=i.selectionStart,fim=i.selectionEnd,ver=i.type==='password';
+  i.type=ver?'text':'password';senhaOlhoEstado(b,ver);
+  if(foco){i.focus();try{i.setSelectionRange(ini,fim);}catch(e){}}}
+function senhaEsconder(){document.querySelectorAll('.senha-box').forEach(w=>{const i=w.querySelector('input'),b=w.querySelector('.senha-olho');
+  if(i)i.type='password';if(b)senhaOlhoEstado(b,false);});}
+
 /* ---- LOGIN ---- */
 function authBox(){let b=document.getElementById('authScreen');if(!b){b=document.createElement('div');b.id='authScreen';document.body.appendChild(b);}return b;}
 function showLogin(signup){const b=authBox();b.style.display='flex';
@@ -12963,16 +12993,16 @@ function showLogin(signup){const b=authBox();b.style.display='flex';
     <div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div>
     <div id="auth_err" style="display:none;background:var(--red-bg);color:var(--red);font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px"></div>
     <div class="field"><label>E-mail</label><input class="input" id="auth_email" type="email" placeholder="voce@restaurante.com"></div>
-    <div class="field"><label>Senha</label><input class="input" id="auth_pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')${signup?'doSignup()':'doLogin()'}"></div>
+    <div class="field"><label>Senha</label>${senhaCampo('auth_pass',{placeholder:'••••••••',enter:signup?'doSignup()':'doLogin()'})}</div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="${signup?'doSignup()':'doLogin()'}">${signup?'Criar conta':'Entrar'}</button>
     ${signup?'':'<div style="text-align:center;margin-top:12px"><a onclick="telaEsqueci()" style="color:var(--muted);cursor:pointer;font-size:12.5px">Esqueci minha senha</a></div>'}
     <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:${signup?'14':'8'}px">${signup?'Já tem conta? <a onclick="showLogin(false)" style="color:var(--navy);cursor:pointer">Entrar</a>':'É um novo cliente? <a onclick="showLogin(true)" style="color:var(--navy);cursor:pointer">Criar conta</a>'}</div>
   </div>`;}
 function hideLogin(){const b=document.getElementById('authScreen');if(b)b.style.display='none';}
 function authErr(m){const e=document.getElementById('auth_err');if(e){e.style.display='block';e.textContent=m;}}
-async function doLogin(){const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||!pass)return authErr('Informe e-mail e senha.');
+async function doLogin(){senhaEsconder();const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||!pass)return authErr('Informe e-mail e senha.');
   const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return authErr('E-mail ou senha inválidos.');await afterAuth();}
-async function doSignup(){const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||pass.length<6)return authErr('Informe e-mail e uma senha de ao menos 6 caracteres.');
+async function doSignup(){senhaEsconder();const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||pass.length<6)return authErr('Informe e-mail e uma senha de ao menos 6 caracteres.');
   const {error}=await sb.auth.signUp({email,password:pass});if(error)return authErr(error.message);
   authErr('');telaMensagem('Conta criada!','Sua conta foi criada. Aguarde a liberação do acesso pela Lidera para começar a usar.');}
 /* Sair pelo menu lateral (e pelo topo, com o menu escondido no computador): confirma antes; com alteração ainda não enviada, avisa e tenta enviar antes de sair. */
@@ -12986,7 +13016,7 @@ async function logout(){if(sb)await sb.auth.signOut();CLOUD=false;ORG=null;PERFI
 function secMsg(m,kind){const e=document.getElementById('sec_msg');if(!e)return;e.style.display='block';e.textContent=m;
   if(kind==='green'){e.style.background='var(--green-bg)';e.style.color='var(--green)';}else{e.style.background='var(--red-bg)';e.style.color='var(--red)';}}
 async function trocarSenha(){
-  if(!sb)return;
+  senhaEsconder();if(!sb)return;
   const n1=$('#sec_p1').value, n2=$('#sec_p2').value;
   if(!n1||n1.length<6)return secMsg('A nova senha precisa de ao menos 6 caracteres.','red');
   if(n1!==n2)return secMsg('As senhas não coincidem.','red');
@@ -13029,11 +13059,11 @@ function telaNovaSenha(){hideAdmin();const b=authBox();b.style.display='flex';
     <div style="font-size:16px;font-weight:700;font-family:'Fraunces',serif;text-align:center;margin-bottom:4px">Definir nova senha</div>
     <div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5;margin-bottom:18px">Escolha uma nova senha para sua conta.</div>
     <div id="auth_err" style="display:none;background:var(--red-bg);color:var(--red);font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px"></div>
-    <div class="field"><label>Nova senha</label><input class="input" id="nv_p1" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
-    <div class="field"><label>Confirmar nova senha</label><input class="input" id="nv_p2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')doNovaSenha()"></div>
+    <div class="field"><label>Nova senha</label>${senhaCampo('nv_p1',{placeholder:'Mínimo 6 caracteres',autocomplete:'new-password'})}</div>
+    <div class="field"><label>Confirmar nova senha</label>${senhaCampo('nv_p2',{placeholder:'Repita a nova senha',autocomplete:'new-password',enter:'doNovaSenha()'})}</div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="doNovaSenha()">Salvar nova senha</button>
   </div>`;}
-async function doNovaSenha(){
+async function doNovaSenha(){senhaEsconder();
   const n1=$('#nv_p1').value,n2=$('#nv_p2').value;
   if(!n1||n1.length<6)return authErr('A nova senha precisa de ao menos 6 caracteres.');
   if(n1!==n2)return authErr('As senhas não coincidem.');
