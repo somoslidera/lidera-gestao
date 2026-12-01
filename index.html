@@ -369,6 +369,19 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 .dash-pill{display:flex;flex-direction:column;gap:1px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:#FAFBFC;min-width:96px}
 .dash-pill span{font-size:11px;color:var(--soft);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
 .dash-pill b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* Fluxo de Caixa por Dia · Semana · Mês (#51): linha por grupo, ▸ abre o detalhe */
+.fx-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.fx-bar .fx-rot{font-size:12px;color:var(--soft);font-weight:600}
+table.fx-tab tr.fx-det:not(.on){display:none!important}
+table.fx-tab tr.fx-grp>td{vertical-align:middle}
+.fx-tg{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-right:8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);cursor:pointer;font-size:14px;line-height:1;vertical-align:middle;flex:0 0 auto}
+.fx-tg[aria-expanded=true]{background:var(--bg)}
+.fx-tg svg{width:14px;height:14px;transition:transform .15s}.fx-tg[aria-expanded=true] svg{transform:rotate(90deg)}
+.fx-per{display:flex;align-items:center;min-width:0}
+.fx-per .fx-n{font-size:11px;color:var(--soft);font-weight:400;margin-top:1px}
+.fx-det>td{background:var(--bg)}
+table.fx-sub{width:100%}
+@media(max-width:640px){.fx-tg{width:40px;height:40px;font-size:14px}.fx-bar .pill-filter button{min-height:38px}.fx-det>td>div{padding-top:4px}}
 .legend{display:flex;flex-direction:column;gap:9px}
 .legend .li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .legend .sw{width:13px;height:13px;border-radius:4px;flex-shrink:0;margin-top:2px}
@@ -7444,6 +7457,19 @@ function finLancFeitos(){
 /* ----- Fluxo de Caixa ----- */
 let fluxoJanela=90;
 function fluxoSetJanela(n){fluxoJanela=parseInt(n)||90;viewFinanceiro();}
+/* visão Dia · Semana · Mês (#51): só muda o agrupamento da tabela, nunca o cálculo. Lembrada no aparelho (flow_fluxo_visao);
+   sem escolha, o computador abre em Dia (como antes) e o celular já abre por semana. Semana de segunda a domingo,
+   a mesma do atalho "Esta semana" do período do Financeiro (finAtalho). */
+const FLUXO_VISOES=[['dia','Dia'],['semana','Semana'],['mes','Mês']];
+const FLUXO_ABERTOS=new Set();
+function fluxoVisao(){let v='';try{v=localStorage.getItem('flow_fluxo_visao')||'';}catch(e){}return FLUXO_VISOES.some(([k])=>k===v)?v:(ehMobile()?'semana':'dia');}
+function fluxoSetVisao(v){if(!FLUXO_VISOES.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_visao',v);}catch(e){}viewFinanceiro();}
+function fluxoSemIni(iso){const d=new Date(iso+'T12:00:00');return diasSoma(iso,-((d.getDay()+6)%7));}
+function fluxoGrupo(iso,visao){if(visao==='mes'){const ym=iso.slice(0,7),n=mesNomeYM(ym);return {k:'m'+ym,rot:n.charAt(0).toUpperCase()+n.slice(1)};}
+  const ini=fluxoSemIni(iso),fim=diasSoma(ini,6);return {k:'s'+ini,rot:fmtDataBR(ini).slice(0,5)+' a '+fmtDataBR(fim)};}
+function fluxoGrpToggle(btn){const tr=btn.closest('tr'),det=tr&&tr.nextElementSibling;if(!det)return;const on=!det.classList.contains('on');
+  det.classList.toggle('on',on);btn.setAttribute('aria-expanded',on?'true':'false');
+  const k=tr.getAttribute('data-fxg');if(on)FLUXO_ABERTOS.add(k);else FLUXO_ABERTOS.delete(k);}
 function finFluxo(){
   const hoje=hojeISO();const rng=finRangeAtivo();const ate=rng?finAte:diasSoma(hoje,fluxoJanela);
   const abertura=saldoContas();
@@ -7457,11 +7483,12 @@ function finFluxo(){
   // acumulado parte do saldo real na véspera do primeiro movimento
   let acc=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;
   let menor={v:acc,d:movs.length?movs[0].data:hoje};
+  // saldo acumulado depois de cada movimento: o mesmo nas três visões
+  const accs=movs.map(x=>{const rec=grupoTipo(x.lanc.grupo)==='receita';acc=+(acc+(rec?x.valor:-x.valor)).toFixed(2);if(acc<menor.v)menor={v:acc,d:x.data};return acc;});
   let diaAnt='';
-  const rows=movs.map(x=>{
+  const linhaHTML=(x,i)=>{
     const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
-    acc=+(acc+(rec?x.valor:-x.valor)).toFixed(2);
-    if(acc<menor.v)menor={v:acc,d:x.data};
+    const acc=accs[i];
     const prev=!x.pago, atras=prev&&x.data<hoje;
     const nParc=(l.liquidacoes||[]).length;
     // linha 2: tudo que ajuda a reconhecer o lançamento
@@ -7481,11 +7508,11 @@ function finFluxo(){
       <td class="num" style="color:var(--red);white-space:nowrap">${rec?'—':fmtBRL(x.valor)}</td>
       <td class="num" style="font-weight:700;white-space:nowrap;color:${acc>=0?'var(--green)':'var(--red)'}">${fmtBRL(acc)}</td>
       <td class="num" style="white-space:nowrap">${prev?`<button class="icon-btn" onclick="liqTogglePago('${l.id}',${x.idx})" title="Marcar como ${rec?'recebido':'pago'}" style="width:auto;padding:0 9px;font-size:11px">○ baixar</button>`:`<span class="tag tag-green" style="font-size:9px">✓ baixado</span>`}</td>
-    </tr>`;}).join('');
+    </tr>`;};
+  const rows=movs.map(linhaHTML).join('');
   // versão celular: cartões em vez de tabela
-  let accM=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;
-  const cards=movs.map(x=>{const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
-    accM=+(accM+(rec?x.valor:-x.valor)).toFixed(2);
+  const cartaoHTML=(x,i)=>{const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
+    const accM=accs[i];
     const prev=!x.pago, atras=prev&&x.data<hoje;const nParc=(l.liquidacoes||[]).length;
     const info=[l.grupo?esc(l.grupo)+(l.sub?' · '+esc(l.sub):''):'',l.fornecedor?esc(l.fornecedor):'',l.nfe?'NF '+esc(l.nfe):'',nParc>1?('parcela '+(x.idx+1)+'/'+nParc):''].filter(Boolean).join(' · ');
     return `<div style="border:1px solid ${atras?'var(--red)':'var(--line)'};border-radius:12px;padding:11px 12px;margin-bottom:8px;${prev?'background:var(--bg)':''}">
@@ -7497,7 +7524,37 @@ function finFluxo(){
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
         <div style="font-size:12px;color:var(--muted)">Saldo após: <b style="color:${accM>=0?'var(--green)':'var(--red)'}">${fmtBRL(accM)}</b></div>
         ${prev?`<button class="btn btn-ghost btn-sm" onclick="liqTogglePago('${l.id}',${x.idx})">○ Dar baixa</button>`:`<span class="tag tag-green">✓ baixado</span>`}
-      </div></div>`;}).join('');
+      </div></div>`;};
+  const visao=fluxoVisao(),mob=ehMobile();
+  const cards=visao==='dia'&&mob?movs.map(cartaoHTML).join(''):'';
+  const cabDia=`<thead><tr><th style="min-width:96px">Dia</th><th>Lançamento</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Acumulado</th><th class="num">Situação</th></tr></thead>`;
+  // Semana/Mês: uma linha por grupo (entradas, saídas, saldo do período e o acumulado no fim do grupo); ▸ abre os movimentos
+  let grupos='';
+  if(visao!=='dia'&&movs.length){const gs=[];movs.forEach((x,i)=>{const g=fluxoGrupo(x.data,visao);let u=gs[gs.length-1];
+      if(!u||u.k!==g.k){u={k:g.k,rot:g.rot,ent:0,sai:0,its:[],prev:0,venc:0};gs.push(u);}
+      const rec=grupoTipo(x.lanc.grupo)==='receita';if(rec)u.ent+=x.valor;else u.sai+=x.valor;u.acc=accs[i];u.its.push(i);
+      if(!x.pago){u.prev++;if(x.data<hoje)u.venc++;}});
+    const totE=+gs.reduce((s,g)=>s+g.ent,0).toFixed(2),totS=+gs.reduce((s,g)=>s+g.sai,0).toFixed(2);
+    const cor=v=>v>=0?'var(--green)':'var(--red)';
+    grupos=gs.map(g=>{const ent=+g.ent.toFixed(2),sai=+g.sai.toFixed(2),sal=+(ent-sai).toFixed(2),on=FLUXO_ABERTOS.has(g.k),n=g.its.length;
+      diaAnt='';
+      const det=mob?g.its.map(i=>cartaoHTML(movs[i],i)).join('')
+        :`<table class="fx-sub" data-ord="nao">${cabDia}<tbody>${g.its.map(i=>linhaHTML(movs[i],i)).join('')}</tbody></table>`;
+      return `<tr class="fx-grp" data-fxg="${g.k}"${g.prev===n?' style="background:var(--bg)"':''}>
+        <td style="white-space:nowrap"><div class="fx-per"><button type="button" class="fx-tg" aria-expanded="${on}" aria-label="Ver os movimentos de ${esc(g.rot)}" title="Ver os movimentos" onclick="fluxoGrpToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div><div style="font-weight:600">${esc(g.rot)}</div><div class="fx-n">${n} movimento${n>1?'s':''}${g.prev?' · '+g.prev+' previsto'+(g.prev>1?'s':''):''}${g.venc?' · <span style="color:var(--red);font-weight:700">⚠ '+g.venc+' vencido'+(g.venc>1?'s':'')+'</span>':''}</div></div></div></td>
+        <td class="num" style="color:var(--green);white-space:nowrap">${ent?fmtBRL(ent):'—'}</td>
+        <td class="num" style="color:var(--red);white-space:nowrap">${sai?fmtBRL(sai):'—'}</td>
+        <td class="num" style="white-space:nowrap;color:${cor(sal)}">${fmtBRL(sal)}</td>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(g.acc)}">${fmtBRL(g.acc)}</td></tr>
+      <tr class="fx-det${on?' on':''}"><td colspan="5">${det}</td></tr>`;}).join('')
+      +`</tbody><tfoot><tr class="total fx-tot"><td style="font-weight:700">Total do período</td>
+        <td class="num" style="color:var(--green);font-weight:700;white-space:nowrap">${fmtBRL(totE)}</td>
+        <td class="num" style="color:var(--red);font-weight:700;white-space:nowrap">${fmtBRL(totS)}</td>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
+  const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês'}[visao];
+  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div></div>
+    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}</div>`;
   const vencidas=movs.filter(x=>!x.pago&&x.data<hoje);
   const futuros=movs.filter(x=>!x.pago);
   const aReceber=futuros.filter(x=>grupoTipo(x.lanc.grupo)==='receita').reduce((s,x)=>s+x.valor,0);
@@ -7517,7 +7574,11 @@ function finFluxo(){
     ${finFiltroBarHTML()}
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
-    ${ehMobile()
+    ${barra}
+    ${visao!=='dia'
+      ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${visao==='mes'?'Mês':'Semana'}</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo do período</th><th class="num">Saldo acumulado</th></tr></thead>
+    <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
+    :ehMobile()
       ?(cards||`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
       :`<div class="scroll-x"><table><thead><tr><th style="min-width:96px">Dia</th><th>Lançamento</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Acumulado</th><th class="num">Situação</th></tr></thead>
     <tbody>${rows||`<tr><td colspan="6" style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</td></tr>`}</tbody></table></div>`}
