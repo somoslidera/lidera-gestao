@@ -60,9 +60,9 @@ async function caso(largura, rota, nome, antes) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + "/", { waitUntil: "load" });   // 1ª visita: monta o restaurante fictício
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (1ª visita monta o restaurante fictício, padrão do preview)
   await pag.waitForFunction(() => typeof DB === "object" && DB && DB._previewMock && document.getElementById("fsimBtn"));
-  await pag.goto(BASE + "/" + rota, { waitUntil: "load" });
+  await pag.goto(BASE + "/" + rota, { waitUntil: "load" });   // demo: mock (mesma sessão do 1º goto)
   await pag.waitForFunction(() => typeof DB === "object" && DB && DB._previewMock && document.getElementById("fsimBtn"));
   await pag.waitForTimeout(800);
   checa(await pag.evaluate((r) => location.hash === r, rota), `${largura}px ${nome}: não abriu ${rota}`);
