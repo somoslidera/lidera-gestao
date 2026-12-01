@@ -127,6 +127,8 @@ A tela **Novo lançamento** com itens da nota (aviso âmbar "CX ≠ kg", Padrão
 
 Uma nota sem natureza de troca ou bonificação importa direto, sem passar pela revisão.
 
+**Nota de troca em unidade avulsa (#152), sem arquivo:** abra o preview com `?nota=troca` no endereço (ex.: `https://<branch>.flow-preview.pages.dev/?nota=troca`). O Flow vai para o Financeiro e abre a revisão de uma nota de TROCA ("TROCA PROD.IMPROPRIO") com 3 UN de **Guaraná lata 350 ml**, produto fictício que a casa compra em **pacote com 12 un** (embalagem lembrada). A linha mostra o seletor de embalagem, a quantidade que entra no estoque e o aviso para lançar 3 un avulsas. No console, `flowPreviewMock.notaTroca()` faz o mesmo. O teste é `smoke/troca-unidade.mjs` (troca em unidade, compra em PCT que continua convertendo e o aviso pelo `uCom` UN ou CX, em 1280 e 390 px).
+
 Para gravar uma demonstração, rode o roteiro antes no Playwright, contra o preview, e só depois grave.
 
 ## Quando o build falha
