@@ -771,6 +771,49 @@ body.dark .hero-card{background:linear-gradient(135deg,#22386B 0%,#16244A 60%,#0
 #authScreen{background:radial-gradient(900px 520px at 72% -8%, rgba(194,168,117,.25), transparent 55%), linear-gradient(160deg,#27457f 0%,#1D3573 52%,#101F42 100%)}
 #authScreen .auth-card{border-top:4px solid var(--gold);box-shadow:0 24px 70px rgba(5,12,30,.45)}
 #authScreen .auth-wm{background:linear-gradient(120deg,var(--navy),var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+/* login em 2 colunas (#61): authHTML() monta a arte (LOGIN_ARTE) + o cartão. No celular e em janela estreita, só o formulário. */
+#authScreen{overflow-y:auto}
+#authScreen .auth-lado{display:flex;align-items:center;justify-content:center;width:100%;min-height:100%}
+#authScreen .auth-arte{display:none}
+#authScreen .auth-card .btn-primary{min-height:46px;font-size:15px}
+@media(min-width:900px){
+  #authScreen{padding:0;align-items:stretch;justify-content:stretch}
+  #authScreen .auth-arte{display:flex;flex:1 1 56%;min-width:0;position:relative;overflow:hidden;align-items:flex-end;padding:56px 56px 64px;color:#fff;
+    background:radial-gradient(620px 420px at 18% 12%,rgba(164,138,87,.38),transparent 62%),radial-gradient(520px 380px at 92% 96%,rgba(164,138,87,.22),transparent 60%),
+      repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 26px),linear-gradient(160deg,#27457f 0%,#1D3573 55%,#101F42 100%)}
+  #authScreen .auth-arte.com-img{background-size:cover;background-repeat:no-repeat;background-color:#1D3573}
+  /* véu na cor da marca: leve no alto (a foto aparece), forte embaixo (o texto fica legível), toque dourado no canto */
+  #authScreen .auth-arte.com-img::before{content:'';position:absolute;inset:0;
+    background:radial-gradient(520px 360px at 0% 0%,rgba(164,138,87,.22),transparent 70%),
+      linear-gradient(180deg,rgba(29,53,115,.18) 0%,rgba(29,53,115,.10) 38%,rgba(16,31,66,.72) 68%,rgba(16,31,66,.94) 100%)}
+  #authScreen .auth-arte::after{content:'';position:absolute;left:56px;top:56px;width:64px;height:3px;background:#A48A57;border-radius:2px}
+  #authScreen .auth-arte-tx{position:relative;max-width:520px}
+  #authScreen .auth-arte-wm{font-family:'Fraunces',serif;font-size:22px;font-weight:600;margin-bottom:26px}
+  #authScreen .auth-arte-wm span{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:500;color:#D9C4A0;margin-left:6px}
+  #authScreen .auth-arte-frase{font-family:'Fraunces',serif;font-size:40px;line-height:1.12;font-weight:600;letter-spacing:-.01em}
+  #authScreen .auth-arte-sub{font-size:16px;line-height:1.5;color:rgba(255,255,255,.78);margin-top:14px;max-width:440px}
+  #authScreen .auth-lado{flex:0 0 44%;max-width:620px;min-width:420px;background:#F2F2F2;padding:40px 48px;min-height:100vh;box-sizing:border-box}
+  body.dark #authScreen .auth-lado{background:var(--bg)}
+  #authScreen .auth-lado .auth-card{box-shadow:0 18px 50px rgba(16,31,66,.14)}
+}
+
+/* boas-vindas em 3 passos (#61) */
+.bv{text-align:center;padding-top:18px;padding-bottom:20px}
+.bv-prog{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:16px}
+.bv-dot{width:8px;height:8px;border-radius:999px;background:var(--line);transition:width .2s}
+.bv-dot.ok{background:var(--navy)}
+.bv-dot.on{width:24px;background:var(--gold)}
+.bv-n{font-size:12px;color:var(--muted);margin-left:6px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.bv-ilu{width:104px;height:104px;margin:2px auto 16px;border-radius:28px;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:radial-gradient(70px 60px at 25% 15%,rgba(164,138,87,.45),transparent 70%),linear-gradient(150deg,#27457f,#1D3573 60%,#101F42);box-shadow:0 12px 30px rgba(16,31,66,.25)}
+.bv-ilu svg{width:54px;height:54px}
+.bv-tit{font-family:'Fraunces',serif;font-size:21px;font-weight:600;color:var(--navy);line-height:1.25}
+body.dark .bv-tit{color:var(--ink)}
+.bv-tx{font-size:14px;color:var(--muted);line-height:1.5;margin:8px auto 0;max-width:360px}
+.bv-feito{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:600;color:var(--green);background:var(--green-bg);border-radius:999px;padding:4px 12px}
+.bv-ir{margin-top:14px}
+.bv-foot{align-items:center}.bv-esp{flex:1}
+@media(max-width:640px){.bv-foot{flex-wrap:nowrap}.bv-foot .btn,.bv .bv-ir{min-height:44px}}
 
 /* alertas legíveis no tema escuro */
 body.dark .alert-green{color:#8FDDBA}
@@ -3859,6 +3902,7 @@ function normData(){
   if(!f._fixosMigrados){syncAnamneseCustosFixos();f._fixosMigrados=true;} // espelha custos da anamnese p/ aba Custos Fixos (1x)
   (f.funcionarios||[]).forEach(x=>{if(x.diaVenc==null)x.diaVenc=0;if(x.desde==null)x.desde=ymNow();});
   (f.socios||[]).forEach(x=>{if(x.diaVenc==null)x.diaVenc=0;if(x.desde==null)x.desde=ymNow();});
+  if(DB.boasVindas!=null&&(typeof DB.boasVindas!=='object'||Array.isArray(DB.boasVindas)))DB.boasVindas={};   // boas-vindas já vistas, por login (#61)
   if(DB.onboardingFeito==null)DB.onboardingFeito=(Object.keys(DB.insumos||{}).length>0||Object.keys(DB.fichas||{}).length>0);
 }
 function renderFoot(){normData();const fn=$('#footName');if(fn)fn.textContent=(DB.conta&&DB.conta.restaurante)||'Seu Restaurante';{const ad=document.getElementById('adminScreen');if(!(ad&&ad.style.display!=='none'))marcaAplica(DB.conta&&DB.conta.tema);}const fa=$('#footAv');if(fa)fa.innerHTML=orgAvatarHTML((DB.conta&&DB.conta.restaurante)||(typeof ORG!=='undefined'&&ORG&&ORG.nome)||'',orgLogo({dados:DB}),30);const bt=$('#btnTrocarUnidade');if(bt)bt.style.display=(DONO_MODE&&(DONO_UNIDADES||[]).length>=2)?'':'none';const cf=$('#footCfg');if(cf)cf.style.display=(typeof MEMBRO_PERMS!=='undefined'&&MEMBRO_PERMS&&!MEMBRO_PERMS.includes('conta'))?'none':'';}
@@ -13575,11 +13619,11 @@ function showUnidades(){
   hideAdmin();rotaSairDoApp();const b=authBox();b.style.display='flex';
   const cards=DONO_UNIDADES.map(u=>{const nomeTx=(u.dados&&u.dados.conta&&u.dados.conta.restaurante)||u.nome||'Unidade';const nome=esc(nomeTx);const susp=u.status==='suspenso';
     return `<button class="unidade-card" style="flex-direction:row;align-items:center;gap:12px" ${susp?'disabled':''} onclick="abrirUnidade('${u.id}')">${orgAvatarHTML(nomeTx,orgLogo(u),40)}<span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="un-nome">${nome}</span><span class="un-sub">${susp?'acesso suspenso':'toque para abrir'}</span></span></button>`;}).join('');
-  b.innerHTML=`<div class="auth-card" style="max-width:460px"><div class="auth-wm" style="text-align:center">Flow</div><div class="auth-by" style="text-align:center">by Lidera</div>
+  b.innerHTML=authHTML(`<div class="auth-card" style="max-width:460px"><div class="auth-wm" style="text-align:center">Flow</div><div class="auth-by" style="text-align:center">by Lidera</div>
     <div style="font-size:17px;font-weight:700;margin:16px 0 3px;text-align:center">Suas unidades</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:15px;text-align:center">Escolha qual unidade você quer gerenciar. Você pode trocar a qualquer momento pelo menu lateral.</div>
     <div class="unidade-list">${cards}</div>
-    <div style="text-align:center;margin-top:16px"><a onclick="logout()" style="color:var(--muted);cursor:pointer;font-size:12.5px">Sair</a></div></div>`;
+    <div style="text-align:center;margin-top:16px"><a onclick="logout()" style="color:var(--muted);cursor:pointer;font-size:12.5px">Sair</a></div></div>`);
 }
 async function abrirUnidade(id){hideLogin();await entrarComoCliente(id,DONO_EMAIL);}
 /* Quem entra como o quê (regra pura, testada em tools/smoke/acesso.mjs):
@@ -13621,8 +13665,9 @@ async function entrarComoCliente(orgId,email){
   }
   bannerCloud();renderFoot();setSaveStatus('saved');iniciarPoll();
   if(MEMBRO_PERMS){aplicarAcessoMembro();go(MEMBRO_PERMS[0]);}
-  else{go('dashboard');}   // primeiro acesso: nada abre sozinho (os dados do negócio ficam em Configurações, #104)
+  else{go('dashboard');}   // primeiro acesso: o assistente antigo saiu (#104); só as boas-vindas em 3 passos, uma vez por pessoa (#61)
   setTimeout(checarBackupPendente,600);
+  {const quem=DONO_UID||emailLogin;setTimeout(()=>boasVindasAuto(quem),1200);}
 }
 // Se a sessão anterior fechou/caiu com alterações não confirmadas na nuvem, oferece restaurá-las
 function checarBackupPendente(){
@@ -13673,9 +13718,28 @@ function senhaEsconder(){document.querySelectorAll('.senha-box').forEach(w=>{con
   if(i)i.type='password';if(b)senhaOlhoEstado(b,false);});}
 
 /* ---- LOGIN ---- */
+/* Coluna da esquerda do login no computador (#61). ÚNICO ponto para trocar a arte da Lidera:
+   imagem = caminho ou URL da imagem grande (~1400 px; vazio = placeholder azul e dourado desenhado no CSS);
+   imagemMenor = a mesma imagem menor (~900 px), usada em tela comum, com a grande nas telas de alta densidade (opcional);
+   foco = qual parte da foto fica sempre à vista (background-position, ex.: '60% 25%');
+   frase e sub = o texto de valor por cima da arte. No celular a coluna some e fica só o formulário.
+   Arquivo do repo fica em assets/ (publicado pelo .github/workflows/pages.yml). Foto provisória: banco de imagens com
+   licença livre (Pexels), até a Lidera mandar a definitiva; origem e licença no PR #123. */
+const LOGIN_ARTE={imagem:'assets/login-arte-1400.webp',imagemMenor:'assets/login-arte-900.webp',foco:'50% 100%',
+  frase:'A gestão do seu restaurante num lugar só.',sub:'Custo do cardápio, estoque e financeiro, com o acompanhamento da Lidera.'};
+/* Login e demais telas de acesso em 2 colunas: arte à esquerda (só no computador) e o cartão do formulário à direita.
+   Só muda a moldura: os campos, os ids e as funções de entrar, criar conta e senha continuam os mesmos. */
+function authHTML(card){const img=String(LOGIN_ARTE.imagem||'').trim(),menor=String(LOGIN_ARTE.imagemMenor||'').trim();
+  const u=s=>`url('${esc(s)}')`;
+  const estilo=img?` style="background-image:${u(img)};${menor?`background-image:image-set(${u(menor)} 1x,${u(img)} 2x);`:''}background-position:${esc(LOGIN_ARTE.foco||'center')}"`:'';
+  return `<div class="auth-arte${img?' com-img':''}" aria-hidden="true"${estilo}><div class="auth-arte-tx">
+      <div class="auth-arte-wm">Flow <span>by Lidera</span></div>
+      <div class="auth-arte-frase">${esc(LOGIN_ARTE.frase||'')}</div>
+      <div class="auth-arte-sub">${esc(LOGIN_ARTE.sub||'')}</div></div></div>
+    <div class="auth-lado">${card}</div>`;}
 function authBox(){let b=document.getElementById('authScreen');if(!b){b=document.createElement('div');b.id='authScreen';document.body.appendChild(b);}return b;}
 function showLogin(signup){const b=authBox();b.style.display='flex';
-  b.innerHTML=`<div class="auth-card">
+  b.innerHTML=authHTML(`<div class="auth-card">
     <div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div>
     <div id="auth_err" style="display:none;background:var(--red-bg);color:var(--red);font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px"></div>
     <div class="field"><label>E-mail</label><input class="input" id="auth_email" type="email" placeholder="voce@restaurante.com"></div>
@@ -13683,7 +13747,7 @@ function showLogin(signup){const b=authBox();b.style.display='flex';
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="${signup?'doSignup()':'doLogin()'}">${signup?'Criar conta':'Entrar'}</button>
     ${signup?'':'<div style="text-align:center;margin-top:12px"><a onclick="telaEsqueci()" style="color:var(--muted);cursor:pointer;font-size:12.5px">Esqueci minha senha</a></div>'}
     <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:${signup?'14':'8'}px">${signup?'Já tem conta? <a onclick="showLogin(false)" style="color:var(--navy);cursor:pointer">Entrar</a>':'É um novo cliente? <a onclick="showLogin(true)" style="color:var(--navy);cursor:pointer">Criar conta</a>'}</div>
-  </div>`;}
+  </div>`);}
 function hideLogin(){const b=document.getElementById('authScreen');if(b)b.style.display='none';}
 function authErr(m){const e=document.getElementById('auth_err');if(e){e.style.display='block';e.textContent=m;}}
 async function doLogin(){senhaEsconder();const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||!pass)return authErr('Informe e-mail e senha.');
@@ -13716,7 +13780,7 @@ async function trocarSenha(){
 
 /* ---- ESQUECI MINHA SENHA (envia link por e-mail) ---- */
 function telaEsqueci(){const b=authBox();b.style.display='flex';
-  b.innerHTML=`<div class="auth-card">
+  b.innerHTML=authHTML(`<div class="auth-card">
     <div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div>
     <div style="font-size:16px;font-weight:700;font-family:'Fraunces',serif;text-align:center;margin-bottom:4px">Recuperar acesso</div>
     <div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5;margin-bottom:18px">Informe seu e-mail e enviaremos um link para você definir uma nova senha.</div>
@@ -13725,7 +13789,7 @@ function telaEsqueci(){const b=authBox();b.style.display='flex';
     <div class="field"><label>E-mail</label><input class="input" id="rec_email" type="email" placeholder="voce@restaurante.com" onkeydown="if(event.key==='Enter')doEsqueci()"></div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="doEsqueci()">Enviar link de recuperação</button>
     <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:14px"><a onclick="showLogin(false)" style="color:var(--navy);cursor:pointer">← Voltar ao login</a></div>
-  </div>`;}
+  </div>`);}
 async function doEsqueci(){
   const email=$('#rec_email').value.trim();if(!email)return authErr('Informe seu e-mail.');
   const redir=location.origin+location.pathname;
@@ -13740,7 +13804,7 @@ async function doEsqueci(){
 
 /* ---- DEFINIR NOVA SENHA (chegou pelo link de recuperação) ---- */
 function telaNovaSenha(){hideAdmin();const b=authBox();b.style.display='flex';
-  b.innerHTML=`<div class="auth-card">
+  b.innerHTML=authHTML(`<div class="auth-card">
     <div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div>
     <div style="font-size:16px;font-weight:700;font-family:'Fraunces',serif;text-align:center;margin-bottom:4px">Definir nova senha</div>
     <div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5;margin-bottom:18px">Escolha uma nova senha para sua conta.</div>
@@ -13748,7 +13812,7 @@ function telaNovaSenha(){hideAdmin();const b=authBox();b.style.display='flex';
     <div class="field"><label>Nova senha</label>${senhaCampo('nv_p1',{placeholder:'Mínimo 6 caracteres',autocomplete:'new-password'})}</div>
     <div class="field"><label>Confirmar nova senha</label>${senhaCampo('nv_p2',{placeholder:'Repita a nova senha',autocomplete:'new-password',enter:'doNovaSenha()'})}</div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="doNovaSenha()">Salvar nova senha</button>
-  </div>`;}
+  </div>`);}
 async function doNovaSenha(){senhaEsconder();
   const n1=$('#nv_p1').value,n2=$('#nv_p2').value;
   if(!n1||n1.length<6)return authErr('A nova senha precisa de ao menos 6 caracteres.');
@@ -13760,7 +13824,7 @@ async function doNovaSenha(){senhaEsconder();
   try{history.replaceState(null,'',location.origin+location.pathname);}catch(e){}
   RECOVERY=false;await afterAuth();toast('Senha redefinida com sucesso!');
 }
-function telaMensagem(t,d){hideAdmin();const b=authBox();b.style.display='flex';b.innerHTML=`<div class="auth-card" style="text-align:center"><div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div><div style="font-size:17px;font-weight:700;margin:10px 0 6px;font-family:'Fraunces',serif">${t}</div><div style="font-size:13.5px;color:var(--muted);line-height:1.5">${d}</div><button class="btn btn-ghost" style="margin-top:18px" onclick="logout()">Sair</button></div>`;}
+function telaMensagem(t,d){hideAdmin();const b=authBox();b.style.display='flex';b.innerHTML=authHTML(`<div class="auth-card" style="text-align:center"><div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div><div style="font-size:17px;font-weight:700;margin:10px 0 6px;font-family:'Fraunces',serif">${t}</div><div style="font-size:13.5px;color:var(--muted);line-height:1.5">${d}</div><button class="btn btn-ghost" style="margin-top:18px" onclick="logout()">Sair</button></div>`);}
 
 /* ---- BANNER (admin vendo cliente) ---- */
 function bannerCloud(){let bn=document.getElementById('cloudBanner');if(ADMIN_MODE){if(!bn){bn=document.createElement('div');bn.id='cloudBanner';bn.className='cloud-banner';const m=document.querySelector('.main');m.insertBefore(bn,m.firstChild);}bn.style.display='flex';bn.innerHTML=`👁️ Você está vendo o cliente: <b style="margin:0 auto 0 4px">${(ORG&&ORG.nome)||''}</b><button onclick="voltarAdmin()">← Voltar ao painel</button>`;}else if(bn){bn.style.display='none';}}
@@ -13861,13 +13925,73 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
 function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);const el=document.getElementById('novAviso');if(el)el.remove();if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
-function novChecar(){try{if(document.getElementById('novAviso')||document.getElementById('verAviso'))return;if(!(CLOUD&&ORG&&ORG.id&&PERFIL)||ADMIN_MODE)return;
+function novChecar(){try{if(document.getElementById('novAviso')||document.getElementById('verAviso')||document.getElementById('bvPassos'))return;if(!(CLOUD&&ORG&&ORG.id&&PERFIL)||ADMIN_MODE)return;
   const hoje=hojeISO();const n=NOVIDADES.find(x=>hoje<=x.ate&&!novVista(x)&&x.pode());if(!n)return;
   const d=document.createElement('div');d.id='novAviso';d.setAttribute('role','status');
   d.style.cssText='position:fixed;left:50%;bottom:'+(ehMobile()?'calc(78px + env(safe-area-inset-bottom, 0px))':'18px')+';transform:translateX(-50%);z-index:1290;background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.45;box-shadow:0 8px 28px rgba(0,0,0,.28);width:min(460px,calc(100vw - 24px))';
   d.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:4px">'+esc(n.titulo)+'</div><div style="opacity:.92">'+esc(n.texto)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="novFechar(\''+n.id+'\',true)">'+esc(n.rotulo)+'</button><button class="btn btn-sm" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)" onclick="novFechar(\''+n.id+'\')">Entendi</button></div>';
   document.body.appendChild(d);}catch(e){}}
 setTimeout(novChecar,7000);setInterval(novChecar,30000);
+/* ===== Boas-vindas em 3 passos (#61) =====
+   Os 3 passos são as primeiras etapas da liberação gradual de módulos (#20, item 10): Produtos → Fichas (CMV) → Financeiro.
+   Por enquanto eles só mostram o caminho: nenhum módulo é bloqueado ou liberado aqui. Liberar por etapa é decisão comercial
+   e depende de um controle que só a Lidera grava, fora do dados; quando existir, ele lê esta mesma lista (ETAPAS_INICIO).
+   Abre sozinho UMA vez por pessoa, na entrada como cliente (dono ou membro da Equipe), SÓ EM CONTA NOVA (contaNova);
+   nunca no painel Lidera/consultor. Conta que já usa o Flow não vê, nem o membro novo da Equipe dela.
+   "Já vista" fica no dados da organização (DB.boasVindas[<id do login>] = data, vale em qualquer aparelho) e no aparelho
+   (flow_boasvindas:<id>). Marca ao abrir: Pular, X, Esc ou voltar não fazem abrir de novo. Passo de área que a pessoa
+   não acessa não aparece; sem nenhum passo, nada abre. */
+const ETAPAS_INICIO=[
+  {id:'produtos',rota:'insumos',titulo:'Cadastre seus produtos',ir:'Abrir Produtos',
+   texto:'Tudo o que você compra, com unidade e preço. É a base do custo dos pratos e do estoque.',
+   feito:()=>Object.keys(DB.insumos||{}).length>0,
+   ico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/><path d="M7.5 5.5l9 5" stroke="#D9C4A0"/></svg>'},
+  {id:'fichas',rota:'fichas',titulo:'Monte as fichas e veja seu CMV',ir:'Abrir Fichas Técnicas',
+   texto:'Cada prato com os seus ingredientes. O Flow calcula o custo, o CMV e a margem na hora.',
+   feito:()=>Object.keys(DB.fichas||{}).length>0,
+   ico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10h7M8.5 13.5h4"/><circle cx="15.5" cy="17" r="1" stroke="#D9C4A0"/><circle cx="9.5" cy="17.5" r="1" stroke="#D9C4A0"/><path d="M15.5 16.5l-6 1.5" stroke="#D9C4A0"/></svg>'},
+  {id:'financeiro',rota:'financeiro',titulo:'Acompanhe o financeiro',ir:'Abrir o Financeiro',
+   texto:'Lance vendas e despesas e acompanhe o resultado do mês no DRE e no fluxo de caixa.',
+   feito:()=>(DB.lancamentos||[]).length>0,
+   ico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 16v-4M10.5 16V9M15 16v-6M19.5 16V6"/><path d="M5 9l5-4 4 3 6-5" stroke="#D9C4A0"/></svg>'}];
+let BV_I=0,BV_ETAPAS=[];
+function bvChave(p){return 'flow_boasvindas:'+String(p||'');}
+function bvVista(p){if(!p)return true;try{if(localStorage.getItem(bvChave(p)))return true;}catch(e){}
+  const m=DB.boasVindas;return !!(m&&typeof m==='object'&&m[p]);}
+function bvMarcar(p){if(!p)return;try{localStorage.setItem(bvChave(p),hojeISO());}catch(e){}
+  if(!DB.boasVindas||typeof DB.boasVindas!=='object'||Array.isArray(DB.boasVindas))DB.boasVindas={};
+  if(DB.boasVindas[p])return;DB.boasVindas[p]=hojeISO();try{save();}catch(e){}}
+/* Conta nova = a organização ainda não tem dado de operação: nenhum lançamento, nenhuma ficha técnica e nenhum movimento
+   no livro do estoque. Produtos cadastrados (ex.: importados pela Lidera na implantação) não contam. A regra lê só o dados
+   (não depende do relógio do aparelho nem da data do deploy) e não grava nada: conta antiga simplesmente não vê. */
+function contaNova(){const vazio=x=>!x||(Array.isArray(x)?!x.length:(typeof x==='object'?!Object.keys(x).length:false));
+  return vazio(DB.lancamentos)&&vazio(DB.fichas)&&vazio(DB.estoqueMov);}
+function bvEtapas(){return ETAPAS_INICIO.filter(e=>rotaPodeTela(e.rota));}
+/* depois do login como cliente. Outra janela aberta (ex.: "Alterações não enviadas") tem prioridade: aí fica para a próxima entrada. */
+function boasVindasAuto(pessoa){try{
+  if(ADMIN_MODE||!pessoa||!contaNova()||bvVista(pessoa)||!bvEtapas().length)return false;
+  if(document.querySelector('#modalRoot .modal')||document.getElementById('uxConfirm'))return false;
+  bvMarcar(pessoa);boasVindasAbrir();return true;}catch(e){return false;}}
+function boasVindasAbrir(){BV_ETAPAS=bvEtapas();if(!BV_ETAPAS.length)return;BV_I=0;bvRender();
+  const n=document.getElementById('novAviso');if(n)n.remove();}
+function bvRender(){const N=BV_ETAPAS.length,i=Math.max(0,Math.min(BV_I,N-1)),e=BV_ETAPAS[i],ult=i===N-1;
+  const dots=BV_ETAPAS.map((x,k)=>`<span class="bv-dot${k===i?' on':''}${k<i?' ok':''}"></span>`).join('');
+  modal(`<div class="modal-head"><h3>Boas-vindas ao Flow</h3><button class="x" onclick="bvFechar()" aria-label="Fechar">${icoX}</button></div>
+  <div class="modal-body bv" id="bvPassos" data-passo="${i+1}" data-etapa="${e.id}">
+    <div class="bv-prog" aria-label="Passo ${i+1} de ${N}">${dots}<span class="bv-n">Passo ${i+1} de ${N}</span></div>
+    <div class="bv-ilu">${e.ico}</div>
+    <div class="bv-tit">${esc(e.titulo)}</div>
+    <div class="bv-tx">${esc(e.texto)}</div>
+    ${e.feito()?'<div class="bv-feito">✓ Você já começou esta etapa</div>':''}
+    <div><button class="btn btn-ghost bv-ir" onclick="bvIr(${i})">${esc(e.ir)} →</button></div>
+  </div>
+  <div class="modal-foot bv-foot"><button class="btn btn-ghost" data-bv="pular" onclick="bvFechar()">Pular</button><span class="bv-esp"></span>
+    ${i>0?'<button class="btn btn-ghost" data-bv="voltar" onclick="bvPasso(-1)">Voltar</button>':''}
+    <button class="btn btn-primary" data-bv="${ult?'comecar':'proximo'}" onclick="${ult?'bvComecar()':'bvPasso(1)'}">${ult?'Começar':'Próximo'}</button></div>`,false,true);}
+function bvPasso(d){BV_I=Math.max(0,Math.min(BV_I+d,BV_ETAPAS.length-1));bvRender();}
+function bvFechar(){closeModal();}
+function bvIr(i){const e=BV_ETAPAS[i];closeModal();if(e)go(e.rota);}
+function bvComecar(){const k=BV_ETAPAS.findIndex(e=>!e.feito());bvIr(k<0?0:k);}   // vai para a 1ª etapa ainda não começada
 /* erros de tela: grava em app_erros para a Lidera ver (no máximo 8 por sessão, sem repetir o mesmo) */
 const ERR_VISTOS=new Set();let ERR_N=0;
 function errRegistrar(msg,origem,pilha){try{if(ERR_N>=8||typeof sb==='undefined'||!sb||typeof CLOUD==='undefined'||!CLOUD)return;msg=String(msg||'').slice(0,500);if(!msg)return;

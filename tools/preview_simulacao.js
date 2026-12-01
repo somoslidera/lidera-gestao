@@ -207,6 +207,13 @@
   /* telas de senha (#100): no preview não há banco, então o login nunca aparece sozinho. Abre a tela por cima do app. */
   function telaLogin(){showLogin(false);}
   function telaNovaSenhaSim(){telaNovaSenha();}
+  /* boas-vindas em 3 passos (#61): sem banco não há login, então o preview usa uma "pessoa" fixa por perfil simulado.
+     ?boasvindas=1 roda a mesma regra do login sobre os dados abertos (na demonstração, que já tem dados, NÃO abre: conta antiga).
+     ?contanova=1 abre, na primeira visita, uma conta recém-criada (o DB padrão vazio, como a Lidera cria) e roda a mesma regra:
+     abre uma vez; recarregar não abre de novo. O botão do painel abre sempre. */
+  function pessoaPreview(){var st=lerEstado();return 'preview-'+(st?st.nivel:'dono');}
+  function boasVindasLogin(){return boasVindasAuto(pessoaPreview());}
+  function boasVindasSim(){fechar();boasVindasAbrir();}
   /* Sair e entrar de novo no preview: sem banco, o logout do app só recarregaria a página e o login nunca apareceria.
      Aqui o Sair abre a tela de login de verdade, e Entrar / Criar conta / Salvar nova senha / Enviar link, com os campos
      válidos, devolvem à demonstração (o caminho de erro continua sendo o do app). Nada vai para servidor nenhum. */
@@ -221,7 +228,7 @@
   function zerarDemo(){
     fechar();
     uxConfirma({titulo:'Zerar e recarregar a demonstração?',texto:'Apaga o que você fez neste preview (só neste navegador) e abre o restaurante de demonstração do zero.',sim:'Zerar',nao:'Cancelar',perigo:true},function(){
-      try{localStorage.removeItem(STORE_KEY);localStorage.removeItem('flow_preview_demo_v2');}catch(e){}
+      try{localStorage.removeItem(STORE_KEY);localStorage.removeItem('flow_preview_demo_v2');localStorage.removeItem('flow_preview_contanova');}catch(e){}
       gravarEstado(null);location.reload();
     });
   }
@@ -307,6 +314,8 @@
       '<div class="fs-t">Telas de senha</div>'+
       '<button type="button" class="fs-btn" id="fsimLogin">Tela de login<div class="fs-d" style="margin:2px 0 0">Entrar e Criar conta, com o olho para mostrar a senha. Sem banco, Entrar não entra de verdade. Recarregue a página para voltar ao app</div></button>'+
       '<button type="button" class="fs-btn" id="fsimNovaSenha">Definir nova senha<div class="fs-d" style="margin:2px 0 0">A tela que abre pelo link do e-mail, com os dois campos de senha. Recarregue a página para voltar ao app</div></button>'+
+      '<div class="fs-t">Primeiro acesso</div>'+
+      '<button type="button" class="fs-btn" id="fsimBoasVindas">Boas-vindas em 3 passos<div class="fs-d" style="margin:2px 0 0">A janela que abre sozinha uma vez por pessoa depois do login, só em conta nova. Aqui abre sempre; para ver a regra de verdade, use o endereço com ?contanova=1 (conta recém-criada: abre uma vez)</div></button>'+
       '<button type="button" class="fs-btn" id="fsimZerar">Zerar e recarregar demonstração</button>'+
       '<label class="fs-btn" style="display:block">Abrir um arquivo .json exportado<div class="fs-d" style="margin:2px 0 0">Só lê o arquivo escolhido, neste navegador. Nada é enviado. Nunca coloque esse arquivo no repositório.</div><input type="file" accept=".json,application/json" id="fsimArq" style="display:none"></label>'+
       '</div>';
@@ -332,6 +341,7 @@
     q('fsimUso').onclick=function(){painelLidera('uso');};
     q('fsimLogin').onclick=function(){fechar();telaLogin();};
     q('fsimNovaSenha').onclick=function(){fechar();telaNovaSenhaSim();};
+    q('fsimBoasVindas').onclick=boasVindasSim;
     q('fsimZerar').onclick=zerarDemo;
     q('fsimArq').onchange=function(){carregarArquivo(this);};
   }
@@ -342,7 +352,7 @@
   }
 
   /* API para o teste automatizado (tools/smoke/simulacao.mjs) e para quem preferir o console */
-  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,estado:lerEstado,abrir:abrir};
+  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,boasVindas:boasVindasSim,boasVindasLogin:boasVindasLogin,estado:lerEstado,abrir:abrir};
 
   // recarregou com uma simulação ligada: entra de novo como o membro de teste
   var st0=lerEstado();
@@ -354,4 +364,9 @@
   (function(){var m=/[?&]painel=(uso|clientes|1)(?:&|$)/.exec(location.search);if(!m)return;
     try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
     setTimeout(function(){painelLidera(m[1]==='uso'?'uso':'clientes');},300);})();
+  // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
+  var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
+  if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}
+  // ?boasvindas=1 ou ?contanova=1: como se a pessoa tivesse acabado de entrar (só em conta nova; abre uma vez; recarregar não abre de novo)
+  if(CONTA_NOVA||/[?&]boasvindas=1(&|$)/.test(location.search))setTimeout(boasVindasLogin,800);
 })();
