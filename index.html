@@ -2043,6 +2043,26 @@ body[data-marca]:not([data-tema]) .wiz-seg button.on{background:linear-gradient(
 .marca-op .sw i{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
 .marca-op b{display:block;font-size:13px;font-weight:600;line-height:1.2}
 .marca-op small{display:block;font-size:11px;color:var(--soft);line-height:1.25}
+
+/* #83: alvos de toque de pelo menos 38 px no celular, barra de tipos da movimentação sem corte, selos da ficha sem espremer o nome */
+.fcard-top{flex-wrap:wrap;row-gap:6px}
+.fcard-top>div:nth-child(2){flex:1 1 150px}
+.fcard-badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto;flex-shrink:0;max-width:100%}
+.fcard-badges .fcard-badge{margin-left:0!important;margin-right:0!important}
+@media(max-width:640px){
+  .rota-setas .rn-b{width:38px;height:38px}
+  /* o "Início" do caminho: área de toque de 40 px por um ::after, sem aumentar o topo; a reticência passa para o nome da tela */
+  .rota-trilha{overflow:visible}
+  .rota-trilha .at{display:inline-block;max-width:calc(100% - 64px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+  .rota-trilha a{position:relative}
+  .rota-trilha a::after{content:"";position:absolute;left:-10px;right:-10px;top:50%;height:40px;min-width:40px;transform:translateY(-50%)}
+  .btn.btn-tq{min-height:38px!important;padding-top:8px!important;padding-bottom:8px!important}
+  .est-compra-x.btn-tq-x{display:inline-flex!important;align-items:center;justify-content:center;min-width:38px!important;min-height:38px!important;padding:0!important;margin:-12px -8px -12px 0!important;font-size:18px!important;vertical-align:middle}
+  .comp-row>.mini-del,.comp-row.cf-row>.mini-del{width:40px!important;min-width:40px;height:40px}
+  .bd-chip .bd-chip-x{width:38px;height:38px}
+  .modal .pill-filter.mov-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));overflow:visible;flex-wrap:wrap}
+  .modal .pill-filter.mov-tipos button{width:100%;justify-content:center;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -4683,7 +4703,7 @@ function fichaCard(f,fixosPct){
   const cmvCls=cmvClasse(cmv);const badge=(fRev(f)?`<span class="fcard-badge tag-navy" title="${f.revDose?'Dose de produto de revenda: baixa só os ml da dose':'Produto de revenda: ficha espelho mantida pelo cadastro do produto'}" style="margin-right:4px">${f.revDose?'Dose':'Revenda'}</span>`+(!f.revDose&&revendaSemConteudo(DB.insumos[f.insumoId])?`<span class="fcard-badge tag-red" title="Falta dizer quanto tem cada unidade no cadastro do produto (Como você compra)" style="margin-right:4px">sem conteúdo</span>`:''):'')+(preco>0?`<span class="fcard-badge ${cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red'}">CMV ${fmtPct(cmv)}</span>`:`<span class="fcard-badge tag-amber">sem preço</span>`);
   return `<div class="fcard" data-nome="${esc(f.nome)}">
     <div class="fcard-top"><div class="fcard-ic">${icoFicha}</div>
-      <div style="min-width:0"><div class="fcard-nm">${esc(f.nome)}</div><div class="fcard-sub">${esc(f.cat||'—')}${f.criada?' · criada '+f.criada:''}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}</div></div>${badge}</div>
+      <div style="min-width:0"><div class="fcard-nm">${esc(f.nome)}</div><div class="fcard-sub">${esc(f.cat||'—')}${f.criada?' · criada '+f.criada:''}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}</div></div><span class="fcard-badges">${badge}</span></div>
     <div class="fcard-acts"><span>${(f.comps||[]).length} insumos</span>
       <button class="fc-del" onclick="delFicha('${f.id}')">${icoTrash} Excluir</button>
       <button onclick="duplicarFicha('${f.id}')">${icoCopy} Duplicar</button>
@@ -5527,7 +5547,7 @@ let finPerAberto=false;
 function finPeriodoHTML(modo){const rng=finRangeAtivo();const ym=curYM();
   const mes=modo==='fluxo'?'':`<input type="month" class="input" style="max-width:150px" value="${ym}" ${rng?'disabled title="Período livre ativo; clique em voltar ao mês"':''} onchange="lancYM=this.value;if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro()">`;
   const livre=`<span class="gp-mini">${modo==='fluxo'?'ou período':'ou de'}</span><input type="date" class="input" style="max-width:148px" value="${finDe}" title="Início do período" onchange="finSetDe(this.value)"><span class="gp-mini">até</span><input type="date" class="input" style="max-width:148px" value="${finAte}" title="Fim do período" onchange="finSetAte(this.value)">`;
-  const atalhos=rng?`<a class="gp-link" style="font-size:12px;white-space:nowrap" onclick="finLimparPeriodo()">✕ voltar ao mês</a>`:`<span style="display:flex;gap:4px;flex-wrap:wrap">${[['hoje','Hoje'],['semana','Esta semana'],['7','7 dias'],['30','30 dias']].map(([k,l])=>`<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;min-height:0;font-size:11.5px" onclick="finAtalho('${k}')">${l}</button>`).join('')}</span>`;
+  const atalhos=rng?`<a class="gp-link" style="font-size:12px;white-space:nowrap" onclick="finLimparPeriodo()">✕ voltar ao mês</a>`:`<span style="display:flex;gap:4px;flex-wrap:wrap">${[['hoje','Hoje'],['semana','Esta semana'],['7','7 dias'],['30','30 dias']].map(([k,l])=>`<button type="button" class="btn btn-ghost btn-sm btn-tq" style="padding:4px 9px;min-height:0;font-size:11.5px" onclick="finAtalho('${k}')">${l}</button>`).join('')}</span>`;
   if(!ehMobile()||modo==='fluxo')return `<div class="fin-per">${mes}${livre}${atalhos}</div>`;
   const aberto=finPerAberto||rng;   // celular: mês e um botão; datas e atalhos só quando a pessoa pede (ou já há período livre)
   return `<div class="fin-per fin-per-m">${mes}<button type="button" class="btn btn-ghost btn-sm" onclick="finPerAberto=!finPerAberto;viewFinanceiro()">${aberto?'Fechar período':'Outro período'}</button>${aberto?`<div class="fin-per-x">${livre}${atalhos}</div>`:''}</div>`;}
@@ -9714,7 +9734,7 @@ function bdResHTML(x){
   const rp=x.nRep?x.nRep+' reposiç'+(x.nRep===1?'ão':'ões'):'';
   return `<b>${bdKg(x.cons)}</b>${x.d>0?`<small style="color:var(--red)">descarte ${x.temCusto?fmtBRL(x.cDesc):bdKg(x.d)}</small>`:(rp?`<small>${rp}</small>`:'')}`;}
 function bdRepsHTML(it){const r=it.r||[],p=bdRepPadrao(it);
-  return r.map((k,i)=>`<span class="bd-chip">${nNum(k)}<button title="Tirar esta reposição" onclick="bdRepDel('${it.id}',${i})">${icoX}</button></span>`).join('')
+  return r.map((k,i)=>`<span class="bd-chip">${nNum(k)}<button class="bd-chip-x" title="Tirar esta reposição" aria-label="Tirar esta reposição" onclick="bdRepDel('${it.id}',${i})">${icoX}</button></span>`).join('')
     +`<span class="bd-add"><input class="input bd-num" id="bd_rep_${it.id}" inputmode="decimal" autocomplete="off" placeholder="${p>0?nNum(p):'kg'}" onkeydown="if(event.key==='Enter'){event.preventDefault();bdRepAdd('${it.id}')}"><button class="btn btn-ghost btn-sm" onclick="bdRepAdd('${it.id}')">+ Repor</button></span>`;}
 function bdKpisHTML(c){
   const sub3=c.v>0?'sobrou '+bdKg(c.v)+' para reaproveitar':(c.gPessoa!=null?fmtN(c.gPessoa,0)+' g por cliente':'montado menos sobra e descarte');
@@ -11362,7 +11382,7 @@ function estCompraTxt(ins){const c=ins.compra;return c.previsao?'Comprado · che
 function estCompraQuando(c){try{const d=new Date(c.em);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toTimeString().slice(0,5);}catch(e){return '';}}
 function estCompraTagHTML(ins){if(!estCompraAtiva(ins))return '';const c=ins.compra;const atras=c.previsao&&c.previsao<hojeISO();
   const det=[c.qtd>0?'Comprado: '+estQ(c.qtd,uSym(ins.uni)):'',c.fornecedor?'Fornecedor: '+c.fornecedor:'',c.previsao?'Previsão de chegada: '+fmtDataBR(c.previsao)+(atras?' (já passou)':''):'Sem previsão de chegada'].filter(Boolean).join(' · ');
-  const x=pode('compras')?`<button class="no-print est-compra-x" title="Tirar a marca de comprado" aria-label="Tirar a marca de comprado" onclick="event.stopPropagation();estCompraLimpar('${ins.id}')" style="border:0;background:none;color:inherit;padding:0 0 0 6px;margin:0;min-height:0;height:auto;width:auto;font-size:13px;line-height:1;font-weight:700;cursor:pointer;opacity:.7">×</button>`:'';
+  const x=pode('compras')?`<button class="no-print est-compra-x btn-tq-x" title="Tirar a marca de comprado" aria-label="Tirar a marca de comprado" onclick="event.stopPropagation();estCompraLimpar('${ins.id}')" style="border:0;background:none;color:inherit;padding:0 0 0 6px;margin:0;min-height:0;height:auto;width:auto;font-size:13px;line-height:1;font-weight:700;cursor:pointer;opacity:.7">×</button>`:'';
   return `<div class="est-compra" style="margin-top:3px"><span class="tag ${atras?'tag-amber':'tag-navy'}" style="font-size:10.5px;padding:1px 7px;white-space:nowrap" title="${esc(det)}">📦 ${esc(estCompraTxt(ins))}${x}</span><div class="gp-mini">atualizado em ${esc(estCompraQuando(c))}${c.por?' · '+esc(c.por):''}</div></div>`;}
 function estCompraReqTxt(ins){const c=ins.compra;return 'aguardando chegada (comprado em '+estCompraDiaMes(c)+(c.previsao?' · chega '+fmtDataBR(c.previsao).slice(0,5):'')+')';}
 /* Posição: colunas "Essencial" (padrão para todos) ou "Completa" (Categoria, Subcategoria, Fornecedor, Custo médio,
@@ -11675,7 +11695,7 @@ function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiA
   modal(`<div class="modal-head"><h3>Nova movimentação</h3><button class="x" onclick="estMovDraft=null;closeModal()">${icoX}</button></div>
   <div class="modal-body">
     ${tipo==='entrada'?`<div style="font-size:11.5px;color:var(--soft);margin:-4px 0 10px">Entrada é só de produtos primários (compra). Preparados e subprodutos entram pela <b>Produção</b>.</div>`:''}
-    <div class="pill-filter" style="margin-bottom:14px">${EST_MOV_TIPOS.map(([k,l])=>`<button class="${tipo===k?'on':''}" onclick="estMovModal('${k}','',true)">${l}</button>`).join('')}${(multi||estTransfEntreUnidades())?`<button onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">⇄ Transferir</button>`:''}</div>
+    <div class="pill-filter mov-tipos" style="margin-bottom:14px">${EST_MOV_TIPOS.map(([k,l])=>`<button class="${tipo===k?'on':''}" onclick="estMovModal('${k}','',true)">${l}</button>`).join('')}${(multi||estTransfEntreUnidades())?`<button onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">⇄ Transferir</button>`:''}</div>
     <div class="grid-2">
       <div class="field"><label>Data</label><input type="date" class="input" id="em_data" value="${d.data}" onchange="estMovDraft.data=this.value"></div>
       ${multi?`<div class="field"><label>Armazém${tipo==='ajuste'?' <span class="hint">o novo saldo vale para este armazém</span>':''}</label>${estArmSelect('em_arm',d.arm,`onchange="estMovDraft.arm=this.value;estMovDraft.armManual=true;estMovLer();estMovLinhas()"`)}</div>`
@@ -12078,7 +12098,7 @@ function estProducaoHTML(){const subs=estSubprodutos();const ps=estProducoes().s
     <div class="section-head"><div><div class="ttl">Produção e porcionamento</div><div class="desc">O bruto entra pela nota; aqui você registra o que virou porcionado. A produção baixa os brutos e dá entrada no subproduto com o custo dos ingredientes. A venda baixa o subproduto.</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${subs.length&&pode('producao')?`<button class="btn btn-primary btn-sm" onclick="estProducaoModal()">${icoPlus} Registrar produção</button>`:''}</div></div>
     ${subs.length>6?`<input class="input" placeholder="🔎 Buscar subproduto" style="margin-bottom:8px;max-width:320px" oninput="estFiltrarFilhos(this,'#prod_cards')">`:''}${subs.length?`<div id="prod_cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px">${subs.map(s=>{const u=uSym(s.uni);const sal=+s.estoqueAtual||0;const cmp=estCustoAtual(s);const por=multi?estArmazens().map(a=>{const v=estSaldoArm(s,a.id);return v?esc(a.nome)+' '+estQ(v):'';}).filter(Boolean).join(' · '):'';
-      return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><a onclick="estKardex('${s.id}')" style="font-weight:700;cursor:pointer;min-width:0;flex:1 1 auto">${esc(s.nome)}</a><span style="font-weight:700;color:${sal<(+s.estoqueMin||0)?'var(--red)':'var(--navy)'};white-space:nowrap;flex-shrink:0;font-family:var(--font-num);font-variant-numeric:tabular-nums">${estQ(sal,u)}</span></div><div class="gp-mini">receita rende ${estQ(s.rendimento||1,u)}${prepPorcao(s)?' = '+prepPorcaoTxt(s,s.rendimento||1):''} · custo ${fmtBRL(cmp)}/${u}${prepPorcao(s)?' · '+fmtBRL(cmp*prepPorcao(s).base/(TO_BASE[s.uni]||1))+'/'+esc(prepPorcao(s).nome):''}${prepPorcao(s)&&sal?' · em estoque '+prepPorcaoTxt(s,sal):''}${por?' · '+por:''}</div><div style="display:flex;gap:6px;margin-top:4px">${pode('producao')?`<button class="btn btn-ghost btn-sm" style="padding:4px 10px;min-height:0;font-size:12px" onclick="estProducaoModal('${s.id}')">⚙ Produzir</button>`:''}<button class="btn btn-ghost btn-sm" style="padding:4px 10px;min-height:0;font-size:12px" onclick="editPreparado('${s.id}')">Receita</button></div></div>`;}).join('')}</div>`
+      return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><a onclick="estKardex('${s.id}')" style="font-weight:700;cursor:pointer;min-width:0;flex:1 1 auto">${esc(s.nome)}</a><span style="font-weight:700;color:${sal<(+s.estoqueMin||0)?'var(--red)':'var(--navy)'};white-space:nowrap;flex-shrink:0;font-family:var(--font-num);font-variant-numeric:tabular-nums">${estQ(sal,u)}</span></div><div class="gp-mini">receita rende ${estQ(s.rendimento||1,u)}${prepPorcao(s)?' = '+prepPorcaoTxt(s,s.rendimento||1):''} · custo ${fmtBRL(cmp)}/${u}${prepPorcao(s)?' · '+fmtBRL(cmp*prepPorcao(s).base/(TO_BASE[s.uni]||1))+'/'+esc(prepPorcao(s).nome):''}${prepPorcao(s)&&sal?' · em estoque '+prepPorcaoTxt(s,sal):''}${por?' · '+por:''}</div><div style="display:flex;gap:6px;margin-top:4px">${pode('producao')?`<button class="btn btn-ghost btn-sm btn-tq" style="padding:4px 10px;min-height:0;font-size:12px" onclick="estProducaoModal('${s.id}')">⚙ Produzir</button>`:''}<button class="btn btn-ghost btn-sm btn-tq" style="padding:4px 10px;min-height:0;font-size:12px" onclick="editPreparado('${s.id}')">Receita</button></div></div>`;}).join('')}</div>`
     :`<div style="font-size:13px;color:var(--muted);padding:6px 0">Nenhum subproduto com estoque ainda. Em <b>Fichas técnicas</b>, crie ou edite um preparado e marque <b>"Subproduto com estoque (porcionado)"</b>: ex.: "Bife de contrafilé 180 g" feito de contrafilé bruto, "Bolinho de costela" feito de costela, farinha e panko. <a class="gp-link" onclick="go('fichas')">Ir para as fichas</a></div>`}
   </div>
   <div class="card card-pad"><div class="ttl" style="margin-bottom:8px">Produções registradas</div>
