@@ -353,6 +353,20 @@
 
     /* ---------- logo fictícia (#79): aparece no rodapé do menu e em Configurações → Conta ---------- */
     DB.conta.logo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1D3573"/><circle cx="32" cy="30" r="15" fill="none" stroke="#A48A57" stroke-width="4"/><path d="M24 30h16M32 22v16" stroke="#F2F2F2" stroke-width="4" stroke-linecap="round"/><text x="32" y="58" font-family="Arial" font-size="8" font-weight="700" fill="#F2F2F2" text-anchor="middle">DEMO</text></svg>');
+    /* ---------- dados do negócio (#104): Configurações → Dados do negócio abre preenchido. Só as chaves da antiga anamnese;
+       não roda o espelho em Custos Fixos, para não mudar os números do financeiro do preview ---------- */
+    DB.conta.whatsapp='51 90000-0000';DB.conta.tipoNegocio='Buffet / por quilo';
+    f.imovel={aluguel:6500,iptuAnual:5040};
+    f.utilidades={energia:2800,agua:650,internet:189,telefone:0,alarme:120,seguranca:0};
+    f.servicosRec={dedetizacao:280,lixo:150,limpeza:380};
+    f.operacionais={gas:1200,oleo:450,descartaveis:600};
+    f.servicosMensais=[{id:'mock-sm-1',desc:'Manutenção das câmaras frias',valor:250}];
+    f.equipamentos=[{id:'mock-eq-1',nome:'Forno combinado',valorPago:38000,vidaUtilAnos:8},{id:'mock-eq-2',nome:'Câmara fria',valorPago:22000,vidaUtilAnos:10}];
+    f.sistemas={software:199,contabil:900,aluguelMaquininha:120};
+    f.veiculos=[{id:'mock-ve-1',nome:'Utilitário de entregas',parcela:1450,ipvaAnual:1800,seguroAnual:2400,combustivel:900}];
+    f.marketing={agencia:1200,canais:[{id:'mock-mk-1',nome:'Meta Ads',valor:800},{id:'mock-mk-2',nome:'Google Ads',valor:400}],brindeUnit:3.5,brindeQtd:60};
+    f.marketplaces=[{id:'mock-mp-1',plataforma:'iFood',mensalidade:130,comissao:27,pctVendas:22}];
+    f.operadorasCartao=[{id:'mock-op-1',operadora:'Maquininha 1',taxaDebito:1.4,taxaCredito:3.1}];
     /* ---------- buffet: os últimos 21 dias, hoje incluído (o mapa já vem da demo) ---------- */
     var bf=DB.buffet||{};var kg=+bf.precoVendaKg||45.9;
     if((bf.cubas||[]).length){DB.buffetDias={};for(var k=20;k>=0;k--){var iso=diasSoma(HOJE,-k);var cons=0;

@@ -45,7 +45,8 @@ input,select,textarea{font-family:inherit}
 .org-av{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:middle;background:var(--navy);color:#fff;font-family:var(--font-num,Inter),Inter,system-ui,sans-serif;font-weight:700;letter-spacing:.02em;line-height:1;overflow:hidden;box-shadow:0 0 0 1px rgba(127,127,127,.25)}
 .org-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .side-foot .org-av{background:var(--gold)}
-.side-foot .foot-org{display:flex;align-items:center;gap:10px;min-width:0}
+.side-foot .foot-org{display:flex;align-items:center;gap:8px;min-width:0}
+.side-foot .foot-org #footAv{margin-right:2px}
 .side-foot .foot-org #footName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .main{flex:1;min-width:0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
@@ -759,33 +760,23 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .side-edit:hover{background:rgba(194,168,117,.22);border-color:var(--gold-soft);color:#fff}
 
 /* WIZARD / ANAMNESE */
-#wizScreen{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;background:radial-gradient(900px 520px at 78% -10%,rgba(194,168,117,.20),transparent 55%),linear-gradient(160deg,#27457f 0%,#1D3573 52%,#101F42 100%);overflow:auto}
-.wiz-top{display:flex;align-items:center;gap:16px;padding:18px 28px;color:#fff}
-.wiz-top .wm{font-family:'Fraunces',serif;font-size:22px;font-weight:600}
-.wiz-top .wm .by{font-family:'Inter',sans-serif;font-size:12px;color:var(--gold-soft);margin-left:4px}
-.wiz-step-lbl{margin-left:auto;font-size:13px;color:rgba(255,255,255,.8);font-weight:600;letter-spacing:.4px}
-.wiz-prog{height:5px;background:rgba(255,255,255,.14);margin:0 28px;border-radius:99px;overflow:hidden}
-.wiz-prog>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#E7D3A8);border-radius:99px;transition:width .3s}
-.wiz-grupo{padding:6px 28px 0;color:var(--gold-soft);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
-.wiz-body{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:18px 28px 30px}
-.wiz-card{width:100%;max-width:920px;background:var(--card);border-radius:16px;box-shadow:0 24px 70px rgba(5,12,30,.45);border-top:4px solid var(--gold);overflow:hidden;display:grid;grid-template-columns:300px 1fr}
-.wiz-ctx{background:linear-gradient(160deg,#24417F,#16294F);color:#fff;padding:26px 24px}
-.wiz-ctx .tag{font-size:11px;letter-spacing:1.5px;color:var(--gold-soft);font-weight:700}
-.wiz-ctx h2{font-family:'Fraunces',serif;font-size:24px;font-weight:600;margin:8px 0 10px;line-height:1.15}
-.wiz-ctx p{font-size:14px;color:rgba(255,255,255,.8);line-height:1.55}
-.wiz-resp{padding:26px 26px 22px}
-.wiz-resp .resp-lbl{font-size:11px;letter-spacing:1.4px;color:var(--soft);font-weight:700;text-transform:uppercase;margin-bottom:14px}
-.wiz-foot{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:16px 26px;background:var(--bg)}
-.wiz-foot .spacer{flex:1}
 .wiz-sub{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;position:relative;background:var(--card)}
 .wiz-sub .sub-h{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--gold);text-transform:uppercase;margin-bottom:10px}
 .wiz-sub .mini-del{position:absolute;top:10px;right:10px}
 .wiz-calc{background:var(--amber-bg);border:1px solid var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:6px}
+.wiz-calc b{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+/* Configurações → Dados do negócio (#104): seções de uma página, cada uma com o seu Salvar */
+.dn-intro,.dn-sec,.dn-grupo{max-width:860px}
+.dn-intro{margin-bottom:6px}
+.dn-grupo{font-size:11.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);margin:22px 0 8px}
+.dn-sec{margin-bottom:12px;scroll-margin-top:14px}
+.dn-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.dn-st{font-size:12px;color:var(--amber);margin-right:auto}
+.dn-foot .btn[disabled]{opacity:.45;cursor:default}
+@media(max-width:640px){.dn-foot .btn{min-height:44px;padding-left:22px;padding-right:22px}.wiz-sub .mini-del{width:36px;height:36px}}
 .wiz-seg{display:flex;gap:8px;flex-wrap:wrap}
 .wiz-seg button{flex:1;min-width:90px;padding:11px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s}
 .wiz-seg button.on{background:linear-gradient(135deg,#2B4C99,#1D3573);color:#fff;border-color:transparent}
-@media(max-width:720px){.wiz-card{grid-template-columns:1fr}.wiz-ctx{padding:20px}}
-body.dark .wiz-foot{background:#0E1626}
 
 /* contagem: aviso de itens não contados (fica por cima da janela da contagem) */
 .ux-conf.ec-falta{z-index:1100}
@@ -1812,6 +1803,8 @@ body[data-tema=linho] .side-foot{border-top-color:var(--line);color:var(--soft)}
 body[data-tema=linho] .side-foot #footName{color:var(--ink)}
 body[data-tema=linho] .side-foot b{color:var(--ink)}
 body[data-tema=linho] .side-edit{background:#fff;border-color:var(--line);color:var(--ink)}
+body[data-tema=linho] .foot-cfg,body[data-tema=linho] .side-sair{background:#fff;border-color:var(--line);color:var(--ink)}
+body.dark[data-tema=linho] .foot-cfg,body.dark[data-tema=linho] .side-sair{background:#1E1B16;border-color:#38322A;color:var(--ink)}
 body.dark[data-tema=linho] .sidebar{background:#110F0C;box-shadow:inset -1px 0 0 #2A251F}
 body.dark[data-tema=linho] .brand .wm{background-image:linear-gradient(120deg,#F2ECE0 40%,#D2B47A)}
 body.dark[data-tema=linho] .brand .by{-webkit-text-fill-color:#D2B47A;color:#D2B47A}
@@ -1996,16 +1989,21 @@ body[data-tema=marinho]{--font-num:'Geist','Manrope',Inter,system-ui,sans-serif}
 .nm-chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 4px 22px}
 .nm-chip{font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 @media(max-width:640px){.nm-item{min-height:44px}}
-.side-foot .foot-acts{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.side-foot .foot-acts>*{margin-bottom:0!important}
-.side-foot .foot-acts .side-edit{flex:1;min-width:0;line-height:1.3}
 .side-sair{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:auto;margin-bottom:12px;border-radius:8px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);transition:background-color .12s,border-color .12s,color .12s}
 .side-sair:hover{color:#fff;background:rgba(194,168,117,.22);border-color:var(--gold-soft)}
 .side-sair:focus-visible{outline:2px solid var(--gold-soft);outline-offset:1px;opacity:1}
 .side-sair svg{width:17px;height:17px}
 .sair-topo{display:none!important}
 @media(min-width:901px){body.side-off .sair-topo{display:flex!important}}
-@media(max-width:900px){.side-sair{width:44px;height:44px}.side-foot .foot-acts .side-edit{min-height:44px}}
+/* rodapé (#104): logo · nome · engrenagem (dados do negócio) · Sair, numa linha */
+.side-foot .foot-acts{display:flex;justify-content:flex-end;margin-bottom:10px}
+.side-foot .foot-acts .side-sair{margin:0}
+.side-foot .foot-org #footName{flex:1 1 auto;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.2;overflow-wrap:break-word}
+.foot-cfg{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:auto;padding:0;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.85);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);transition:background-color .12s,border-color .12s,color .12s}
+.foot-cfg:hover{color:#fff;background:rgba(194,168,117,.22);border-color:var(--gold-soft)}
+.foot-cfg:focus-visible{outline:2px solid var(--gold-soft);outline-offset:1px}
+.foot-cfg svg{width:17px;height:17px}
+@media(max-width:900px){.side-sair,.foot-cfg{width:44px;height:44px}}
 /* ===============================================
    CORES DO CLIENTE (#45 fase 2 / #79): cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera no
    Cadastro ou pelo dono em Configurações → Aparência (dados.conta.tema). Troca só a primária (menu, botões, destaques)
@@ -2083,9 +2081,9 @@ body[data-marca]:not([data-tema]) .wiz-seg button.on{background:linear-gradient(
     <a data-route="conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Configurações</a>
   </nav>
   <div class="side-foot">
-    <div class="foot-acts"><button class="side-edit" onclick="abrirWizard(1)" title="Preencher / editar os dados do negócio">✎ Editar dados do negócio</button><button type="button" class="side-sair" data-sair onclick="sairConfirma()" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
+    <div class="foot-acts"><button type="button" class="side-sair" data-sair onclick="sairConfirma()" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
     <button id="btnTrocarUnidade" class="side-edit" style="display:none" onclick="showUnidades()" title="Trocar para outra unidade que você administra">⇄ Trocar de unidade</button>
-    <div class="foot-org"><span id="footAv"></span><b id="footName">Seu Restaurante</b></div>
+    <div class="foot-org"><span id="footAv"></span><b id="footName">Seu Restaurante</b><button type="button" class="foot-cfg" id="footCfg" onclick="dnAbrir()" title="Dados do negócio" aria-label="Dados do negócio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </div>
 </aside>
 <div class="backdrop hidden" id="backdrop" onclick="toggleSidebar(false)"></div>
@@ -3375,8 +3373,8 @@ function rotaHashDe(rota){const s=ROTA_SLUG[rota];if(!s)return '';let h='#/'+s;
   return h;}
 function rotaModalAberto(){return !!(document.querySelector('#modalRoot .modal-overlay')||document.getElementById('uxConfirm')||document.getElementById('catpick'));}
 function rotaAppVisivel(){return ROTA_ON&&rotaTelaVisivel();}
-function rotaTelaVisivel(){if(RECOVERY)return false;   // login, painel Lidera/consultor e assistente inicial ficam por cima do app: lá o endereço não manda
-  for(const id of ['authScreen','adminScreen','consScreen','formAdminScreen','wizScreen']){const el=document.getElementById(id);if(el&&el.style.display!=='none'&&getComputedStyle(el).display!=='none')return false;}
+function rotaTelaVisivel(){if(RECOVERY)return false;   // login e painel Lidera/consultor ficam por cima do app: lá o endereço não manda
+  for(const id of ['authScreen','adminScreen','consScreen','formAdminScreen']){const el=document.getElementById(id);if(el&&el.style.display!=='none'&&getComputedStyle(el).display!=='none')return false;}
   return true;}
 function rotaUrl(h){return location.pathname+location.search+h;}
 function rotaSt(i,m){return {flow:1,i,m,o:(typeof ORG!=='undefined'&&ORG&&ORG.id)||null};}   // o = organização: no painel Lidera, o voltar pula as telas de outro cliente aberto antes
@@ -3597,7 +3595,7 @@ function normData(){
   (f.socios||[]).forEach(x=>{if(x.diaVenc==null)x.diaVenc=0;if(x.desde==null)x.desde=ymNow();});
   if(DB.onboardingFeito==null)DB.onboardingFeito=(Object.keys(DB.insumos||{}).length>0||Object.keys(DB.fichas||{}).length>0);
 }
-function renderFoot(){normData();const fn=$('#footName');if(fn)fn.textContent=(DB.conta&&DB.conta.restaurante)||'Seu Restaurante';{const ad=document.getElementById('adminScreen');if(!(ad&&ad.style.display!=='none'))marcaAplica(DB.conta&&DB.conta.tema);}const fa=$('#footAv');if(fa)fa.innerHTML=orgAvatarHTML((DB.conta&&DB.conta.restaurante)||(typeof ORG!=='undefined'&&ORG&&ORG.nome)||'',orgLogo({dados:DB}),30);const bt=$('#btnTrocarUnidade');if(bt)bt.style.display=(DONO_MODE&&(DONO_UNIDADES||[]).length>=2)?'':'none';}
+function renderFoot(){normData();const fn=$('#footName');if(fn)fn.textContent=(DB.conta&&DB.conta.restaurante)||'Seu Restaurante';{const ad=document.getElementById('adminScreen');if(!(ad&&ad.style.display!=='none'))marcaAplica(DB.conta&&DB.conta.tema);}const fa=$('#footAv');if(fa)fa.innerHTML=orgAvatarHTML((DB.conta&&DB.conta.restaurante)||(typeof ORG!=='undefined'&&ORG&&ORG.nome)||'',orgLogo({dados:DB}),30);const bt=$('#btnTrocarUnidade');if(bt)bt.style.display=(DONO_MODE&&(DONO_UNIDADES||[]).length>=2)?'':'none';const cf=$('#footCfg');if(cf)cf.style.display=(typeof MEMBRO_PERMS!=='undefined'&&MEMBRO_PERMS&&!MEMBRO_PERMS.includes('conta'))?'none':'';}
 const icoMoon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
 const icoSun=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>`;
 function applyTheme(t){document.body.classList.toggle('dark',t==='dark');try{localStorage.setItem('flow_theme',t);}catch(e){}const b=document.getElementById('themeBtn');if(b)b.innerHTML=t==='dark'?icoSun:icoMoon;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0E1626':'#1D3573');}
@@ -8541,7 +8539,7 @@ function finParamCompleto(){const sec=PRM_SECOES.find(s=>s.id===paramSec)||PRM_S
 function prmImpostosHTML(){const fin=DB.fin;const ex=38;const imp=fin.mei?0:ex*((+fin.aliquota||0)/100);const enc=(fin.encFGTS!=null?+fin.encFGTS:8)+(fin.encINSS!=null?+fin.encINSS:0)+(fin.encProv!=null?+fin.encProv:PROV_PADRAO);
   return `<div class="prm-grid">
     <div class="card card-pad">
-      <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Regime tributário</div><div class="desc">Como o imposto entra no preço e no DRE</div></div><button class="btn btn-ghost btn-sm" onclick="abrirWizard(1)">✎ Anamnese</button></div>
+      <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Regime tributário</div><div class="desc">Como o imposto entra no preço e no DRE</div></div><button class="btn btn-ghost btn-sm" onclick="dnAbrir('identidade')">✎ Dados do negócio</button></div>
       <div class="chan-tabs" style="margin-top:0">
         <button class="${!fin.mei&&fin.regime==='simples'?'on':''}" onclick="if(DB.fin.mei||DB.fin.regime!=='simples')DB.fin.aliquota=6;DB.fin.mei=false;DB.fin.regime='simples';save();viewFinanceiro()">Simples</button>
         <button class="${!fin.mei&&fin.regime==='presumido'?'on':''}" onclick="if(DB.fin.mei||DB.fin.regime!=='presumido')DB.fin.aliquota=13.33;DB.fin.mei=false;DB.fin.regime='presumido';save();viewFinanceiro()">Presumido</button>
@@ -9409,7 +9407,7 @@ function navMenuCardHtml(){const oc=new Set(navOcultos());
   </div>`;}
 function viewConta(){
   DB.conta=DB.conta||{};const c=DB.conta;
-  const tabs=[['conta','Conta'],['seg','Segurança'],['plano','Plano e cobrança'],['priv','Privacidade'],['aparencia','Aparência'],['menu','Menu lateral']];
+  const tabs=[['conta','Conta'],['negocio','Dados do negócio'],['seg','Segurança'],['plano','Plano e cobrança'],['priv','Privacidade'],['aparencia','Aparência'],['menu','Menu lateral']];
   let body='';
   if(contaTab==='conta')body=`<div class="card card-pad" style="max-width:740px">
     <div class="section-head"><div><div class="ttl">Conta</div><div class="desc">Suas informações, usadas em comunicações e identificação</div></div></div>
@@ -9441,6 +9439,7 @@ function viewConta(){
       <div><div style="font-weight:700;font-family:'Fraunces',serif;font-size:15px">Lidera Gestão · Programa Lucro e Liberdade</div><div style="font-size:12.5px;color:var(--muted);margin-top:2px">Acesso completo a todos os módulos · sem mensalidade</div></div>
       <span class="tag tag-green">Ativo</span></div></div>`;
   else if(contaTab==='menu')body=navMenuCardHtml();
+  else if(contaTab==='negocio')body=dnPaginaApp();
   else body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Privacidade</div><div class="desc" style="margin-bottom:16px">Controle dos seus dados</div>
     <div style="font-size:13.5px;color:var(--muted);margin-bottom:16px">Todos os dados ficam armazenados localmente no seu navegador. Você pode exportar um backup ou apagar tudo a qualquer momento.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -12912,7 +12911,7 @@ async function entrarComoCliente(orgId,email){
   }
   bannerCloud();renderFoot();setSaveStatus('saved');iniciarPoll();
   if(MEMBRO_PERMS){aplicarAcessoMembro();go(MEMBRO_PERMS[0]);}
-  else{go('dashboard');if(!DB.onboardingFeito)setTimeout(()=>abrirWizard(1),350);}
+  else{go('dashboard');}   // primeiro acesso: nada abre sozinho (os dados do negócio ficam em Configurações, #104)
   setTimeout(checarBackupPendente,600);
 }
 // Se a sessão anterior fechou/caiu com alterações não confirmadas na nuvem, oferece restaurá-las
@@ -12939,7 +12938,7 @@ function restaurarBackup(){
 }
 function aplicarAcessoMembro(){
   document.querySelectorAll('#nav a[data-route]').forEach(a=>{a.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes(a.dataset.route))?'':'none';});
-  const se=document.querySelector('.side-edit');if(se)se.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes('conta'))?'':'none';
+  const cfg=document.getElementById('footCfg');if(cfg)cfg.style.display=(!MEMBRO_PERMS||MEMBRO_PERMS.includes('conta'))?'':'none';
 }
 
 /* ---- CAMPO DE SENHA COM OLHO (#100) ----
@@ -13124,7 +13123,7 @@ function datasAnoCorrigir(){if(!podeFinNota())return toast('Sem permissão para 
   save();closeModal();viewFinanceiro();toast(n+' lançamento'+(n===1?' corrigido':'s corrigidos')+' para '+anoN,5000);}
 /* versão nova publicada: avisa quem ficou com a aba aberta (12/11: aba antiga quase estragou as fichas de dose).
    SÓ em atualização maior: VER_MAIOR sobe junto com o arquivo versao.json do site. Ajuste pequeno não mexe em nenhum dos dois e ninguém é avisado. */
-const VER_MAIOR='2026-11-30';
+const VER_MAIOR='2026-12-01';
 let VER_ETAG=null;
 async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname)))return;
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}
@@ -13142,7 +13141,10 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   rotulo:'Abrir Contas a Pagar',pode:()=>podeFinPagto()||podeFinNota(),ir:()=>{finTab='pagar';go('financeiro');}},
   {id:'2026-11-30-estoque-minimo',ate:'2026-12-31',titulo:'Estoque: "Ideal" agora é "Mínimo"',
   texto:'Na Posição e na Lista de Compras, a coluna Ideal passou a se chamar Mínimo: abaixo dele, o produto entra na lista de compras. A coluna Crítico ficou opcional: quem usa liga o botão "Crítico" ao lado das colunas. Nada mudou nas quantidades cadastradas.',
-  rotulo:'Abrir a Lista de Compras',pode:()=>podeArea('estoque')&&(pode('posicao')||pode('compras')),ir:()=>{estoqueTab='compras';go('estoque');}}];
+  rotulo:'Abrir a Lista de Compras',pode:()=>podeArea('estoque')&&(pode('posicao')||pode('compras')),ir:()=>{estoqueTab='compras';go('estoque');}},
+  {id:'2026-12-01-dados-negocio',ate:'2027-01-15',titulo:'Dados do negócio em Configurações',
+  texto:'O botão "Editar dados do negócio" saiu do menu. Agora os dados do negócio ficam em Configurações → Dados do negócio, numa página só, com uma seção embaixo da outra e um Salvar em cada uma. Para abrir, toque na engrenagem ao lado do nome do restaurante, no fim do menu. Preencher é opcional, e o que você já tinha preenchido continua lá.',
+  rotulo:'Abrir Dados do negócio',pode:()=>rotaPodeTela('conta'),ir:()=>dnAbrir()}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
 function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);const el=document.getElementById('novAviso');if(el)el.remove();if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
@@ -13484,8 +13486,12 @@ function projRefEtapa(o,fase,fases){const p=(o&&o.dados&&o.dados._projeto)||{};c
   const base=projRefBase(o);if(fase==='Onboarding')return diasSoma(base,15);const lista=(fases||[]).filter(f=>f!=='Onboarding');const k=lista.indexOf(fase);return k<0?'':mesesSoma(base,k+1);}
 function projRefTag(ref,pend,h){if(!ref)return '';h=h||hojeISO();const passou=pend&&ref<h;const perto=pend&&!passou&&ref<=diasSoma(h,7);return `<span class="tag ${passou?'tag-red':perto?'tag-amber':'tag-gray'}" title="Data de referência para concluir a etapa (cerca de 1 mês por etapa a partir da entrada do cliente)">ref. ${fmtDataBR(ref).slice(0,5)}${passou?' · '+gpHa(ref):''}</span>`;}
 function projRefSet(fase,v){const o=projCur();if(!o)return;const p=projEnsure(o);p.etapasRef=p.etapasRef||{};if(v)p.etapasRef[fase]=v;else delete p.etapasRef[fase];projSaveOrg(o);renderAdminMain();}
+let cadSub='rel';   // Cadastro do cliente: relacionamento (só a Lidera vê) ou dados do negócio (os mesmos do app, #104)
+function cadSubHTML(o){if(ehGrupo(o))return '';const b=(v,l)=>`<button class="${cadSub===v?'on':''}" onclick="cadSub='${v}';renderAdminMain()">${l}</button>`;
+  return `<div class="pill-filter" style="margin:0 0 12px">${b('rel','Relacionamento')}${b('negocio','Dados do negócio')}</div>`;}
 function cadastroHTML(o){const c=cadDe(o);
-  return `<div class="card card-pad" style="max-width:760px">
+  if(cadSub==='negocio'&&!ehGrupo(o))return cadSubHTML(o)+dnAdminHTML(o);
+  return `${cadSubHTML(o)}<div class="card card-pad" style="max-width:760px">
     <div class="section-head" style="margin-bottom:6px"><div><div class="ttl">Cadastro do cliente</div><div class="desc">Informações de relacionamento. Só a Lidera vê; o cliente não enxerga no app.</div></div><span id="cad_status" style="font-size:12px;color:var(--soft)"></span></div>
     <div class="field"><label>Nome do restaurante <span class="hint">como aparece para a Lidera e no app do cliente (aceita acento)</span></label><input class="input" id="cad_nome" value="${esc(orgNomeExib(o))}" placeholder="Ex.: Restaurante Lidera" oninput="cadNomeSet('${o.id}',this.value)" onchange="renderAdminList()"></div>
     ${logoCampoHTML(orgNomeExib(o),orgLogo(o),`cadLogoArquivo('${o.id}',this)`,`cadLogoRemover('${o.id}')`,'cad_logo_st')}
@@ -15155,126 +15161,255 @@ async function atualizarDemos(){ // regrava os dados dos demos a partir do DEMO_
   }
   toast(n?(n+' demo(s) atualizado(s) ✓'):'Não foi possível atualizar (veja o console)');adminTab='demo';showAdmin();
 }
-/* ===================== ANAMNESE / ONBOARDING (WIZARD) ===================== */
-let wizState={step:1};
-function wzGet(path){const ps=path.split('.');let o=DB;for(const p of ps){if(o==null)return undefined;o=o[p];}return o;}
-function wzSetPath(path,val){const ps=path.split('.');let o=DB;for(let i=0;i<ps.length-1;i++){o[ps[i]]=o[ps[i]]||{};o=o[ps[i]];}o[ps[ps.length-1]]=val;save();}
-function fNum(path,label,hint,recalc){const v=wzGet(path);return `<div class="field"><label>${label}${hint?` <span class="hint">${hint}</span>`:''}</label><input class="input" type="number" step="0.01" value="${(v!=null&&v!=='')?v:''}" placeholder="0,00" oninput="wzSetPath('${path}',parseFloat(this.value)||0)" ${recalc?'onchange="wizRender()"':''}></div>`;}
-function fInt(path,label,hint,recalc){const v=wzGet(path);return `<div class="field"><label>${label}${hint?` <span class="hint">${hint}</span>`:''}</label><input class="input" type="number" step="1" value="${(v!=null&&v!=='')?v:''}" placeholder="0" oninput="wzSetPath('${path}',parseFloat(this.value)||0)" ${recalc?'onchange="wizRender()"':''}></div>`;}
-function fMoney(path,label,hint,recalc){const v=wzGet(path)||0;return `<div class="field"><label>${label}${hint?` <span class="hint">${hint}</span>`:''}</label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="numeric" value="${fmtMoneyInput(v)}" oninput="wzSetPath('${path}',moneyMask(this))" ${recalc?'onchange="wizRender()"':''}></div></div>`;}
-function fTxt(path,label,hint,ph){const v=wzGet(path);return `<div class="field"><label>${label}${hint?` <span class="hint">${hint}</span>`:''}</label><input class="input" value="${esc(v||'')}" placeholder="${ph||''}" oninput="wzSetPath('${path}',this.value)"></div>`;}
-function fSel(path,label,opts){const v=wzGet(path)||'';return `<div class="field"><label>${label}</label><select class="input" onchange="wzSetPath('${path}',this.value)"><option value="">— selecione —</option>${opts.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></div>`;}
-function fSeg(path,label,opts){const v=wzGet(path);return `<div class="field"><label>${label}</label><div class="wiz-seg">${opts.map(o=>`<button type="button" class="${String(v)===String(o.v)?'on':''}" onclick="wzSetPath('${path}',${typeof o.v==='string'?`'${o.v}'`:o.v});wizRender()">${o.l}</button>`).join('')}</div></div>`;}
-function fFoto(path,label){const v=wzGet(path);return `<div class="field"><label>${label} <span class="hint">opcional</span></label><div style="display:flex;align-items:center;gap:12px">${v?`<img src="${v}" style="width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid var(--line)">`:''}<label class="btn btn-ghost btn-sm" style="cursor:pointer">${v?'Alterar':'Anexar'} foto<input type="file" accept="image/*" style="display:none" onchange="wzFoto('${path}',this)"></label>${v?`<button class="btn btn-ghost btn-sm" onclick="wzSetPath('${path}','');wizRender()">Remover</button>`:''}</div></div>`;}
-function wzFoto(path,input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=128;let w=img.width,h=img.height;const sc=Math.min(1,max/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);wzSetPath(path,c.toDataURL('image/jpeg',0.8));wizRender();};img.src=r.result;};r.readAsDataURL(f);}
-function wizAdd(arrPath,obj){const a=wzGet(arrPath);a.push(obj);save();wizRender();}
-function wizDel(arrPath,idx){const a=wzGet(arrPath);a.splice(idx,1);save();wizRender();}
-function subBox(title,inner,arrPath,idx){return `<div class="wiz-sub"><div class="sub-h">${title}</div><button class="mini-del" onclick="wizDel('${arrPath}',${idx})">${icoX}</button>${inner}</div>`;}
+/* ===================== DADOS DO NEGÓCIO (#104) =====================
+   Configurações → Dados do negócio: as 16 perguntas da antiga anamnese (o assistente de 16 passos saiu) viram seções de
+   uma página, uma embaixo da outra, cada uma com o seu Salvar. Preencher é opcional: nada abre sozinho e não há aviso.
+   Grava nas MESMAS chaves de antes (conta.*, fin.*, fin.funcionarios…), sem migração.
+   Cada seção edita um rascunho; Salvar aplica só os campos que mudaram (listas: registro por registro, pelo id) em cima
+   do que está valendo agora: o DB (app) ou o dados inteiro relido do servidor, com trava em atualizado_em (admin, pela
+   Lidera em Cadastro do cliente). Assim uma seção não desfaz o que outra pessoa mudou em outro lugar ao mesmo tempo. */
+let DN=null;   // {modo:'app'|'admin', orgId, fonte(admin), base, rasc, carregando, erro, salvando:{}}
+const DN_CONTA=['nome','whatsapp','foto','restaurante','tipoNegocio'];
+const DN_FIN={regime:'simples',mei:false,impostoFixo:75,aliquota:6,funcionarios:[],imovel:{},utilidades:{},servicosRec:{},operacionais:{},servicosMensais:[],equipamentos:[],sistemas:{},veiculos:[],marketing:{},marketplaces:[],operadorasCartao:[],custosFixos:[]};
+const DN_LISTAS=['fin.funcionarios','fin.servicosMensais','fin.equipamentos','fin.veiculos','fin.marketing.canais','fin.marketplaces','fin.operadorasCartao','fin.custosFixos'];
+function dnClone(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v));}
+function dnGet(root,path){let o=root;for(const p of path.split('.')){if(o==null)return undefined;o=o[p];}return o;}
+function dnSet(root,path,val){const ps=path.split('.');let o=root;for(let i=0;i<ps.length-1;i++){if(o[ps[i]]==null||typeof o[ps[i]]!=='object')o[ps[i]]={};o=o[ps[i]];}o[ps[ps.length-1]]=val;}
+function dnIdPos(p,i){return 'dn-'+p.split('.').pop()+'-'+i;}   // registro antigo sem id: o mesmo id pela posição, em qualquer aba
+function dnIdsLista(p,a){if(Array.isArray(a))a.forEach((x,i)=>{if(x&&typeof x==='object'&&!x.id)x.id=dnIdPos(p,i);});}
+function dnProjeta(d){d=d||{};const c=d.conta||{},f=d.fin||{};const out={conta:{},fin:{}};
+  DN_CONTA.forEach(k=>{if(c[k]!=null)out.conta[k]=dnClone(c[k]);});
+  Object.entries(DN_FIN).forEach(([k,def])=>{out.fin[k]=dnClone(f[k]!=null?f[k]:def);});
+  if(out.fin.regime==='mei'){out.fin.mei=true;out.fin.regime='simples';}
+  if(!Array.isArray(out.fin.marketing.canais))out.fin.marketing.canais=[];
+  DN_LISTAS.forEach(p=>dnIdsLista(p,dnGet(out,p)));
+  return out;}
+function dnFonte(){return DN&&DN.modo==='admin'?DN.fonte:DB;}
+function dnNaFonte(fn){return DN&&DN.modo==='admin'&&DN.fonte?withDB(DN.fonte,fn):fn();}   // cálculos (encargos, INSS do sócio) com os parâmetros do restaurante certo
+function dnMontar(modo,orgId,fonte){const p=dnProjeta(fonte);DN={modo,orgId,fonte:modo==='admin'?fonte:null,base:p,rasc:dnClone(p),salvando:{}};}
+/* ---- valor de uma seção, para saber se mudou ---- */
+function dnVazio(v){return v==null?'':v;}
+function dnSecVal(root,sec){return JSON.stringify([sec.campos.map(p=>dnVazio(dnGet(root,p))),(sec.listas||[]).map(l=>(dnGet(root,l.p)||[]).filter(x=>x&&(!l.f||l.f(x))))]);}
+function dnSujo(sec){return !!(DN&&DN.base&&dnSecVal(DN.base,sec)!==dnSecVal(DN.rasc,sec));}
+/* aplica no alvo só o que mudou entre a base (o que a pessoa viu) e o rascunho (o que ela deixou). Devolve true se mexeu. */
+function dnAplica(alvo,base,rasc,sec){let mud=false;
+  sec.campos.forEach(p=>{const b=dnGet(base,p),r=dnGet(rasc,p);if(JSON.stringify(dnVazio(b))!==JSON.stringify(dnVazio(r))){dnSet(alvo,p,dnClone(r));mud=true;}});
+  (sec.listas||[]).forEach(l=>{const ok=x=>x&&typeof x==='object'&&(!l.f||l.f(x));
+    const bl=(dnGet(base,l.p)||[]).filter(ok),rl=(dnGet(rasc,l.p)||[]).filter(ok);
+    if(JSON.stringify(bl)===JSON.stringify(rl))return;
+    let al=dnGet(alvo,l.p);if(!Array.isArray(al))al=[];
+    dnIdsLista(l.p,al);
+    const bMap=new Map(bl.map(x=>[x.id,x])),rIds=new Set(rl.map(x=>x.id));
+    const apagar=new Set(bl.filter(x=>!rIds.has(x.id)).map(x=>x.id));
+    const nova=al.filter(x=>!(x&&apagar.has(x.id)));
+    rl.forEach(r=>{const b=bMap.get(r.id),a=nova.find(x=>x&&x.id===r.id);
+      if(!b){if(!a)nova.push(dnClone(r));return;}   // registro novo
+      if(!a)return;                                  // outra pessoa apagou enquanto isso: fica apagado
+      new Set([...Object.keys(b),...Object.keys(r)]).forEach(k=>{if(JSON.stringify(b[k])!==JSON.stringify(r[k])){if(r[k]===undefined)delete a[k];else a[k]=dnClone(r[k]);}});});
+    dnSet(alvo,l.p,nova);mud=true;});
+  return mud;}
+/* depois de salvar (ou de chegar dado novo), a base e o rascunho da seção passam a ser o que está valendo */
+function dnRebaseSec(sec,fonte){const p=dnProjeta(fonte);
+  sec.campos.forEach(c=>{dnSet(DN.base,c,dnClone(dnGet(p,c)));dnSet(DN.rasc,c,dnClone(dnGet(p,c)));});
+  (sec.listas||[]).forEach(l=>{const ok=x=>x&&(!l.f||l.f(x));const nova=dnGet(p,l.p)||[];
+    dnSet(DN.base,l.p,dnRebaseLista(dnGet(DN.base,l.p),nova,ok));dnSet(DN.rasc,l.p,dnRebaseLista(dnGet(DN.rasc,l.p),nova,ok));});}
+/* lista dividida entre seções (Sócios e Funcionários): os registros desta seção vêm do que está valendo, na mesma ordem;
+   os da outra seção continuam como estão no rascunho dela (inclusive os novos ainda não salvos, no fim) */
+function dnRebaseLista(velha,nova,ok){const outros=new Map((velha||[]).filter(x=>x&&!ok(x)).map(x=>[x.id,x]));const out=[];
+  nova.forEach(x=>{if(ok(x))out.push(dnClone(x));else if(outros.has(x.id)){out.push(outros.get(x.id));outros.delete(x.id);}});
+  outros.forEach(x=>out.push(x));return out;}
+function dnRebaseLimpos(){const f=dnFonte();if(!f||!DN.base)return;DN_SECOES.forEach(s=>{if(!dnSujo(s))dnRebaseSec(s,f);});}
+/* o que a anamnese espelhava em outras telas (roda com DB = restaurante certo) */
+function dnSync(tipos){const f=DB.fin=DB.fin||{};DB.fat=DB.fat||{};
+  if(tipos.includes('canais')&&(f.marketplaces||[]).length){
+    const mps=f.marketplaces.filter(m=>m&&(m.plataforma||m.nome||m.comissao||m.pctVendas)).slice(0,CANAIS_MAX);const atuais=canaisVenda();
+    if(mps.length){f.canais=mps.map((m,i)=>{const ant=atuais[i];return {id:(ant&&ant.id)||(i===0?'ifood':'cv'+uid()),nome:(''+(m.plataforma||m.nome||'')).trim()||(ant&&ant.nome)||(i===0?'iFood':'Delivery '+(i+1)),taxa:Math.max(0,+m.comissao||0)||(ant?ant.taxa:0),mix:clamp(+m.pctVendas||0,0,100)};});
+      f.comissaoIfood=f.canais[0].taxa;DB.fat.mixIfood=mixDelivery();}}
+  if(tipos.includes('cartao')){const ops=(f.operadorasCartao||[]).filter(o=>o&&o.taxaCredito);if(ops.length)f.taxaCartao=ops.reduce((s,o)=>s+(+o.taxaCredito||0),0)/ops.length;}
+  if(tipos.includes('fixos'))syncAnamneseCustosFixos();}   // custos da anamnese viram linhas automáticas em Custos Fixos
 
-const WIZ=[
- {g:'Perfil do Usuário',t:'Seus dados',ctx:'Como devemos te chamar no sistema? Esses dados aparecem no seu painel.',body:()=>
-   fTxt('conta.nome','Seu nome','','Ex.: Guilherme')+fTxt('conta.whatsapp','WhatsApp','','51 99999-9999')+fFoto('conta.foto','Sua foto')},
- {g:'Identidade e Equipe',t:'Identidade do negócio',ctx:'O básico do seu estabelecimento e o regime tributário, ele muda como calculamos impostos e encargos.',body:()=>
-   fTxt('conta.restaurante','Nome do restaurante','','Ex.: Restaurante Lidera')
-   +fSel('conta.tipoNegocio','Tipo de negócio',['Buffet / por quilo','À la carte','Fast-food','Hamburgueria','Pizzaria','Cafeteria / Padaria','Bar / Petiscaria','Outro'])
-   +fFoto('conta.logo','Logo da empresa')
+/* ---- campos (leem e gravam no rascunho; data-p devolve o foco depois de recalcular) ---- */
+function dnV(path){return DN&&DN.rasc?dnGet(DN.rasc,path):undefined;}
+function dnPut(el,path,val){if(!DN||!DN.rasc)return;dnSet(DN.rasc,path,val);dnMarca(el);}
+const dnLbl=(label,hint)=>`<label>${label}${hint?` <span class="hint">${hint}</span>`:''}</label>`;
+function fNum(path,label,hint,recalc){const v=dnV(path);return `<div class="field">${dnLbl(label,hint)}<input class="input" type="number" step="0.01" inputmode="decimal" data-p="${path}" value="${(v!=null&&v!=='')?esc(v):''}" placeholder="0,00" oninput="dnPut(this,'${path}',parseFloat(this.value)||0)" ${recalc?'onchange="dnRefresh(this)"':''}></div>`;}
+function fInt(path,label,hint,recalc){const v=dnV(path);return `<div class="field">${dnLbl(label,hint)}<input class="input" type="number" step="1" inputmode="numeric" data-p="${path}" value="${(v!=null&&v!=='')?esc(v):''}" placeholder="0" oninput="dnPut(this,'${path}',parseFloat(this.value)||0)" ${recalc?'onchange="dnRefresh(this)"':''}></div>`;}
+function fMoney(path,label,hint,recalc){const v=dnV(path)||0;return `<div class="field">${dnLbl(label,hint)}<div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="numeric" data-p="${path}" value="${fmtMoneyInput(+v||0)}" oninput="dnPut(this,'${path}',moneyMask(this))" ${recalc?'onchange="dnRefresh(this)"':''}></div></div>`;}
+function fTxt(path,label,hint,ph){const v=dnV(path);return `<div class="field">${dnLbl(label,hint)}<input class="input" data-p="${path}" value="${esc(v||'')}" placeholder="${esc(ph||'')}" oninput="dnPut(this,'${path}',this.value)"></div>`;}
+function fSel(path,label,opts){const v=dnV(path)||'';return `<div class="field">${dnLbl(label)}<select class="input" data-p="${path}" onchange="dnPut(this,'${path}',this.value)"><option value="">— selecione —</option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;}
+function fSeg(path,label,opts){const v=dnV(path);return `<div class="field">${dnLbl(label)}<div class="wiz-seg">${opts.map(o=>`<button type="button" class="${String(v)===String(o.v)?'on':''}" aria-pressed="${String(v)===String(o.v)}" onclick="dnPut(this,'${path}',${typeof o.v==='string'?`'${o.v}'`:o.v});dnRefresh(this)">${o.l}</button>`).join('')}</div></div>`;}
+function fFoto(path,label){const v=dnV(path);const ok=typeof v==='string'&&/^data:image\//.test(v);return `<div class="field">${dnLbl(label,'opcional')}<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${ok?`<img src="${esc(v)}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid var(--line)">`:''}<label class="btn btn-ghost btn-sm" style="cursor:pointer">${ok?'Alterar':'Anexar'} foto<input type="file" accept="image/*" style="display:none" onchange="dnFoto('${path}',this)"></label>${ok?`<button type="button" class="btn btn-ghost btn-sm" onclick="dnPut(this,'${path}','');dnRefresh(this)">Remover</button>`:''}</div></div>`;}
+function dnFoto(path,input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=128;let w=img.width,h=img.height;const sc=Math.min(1,max/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);dnPut(input,path,c.toDataURL('image/jpeg',0.8));dnRefresh(input);};img.src=r.result;};r.readAsDataURL(f);}
+function dnAdd(el,arrPath,obj){if(!DN||!DN.rasc)return;let a=dnGet(DN.rasc,arrPath);if(!Array.isArray(a)){a=[];dnSet(DN.rasc,arrPath,a);}a.push(Object.assign({id:uid()},obj));dnMarca(el);dnRefresh(el);}
+function dnDel(el,arrPath,idx){if(!DN||!DN.rasc)return;const a=dnGet(DN.rasc,arrPath)||[];a.splice(idx,1);dnMarca(el);dnRefresh(el);}
+function subBox(title,inner,arrPath,idx){return `<div class="wiz-sub"><div class="sub-h">${title}</div><button type="button" class="mini-del" title="Remover" aria-label="Remover" onclick="dnDel(this,'${arrPath}',${idx})">${icoX}</button>${inner}</div>`;}
+const dnNada=t=>`<div style="font-size:13px;color:var(--soft);margin-bottom:10px">${t}</div>`;
+const dnBtnAdd=(arr,obj,txt)=>`<button type="button" class="btn btn-ghost btn-sm" onclick='dnAdd(this,"${arr}",${esc(JSON.stringify(obj))})'>${icoPlus} ${txt}</button>`;
+const dnEhSocio=x=>(x.regime||'')==='Sócio';
+/* as 16 seções: as mesmas perguntas e chaves da antiga anamnese */
+const DN_SECOES=[
+ {id:'seus-dados',g:'Perfil do usuário',t:'Seus dados',ctx:'Como devemos te chamar no sistema? Esses dados aparecem no seu painel.',campos:['conta.nome','conta.whatsapp','conta.foto'],body:()=>
+   `<div class="grid-2">`+fTxt('conta.nome','Seu nome','','Ex.: Sócio 1')+fTxt('conta.whatsapp','WhatsApp','','51 99999-9999')+`</div>`+fFoto('conta.foto','Sua foto')},
+ {id:'identidade',g:'Identidade e equipe',t:'Identidade do negócio',ctx:'O básico do seu estabelecimento e o regime tributário, que muda como calculamos impostos e encargos.',campos:['conta.restaurante','conta.tipoNegocio','fin.regime','fin.mei','fin.impostoFixo','fin.aliquota'],body:()=>
+   `<div class="grid-2">`+fTxt('conta.restaurante','Nome do restaurante','','Ex.: Restaurante Demo')
+   +fSel('conta.tipoNegocio','Tipo de negócio',['Buffet / por quilo','À la carte','Fast-food','Hamburgueria','Pizzaria','Cafeteria / Padaria','Bar / Petiscaria','Outro'])+`</div>`
+   +dnLogoHTML()
    +fSeg('fin.regime','Regime tributário',[{v:'simples',l:'Simples'},{v:'presumido',l:'Presumido'},{v:'lucroReal',l:'Lucro Real'}])
    +fSeg('fin.mei','É MEI?',[{v:false,l:'Não'},{v:true,l:'Sim'}])
-   +(wzGet('fin.mei')?fMoney('fin.impostoFixo','Imposto fixo mensal (DAS)'):fNum('fin.aliquota','Alíquota efetiva de impostos','%, confirme com seu contador'))},
- {g:'Identidade e Equipe',t:'Sócios e pró-labore',ctx:'Cadastre os sócios que retiram pró-labore. Aplicamos INSS de 11% sobre o pró-labore (até o teto), sem FGTS, 13º ou férias. Eles aparecem na Folha de Pagamento.',body:()=>{
-   const all=wzGet('fin.funcionarios')||[];const socios=all.map((f,idx)=>({f,idx})).filter(x=>(x.f.regime||'')==='Sócio');
-   return (socios.length?socios.map(({f,idx},n)=>{const inss=Math.min(f.salario||0,8475.55)*((DB.fin.inssSocio||11)/100);return subBox('Sócio '+(n+1),
-     fTxt('fin.funcionarios.'+idx+'.nome','Nome')+fTxt('fin.funcionarios.'+idx+'.cargo','Cargo','','Ex.: Sócio Proprietário')
+   +(dnV('fin.mei')?fMoney('fin.impostoFixo','Imposto fixo mensal (DAS)'):fNum('fin.aliquota','Alíquota efetiva de impostos','%, confirme com seu contador'))},
+ {id:'socios',g:'Identidade e equipe',t:'Sócios e pró-labore',ctx:'Cadastre os sócios que retiram pró-labore. Aplicamos INSS de 11% sobre o pró-labore (até o teto), sem FGTS, 13º ou férias. Eles aparecem na Folha de Pagamento.',campos:[],listas:[{p:'fin.funcionarios',f:dnEhSocio}],body:()=>{
+   const all=dnV('fin.funcionarios')||[];const socios=all.map((f,idx)=>({f,idx})).filter(x=>x.f&&dnEhSocio(x.f));const pct=+((DN.modo==='admin'?((DN.fonte||{}).fin||{}).inssSocio:DB.fin.inssSocio))||11;
+   return (socios.length?socios.map(({f,idx},n)=>{const inss=Math.min(+f.salario||0,8475.55)*(pct/100);return subBox('Sócio '+(n+1),
+     `<div class="grid-2">`+fTxt('fin.funcionarios.'+idx+'.nome','Nome')+fTxt('fin.funcionarios.'+idx+'.cargo','Cargo','','Ex.: Sócio proprietário')+`</div>`
      +fMoney('fin.funcionarios.'+idx+'.salario','Pró-labore (retirada)','',true)
      +fFoto('fin.funcionarios.'+idx+'.foto','Foto')
-     +`<div class="wiz-calc">Pró-labore: <b>${fmtBRL(f.salario||0)}</b> · INSS (${fmtPct(DB.fin.inssSocio||11)}): <b>${fmtBRL(inss)}</b> · <b style="color:var(--navy)">Líquido: ${fmtBRL((f.salario||0)-inss)}</b></div>`,'fin.funcionarios',idx);}).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum sócio cadastrado.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.funcionarios',{regime:'Sócio',categoria:'',nome:'',cargo:'Sócio',salario:0,premio:0,porFora:0,vales:0,consumo:0,beneficios:0,diaVenc:0,desde:ymNow(),pagosMes:{}})">${icoPlus} Adicionar sócio</button>`;}},
- {g:'Identidade e Equipe',t:'Funcionários',ctx:'Cadastre a equipe CLT/PJ/Freelancer. Para CLT calculamos o "custo fantasma", mostrando INSS, FGTS e provisões (13º/férias) separadamente.',body:()=>{
-   const all=wzGet('fin.funcionarios')||[];const funcs=all.map((f,idx)=>({f,idx})).filter(x=>(x.f.regime||'CLT')!=='Sócio');
+     +`<div class="wiz-calc">Pró-labore: <b>${fmtBRL(+f.salario||0)}</b> · INSS (${fmtPct(pct)}): <b>${fmtBRL(inss)}</b> · <b style="color:var(--navy)">Líquido: ${fmtBRL((+f.salario||0)-inss)}</b></div>`,'fin.funcionarios',idx);}).join(''):dnNada('Nenhum sócio cadastrado.'))
+   +dnBtnAdd('fin.funcionarios',{regime:'Sócio',categoria:'',nome:'',cargo:'Sócio',salario:0,premio:0,porFora:0,vales:0,consumo:0,beneficios:0,diaVenc:0,desde:ymNow(),pagosMes:{}},'Adicionar sócio');}},
+ {id:'funcionarios',g:'Identidade e equipe',t:'Funcionários',ctx:'A equipe CLT, PJ e freelancer. Para CLT calculamos o "custo fantasma": INSS, FGTS e provisões (13º e férias) separados. É a mesma lista da Folha de Pagamento.',campos:[],listas:[{p:'fin.funcionarios',f:x=>!dnEhSocio(x)}],body:()=>{
+   const all=dnV('fin.funcionarios')||[];const funcs=all.map((f,idx)=>({f,idx})).filter(x=>x.f&&!dnEhSocio(x.f));
    return (funcs.length?funcs.map(({f,idx},n)=>{const c=custoFuncionario(f);const isCLT=(f.regime||'CLT')==='CLT';return subBox('Funcionário '+(n+1),
-     fTxt('fin.funcionarios.'+idx+'.nome','Nome')+fTxt('fin.funcionarios.'+idx+'.cargo','Cargo')
+     `<div class="grid-2">`+fTxt('fin.funcionarios.'+idx+'.nome','Nome')+fTxt('fin.funcionarios.'+idx+'.cargo','Cargo')+`</div>`
      +fSeg('fin.funcionarios.'+idx+'.regime','Regime',[{v:'CLT',l:'CLT'},{v:'PJ',l:'PJ'},{v:'Freelancer',l:'Freelancer'}])
      +`<div class="grid-2">`+fMoney('fin.funcionarios.'+idx+'.salario','Salário base','',true)+fMoney('fin.funcionarios.'+idx+'.premio','Prêmio','',true)+`</div>`
      +`<div class="grid-2">`+fMoney('fin.funcionarios.'+idx+'.vt','Vale transporte','',true)+fInt('fin.funcionarios.'+idx+'.diasTrabalhados','Dias trabalhados/mês','',true)+`</div>`
      +`<div class="grid-2">`+fInt('fin.funcionarios.'+idx+'.qtdVales','Qtd vales/dia','',true)+fMoney('fin.funcionarios.'+idx+'.custoRefeicaoDia','Custo refeição/dia','',true)+`</div>`
-     +`<div class="wiz-calc">Salário + benefícios: <b>${fmtBRL(c.base+c.benef)}</b>${isCLT?` · INSS: <b>${fmtBRL(c.inss)}</b> · FGTS: <b>${fmtBRL(c.fgts)}</b> · Provisões 13º/férias: <b>${fmtBRL(c.prov)}</b>`:' · sem encargos (não-CLT)'} · <b style="color:var(--navy)">Custo total: ${fmtBRL(c.total)}</b></div>`
-     ,'fin.funcionarios',idx);}).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum funcionário cadastrado.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.funcionarios',{regime:'CLT',categoria:'Atendimento',nome:'',cargo:'',salario:0,premio:0,porFora:0,vales:0,consumo:0,beneficios:0,vt:0,diasTrabalhados:22,qtdVales:0,custoRefeicaoDia:0,diaVenc:0,desde:ymNow(),pagosMes:{}})">${icoPlus} Adicionar funcionário</button>`;}},
- {g:'Infraestrutura',t:'Imóvel',ctx:'Custos com o ponto comercial. O IPTU anual é diluído por 12 no custo mensal.',body:()=>
-   fMoney('fin.imovel.aluguel','Valor do aluguel (mensal)')+fMoney('fin.imovel.iptuAnual','Valor do IPTU (anual)')},
- {g:'Infraestrutura',t:'Utilidades básicas',ctx:'Custos mensais de operação do ponto.',body:()=>
+     +`<div class="wiz-calc">Salário + benefícios: <b>${fmtBRL(c.base+c.benef)}</b>${isCLT?` · INSS: <b>${fmtBRL(c.inss)}</b> · FGTS: <b>${fmtBRL(c.fgts)}</b> · Provisões 13º/férias: <b>${fmtBRL(c.prov)}</b>`:' · sem encargos (não CLT)'} · <b style="color:var(--navy)">Custo total: ${fmtBRL(c.total)}</b></div>`
+     ,'fin.funcionarios',idx);}).join(''):dnNada('Nenhum funcionário cadastrado.'))
+   +dnBtnAdd('fin.funcionarios',{regime:'CLT',categoria:'Atendimento',nome:'',cargo:'',salario:0,premio:0,porFora:0,vales:0,consumo:0,beneficios:0,vt:0,diasTrabalhados:22,qtdVales:0,custoRefeicaoDia:0,diaVenc:0,desde:ymNow(),pagosMes:{}},'Adicionar funcionário');}},
+ {id:'imovel',g:'Infraestrutura',t:'Imóvel',ctx:'Custos com o ponto comercial. O IPTU anual é diluído por 12 no custo mensal.',campos:['fin.imovel.aluguel','fin.imovel.iptuAnual'],sync:['fixos'],body:()=>
+   `<div class="grid-2">`+fMoney('fin.imovel.aluguel','Valor do aluguel (mensal)')+fMoney('fin.imovel.iptuAnual','Valor do IPTU (anual)')+`</div>`},
+ {id:'utilidades',g:'Infraestrutura',t:'Utilidades básicas',ctx:'Custos mensais de operação do ponto.',campos:['fin.utilidades.energia','fin.utilidades.agua','fin.utilidades.internet','fin.utilidades.telefone','fin.utilidades.alarme','fin.utilidades.seguranca'],sync:['fixos'],body:()=>
    `<div class="grid-2">`+fMoney('fin.utilidades.energia','Energia elétrica')+fMoney('fin.utilidades.agua','Água / esgoto')+`</div>`
    +`<div class="grid-2">`+fMoney('fin.utilidades.internet','Internet')+fMoney('fin.utilidades.telefone','Telefone')+`</div>`
    +`<div class="grid-2">`+fMoney('fin.utilidades.alarme','Alarme')+fMoney('fin.utilidades.seguranca','Segurança / ronda')+`</div>`},
- {g:'Infraestrutura',t:'Serviços recorrentes',ctx:'Sempre informe o valor MENSAL. Se for trimestral/anual, divida pelo período (ex.: anual R$600 → R$50/mês).',body:()=>
+ {id:'servicos',g:'Infraestrutura',t:'Serviços recorrentes',ctx:'Sempre informe o valor MENSAL. Se for trimestral ou anual, divida pelo período (ex.: anual R$ 600 → R$ 50/mês).',campos:['fin.servicosRec.dedetizacao','fin.servicosRec.lixo','fin.servicosRec.limpeza'],sync:['fixos'],body:()=>
    `<div class="grid-2">`+fMoney('fin.servicosRec.dedetizacao','Dedetização')+fMoney('fin.servicosRec.lixo','Lixo especial')+`</div>`
-   +fMoney('fin.servicosRec.limpeza','Material de limpeza')},
- {g:'Infraestrutura',t:'Custos operacionais fixos',ctx:'Gás, óleo e descartáveis. Recomendamos tratar como fixo para simplificar a precificação.',body:()=>
+   +`<div class="grid-2">`+fMoney('fin.servicosRec.limpeza','Material de limpeza')+`</div>`},
+ {id:'operacionais',g:'Infraestrutura',t:'Custos operacionais fixos',ctx:'Gás, óleo e descartáveis. Recomendamos tratar como fixo para simplificar a precificação.',campos:['fin.operacionais.gas','fin.operacionais.oleo','fin.operacionais.descartaveis'],sync:['fixos'],body:()=>
    `<div class="grid-2">`+fMoney('fin.operacionais.gas','Gás de cozinha (média)')+fMoney('fin.operacionais.oleo','Óleo / gordura (média)')+`</div>`
-   +fMoney('fin.operacionais.descartaveis','Descartáveis (média)')},
- {g:'Infraestrutura',t:'Outros serviços mensais',ctx:'Adicione serviços recorrentes mensais contratados que ainda não foram listados.',body:()=>{
-   const a=wzGet('fin.servicosMensais')||[];return (a.length?a.map((s,i)=>subBox('Serviço '+(i+1),
-     fTxt('fin.servicosMensais.'+i+'.desc','Descrição','','Ex.: Manutenção freezer')+fMoney('fin.servicosMensais.'+i+'.valor','Valor mensal'),'fin.servicosMensais',i)).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum serviço.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.servicosMensais',{desc:'',valor:0})">${icoPlus} Adicionar serviço</button>`;}},
- {g:'Ativos e Inteligência',t:'Equipamentos (depreciação)',ctx:'Grandes equipamentos. Calculamos a depreciação mensal pela vida útil (padrão 5 anos).',body:()=>{
-   const a=wzGet('fin.equipamentos')||[];return (a.length?a.map((e,i)=>{const anos=(e.vidaUtilAnos||5)||5;const dep=(e.valorPago||0)/(anos*12);return subBox('Equipamento '+(i+1),
+   +`<div class="grid-2">`+fMoney('fin.operacionais.descartaveis','Descartáveis (média)')+`</div>`},
+ {id:'outros-servicos',g:'Infraestrutura',t:'Outros serviços mensais',ctx:'Serviços recorrentes mensais contratados que ainda não foram listados.',campos:[],listas:[{p:'fin.servicosMensais'}],sync:['fixos'],body:()=>{
+   const a=dnV('fin.servicosMensais')||[];return (a.length?a.map((s,i)=>subBox('Serviço '+(i+1),
+     `<div class="grid-2">`+fTxt('fin.servicosMensais.'+i+'.desc','Descrição','','Ex.: Manutenção do freezer')+fMoney('fin.servicosMensais.'+i+'.valor','Valor mensal')+`</div>`,'fin.servicosMensais',i)).join(''):dnNada('Nenhum serviço.'))
+   +dnBtnAdd('fin.servicosMensais',{desc:'',valor:0},'Adicionar serviço');}},
+ {id:'equipamentos',g:'Ativos e inteligência',t:'Equipamentos (depreciação)',ctx:'Grandes equipamentos. Calculamos a depreciação mensal pela vida útil (padrão 5 anos).',campos:[],listas:[{p:'fin.equipamentos'}],sync:['fixos'],body:()=>{
+   const a=dnV('fin.equipamentos')||[];return (a.length?a.map((e,i)=>{const anos=(+e.vidaUtilAnos||5)||5;const dep=(+e.valorPago||0)/(anos*12);return subBox('Equipamento '+(i+1),
      fTxt('fin.equipamentos.'+i+'.nome','Equipamento','','Ex.: Freezer')
      +`<div class="grid-2">`+fMoney('fin.equipamentos.'+i+'.valorPago','Valor pago','',true)+fInt('fin.equipamentos.'+i+'.vidaUtilAnos','Vida útil (anos)','',true)+`</div>`
-     +`<div class="wiz-calc">Depreciação mensal: <b>${fmtBRL(dep)}</b></div>`,'fin.equipamentos',i);}).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum equipamento.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.equipamentos',{nome:'',valorPago:0,vidaUtilAnos:5})">${icoPlus} Adicionar equipamento</button>`;}},
- {g:'Ativos e Inteligência',t:'Sistemas e administrativo',ctx:'Softwares, serviços contábeis e aluguel de maquininha, custos administrativos mensais.',body:()=>
-   fMoney('fin.sistemas.software','Software / sistema (mensal)')+fMoney('fin.sistemas.contabil','Serviços contábeis')+fMoney('fin.sistemas.aluguelMaquininha','Aluguel maquininha')},
- {g:'Ativos e Inteligência',t:'Veículos da operação',ctx:'Custos com veículos da empresa. IPVA e seguro anuais são diluídos por 12.',body:()=>{
-   const a=wzGet('fin.veiculos')||[];return (a.length?a.map((v,i)=>subBox('Veículo '+(i+1),
-     fTxt('fin.veiculos.'+i+'.nome','Veículo','','Ex.: Fiorino')
-     +`<div class="grid-2">`+fMoney('fin.veiculos.'+i+'.parcela','Parcela / financ. (mensal)')+fMoney('fin.veiculos.'+i+'.combustivel','Combustível / manut. (mensal)')+`</div>`
-     +`<div class="grid-2">`+fMoney('fin.veiculos.'+i+'.ipvaAnual','IPVA (anual)')+fMoney('fin.veiculos.'+i+'.seguroAnual','Seguro (anual)')+`</div>`,'fin.veiculos',i)).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum veículo.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.veiculos',{nome:'',parcela:0,ipvaAnual:0,seguroAnual:0,combustivel:0})">${icoPlus} Adicionar veículo</button>`;}},
- {g:'Marketing e Vendas',t:'Estrutura de marketing',ctx:'Investimento fixo mensal. Adicione quantos canais de mídia/tráfego quiser (Meta ADS, Google ADS, Outdoor, Rádio...).',body:()=>{
-   const a=wzGet('fin.marketing.canais')||[];return fMoney('fin.marketing.agencia','Agência / freelancer')
+     +`<div class="wiz-calc">Depreciação mensal: <b>${fmtBRL(dep)}</b></div>`,'fin.equipamentos',i);}).join(''):dnNada('Nenhum equipamento.'))
+   +dnBtnAdd('fin.equipamentos',{nome:'',valorPago:0,vidaUtilAnos:5},'Adicionar equipamento');}},
+ {id:'sistemas',g:'Ativos e inteligência',t:'Sistemas e administrativo',ctx:'Softwares, serviços contábeis e aluguel de maquininha: custos administrativos mensais.',campos:['fin.sistemas.software','fin.sistemas.contabil','fin.sistemas.aluguelMaquininha'],sync:['fixos'],body:()=>
+   `<div class="grid-2">`+fMoney('fin.sistemas.software','Software / sistema (mensal)')+fMoney('fin.sistemas.contabil','Serviços contábeis')+`</div>`
+   +`<div class="grid-2">`+fMoney('fin.sistemas.aluguelMaquininha','Aluguel maquininha')+`</div>`},
+ {id:'veiculos',g:'Ativos e inteligência',t:'Veículos da operação',ctx:'Custos com veículos da empresa. IPVA e seguro anuais são diluídos por 12.',campos:[],listas:[{p:'fin.veiculos'}],sync:['fixos'],body:()=>{
+   const a=dnV('fin.veiculos')||[];return (a.length?a.map((v,i)=>subBox('Veículo '+(i+1),
+     fTxt('fin.veiculos.'+i+'.nome','Veículo','','Ex.: Utilitário de entregas')
+     +`<div class="grid-2">`+fMoney('fin.veiculos.'+i+'.parcela','Parcela / financiamento (mensal)')+fMoney('fin.veiculos.'+i+'.combustivel','Combustível / manutenção (mensal)')+`</div>`
+     +`<div class="grid-2">`+fMoney('fin.veiculos.'+i+'.ipvaAnual','IPVA (anual)')+fMoney('fin.veiculos.'+i+'.seguroAnual','Seguro (anual)')+`</div>`,'fin.veiculos',i)).join(''):dnNada('Nenhum veículo.'))
+   +dnBtnAdd('fin.veiculos',{nome:'',parcela:0,ipvaAnual:0,seguroAnual:0,combustivel:0},'Adicionar veículo');}},
+ {id:'marketing',g:'Marketing e vendas',t:'Estrutura de marketing',ctx:'Investimento fixo mensal. Adicione quantos canais de mídia e tráfego quiser (Meta Ads, Google Ads, outdoor, rádio…).',campos:['fin.marketing.agencia','fin.marketing.brindeUnit','fin.marketing.brindeQtd'],listas:[{p:'fin.marketing.canais'}],sync:['fixos'],body:()=>{
+   const a=dnV('fin.marketing.canais')||[];return `<div class="grid-2">`+fMoney('fin.marketing.agencia','Agência / freelancer')+`</div>`
    +`<label style="display:block;font-size:13px;font-weight:600;margin:6px 0 8px">Canais de mídia / tráfego</label>`
    +(a.length?a.map((c,i)=>subBox('Canal '+(i+1),
-     `<div class="grid-2">`+fTxt('fin.marketing.canais.'+i+'.nome','Canal','','Ex.: Meta ADS, Google ADS, Rádio...')+fMoney('fin.marketing.canais.'+i+'.valor','Investimento mensal')+`</div>`,'fin.marketing.canais',i)).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum canal de mídia.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.marketing.canais',{nome:'',valor:0})">${icoPlus} Adicionar canal</button>`
-   +`<div class="grid-2" style="margin-top:14px">`+fMoney('fin.marketing.brindeUnit','Custo brinde (unit.)')+fInt('fin.marketing.brindeQtd','Qtd brindes/mês')+`</div>`;}},
- {g:'Marketing e Vendas',t:'Marketplaces (delivery)',ctx:'Cadastre seus canais de venda por delivery. A comissão e o % das vendas entram na precificação.',body:()=>{
-   const a=wzGet('fin.marketplaces')||[];return (a.length?a.map((m,i)=>subBox('Canal '+(i+1),
+     `<div class="grid-2">`+fTxt('fin.marketing.canais.'+i+'.nome','Canal','','Ex.: Meta Ads, Google Ads, rádio…')+fMoney('fin.marketing.canais.'+i+'.valor','Investimento mensal')+`</div>`,'fin.marketing.canais',i)).join(''):dnNada('Nenhum canal de mídia.'))
+   +dnBtnAdd('fin.marketing.canais',{nome:'',valor:0},'Adicionar canal')
+   +`<div class="grid-2" style="margin-top:14px">`+fMoney('fin.marketing.brindeUnit','Custo do brinde (unitário)')+fInt('fin.marketing.brindeQtd','Brindes por mês')+`</div>`;}},
+ {id:'marketplaces',g:'Marketing e vendas',t:'Marketplaces (delivery)',ctx:'Seus canais de venda por delivery. A comissão e o % das vendas entram na precificação (até 3 canais).',campos:[],listas:[{p:'fin.marketplaces'}],sync:['canais'],body:()=>{
+   const a=dnV('fin.marketplaces')||[];return (a.length?a.map((m,i)=>subBox('Canal '+(i+1),
      fTxt('fin.marketplaces.'+i+'.plataforma','Plataforma','','Ex.: iFood')
-     +`<div class="grid-2">`+fMoney('fin.marketplaces.'+i+'.mensalidade','Mensalidade fixa')+fNum('fin.marketplaces.'+i+'.comissao','% Comissão','%')+`</div>`
-     +fNum('fin.marketplaces.'+i+'.pctVendas','% das vendas totais','%'),'fin.marketplaces',i)).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum canal.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.marketplaces',{plataforma:'',mensalidade:0,comissao:27,pctVendas:0})">${icoPlus} Adicionar canal</button>`;}},
- {g:'Marketing e Vendas',t:'Taxas de cartão',ctx:'Cadastre suas maquininhas e as taxas de débito e crédito.',body:()=>{
-   const a=wzGet('fin.operadorasCartao')||[];return (a.length?a.map((o,i)=>subBox('Operadora '+(i+1),
-     fTxt('fin.operadorasCartao.'+i+'.operadora','Operadora','','Ex.: Stone, Cielo...')
-     +`<div class="grid-2">`+fNum('fin.operadorasCartao.'+i+'.taxaDebito','Taxa débito (%)','%')+fNum('fin.operadorasCartao.'+i+'.taxaCredito','Taxa crédito (%)','%')+`</div>`,'fin.operadorasCartao',i)).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhuma operadora.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.operadorasCartao',{operadora:'',taxaDebito:0,taxaCredito:0})">${icoPlus} Adicionar operadora</button>`;}},
- {g:'Marketing e Vendas',t:'Outros custos fixos',ctx:'Adicione qualquer outro custo fixo mensal que não tenha sido listado.',body:()=>{
-   const a=wzGet('fin.custosFixos')||[];return (a.length?a.map((c,i)=>subBox('Custo '+(i+1),
-     fTxt('fin.custosFixos.'+i+'.nome','Descrição','','Ex.: Manutenção predial')+fMoney('fin.custosFixos.'+i+'.valor','Valor mensal'),'fin.custosFixos',i)).join(''):'<div style="font-size:13px;color:var(--soft);margin-bottom:10px">Nenhum custo extra.</div>')
-   +`<button class="btn btn-ghost btn-sm" onclick="wizAdd('fin.custosFixos',{nome:'',grupo:'Outros',valor:0})">${icoPlus} Adicionar custo</button>`;}},
+     +`<div class="grid-2">`+fMoney('fin.marketplaces.'+i+'.mensalidade','Mensalidade fixa')+fNum('fin.marketplaces.'+i+'.comissao','Comissão','%')+`</div>`
+     +`<div class="grid-2">`+fNum('fin.marketplaces.'+i+'.pctVendas','% das vendas totais','%')+`</div>`,'fin.marketplaces',i)).join(''):dnNada('Nenhum canal.'))
+   +dnBtnAdd('fin.marketplaces',{plataforma:'',mensalidade:0,comissao:27,pctVendas:0},'Adicionar canal');}},
+ {id:'cartao',g:'Marketing e vendas',t:'Taxas de cartão',ctx:'Suas maquininhas e as taxas de débito e crédito.',campos:[],listas:[{p:'fin.operadorasCartao'}],sync:['cartao'],body:()=>{
+   const a=dnV('fin.operadorasCartao')||[];return (a.length?a.map((o,i)=>subBox('Operadora '+(i+1),
+     fTxt('fin.operadorasCartao.'+i+'.operadora','Operadora','','Ex.: Maquininha 1')
+     +`<div class="grid-2">`+fNum('fin.operadorasCartao.'+i+'.taxaDebito','Taxa débito','%')+fNum('fin.operadorasCartao.'+i+'.taxaCredito','Taxa crédito','%')+`</div>`,'fin.operadorasCartao',i)).join(''):dnNada('Nenhuma operadora.'))
+   +dnBtnAdd('fin.operadorasCartao',{operadora:'',taxaDebito:0,taxaCredito:0},'Adicionar operadora');}},
+ {id:'outros-fixos',g:'Marketing e vendas',t:'Outros custos fixos',ctx:'Qualquer outro custo fixo mensal que não foi listado. Eles aparecem em Financeiro → Custos Fixos (as linhas que as seções acima geram sozinhas ficam só lá).',campos:[],listas:[{p:'fin.custosFixos',f:x=>!x.auto}],body:()=>{
+   const a=dnV('fin.custosFixos')||[];const its=a.map((c,i)=>({c,i})).filter(x=>x.c&&!x.c.auto);
+   return (its.length?its.map(({c,i},n)=>subBox('Custo '+(n+1),
+     `<div class="grid-2">`+fTxt('fin.custosFixos.'+i+'.nome','Descrição','','Ex.: Manutenção predial')+fMoney('fin.custosFixos.'+i+'.valor','Valor mensal')+`</div>`,'fin.custosFixos',i)).join(''):dnNada('Nenhum custo extra.'))
+   +dnBtnAdd('fin.custosFixos',{nome:'',valor:0,grupo:'Despesas Gerais',sub:dnNaFonte(()=>(((DB.categorias||{})['Despesas Gerais'])||{subs:[]}).subs[0]||''),diaVenc:0,desde:ymNow(),forma:''},'Adicionar custo');}},
 ];
-function abrirWizard(step){normData();wizState.step=step||wizState.step||1;let w=document.getElementById('wizScreen');if(!w){w=document.createElement('div');w.id='wizScreen';document.body.appendChild(w);}w.style.display='flex';wizRender();}
-function fecharWizard(){const w=document.getElementById('wizScreen');if(w)w.style.display='none';}
-function wizNav(d){const n=wizState.step+d;if(n<1)return;if(n>WIZ.length)return wizFinish();wizState.step=n;wizRender();window.scrollTo(0,0);}
-function wizSalvarFechar(){syncAnamneseCustosFixos();save();fecharWizard();toast('Dados salvos');}
-function wizSync(){const f=DB.fin;
-  if((f.marketplaces||[]).length){
-    const mps=f.marketplaces.filter(m=>m&&(m.nome||m.comissao||m.pctVendas)).slice(0,CANAIS_MAX);
-    const atuais=canaisVenda();
-    f.canais=mps.map((m,i)=>{const ant=atuais[i];return {id:(ant&&ant.id)||(i===0?'ifood':'cv'+uid()),nome:(''+(m.nome||'')).trim()||(ant&&ant.nome)||(i===0?'iFood':'Delivery '+(i+1)),taxa:Math.max(0,+m.comissao||0)||(ant?ant.taxa:0),mix:clamp(+m.pctVendas||0,0,100)};});
-    f.comissaoIfood=f.canais.length?f.canais[0].taxa:f.comissaoIfood;DB.fat.mixIfood=mixDelivery();}
-  const ops=(f.operadorasCartao||[]).filter(o=>o.taxaCredito);if(ops.length)f.taxaCartao=ops.reduce((s,o)=>s+(o.taxaCredito||0),0)/ops.length;
-  syncAnamneseCustosFixos();} // espelha custos fixos da anamnese p/ aba Custos Fixos (faturamento vem só dos lançamentos)
-function wizFinish(){wizSync();DB.onboardingFeito=true;save();fecharWizard();toast('Onboarding concluído! 🎉');go('dashboard');}
-function wizRender(){const w=document.getElementById('wizScreen');if(!w)return;const i=wizState.step,step=WIZ[i-1];const pct=Math.round(i/WIZ.length*100);
-  w.innerHTML=`<div class="wiz-top"><div class="wm serif">Flow <span class="by">by Lidera</span></div><div class="wiz-step-lbl">Passo ${i} de ${WIZ.length}</div></div>
-  <div class="wiz-prog"><i style="width:${pct}%"></i></div>
-  <div class="wiz-grupo">${step.g}</div>
-  <div class="wiz-body"><div class="wiz-card">
-    <div class="wiz-ctx"><div class="tag">CONTEXTO</div><h2>${step.t}</h2><p>${step.ctx}</p></div>
-    <div class="wiz-resp"><div class="resp-lbl">Sua resposta</div>${step.body()}</div>
-  </div></div>
-  <div class="wiz-foot">${i>1?`<button class="btn btn-ghost" onclick="wizNav(-1)">← Voltar</button>`:''}<div class="spacer"></div><button class="btn btn-ghost" onclick="wizSalvarFechar()">Salvar e fechar</button><button class="btn btn-primary" onclick="wizNav(1)">${i===WIZ.length?'Concluir ✓':'Continuar →'}</button></div>`;}
+/* logo: grava na hora (Storage), pelo mesmo caminho de Configurações → Conta e do Cadastro do cliente */
+function dnLogoHTML(){
+  if(DN&&DN.modo==='admin'){const o=(typeof ADMIN_ORGS!=='undefined'?ADMIN_ORGS:[]).find(x=>x.id===DN.orgId)||{id:DN.orgId,dados:DN.fonte};
+    const lg=(o.dados&&o.dados.conta&&('logo' in o.dados.conta))?orgLogo(o):orgLogo({dados:DN.fonte||{}});   // a logo grava na hora e atualiza a lista do admin
+    return logoCampoHTML(orgNomeExib(o),lg,`cadLogoArquivo('${o.id}',this)`,`cadLogoRemover('${o.id}')`,'cad_logo_st');}
+  DB.conta=DB.conta||{};return logoCampoHTML(DB.conta.restaurante||(typeof ORG!=='undefined'&&ORG&&ORG.nome)||'',orgLogo({dados:DB}),'contaLogoArquivo(this)','contaLogoRemover()','conta_logo_st');}
+
+/* ---- página ---- */
+function dnSecHTML(i){const s=DN_SECOES[i];const suj=dnSujo(s);const salv=DN.salvando&&DN.salvando[i];
+  let corpo='';try{corpo=dnNaFonte(()=>s.body());}catch(e){corpo=dnNada('Não foi possível mostrar esta seção.');try{errRegistrar((e&&e.message)||e,'dados-negocio:'+s.id,e&&e.stack);}catch(e2){}}
+  return `<section class="card card-pad dn-sec" id="dn_${s.id}" data-dn-sec="${i}" data-dn-id="${s.id}">
+    <div class="section-head" style="margin-bottom:10px"><div><div class="ttl">${s.t}</div><div class="desc">${s.ctx}</div></div></div>
+    <div class="dn-body">${corpo}</div>
+    <div class="dn-foot"><span class="dn-st" data-dn-st>${salv?'Salvando…':suj?'Alterações não salvas':''}</span><button type="button" class="btn btn-primary btn-sm" data-dn-salvar onclick="dnSalvar(${i})" ${suj&&!salv?'':'disabled'}>Salvar</button></div>
+  </section>`;}
+function dnPaginaInner(){
+  if(!DN)return '';
+  if(DN.carregando)return `<div class="card card-pad dn-intro"><div class="desc">Carregando os dados do negócio…</div></div>`;
+  if(DN.erro)return `<div class="card card-pad dn-intro"><div class="alert alert-red">${icoWarn}<div>Não foi possível carregar os dados do negócio: ${esc(DN.erro)}</div></div><button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="DN=null;renderAdminMain()">Tentar de novo</button></div>`;
+  const grupos=[];DN_SECOES.forEach((s,i)=>{let g=grupos.find(x=>x.g===s.g);if(!g)grupos.push(g={g:s.g,its:[]});g.its.push(i);});
+  const adm=DN.modo==='admin';
+  return `<div class="card card-pad dn-intro">
+      <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Dados do negócio</div>
+      <div class="desc">${adm?'Você está preenchendo pelo cliente. Cada seção tem o seu Salvar e grava só o que você mudou, sem desfazer o que o cliente estiver editando no app.':'Preencha quando quiser: nada aqui é obrigatório. Cada seção tem o seu Salvar. Esses números ajudam a montar custos fixos, folha e precificação. A Lidera também pode preencher para você.'}</div></div></div>
+      <div class="field" style="margin:0;max-width:360px"><label for="dn_ir">Ir para a seção</label><select class="input" id="dn_ir" onchange="dnIrPara(this.value);this.value=''"><option value="">Escolha…</option>${grupos.map(g=>`<optgroup label="${esc(g.g)}">${g.its.map(i=>`<option value="${DN_SECOES[i].id}">${esc(DN_SECOES[i].t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    </div>
+    ${grupos.map(g=>`<div class="dn-grupo">${esc(g.g)}</div>${g.its.map(dnSecHTML).join('')}`).join('')}`;}
+function dnRender(){const el=document.getElementById('dn_page');if(el)el.innerHTML=dnPaginaInner();}
+/* app: Configurações → Dados do negócio */
+function dnPaginaApp(){normData();const org=(typeof ORG!=='undefined'&&ORG&&ORG.id)||'local';
+  if(!DN||DN.modo!=='app'||DN.orgId!==org)dnMontar('app',org,DB);else dnRebaseLimpos();
+  return `<div id="dn_page">${dnPaginaInner()}</div>`;}
+/* engrenagem do rodapé do menu (e atalhos): abre Configurações já em Dados do negócio */
+function dnAbrir(secId){contaTab='negocio';try{toggleSidebar(false);}catch(e){}go('conta');if(secId)setTimeout(()=>dnIrPara(secId),60);}
+function dnIrPara(id){const el=id&&document.getElementById('dn_'+id);if(!el)return;try{el.scrollIntoView({block:'start'});}catch(e){}
+  const f=el.querySelector('input:not([type=file]),select');if(f&&!ehMobile())try{f.focus({preventScroll:true});}catch(e){}}
+function dnIdx(el){const s=el&&el.closest?el.closest('[data-dn-sec]'):null;return s?+s.dataset.dnSec:-1;}
+function dnMarca(el){const i=typeof el==='number'?el:dnIdx(el);if(i<0)return;const box=document.querySelector(`[data-dn-sec="${i}"]`);if(!box)return;
+  const suj=dnSujo(DN_SECOES[i]),salv=DN.salvando&&DN.salvando[i];const st=box.querySelector('[data-dn-st]'),bt=box.querySelector('[data-dn-salvar]');
+  if(st)st.textContent=salv?'Salvando…':suj?'Alterações não salvas':'';if(bt)bt.disabled=!suj||!!salv;}
+/* redesenha só a seção (recalcula os totais), devolvendo o foco ao campo em que a pessoa estava */
+function dnRefresh(x){const i=typeof x==='number'?x:dnIdx(x);if(i<0)return;
+  setTimeout(()=>{const box=document.querySelector(`[data-dn-sec="${i}"]`);if(!box||!DN)return;const a=document.activeElement;
+    const p=(a&&box.contains(a)&&a.dataset)?a.dataset.p:null;let ss=null;try{ss=[a.selectionStart,a.selectionEnd];}catch(e){}
+    box.outerHTML=dnSecHTML(i);
+    if(p){const n=document.querySelector(`[data-dn-sec="${i}"] [data-p="${p}"]`);if(n){try{n.focus({preventScroll:true});if(ss&&ss[0]!=null)n.setSelectionRange(ss[0],ss[1]);}catch(e){}}}},0);}
+function dnSalvar(i){const sec=DN_SECOES[i];if(!DN||!sec||!dnSujo(sec))return;
+  if(DN.modo==='admin')return dnAdminSalvar(i);
+  normData();const mudou=dnAplica(DB,DN.base,DN.rasc,sec);
+  if(mudou){if(sec.sync)dnSync(sec.sync);save();}
+  dnRebaseSec(sec,DB);
+  const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box)box.outerHTML=dnSecHTML(i);
+  if(sec.campos.some(p=>p.indexOf('conta.')===0))try{renderFoot();}catch(e){}
+  toast(sec.t+': salvo');}
+/* ---- admin (Cadastro do cliente → Dados do negócio): lê o dados inteiro; grava só o que mudou, com trava ---- */
+async function dnAdminLer(orgId){const r=await sb.from('organizacoes').select('dados').eq('id',orgId).single();if(r.error)throw r.error;return (r.data&&r.data.dados)||{};}
+async function dnAdminGravar(orgId,aplicar){   // relê, aplica e grava só se ninguém gravou no meio (atualizado_em); senão relê e tenta de novo
+  for(let t=0;t<5;t++){
+    const r=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',orgId).single();if(r.error)throw r.error;
+    const dados=(r.data&&r.data.dados)||{};if(!aplicar(dados))return dados;
+    let q=sb.from('organizacoes').update({dados}).eq('id',orgId);if(r.data&&r.data.atualizado_em)q=q.eq('atualizado_em',r.data.atualizado_em);
+    const w=await q.select('atualizado_em').maybeSingle();if(w.error)throw w.error;if(w.data)return dados;}
+  throw new Error('outra pessoa está salvando agora; tente de novo');}
+function dnAdminHTML(o){
+  if(!DN||DN.modo!=='admin'||DN.orgId!==o.id){DN={modo:'admin',orgId:o.id,carregando:true,salvando:{}};const id=o.id;
+    Promise.resolve().then(()=>dnAdminLer(id)).then(d=>{if(DN&&DN.orgId===id){dnMontar('admin',id,d);dnRender();}})
+      .catch(e=>{if(DN&&DN.orgId===id){DN.carregando=false;DN.erro=(e&&e.message)||String(e);dnRender();}});}
+  return `<div id="dn_page">${dnPaginaInner()}</div>`;}
+async function dnAdminSalvar(i){const sec=DN_SECOES[i];const ctx=DN;if(!ctx||ctx.salvando[i])return;
+  const base=dnClone(ctx.base),rasc=dnClone(ctx.rasc);ctx.salvando[i]=true;dnMarca(i);
+  try{const dados=await dnAdminGravar(ctx.orgId,d=>{const m=dnAplica(d,base,rasc,sec);if(m&&sec.sync)withDB(d,()=>dnSync(sec.sync));return m;});
+    if(DN!==ctx)return;ctx.fonte=dados;ctx.salvando[i]=false;
+    // o que mudou no rascunho durante a gravação continua como "não salvo"
+    const depois=dnClone(ctx.rasc);dnRebaseSec(sec,dados);
+    if(dnSecVal(depois,sec)!==dnSecVal(rasc,sec)){sec.campos.forEach(p=>dnSet(ctx.rasc,p,dnClone(dnGet(depois,p))));(sec.listas||[]).forEach(l=>dnSet(ctx.rasc,l.p,dnClone(dnGet(depois,l.p))));}
+    const o=(typeof ADMIN_ORGS!=='undefined'?ADMIN_ORGS:[]).find(x=>x.id===ctx.orgId);
+    if(o&&sec.campos.some(p=>p.indexOf('conta.')===0)){o.dados=o.dados||{};o.dados.conta=Object.assign({},o.dados.conta||{},dados.conta||{});try{renderAdminList();}catch(e){}}
+    const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box)box.outerHTML=dnSecHTML(i);toast(sec.t+': salvo no cliente');}
+  catch(e){if(DN===ctx){ctx.salvando[i]=false;dnMarca(i);}toast('Não foi possível salvar: '+((e&&e.message)||e));}}
 
 applyTheme((function(){try{return localStorage.getItem('flow_theme')||'light';}catch(e){return 'light';}})());
 if(temaAtual())aplicarTema(temaAtual());

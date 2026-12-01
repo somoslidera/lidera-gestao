@@ -213,8 +213,9 @@ async function dono(largura) {
   // Sair no rodapé do menu (no celular, dentro da gaveta, com 44 px)
   await gaveta(pag, largura);
   const sairMenu = pag.locator(".side-foot .side-sair");
-  const ed = await pag.evaluate(() => { const e = document.querySelector(".side-foot .foot-acts .side-edit"); return [e.scrollWidth, e.clientWidth]; });
-  checa(ed[0] <= ed[1] + 1, `${rot}: "Editar dados do negócio" cortado ao lado do Sair (${ed})`);
+  const ed = await pag.evaluate(() => { const f = document.querySelector(".side-foot"), g = document.getElementById("footCfg"); return { antigo: /Editar dados do neg/.test(f.textContent), g: !!(g && g.offsetParent), dentro: !!g && g.getBoundingClientRect().right <= f.getBoundingClientRect().right + 0.5 }; });
+  checa(!ed.antigo && ed.g && ed.dentro, `${rot}: rodapé sem a engrenagem dos dados do negócio ou com o botão antigo (${JSON.stringify(ed)})`);
+  if (cel(largura)) checa(await alvoToque(pag, pag.locator("#footCfg")) >= 44, `${rot}: a engrenagem tem menos de 44 px de toque`);
   if (cel(largura)) checa(await alvoToque(pag, sairMenu) >= 44, `${rot}: o Sair tem menos de 44 px de toque`);
   checa(!(await pag.locator("#sairTopo").isVisible()), `${rot}: o Sair do topo aparece com o menu à vista`);
   await sairMostraConfirmacao(pag, sairMenu, rot);
