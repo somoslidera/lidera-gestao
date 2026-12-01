@@ -26,7 +26,7 @@
   var FORN={atac:'Atacado Exemplo',acou:'Açougue Demo',hort:'Hortifrúti Demo',lat:'Laticínios Exemplo',dist:'Distribuidora Exemplo',emb:'Embalagens Demo',pesc:'Pescados Demo'};
   /* fornecedor: dia(s) da semana da entrega (0=dom), dias de cobertura, condição de pagamento */
   var ROTA={atac:{dias:[2],cob:12,pag:{parcelas:2},bol:true},acou:{dias:[1,4],cob:6,pag:{dias:21},bol:true},hort:{dias:[2,5],cob:6,pag:null},
-    lat:{dias:[3],cob:10,pag:{dias:14},bol:false},dist:{dias:[4],cob:11,pag:{dias:28},bol:true},emb:{dias:[1],cob:18,pag:{dias:28},bol:false},pesc:{dias:[3],cob:8,pag:{dias:7},bol:false}};
+    lat:{dias:[3],cob:10,pag:{dias:14},bol:false},dist:{dias:[4],cob:11,pag:{dias:28},bol:true},emb:{dias:[1],cob:18,pag:{dias:28},bol:false},pesc:{dias:[3],cob:10,pag:{dias:7},bol:false}};
 
   /* produtos novos: chave, nome, categoria, unidade, preço, fornecedor, subcategoria do DRE, [embalagem, qtd] */
   var NOVOS=[
@@ -202,8 +202,9 @@
 
     function comprar(data,fk){var r=ROTA[fk];var itens=[];
       Object.values(DB.insumos).forEach(function(i){if(i._f!==fk||!uso[i.id])return;
-        if(i===K.linguica&&data>diasSoma(HOJE,-3))return;   // a última compra da linguiça está a caminho (marcada como comprada)
-        var alvo=uso[i.id]*r.cob+(porLote[i.id]||0);var falta=alvo-(+i.estoqueAtual||0);if(falta<uso[i.id]*0.8)return;
+        var tem=estSaldoArm(i,estArmEntradaDe(i));   // o saldo de onde a compra entra (a sobra da requisição fica na Produção e não serve para o principal) (#106)
+        if(i===K.linguica&&data>diasSoma(HOJE,-3)&&tem>uso[i.id]*4)return;   // a última compra da linguiça está a caminho (marcada como comprada), se o saldo aguenta até ela chegar
+        var alvo=uso[i.id]*r.cob+(porLote[i.id]||0);var falta=alvo-tem;if(falta<uso[i.id]*0.8)return;
         var q=i.uni==='un'?Math.ceil(falta):Math.ceil(falta*2)/2;var emb=insEmb(i);var nEmb=null;if(emb){nEmb=Math.max(1,Math.ceil(q/emb.qtd-1e-9));q=r3(nEmb*emb.qtd);}
         itens.push({i:i,q:q,nEmb:nEmb,emb:emb});});
       if(!itens.length)return;
@@ -224,7 +225,7 @@
 
     /* produção: requisição da Produção (sai do principal, entra na Produção) e produção que volta ao principal */
     var reqN=0;
-    function produzir(data,k){var s=K[k];if(!s||!uso[s.id])return;var saldo=estSaldoArm(s,EST_ARM_PRINCIPAL);if(saldo>uso[s.id]*2.5)return;
+    function produzir(data,k){var s=K[k];if(!s||!uso[s.id])return;var saldo=estSaldoArm(s,EST_ARM_PRINCIPAL);if(saldo>uso[s.id]*4.5)return;   // a venda entra no livro com até 4 dias de atraso (quarta e domingo): o saldo tem de cobrir isso (#106)
       var qtd=LOTE[k];
       var comps=estReceitaPara(s,qtd);
       var itensReq=comps.map(function(c){var i=DB.insumos[c.insumoId];var q=c.q*1.05;q=i&&i.uni==='un'?Math.ceil(q):r3(q);return {insumoId:c.insumoId,qtd:q,entregue:q};});
