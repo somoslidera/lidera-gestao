@@ -346,6 +346,12 @@
       {id:'mock-cr-3',descricao:'Festa de aniversário (buffet fechado)',grupo:'Receita',sub:'Outras Receitas',vencimento:diasSoma(HOJE,-15),valor:2100,recebido:true,forma:'PIX'}];
     f.contasReceber.forEach(function(c){if(c.recebido)syncContaLanc('contasReceber',c);});
 
+    /* ---------- notas lançadas pelo fiscal aguardando o financeiro definir o pagamento (#135: contador em Contas a Pagar no menu).
+       Sem produto vinculado (não mexem no estoque); a primeira tem 2 itens da mesma NF e conta como 1 nota ---------- */
+    [['mock-pp-1',diasSoma(HOJE,-1),'Embalagens','Sacola kraft média',86.4,FORN.emb,'7101'],['mock-pp-2',diasSoma(HOJE,-1),'Embalagens','Pote com tampa 500 ml',64.9,FORN.emb,'7101'],
+     ['mock-pp-3',diasSoma(HOJE,-3),'Mercearia','Guardanapo de papel',42.5,FORN.atac,'8820']].forEach(function(a){
+      DB.lancamentos.push({id:a[0],data:a[1],grupo:'CMV',sub:a[2],descricao:a[3],valor:a[4],forma:'',fornecedor:a[5],nfe:a[6],pagtoPendente:true});});
+
     /* ---------- estoque: comprado aguardando chegada, requisições abertas ---------- */
     if(K.linguica)K.linguica.compra={status:'comprado',qtd:r3(K.linguica.estoqueMin||10),fornecedor:FORN.acou,previsao:diasSoma(HOJE,2),em:emISO(HOJE,'08:15'),por:'Colaborador 7'};
     /* lista de compras: um produto acima do ideal adicionado por causa de uma reserva e um que a pessoa decidiu não comprar */
@@ -406,7 +412,15 @@
     return true;
   }
 
-  window.flowPreviewMock={montar:montar};
+  /* notas da Sefaz para revisar (#135: contador em Lançamentos no menu). A caixa da Sefaz em Lançamentos depende do servidor e
+     não aparece no preview; aqui só a lista em memória que o contador lê (NFE_CACHE), a cada abertura, nada gravado */
+  function sefazFicticia(){try{if(DB&&DB._previewMock&&typeof NFE_CACHE!=='undefined'&&!NFE_CACHE){var H=hojeISO();
+    NFE_CACHE=[['00000000000000000000000000000000000000009101','Distribuidora Exemplo','9101',812.4],['00000000000000000000000000000000000000004417','Laticínios Exemplo','4417',356.8],
+      ['00000000000000000000000000000000000000002230','Hortifrúti Demo','2230',198.0]].map(function(a,i){return {chave:a[0],fornecedor:a[1],nnf:a[2],serie:'1',valor:a[3],dhEmi:H+'T0'+(8+i)+':00:00',status:'nova',nItens:3+i};});
+    if(typeof navSubAtualiza==='function')navSubAtualiza();}}catch(e){}}
+
+  window.flowPreviewMock={montar:function(){var ok=montar();sefazFicticia();return ok;}};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
+  sefazFicticia();
 })();
