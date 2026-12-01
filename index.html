@@ -299,6 +299,13 @@ body.dark .rasc-bar{background:rgba(164,138,87,.14);border-color:rgba(164,138,87
 .lc-det-row{display:flex;justify-content:space-between;gap:8px 12px;align-items:center;flex-wrap:wrap}
 @media(max-width:640px){.lc-acoes .btn{padding:5px 10px;font-size:12px;min-height:30px}.lc-x{width:30px;height:30px;font-size:13px}}
 .lc-bar .input{height:40px}
+.lc-porc-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lc-porc-tb{width:100%;border-collapse:collapse;font-size:13px}.lc-porc-tb th,.lc-porc-tb td{padding:6px 16px;border-top:1px solid var(--line);text-align:left}.lc-porc-tb th{font-size:11.5px;color:var(--muted);font-weight:600}.lc-porc-tb .num{text-align:right;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.lc-lote-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}.lc-lote-bar .input{height:40px}
+.lc-lote-it{display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:48px;border-top:1px solid var(--line);cursor:pointer}.lc-lote-it:hover{background:var(--bg)}
+.lc-lote-it input{width:20px;height:20px;flex:0 0 auto;margin:0;accent-color:var(--navy);cursor:pointer}.lc-lote-it.on{background:var(--navy-bg,rgba(29,53,115,.07))}
+.lc-lote-it .n{min-width:0;flex:1 1 auto}
+@media(max-width:640px){.lc-lote-bar>*{flex:1 1 auto}.lc-lote-bar .btn{min-height:44px}.lc-lote-it{padding:8px 12px;min-height:52px}.lc-lote-it input{width:22px;height:22px}.lc-porc-tb th,.lc-porc-tb td{padding:6px 12px}}
 .lc-nv{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;vertical-align:1px;white-space:nowrap}.lc-nv0{color:var(--red);background:var(--red-bg)}.lc-nv1{color:var(--amber);background:var(--amber-bg,rgba(217,119,6,.12))}
 .lc-qbox{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}.lc-q{width:84px;text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums}
 .lc-todos tr.lc-sim td:first-child{box-shadow:inset 3px 0 0 var(--navy)}
@@ -11224,10 +11231,13 @@ function estProdSubSaiu(inp){estSugSaiu(inp);setTimeout(()=>{if(!inp.isConnected
 function opQtdAviso(sub,qtdUni){const lotes=(+qtdUni||0)/((+sub.rendimento)||1);const ideal=+sub.estoqueMin||0;
   if(lotes>60||(ideal>0&&qtdUni>ideal*20))return '<div class="gp-mini" style="color:var(--red);font-weight:600">Confira: '+fmtN(lotes,0)+' receitas ('+estQReqBase(qtdUni,sub)+'). O campo é em '+(prepPorcao(sub)?esc(prepPlural(prepPorcao(sub).nome,2)):uSym(sub.uni))+'.</div>';return '';}
 
-/* lista de compras: porcionados abaixo do ideal (não se compram, se produzem) e atalho para planejar a produção */
-function lcProduzirHTML(items){const ps=items.filter(x=>x.produzir>0.0005).sort((a,b)=>a.nome.localeCompare(b.nome));if(!ps.length)return '';
-  return `<div class="card card-pad no-print" style="margin-bottom:16px"><div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">Porcionados abaixo do mínimo <span class="gp-mini">${ps.length}</span></div><div class="desc">Não se compram, se produzem. O bruto que eles usam já está somado na lista abaixo.</div></div>${pode('producao')?`<button class="btn btn-ghost btn-sm" onclick="opNovaDoIdeal()">⚙ Planejar a produção</button>`:''}</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px">${ps.map(x=>`<span>${esc(x.nome)} <b>${estQP(x.ins,x.produzir)}</b></span>`).join('')}</div></div>`;}
+/* lista de compras: porcionados abaixo do mínimo (não se compram, se produzem) e atalho para planejar a produção.
+   Tabela compacta e recolhível (#128): produto · quanto falta em porções · equivalente na unidade do preparado. Aberta/fechada fica no aparelho (LC.porc). */
+function lcProduzirHTML(items){const ps=items.filter(x=>x.produzir>0.0005).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));if(!ps.length)return '';
+  const falta=x=>estEhPorc(x.ins)?estQP(x.ins,x.produzir,true):estQ(x.produzir,uSym(x.uni));
+  const equiv=x=>estEhPorc(x.ins)?estQReqBase(x.produzir,x.ins):'—';
+  return `<details class="card lc-det lc-porc no-print" style="margin-bottom:16px" ${LC.porc===false?'':'open'} ontoggle="lcDetToggle('porc',this)"><summary class="card-pad" style="padding-bottom:8px"><div class="lc-porc-head"><div style="min-width:0"><div class="ttl">Porcionados abaixo do mínimo <span class="gp-mini" style="display:inline">${ps.length}</span></div><div class="desc">Não se compram, se produzem. O bruto que eles usam já está somado na lista abaixo.</div></div>${pode('producao')?`<button class="btn btn-ghost btn-sm" onclick="event.preventDefault();event.stopPropagation();opNovaDoIdeal()">⚙ Planejar a produção</button>`:''}</div></summary>
+    <table class="lc-porc-tb"><thead><tr><th>Produto</th><th class="num">Falta</th><th class="num">Equivale a</th></tr></thead><tbody>${ps.map(x=>`<tr data-n="${esc(x.nome)}"><td>${esc(x.nome)}</td><td class="num"><b>${falta(x)}</b></td><td class="num">${equiv(x)}</td></tr>`).join('')}</tbody></table></details>`;}
 function opNovaDoIdeal(){if(!pode('producao'))return toast('Seu acesso não permite planejar produção');const its=estoqueItens().filter(x=>x.produzir>0.0005);if(!its.length)return toast('Nenhum porcionado abaixo do mínimo');
   const o={id:uid(),data:hojeISO(),para:opArmPadrao(),status:'aberta',itens:its.map(x=>{let q=x.produzir;if(estEhPorc(x.ins))q=opQtdUni(x.ins,Math.ceil(prepPorcoesDe(x.ins,q)-0.0005));return {subId:x.ins.id,qtdUni:estR(q,3),produzido:0,producoes:[]};}).filter(it=>it.qtdUni>0),obs:'Repor o mínimo dos porcionados',por:quemSou(),reqId:'',_novo:true};
   opRasc=o;opEditar(o.id);}
@@ -11347,6 +11357,7 @@ function lcTodosHTML(forns,byForn,filtrada,totalFiltro,AG,lcOps){const V=podeVer
       ${lcDdHTML(AG.rot==='fornecedor'?'Fornecedores':'Categorias',lcOps)}
       <input class="input" id="lcBusca" value="${esc(LC_Q)}" placeholder="🔎 Buscar produto" style="max-width:240px" oninput="lcFiltrar(this.value)">
       ${estCritToggleHTML()}
+      ${lcLoteBtnHTML()}
     </div>
   </div>
   ${forns.map(fn=>{const arr=byForn[fn].slice().sort((a,b)=>lcNivel(a)-lcNivel(b)||a.nome.localeCompare(b.nome,'pt'));const nc=arr.filter(x=>lcQtdTela(x)>0).length;const sub=arr.reduce((s,x)=>s+x.custo*lcQtdTela(x),0);return`
@@ -11364,6 +11375,44 @@ function lcTodosHTML(forns,byForn,filtrada,totalFiltro,AG,lcOps){const V=podeVer
       </table></div>
     </div>`;}).join('')}
   ${V?`<div class="card card-pad" style="display:flex;justify-content:space-between;align-items:center"><div class="ttl">Total ${LC.sel.length?'desta compra':'geral da compra'}</div><div class="lc-total" style="font-size:22px;font-weight:700;font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--navy)">${fmtBRL(totalFiltro)}</div></div>`:''}`;}
+/* ===== Marcar comprado em lote (#128) =====
+   Visão própria da Lista de Compras: checkbox por item, filtro por fornecedor, selecionar todos / limpar e uma ação que
+   muda só a SITUAÇÃO do item para "comprado, aguardando chegada" (a mesma marca ins.compra do ✓ Marcar como comprado).
+   Sem quantidade (qtd 0) e sem estoque: não grava movimento nem mexe na quantidade a pedir. A marca cai sozinha quando a
+   nota ou a entrada do produto é lançada. Visão, filtro e seleção ficam só nesta tela (não vão para o aparelho nem para o banco). */
+let LC_LOTE=false,LC_LOTE_SEL=[],LC_LOTE_FORN=[];
+function lcLoteAbrir(on){if(on&&!lcPodeMexer())return;LC_LOTE=!!on;LC_LOTE_SEL=[];viewEstoque();}
+function lcLoteBtnHTML(){return pode('compras')?`<button type="button" class="btn btn-ghost btn-sm lc-lote-abrir no-print" title="Marcar vários itens como comprados de uma vez (só a situação, sem quantidade)" onclick="lcLoteAbrir(true)">☑ Marcar comprados</button>`:'';}
+function lcLoteForn(x){return x.fornecedor||'Sem fornecedor';}
+function lcLoteFornSet(sel){LC_LOTE_FORN=sel||[];LC_LOTE_SEL=[];viewEstoque();}
+function lcLoteVisiveis(){return [...document.querySelectorAll('#view .lc-lote-card')].filter(c=>c.style.display!=='none').flatMap(c=>[...c.querySelectorAll('.lc-lote-it')].filter(r=>r.style.display!=='none'));}
+function lcLoteMarcar(id,on){const i=LC_LOTE_SEL.indexOf(id);if(on&&i<0)LC_LOTE_SEL.push(id);if(!on&&i>=0)LC_LOTE_SEL.splice(i,1);lcLoteRefresh();}
+function lcLoteTodos(on){lcLoteVisiveis().forEach(r=>{const id=r.dataset.id;const i=LC_LOTE_SEL.indexOf(id);if(on&&i<0)LC_LOTE_SEL.push(id);if(!on&&i>=0)LC_LOTE_SEL.splice(i,1);});lcLoteRefresh();}
+function lcLoteRefresh(){document.querySelectorAll('#view .lc-lote-it').forEach(r=>{const on=LC_LOTE_SEL.includes(r.dataset.id);r.classList.toggle('on',on);const c=r.querySelector('input');if(c)c.checked=on;});
+  const n=LC_LOTE_SEL.length;const e=$('#lcLoteN');if(e)e.textContent=n?n+(n===1?' selecionado':' selecionados'):'Nenhum selecionado';
+  const b=$('#lcLoteOk');if(b){b.disabled=!n;b.textContent=n?'📦 Marcar '+n+' como comprado'+(n>1?'s':''):'📦 Marcar como comprado';}}
+function lcLoteAplicar(){if(!lcPodeMexer())return;const ids=LC_LOTE_SEL.filter(id=>DB.insumos[id]&&!estCompraAtiva(DB.insumos[id]));if(!ids.length)return toast('Marque pelo menos um item');
+  const prev=(($('#lcLotePrev')||{}).value)||'';const em=new Date().toISOString(),por=quemSou();
+  ids.forEach(id=>{const ins=DB.insumos[id];const x=lcItem(id);const f=x?lcLoteForn(x):insFornAtual(ins);
+    ins.compra={status:'comprado',qtd:0,fornecedor:f==='Sem fornecedor'?'':f,previsao:prev,em,por};});
+  LC_LOTE_SEL=[];save();viewEstoque();toast(ids.length+(ids.length>1?' itens marcados':' item marcado')+' como comprado, aguardando chegada');}
+function lcLoteHTML(comprarList,compradosList){const todos=comprarList.slice();const forns=[...new Set(todos.map(lcLoteForn))].sort((a,b)=>a.localeCompare(b,'pt'));
+  LC_LOTE_FORN=LC_LOTE_FORN.filter(k=>forns.includes(k));const lista=LC_LOTE_FORN.length?todos.filter(x=>LC_LOTE_FORN.includes(lcLoteForn(x))):todos;
+  LC_LOTE_SEL=LC_LOTE_SEL.filter(id=>lista.some(x=>x.ins.id===id));
+  const by={};lista.forEach(x=>{(by[lcLoteForn(x)]=by[lcLoteForn(x)]||[]).push(x);});const ks=Object.keys(by).sort((a,b)=>a.localeCompare(b,'pt'));
+  const selo=x=>{const k=lcNivel(x);return k===0?'<span class="lc-nv lc-nv0">no crítico</span>':k===1?'<span class="lc-nv lc-nv1">abaixo do mínimo</span>':'';};
+  const ops=forns.map(k=>({k,n:todos.filter(x=>lcLoteForn(x)===k).length,un:'item'}));ops.forEach(o=>{if(o.n!==1)o.un='itens';});
+  const topo=`<div class="card card-pad no-print lc-lote-topo" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px"><div style="min-width:0"><div class="ttl">☑ Marcar comprados em lote</div><div class="desc">Marque o que já foi comprado. Muda só a situação para <b>comprado, aguardando chegada</b>: quem pede vê e não pede de novo. Não grava quantidade nem mexe no estoque; a marca sai sozinha quando a nota ou a entrada for lançada.</div></div><button type="button" class="btn btn-ghost btn-sm" onclick="lcLoteAbrir(false)">← Voltar à lista</button></div>
+    <div class="lc-lote-bar">${mselHTML('lcLoteDd',{rot:'Fornecedores',multi:true,sel:LC_LOTE_FORN.slice(),ops,todos:'Todos',cb:'lcLoteFornSet',tituloLista:'Fornecedores',buscaPh:'Buscar fornecedor…'})}
+      <input class="input" id="lcLoteBusca" placeholder="🔎 Buscar produto" style="max-width:240px" oninput="lcLoteFiltrar(this.value)">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="lcLoteTodos(true)">Selecionar todos</button><button type="button" class="btn btn-ghost btn-sm" onclick="lcLoteTodos(false)">Limpar</button></div>
+    <div class="lc-lote-bar"><label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)">Previsão de chegada <span class="hint">(opcional)</span><input class="input" id="lcLotePrev" type="date" style="max-width:170px"></label>
+      <span id="lcLoteN" style="font-size:13px;font-weight:600"></span><button type="button" class="btn btn-primary" id="lcLoteOk" disabled onclick="lcLoteAplicar()">📦 Marcar como comprado</button></div></div>`;
+  const corpo=!lista.length?`<div class="card" style="margin-bottom:16px">${emptyState('Nada para marcar',compradosList.length?'O que estava na lista já foi marcado como comprado.':'Nenhum item na lista de compras agora.','')}</div>`:ks.map(fn=>`<div class="card lc-lote-card" style="margin-bottom:16px"><div class="card-pad" style="padding-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="ttl">${esc(fn)}</div><div class="gp-mini" style="white-space:nowrap">${by[fn].length} ${by[fn].length===1?'item':'itens'}</div></div>
+    ${by[fn].slice().sort((a,b)=>lcNivel(a)-lcNivel(b)||a.nome.localeCompare(b.nome,'pt')).map(x=>`<label class="lc-lote-it" data-id="${x.ins.id}" data-n="${esc(x.nome)}"><input type="checkbox" aria-label="${esc(x.nome)}" onchange="lcLoteMarcar('${x.ins.id}',this.checked)"><span class="n"><b>${esc(x.nome)}</b> ${selo(x)}<span class="gp-mini" style="display:block">Atual ${estQ(x.atual,uSym(x.uni))} · mínimo ${estQ(x.min)}</span></span></label>`).join('')}</div>`).join('');
+  return topo+corpo+lcCompradosHTML(compradosList);}
+function lcLoteFiltrar(v){const q=lmNorm(v||'');document.querySelectorAll('#view .lc-lote-card').forEach(c=>{let vis=0;c.querySelectorAll('.lc-lote-it').forEach(r=>{const ok=!q||lmNorm(r.dataset.n).includes(q);r.style.display=ok?'':'none';if(ok)vis++;});c.style.display=vis?'':'none';});}
 function lcDetToggle(k,el){if(el.dataset.busca){if(!el.open)delete el.dataset.busca;return;}LC[k]=el.open;try{localStorage.setItem('flow_lc',JSON.stringify(LC));}catch(e){}}
 function lcEsperaHTML(lista,AG){if(!lista.length)return '';const pc=pode('compras');const u=x=>uSym(x.uni);
   return `<details class="card lc-card lc-det lc-espera no-print" style="margin-bottom:16px;border-left:3px solid var(--amber)" ${LC.espera===false?'':'open'} ontoggle="lcDetToggle('espera',this)"><summary class="card-pad" style="padding-bottom:8px"><div class="ttl">⏳ ${lista.length} abaixo do mínimo, acima do crítico</div><div class="desc">Ainda não chegaram no ponto de pedido: dá para esperar o pedido ao fornecedor.${pc?' Inclua o que quiser comprar agora; o ✕ tira o que não vai comprar.':''}</div></summary>
@@ -11566,6 +11615,7 @@ function imprimirContagem(cat){
 function viewEstoque(){
   if(!estPosSoTopo)estPosAdiado=false;   // redesenho completo: a Posição volta a ordenar
   const abas=estAbasPermitidas();if(!abas.some(([k])=>k===estoqueTab)){if(!abas.length){$('#topActions').innerHTML='';$('#view').innerHTML=`<div class="card">${emptyState('Sem permissões de estoque','Peça ao administrador para liberar o que você pode fazer em Estoque & Compras.','')}</div>`;return;}estoqueTab=abas[0][0];estReqSel=null;}
+  if(estoqueTab!=='compras')LC_LOTE=false;   // a visão "Marcar comprados em lote" vale só enquanto a pessoa está na Lista de Compras
   const items=estoqueItens();try{estCritAvisos(items);}catch(e){}
   const valorTotal=items.reduce((s,x)=>s+x.valorEstoque,0);
   const itCMV=items.filter(x=>ehInsumoCMV(x.ins)), itFora=items.filter(x=>!ehInsumoCMV(x.ins));
@@ -11664,7 +11714,7 @@ function viewEstoque(){
     <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:700">Lista de Compras</div>
     <div style="font-size:13px;color:#555">${esc((DB.conta&&DB.conta.restaurante)||'Restaurante')} · ${hoje} · por ${AG.rot}${LC.sel.length?' · '+LC.sel.map(esc).join(', '):''}</div>
   </div>
-  ${lcProduzirHTML(items)}<div class="no-print lc-calc-link">🧮 Quanto comprar para N porções? <a class="gp-link" onclick="estoqueTab='porcoes';viewEstoque()">Calcular porções →</a></div>${lcCompradosHTML(compradosList)}
+  ${LC_LOTE?lcLoteHTML(comprarList,compradosList):`${lcProduzirHTML(items)}<div class="no-print lc-calc-link">🧮 Quanto comprar para N porções? <a class="gp-link" onclick="estoqueTab='porcoes';viewEstoque()">Calcular porções →</a></div>${lcCompradosHTML(compradosList)}
   ${TODOS?lcTodosHTML(forns,byForn,filtrada,totalFiltro,AG,lcOps):comprarList.length===0?`<div class="card" style="margin-bottom:16px">${emptyState('Nada a comprar',compradosList.length?'O que faltava já foi comprado e está aguardando chegada.':esperaList.length?'Nada chegou no ponto de pedido. Logo abaixo está o que está abaixo do mínimo e pode esperar.':'Todos os insumos estão no nível mínimo ou acima. Faça a contagem para atualizar.','estoqueTab=&#39;contagem&#39;;viewEstoque()')}<div class="no-print" style="display:flex;justify-content:center;padding:0 16px 16px">${lcTodosToggleHTML()}</div></div>`:`
   <div class="card card-pad no-print" style="margin-bottom:16px">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
@@ -11677,6 +11727,7 @@ function viewEstoque(){
       ${lcDdHTML(AG.rot==='fornecedor'?'Fornecedores':'Categorias',lcOps)}
       <input class="input" id="lcBusca" value="${esc(LC_Q)}" placeholder="🔎 Buscar produto" style="max-width:240px" oninput="lcFiltrar(this.value)">
       ${estCritToggleHTML()}
+      ${lcLoteBtnHTML()}
     </div>
   </div>
   ${forns.map(fn=>{const arr=byForn[fn];const sub=arr.reduce((s,x)=>s+x.totalPrevisto,0);return`
@@ -11694,8 +11745,9 @@ function viewEstoque(){
       </table></div>
     </div>`;}).join('')}
   ${podeVerValores()?`<div class="card card-pad" style="display:flex;justify-content:space-between;align-items:center"><div class="ttl">Total ${LC.sel.length?'desta compra':'geral da compra'}</div><div style="font-size:22px;font-weight:700;font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--navy)">${fmtBRL(totalFiltro)}</div></div>`:''}`}
-  ${TODOS?'':lcEsperaHTML(esperaList,AG)+lcPuladosHTML(puladosList)}`;
-  if(estoqueTab==='compras'&&LC_Q)lcFiltrar(LC_Q);
+  ${TODOS?'':lcEsperaHTML(esperaList,AG)+lcPuladosHTML(puladosList)}`}`;
+  if(estoqueTab==='compras'&&LC_LOTE)lcLoteRefresh();
+  if(estoqueTab==='compras'&&LC_Q&&!LC_LOTE)lcFiltrar(LC_Q);
 }
 
 /* ===================== ESTOQUE · ENTRADAS E SAÍDAS (kardex) =====================

@@ -363,6 +363,13 @@
      ['mock-pp-3',diasSoma(HOJE,-3),'Mercearia','Guardanapo de papel',42.5,FORN.atac,'8820']].forEach(function(a){
       DB.lancamentos.push({id:a[0],data:a[1],grupo:'CMV',sub:a[2],descricao:a[3],valor:a[4],forma:'',fornecedor:a[5],nfe:a[6],pagtoPendente:true});});
 
+    /* ---------- porcionados abaixo do mínimo (#128): mais 3 bases da produção sem saldo, para a tabela "Porcionados abaixo do mínimo"
+       da Lista de Compras ter várias linhas (porções e equivalente em kg). Só cadastro e mínimo: nenhum movimento no livro. ---------- */
+    [['mock-arroz-base','Arroz branco (base)','Grãos',3,[['arroz',1200],['oleo',40],['sal',20]],150,'porção',4.5],
+     ['mock-pure','Purê de batata','Hortifruti',2,[['batata',1800],['sal',15]],120,'porção',2.4],
+     ['mock-farofa','Farofa da casa','Grãos',1,[['farofa',900],['sal',10]],50,'colher',1]].forEach(function(a){
+      var p=prep(a[0],a[1],'Molhos',a[2],'kg',a[3],a[4],{estocavel:true,porcaoBase:a[5],porcaoNome:a[6],tempoPreparo:'40 min'});p.estoqueMin=a[7];});
+
     /* ---------- estoque: comprado aguardando chegada, requisições abertas ---------- */
     if(K.linguica)K.linguica.compra={status:'comprado',qtd:r3(K.linguica.estoqueMin||10),fornecedor:FORN.acou,previsao:diasSoma(HOJE,2),em:emISO(HOJE,'08:15'),por:'Colaborador 7'};
     /* lista de compras: um produto acima do ideal adicionado por causa de uma reserva e um que a pessoa decidiu não comprar */
