@@ -2,7 +2,8 @@
 // #136: o mês de hoje sem meta recebe a do mês anterior, gravada, com a marca "repetida de <mês>"; só quando alguém com o
 // Financeiro completo abre o Dashboard ou Parâmetros › Metas de faturamento (o gerente, que vê o Dashboard sem o Financeiro,
 // não grava); idempotente (abrir de novo não muda nada); mês com meta digitada não muda; mês apagado à mão não é preenchido de
-// novo; sem meta no mês anterior não inventa nada; janeiro repete a de dezembro do ano anterior; editar tira a marca, e uma aba
+// novo; mês anterior vazio copia do último mês com meta (até 12 meses atrás, sem preencher os do meio); sem nenhum
+// mês com meta não inventa nada; janeiro repete a de dezembro do ano anterior; editar tira a marca, e uma aba
 // antiga que edite sem apagar a marca também a derruba (a marca só vale com os valores copiados).
 // #137: Mínima/Realista/Desafiadora viram Meta Base / Meta de Referência / Super Meta no Dashboard, em Parâmetros e na busca
 // de Parâmetros; nenhum nome antigo sobra como nome de meta (na tela e no index.html). As chaves gravadas não mudam.
@@ -141,12 +142,32 @@ for (const larg of [1280, 390]) {
     const g = await mesCru(pag, ym);
     checa(g && g.realista === "" && !g.repetida, `${T} mês apagado à mão foi preenchido de novo: ${JSON.stringify(g)}`);
 
-    // H. sem meta no mês anterior: não inventa
+    // H. mês anterior vazio e retrasado com meta: copia do retrasado, com a marca dele, e não preenche o mês do meio (decisão de 01/12)
+    const ant2 = ymAnt(ant); const a2 = await mesCru(pag, ant2);
+    checa(a2 && +a2.realista > 0, `${T} preview sem meta no mês retrasado (${ant2})`);
     await setMes(pag, ym, null); await setMes(pag, ant, null);
     await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(200); await abrirMetas(pag);
-    checa(await mesCru(pag, ym) === null, `${T} gravou meta sem mês anterior: ${JSON.stringify(await mesCru(pag, ym))}`);
+    const h = await mesCru(pag, ym);
+    checa(h && h.repetida && h.repetida.de === ant2 && +h.realista === +a2.realista && +h.minimo === +a2.minimo && +h.desafiador === +a2.desafiador, `${T} não copiou do retrasado (${ant2}): ${JSON.stringify(h)}`);
+    checa(await mesCru(pag, ant) === null, `${T} preencheu o mês vazio do meio (${ant}): ${JSON.stringify(await mesCru(pag, ant))}`);
+    checa((await linhaMes(pag, mes).locator(".meta-repetida").innerText().catch(() => "")).includes("repetida de " + curto(ant2)), `${T} linha de ${ym} sem "repetida de ${curto(ant2)}"`);
+    await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(200);
+    checa((await dashTxt(pag)).includes("repetida de " + curto(ant2)), `${T} Dashboard sem "repetida de ${curto(ant2)}"`);
+    if (larg === 1280) await pag.screenshot({ path: join(PRINTS, `meta-repete-retrasado-${larg}.png`) });
+
+    // H2. nenhum mês com meta nos 12 anteriores: não inventa
+    const guardados = await pag.evaluate((ym) => { const out = {}; let y = ym; for (let i = 0; i < 13; i++) { const [a, m] = y.split("-").map(Number); y = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`; const c = ((DB.fin.metasFat || {})[y.slice(0, 4)] || {}).meses || {}; if (c[y]) { out[y] = c[y]; delete c[y]; } } save(); return out; }, ym);
+    await setMes(pag, ym, null);
+    await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(200); await abrirMetas(pag);
+    checa(await mesCru(pag, ym) === null, `${T} gravou meta sem nenhum mês com meta: ${JSON.stringify(await mesCru(pag, ym))}`);
     await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(200);
     checa((await dashTxt(pag)).includes("Sem meta de faturamento"), `${T} Dashboard sem meta deveria pedir para definir`);
+    await pag.evaluate((g) => { for (const [y, v] of Object.entries(g)) metasAno(y.slice(0, 4)).meses[y] = v; save(); }, guardados);
+
+    // H3. limite de 12 meses (relógio de mentira só nesta conta): 13 meses atrás não conta; 12 meses atrás conta
+    const lim = await pag.evaluate(() => { const h0 = hojeISO, mf0 = JSON.stringify(DB.fin.metasFat); try { hojeISO = () => "2031-06-10"; DB.fin.metasFat = {}; metasAno("2030").meses["2030-05"] = { minimo: 1, realista: 2, desafiador: 3 }; const treze = metasRepetirMesAtual(); metasAno("2030").meses["2030-06"] = { minimo: 4, realista: 5, desafiador: 6 }; const doze = metasRepetirMesAtual(); const m = JSON.parse(JSON.stringify(metasAno("2031").meses["2031-06"] || null)); const meio = metasAno("2031").meses["2031-05"] || null; return { treze, doze, m, meio }; } finally { hojeISO = h0; DB.fin.metasFat = JSON.parse(mf0); save(); } });
+    checa(lim.treze === false, `${T} copiou meta de 13 meses atrás`);
+    checa(lim.doze === true && lim.m && lim.m.realista === 5 && lim.m.repetida && lim.m.repetida.de === "2030-06" && !lim.meio, `${T} não copiou a de 12 meses atrás (ou preencheu o meio): ${JSON.stringify(lim)}`);
 
     // I. janeiro repete dezembro do ano anterior (relógio de mentira só nesta conta)
     const jan = await pag.evaluate(() => { const h0 = hojeISO; try { hojeISO = () => "2031-01-10"; metasAno("2030").meses["2030-12"] = { minimo: 10, realista: 20, desafiador: 30 }; const ok = metasRepetirMesAtual(); const m = JSON.parse(JSON.stringify(metasAno("2031").meses["2031-01"] || null)); return { ok, m }; } finally { hojeISO = h0; delete DB.fin.metasFat["2030"]; delete DB.fin.metasFat["2031"]; save(); } });

@@ -132,7 +132,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - **Dashboard:** uma tela sem rolagem no computador. Os números vêm de `dashCentros` (o mesmo do DRE). O Ponto de Equilíbrio fica no Financeiro, não no Dashboard. Blocos removidos a pedido não voltam sem pedido.
 - **Compra da semana:** semana de **terça a segunda**; meta = vendido na semana anterior × CMV alvo, fixa a semana inteira. A regra é igual à do painel de controle comercial da Lidera: **se um mudar, os dois mudam juntos.**
 - Metas de faturamento são digitadas por mês, com os nomes **Meta Base**, **Meta de Referência** e **Super Meta** (#137; as chaves gravadas continuam `minimo`, `realista`, `desafiador`, e os rótulos saem de `META_NOME`). O Dashboard acompanha a de Referência. Dias de funcionamento e feriados descontam do ritmo diário.
-- **Meta repetida (#136):** o mês de hoje sem meta recebe a do mês anterior, gravada com a marca "repetida de" (`m.repetida`), quando alguém com o Financeiro completo abre o Dashboard ou Parâmetros › Metas (`metasRepetirMesAtual`, de propósito fora do `normData`). Nunca sobrescreve, não inventa meta sem mês anterior e editar tira a marca.
+- **Meta repetida (#136):** o mês de hoje sem meta recebe a do último mês com meta (até 12 meses para trás; os meses vazios do meio ficam vazios), gravada com a marca "repetida de <mês de origem>" (`m.repetida`), quando alguém com o Financeiro completo abre o Dashboard ou Parâmetros › Metas (`metasRepetirMesAtual`, de propósito fora do `normData`). Nunca sobrescreve, não inventa meta sem nenhum mês com meta e editar tira a marca.
 
 ### Fichas técnicas e produtos
 

@@ -6348,12 +6348,13 @@ function metasDoMes(ym){const ano=ym.slice(0,4);const cfg=metasAno(ano);const m=
   const minimo=+m.minimo||0;const realista=+m.realista||0;const desafiador=+m.desafiador||0;
   return {ym,ref,refManual,refLancada:refL,minimo,realista,desafiador,tem:!!(minimo||realista||desafiador),repetidaDe:metaRepetidaDe(m)};}
 /* ===== META REPETIDA (#136) =====
-   O mês de hoje sem meta recebe as três metas do mês anterior, gravadas, com a marca de origem m.repetida={de:'AAAA-MM',min,rea,des}.
+   O mês de hoje sem meta recebe as três metas do último mês que tem meta (até 12 meses para trás; os meses vazios do meio não são preenchidos), gravadas, com a marca de origem m.repetida={de:'AAAA-MM',min,rea,des}.
    Quando grava: só quando alguém que edita metas (Financeiro completo) abre o Dashboard ou Parâmetros › Metas de faturamento.
    Não fica no normData de propósito: o normData roda ao abrir o app e gravaria no banco de todos os clientes sem ninguém ver.
-   Regras: só o mês de hoje; só se o anterior tem meta (nunca inventa); nunca sobrescreve: campo digitado ou apagado à mão
+   Regras: só o mês de hoje; só se algum dos 12 meses anteriores tem meta (nunca inventa); nunca sobrescreve: campo digitado ou apagado à mão
    (valor '' gravado) conta como decisão e o mês não é preenchido. Idempotente: depois de copiar, o mês deixa de estar vazio.
    A marca só vale enquanto os valores forem os copiados: editar apaga a marca, e uma aba antiga que edite sem apagá-la também a derruba. */
+const META_REPETE_MESES=12;   // até quantos meses para trás a meta repetida procura
 function ymAnterior(ym){const [y,m]=ym.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0');}
 function ymCurto(ym){return MESES_CURTOS[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);}
 function metaRepetidaDe(m){const r=m&&m.repetida;if(!r||typeof r!=='object'||!/^\d{4}-\d{2}$/.test(r.de||''))return '';
@@ -6363,8 +6364,10 @@ function podeMetas(){return podeArea('financeiro')&&!finSoLanc();}
 function metaMesCru(ym){const mf=(DB.fin&&DB.fin.metasFat)||{};const a=mf[ym.slice(0,4)];return (a&&a.meses&&a.meses[ym])||null;}
 function metasRepetirMesAtual(){if(!podeMetas())return false;const ym=hojeISO().slice(0,7);
   const m=metaMesCru(ym);if(m&&['minimo','realista','desafiador'].some(k=>m[k]!=null))return false;   // já tem meta (ou alguém apagou à mão): não mexe
-  const ant=ymAnterior(ym);const a=metaMesCru(ant);if(!a)return false;
-  const v=k=>(+a[k]>0)?+a[k]:'';const min=v('minimo'),rea=v('realista'),des=v('desafiador');if(!(min||rea||des))return false;   // mês anterior sem meta: não inventa
+  // último mês com meta, buscando para trás até 12 meses (decisão de 01/12: mês sem ninguém no Flow não impede a cópia); só o mês de hoje é preenchido
+  let ant=ym,a=null;for(let i=0;i<META_REPETE_MESES&&!a;i++){ant=ymAnterior(ant);const x=metaMesCru(ant);if(x&&['minimo','realista','desafiador'].some(k=>+x[k]>0))a=x;}
+  if(!a)return false;   // nenhum mês com meta nos últimos 12: não inventa
+  const v=k=>(+a[k]>0)?+a[k]:'';const min=v('minimo'),rea=v('realista'),des=v('desafiador');
   const cfg=metasAno(ym.slice(0,4));cfg.meses[ym]=Object.assign(cfg.meses[ym]||{},{minimo:min,realista:rea,desafiador:des,repetida:{de:ant,min:+min||0,rea:+rea||0,des:+des||0}});
   return true;}
 function diasTrabEntre(de,ate){if(!de||!ate||ate<de)return 0;const ds=diasTrabalho();let n=0;const a=new Date(de+'T12:00:00'),b=new Date(ate+'T12:00:00');for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(ds.includes(d.getDay())&&!feriadoFechado(d.toISOString().slice(0,10)))n++;}return n;}
@@ -6389,7 +6392,7 @@ function prmMetasFatHTML(){if(metasRepetirMesAtual())save();const ano=metasAnoSe
       <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.desafiador)}" placeholder="—" title="${META_NOME.desafiador} do mês" style="width:104px;padding:5px 8px;text-align:right" onchange="metasFatSet(${ano},'${ym}','desafiador',this.value)"></td>
       <td class="num" style="padding:6px 0 6px 6px;border-top:1px solid var(--line);color:var(--muted);white-space:nowrap">${m.realista>0&&dt?fmtBRL(m.realista/dt):'—'}</td></tr>`;}).join('');
   return `<div class="card card-pad" style="grid-column:1/-1">
-    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Metas de faturamento</div><div class="desc">Três metas por mês, digitadas com o cliente: ${META_NOME.minimo}, ${META_NOME.realista} e ${META_NOME.desafiador}. Mês sem meta repete a do mês anterior, com a marca "repetida de", até alguém editar. A receita do mesmo mês do ano anterior fica ao lado só para consulta. A meta do dia é a do mês dividida pelos dias de funcionamento, já descontando os feriados em que a casa fecha.</div></div>
+    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Metas de faturamento</div><div class="desc">Três metas por mês, digitadas com o cliente: ${META_NOME.minimo}, ${META_NOME.realista} e ${META_NOME.desafiador}. Mês sem meta repete a do último mês com meta, com a marca "repetida de", até alguém editar. A receita do mesmo mês do ano anterior fica ao lado só para consulta. A meta do dia é a do mês dividida pelos dias de funcionamento, já descontando os feriados em que a casa fecha.</div></div>
       <div style="display:flex;gap:8px;align-items:center"><select class="input" style="width:auto;padding:6px 10px" onchange="metasAnoSel=+this.value;viewFinanceiro()">${[ano-1,ano,ano+1].map(a=>`<option value="${a}" ${a===ano?'selected':''}>${a}</option>`).join('')}</select></div></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
       <div class="field" style="margin:0"><label>Dias de funcionamento <span class="hint">a meta diária divide por eles</span></label><div style="display:flex;gap:6px;flex-wrap:wrap">${NOMES_D.map((n,i)=>{const on=ds.includes(i);return `<button type="button" class="dia-chip ${on?'on':''}" onclick="diasTrabToggle(${i})" title="${on?'Funciona: clique para tirar':'Fechado: clique para marcar'}">${on?'✓ ':''}${n}</button>`;}).join('')}</div></div>
@@ -13268,7 +13271,7 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   texto:'O botão "Editar dados do negócio" saiu do menu. Agora os dados do negócio ficam em Configurações → Dados do negócio, numa página só, com uma seção embaixo da outra e um Salvar em cada uma. Para abrir, toque na engrenagem ao lado do nome do restaurante, no fim do menu. Preencher é opcional, e o que você já tinha preenchido continua lá.',
   rotulo:'Abrir Dados do negócio',pode:()=>rotaPodeTela('conta'),ir:()=>dnAbrir()},
   {id:'2026-12-01-metas-nomes',ate:'2027-01-31',titulo:'Metas de faturamento com nomes novos',
-  texto:'As três metas agora se chamam Meta Base (antes mínima), Meta de Referência (antes realista, a que o Dashboard acompanha) e Super Meta (antes desafiadora). Os valores não mudaram. E o mês que começa sem meta já vem com a do mês anterior, marcada "repetida de", até alguém editar.',
+  texto:'As três metas agora se chamam Meta Base (antes mínima), Meta de Referência (antes realista, a que o Dashboard acompanha) e Super Meta (antes desafiadora). Os valores não mudaram. E o mês que começa sem meta já vem com a do último mês que tem meta, marcada "repetida de", até alguém editar.',
   rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
