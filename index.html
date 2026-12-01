@@ -12986,6 +12986,10 @@ function senhaEsconder(){document.querySelectorAll('.senha-box').forEach(w=>{con
   if(i)i.type='password';if(b)senhaOlhoEstado(b,false);});}
 
 /* ---- LOGIN ---- */
+/* Coluna da esquerda do login no computador (#61). ÚNICO ponto para trocar a arte da Lidera:
+   imagem = caminho ou URL da imagem (vazio = placeholder neutro na identidade, azul e dourado, desenhado no CSS);
+   frase e sub = o texto de valor por cima da arte. No celular a coluna some e fica só o formulário. */
+const LOGIN_ARTE={imagem:'',frase:'A gestão do seu restaurante num lugar só.',sub:'Custo do cardápio, estoque e financeiro, com o acompanhamento da Lidera.'};
 function authBox(){let b=document.getElementById('authScreen');if(!b){b=document.createElement('div');b.id='authScreen';document.body.appendChild(b);}return b;}
 function showLogin(signup){const b=authBox();b.style.display='flex';
   b.innerHTML=`<div class="auth-card">
