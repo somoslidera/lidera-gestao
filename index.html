@@ -1119,6 +1119,23 @@ thead th{letter-spacing:.7px}
 .gp-link{color:var(--navy);font-weight:600;cursor:pointer;font-size:13px}
 .gp-link:hover{text-decoration:underline}
 .gp-mini{font-size:11px;color:var(--soft)}
+/* painel de uso (admin, issue #82) */
+:root{--uso-c:var(--navy)}body.dark{--uso-c:#7D98D6}
+.uso-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.uso-kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.uso-aviso{background:var(--amber-bg);color:var(--amber);border-radius:10px;padding:12px 14px;font-size:13px;font-weight:600}
+.uso-lin{cursor:pointer}.uso-lin:hover td,.uso-lin.on td{background:var(--blue-bg)}
+.uso-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 22px}.uso-full{grid-column:1/-1}
+.uso-h{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft);font-weight:700;margin:0 0 8px}
+.uso-heat{display:grid;grid-template-columns:30px repeat(24,minmax(0,1fr));gap:2px;align-items:center}
+.uso-heat i{display:block;aspect-ratio:1;min-height:8px;border-radius:2px;background:var(--line)}
+.uso-hh{font-size:9.5px;color:var(--soft);font-family:var(--font-num);font-variant-numeric:tabular-nums}.uso-hd{font-size:10.5px;color:var(--muted)}
+.uso-mod{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:12.5px;padding:3px 0}
+.uso-mod>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uso-mod>span:last-child{text-align:right}
+.uso-modbar{height:8px;border-radius:5px;background:var(--line);overflow:hidden}.uso-modbar i{display:block;height:100%;background:var(--gold);border-radius:5px}
+.uso-user{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+@media(max-width:900px){.uso-grid{grid-template-columns:1fr}.uso-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.uso-mod{grid-template-columns:minmax(0,1fr) 70px 36px}.uso-mod>span:first-child{white-space:normal;overflow-wrap:anywhere}.uso-heat{grid-template-columns:26px repeat(24,minmax(0,1fr));gap:1px}}
 .gp-prog{height:5px;border-radius:4px;background:var(--line);overflow:hidden;flex:1;min-width:40px}
 .gp-prog i{display:block;height:100%;background:var(--gold);border-radius:4px}
 .gp-prog.done i{background:var(--green)}
@@ -3559,7 +3576,7 @@ function go(route,_modo){let modo=_modo||'push';const naTela=rotaTelaVisivel(); 
   current=route;document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.route===route));
   $('#pageTitle').textContent=ROUTES[route].title;$('#topActions').innerHTML='';ROTA_GO=true;try{ROUTES[route].render();}finally{ROTA_GO=false;}window.scrollTo(0,0);toggleSidebar(false);try{renderBell();}catch(e){}try{pagtoNavBadge();}catch(e){}
   if(naTela){ROTA_ON=true;rotaSync(modo);}
-  rotaNavAtualiza();}
+  rotaNavAtualiza();usoReg('abrir');}
 document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.route);}));
 function toggleSidebar(open){const sb=$('#sidebar'),bd=$('#backdrop');if(open===undefined)open=!sb.classList.contains('open');sb.classList.toggle('open',open);bd.classList.toggle('hidden',!open);}
 /* ===== Endereço por tela (#/rota/aba) e voltar/avançar do navegador =====
@@ -3726,7 +3743,7 @@ function rotaSync(modo){try{
   else rotaPush(rotaSt(++HIST_I,0),'',rotaUrl(h));
 }catch(e){}}
 // troca de aba chama viewEstoque/viewFinanceiro direto (sem go): o endereço acompanha depois de desenhar
-['viewEstoque','viewFinanceiro','viewDRE'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);if(ROTA_ON&&!ROTA_GO&&rotaAppVisivel())rotaSync('push');if(!ROTA_GO)rotaNavAtualiza();return r;};});
+['viewEstoque','viewFinanceiro','viewDRE'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);if(ROTA_ON&&!ROTA_GO&&rotaAppVisivel())rotaSync('push');if(!ROTA_GO){rotaNavAtualiza();usoReg('abrir');}return r;};});
 // modal abriu: empilha uma entrada (mesmo endereço) para o voltar do celular fechar o modal em vez de sair da tela
 function rotaModalVer(){try{if(!rotaModalAberto()||!rotaAppVisivel())return;const st=history.state;if(st&&st.flow&&st.m)return;
   rotaPush(rotaSt(++HIST_I,1),'',location.href);}catch(e){}}
@@ -7349,6 +7366,7 @@ async function lmLerNota(input){const file=input&&input.files&&input.files[0];if
       return lmIaStatus('A IA não conseguiu ler a nota'+(err?': '+err:'')+'. Você pode lançar manualmente.','erro');}
     const itens=(data.itens||[]).filter(it=>it&&(it.valor||it.descricao));
     if(!itens.length)return lmIaStatus('Não encontrei itens na nota. Tente uma foto mais nítida ou lance manualmente.','erro');
+    usoReg('leitura_ia','financeiro/lancamentos');
     const dataNota=(data.data&&/^\d{4}-\d{2}-\d{2}$/.test(data.data))?data.data:hojeISO();
     const forn=(data.fornecedor||'').trim();
     const nfNota=(''+(data.nf||data.numero||data.numeroNota||data.nNF||'')).trim();
@@ -7609,7 +7627,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   if(pendNomes.length){try{notificar({perm:'fin_pagto'},'Nota aguardando definição de pagamento',pendNomes.join(' · ')+' · '+fmtBRL(pendTot));}catch(e){}setTimeout(()=>{try{pagtoNavBadge();renderBell();}catch(e){}},50);}
   if(lastYM&&lastYM!==curYM())lancYM=lastYM;
   if(lmNfe){const c=lmNfe;lmNfe=null;chamarFn('nfe-sync',{acao:'lancada',orgId:ORG.id,chave:c.chave,ids:idsNfe}).then(()=>{nfeInboxCarregar();}).catch(()=>{});}
-  rascLimpar('nota');save();closeModal();viewFinanceiro();
+  rascLimpar('nota');usoReg('salvar_lancamento','financeiro/lancamentos');save();closeModal();viewFinanceiro();
   if(lmGratis()){const tp=lmTipoNota;lmTipoNota='compra';toast((tp==='bonif'?'Bonificação':'Troca')+' registrada · '+n+' item(ns)'+(estN?' · '+estN+' com entrada no estoque':'')+' · fora do DRE e do caixa'+lmSemConvMsg(semConv),6000);return;}
   toast((n===1?'Lançamento registrado':n+' lançamentos registrados')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+(nfGeradas.length?' · sem NF: nº interno '+nfGeradas.join(', ')+' gerado para agrupar a nota':'')+lmSemConvMsg(semConv));}
 function lmSemConvMsg(arr){return arr.length?' · custo NÃO atualizado em '+arr.join(', ')+': a nota veio em outra unidade. Defina o padrão de compra no produto.':'';}
@@ -12420,7 +12438,7 @@ function estContagemSalvar(modo){const d=estContDraft;if(!d)return;const itens=[
   const c={id:uid(),data,arm,itens,obs:(d.obs||'').trim(),totalDif:estR(itens.reduce((s,x)=>s+x.valorDif,0),2),por:quemSou(),em:new Date().toISOString()};
   if(naoContados.length)c.naoContados=naoContados;
   itens.forEach(x=>{if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm,origem:'contagem',refId:c.id,data,motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
-  estContagens().push(c);estContDraft=null;rascLimpar('cont');save();closeModal();estoqueTab='contar';viewEstoque();
+  estContagens().push(c);estContDraft=null;rascLimpar('cont');usoReg('contagem','estoque/contar');save();closeModal();estoqueTab='contar';viewEstoque();
   toast('Contagem salva · '+itens.length+' itens · divergência '+fmtBRL(c.totalDif)+(naoContados.length?' · '+naoContados.length+' não contado(s) '+(modo==='zerar'?'zerado(s)':'mantido(s)'):''));
   if(itens.length&&pode('cmv')&&(!estMultiArm()||arm===EST_ARM_PRINCIPAL))setTimeout(()=>{if(confirm('Registrar esta contagem no Controle de CMV como estoque final ('+fmtBRL(estoqueValorCMV())+')?'))lancarCmvDoEstoque();},400);}
 function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)return;const its=c.itens.slice().sort((a,b)=>a.valorDif-b.valorDif);const NC=Array.isArray(c.naoContados)?c.naoContados:[];const ncM=NC.filter(x=>x.trat!=='zerado'),ncZ=NC.filter(x=>x.trat==='zerado');
@@ -13031,7 +13049,7 @@ function estVendasBaixar(){const itens=Object.entries(estVendaDraft.itens).map((
   const data=estVendaDraft.data||hojeISO();if(estBaixas().some(b=>b.data===data)&&!confirm('Já existe uma baixa em '+fmtDataBR(data)+'. Registrar outra para o mesmo dia?'))return;
   const b=estBaixaVendas(data,itens,'',{origem:estVendaDraft.origem||'manual'});
   if(b.vazia){return toast('Nenhum prato baixado: '+b.semSetor.length+' prato(s) sem setor de venda. Abra a ficha e escolha o setor que vende.',5000);}
-  const fora=(b.semSetor||[]).reduce((s,x)=>s+x.qtd,0);estVendaDraft={data:'',itens:{}};rascLimpar('venda');save();viewEstoque();toast('Baixa registrada · '+fmtN(b.pratos)+' pratos · '+b.nIns+' insumos · '+fmtBRL(b.valor)+(fora?' · '+fmtN(fora)+' prato(s) NÃO baixados por falta de setor na ficha':''),fora?6000:3000);}
+  const fora=(b.semSetor||[]).reduce((s,x)=>s+x.qtd,0);estVendaDraft={data:'',itens:{}};rascLimpar('venda');usoReg('baixa_vendas','estoque/baixa-por-vendas');save();viewEstoque();toast('Baixa registrada · '+fmtN(b.pratos)+' pratos · '+b.nIns+' insumos · '+fmtBRL(b.valor)+(fora?' · '+fmtN(fora)+' prato(s) NÃO baixados por falta de setor na ficha':''),fora?6000:3000);}
 function estBaixaDel(id){if(!confirm('Desfazer esta baixa? Os ingredientes voltam ao estoque.'))return;estReverter('venda',id);DB.vendasBaixa=estBaixas().filter(b=>b.id!==id);save();viewEstoque();toast('Baixa desfeita');}
 /* planilha do PDV: aceita "nome;qtd", "codigo;nome;qtd", com ou sem cabeçalho, valores no meio são ignorados */
 function estVendasCSV(input){const f=input.files&&input.files[0];input.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{const txt=String(rd.result||'');let ok=0;const nao=[];
@@ -13753,6 +13771,160 @@ function errRegistrar(msg,origem,pilha){try{if(ERR_N>=8||typeof sb==='undefined'
   sb.from('app_erros').insert({org_id:(typeof ORG!=='undefined'&&ORG&&ORG.id)||null,usuario:String((typeof quemSou==='function'&&quemSou())||'').slice(0,120),msg,origem:String(origem||'').slice(0,200),pilha:String(pilha||'').slice(0,1500),tela:tela.slice(0,60),versao:(VER_MAIOR+' '+String(VER_ETAG||'')).slice(0,80),ua:String(navigator.userAgent||'').slice(0,200)}).then(()=>{},()=>{});}catch(e){}}
 window.addEventListener('error',e=>{if(e&&e.message&&!/^Script error\.?$/.test(e.message))errRegistrar(e.message,String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno,e.error&&e.error.stack);});
 window.addEventListener('unhandledrejection',e=>{const r=e&&e.reason;errRegistrar('Promise: '+String((r&&r.message)||r),'',r&&r.stack);});
+/* ===== Uso do Flow (issue #82) =====
+   Registro: uma linha em app_uso por troca de tela (acao 'abrir') e por ação-chave (salvar_lancamento, contagem, baixa_vendas, leitura_ia).
+   Fica numa fila no aparelho e vai em lote: a cada 30 s, com 50 na fila e ao sair da aba. Nada de IP, localização ou texto digitado.
+   Só grava com banco e com cliente logado na própria organização (admin e consultor dentro do cliente não contam).
+   Se o insert falhar (tabela ainda não criada, RLS), para de tentar nesta sessão, em silêncio: sem toast e sem errRegistrar.
+   Painel: Painel Lidera › "📈 Uso" (admin e consultor; a RLS limita a leitura à carteira de quem lê). */
+const USO_FILA=[];let USO_OFF=false,USO_ENVIANDO=false,USO_FALHAS=0,USO_ULT='',USO_DISP='';
+function usoLigado(){try{return !USO_OFF&&typeof sb!=='undefined'&&!!sb&&!!CLOUD&&!ADMIN_MODE&&!!(ORG&&ORG.id)&&!!DONO_UID&&!(PERFIL&&(PERFIL.papel==='admin'||PERFIL.papel==='consultor'));}catch(e){return false;}}
+function usoDispositivo(ua,toque){try{ua=String(ua==null?navigator.userAgent:ua);toque=toque==null?(navigator.maxTouchPoints||0)>1:!!toque;
+  const cat=(/iPad|Tablet/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua))||(/Macintosh/.test(ua)&&toque))?'tablet':/Mobi|iPhone|iPod|Android/i.test(ua)?'celular':'computador';
+  const nav=/Edg(e|A|iOS)?\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung':/OPR\/|Opera/.test(ua)?'Opera':/Firefox|FxiOS/.test(ua)?'Firefox':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'outro';
+  return cat+' · '+nav;}catch(e){return 'computador';}}
+function usoTelaAtual(){try{const h=rotaHashDe(current);return h?h.slice(2):String(current||'');}catch(e){return String(current||'');}}
+function usoReg(acao,tela){try{if(!usoLigado())return;acao=String(acao||'abrir').slice(0,40);const t=String(tela||usoTelaAtual()).slice(0,60);if(!t)return;
+  if(acao==='abrir'){const k=ORG.id+'|'+t;if(k===USO_ULT)return;USO_ULT=k;}   // a mesma tela de novo (redesenho, aba igual) não conta
+  USO_FILA.push({org_id:ORG.id,user_id:DONO_UID,tela:t,acao,dispositivo:USO_DISP||(USO_DISP=usoDispositivo()),criado_em:new Date().toISOString()});
+  if(USO_FILA.length>300)USO_FILA.splice(0,USO_FILA.length-300);
+  if(USO_FILA.length>=50)usoFlush();}catch(e){}}
+function usoEnviar(lote){return sb.from('app_uso').insert(lote).then(r=>(r&&r.error)?{erro:r.error}:{ok:true});}
+async function usoFlush(){if(USO_OFF||USO_ENVIANDO||!USO_FILA.length)return;USO_ENVIANDO=true;const lote=USO_FILA.splice(0,100);let r;
+  try{r=await usoEnviar(lote);}catch(e){r={erro:e||{}};}
+  USO_ENVIANDO=false;
+  if(r&&r.erro){USO_FALHAS++;   // com código = o banco recusou (tabela não existe, RLS): desliga já; sem código = rede: tenta mais 2 vezes
+    if(String(r.erro.code||'')||USO_FALHAS>=3){USO_OFF=true;USO_FILA.length=0;}else USO_FILA.unshift(...lote);}
+  else USO_FALHAS=0;}
+setInterval(()=>{usoFlush();},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')usoFlush();});
+window.addEventListener('pagehide',()=>{usoFlush();});
+
+/* ---- painel de uso (admin) ---- */
+let USO={dias:30,linhas:null,buscaDias:0,erro:'',carregando:false,org:null,user:null,nomes:{}};
+const USO_TEND={subindo:['subindo','tag-green','↗'],estavel:['estável','tag-navy','→'],esfriando:['esfriando','tag-red','↘'],parado:['parado','tag-gray','■'],sem:['sem uso','tag-gray','—']};
+const USO_MODULOS=['dashboard','financeiro','faturamento','insumos','fichas','estoque','cmv','desperdicio','buffet','engenharia','folha','equipe','cargos','checklists','pops','formacao','mapa'];
+const USO_ACOES={salvar_lancamento:'Lançamentos salvos',contagem:'Contagens',baixa_vendas:'Baixas por vendas',leitura_ia:'Notas lidas pela IA'};
+async function usoCarregar(desdeISO){   // lê app_uso desde a data, em páginas de 1000 (até 30 mil linhas); a RLS já filtra a carteira
+  if(typeof sb==='undefined'||!sb)return {ok:false,erro:'sem banco'};
+  const linhas=[];
+  for(let i=0;i<30000;i+=1000){const r=await sb.from('app_uso').select('org_id,user_id,tela,acao,dispositivo,criado_em').gte('criado_em',desdeISO).order('criado_em',{ascending:false}).range(i,i+999);
+    if(r.error)return {ok:false,erro:String(r.error.code||r.error.message||'erro')};
+    const d=r.data||[];linhas.push(...d);if(d.length<1000)break;}
+  return {ok:true,linhas};}
+async function usoNomes(ids){if(!ids.length||typeof sb==='undefined'||!sb)return {};
+  try{const r=await sb.from('perfis').select('id,nome,email').in('id',ids);const m={};(r.data||[]).forEach(p=>{m[p.id]=p.nome||p.email||'';});return m;}catch(e){return {};}}
+async function usoBuscar(){if(USO.carregando)return;USO.carregando=true;USO.erro='';
+  const dias=Math.max(USO.dias,60);let r;   // 60 dias no mínimo: a tendência compara os últimos 30 com os 30 anteriores
+  try{r=await usoCarregar(new Date(Date.now()-dias*86400000).toISOString());}catch(e){r={ok:false,erro:'falha'};}
+  USO.buscaDias=dias;
+  if(r&&r.ok){USO.linhas=r.linhas||[];const ids=[...new Set(USO.linhas.map(l=>l.user_id).filter(Boolean))];try{USO.nomes=(await usoNomes(ids))||{};}catch(e){USO.nomes={};}}
+  else{USO.linhas=[];USO.erro=(r&&r.erro)||'falha';}
+  USO.carregando=false;if(adminModo==='uso'&&!adminSel&&document.getElementById('admin_main'))usoRender();}
+function usoDiaDe(t){const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function usoCat(disp){const s=String(disp||'');return /^celular/.test(s)?'celular':/^tablet/.test(s)?'tablet':/^computador/.test(s)?'computador':'outro';}
+function usoModulo(tela){const s=String(tela||'').split('/')[0];const r=ROTA_DO_SLUG[s]||s;return r==='dre'?'financeiro':r;}
+function usoTelaNome(tela){const p=String(tela||'').split('/');const r=ROTA_DO_SLUG[p[0]]||p[0];const t=(ROUTES[r]&&ROUTES[r].title)||p[0]||'—';
+  const aba=p[1]&&ROTA_ABA_DO_SLUG[r]?ROTA_ABA_DO_SLUG[r][p[1]]:null;if(!aba)return t;
+  let nAba='';try{const l=r==='estoque'?EST_ABAS:r==='financeiro'?finTabsLista():[];const x=l.find(a=>a[0]===aba);if(x)nAba=x[1];}catch(e){}   // o nome da aba como aparece na tela
+  if(!nAba){nAba=String(p[1]).replace(/-/g,' ');nAba=nAba.charAt(0).toUpperCase()+nAba.slice(1);}
+  return t+' › '+nAba;}
+/* conta por organização e por usuário. Tendência e alerta: usuários-dia ativos nos últimos 30 dias contra os 30 anteriores (queda > 50% = esfriando) */
+function usoAgrega(linhas,agoraMs,dias){const D=86400000,ini=agoraMs-dias*D,i7=agoraMs-7*D,i30=agoraMs-30*D,i60=agoraMs-60*D;const orgs={};
+  (linhas||[]).forEach(l=>{const t=Date.parse(l.criado_em);if(!(t>0)||!l.org_id)return;
+    const o=orgs[l.org_id]||(orgs[l.org_id]={u7:new Set(),u30:new Set(),dias:new Set(),ult:0,a30:new Set(),p30:new Set(),n:0,users:{},heat:Array.from({length:7},()=>Array(24).fill(0)),disp:{},mods:{},acoes:{}});
+    const dia=usoDiaDe(t),ud=l.user_id+'|'+dia;if(t>o.ult)o.ult=t;
+    if(t>=i7)o.u7.add(l.user_id);
+    if(t>=i30){o.u30.add(l.user_id);o.a30.add(ud);}else if(t>=i60)o.p30.add(ud);
+    if(t<ini)return;
+    o.n++;o.dias.add(dia);const dt=new Date(t);o.heat[(dt.getDay()+6)%7][dt.getHours()]++;
+    const cat=usoCat(l.dispositivo);o.disp[cat]=(o.disp[cat]||0)+1;
+    const ab=!l.acao||l.acao==='abrir';
+    if(ab){const m=usoModulo(l.tela);o.mods[m]=(o.mods[m]||0)+1;}else o.acoes[l.acao]=(o.acoes[l.acao]||0)+1;
+    const u=o.users[l.user_id]||(o.users[l.user_id]={id:l.user_id,dias:new Set(),ult:0,n:0,telas:{},disp:{},acoes:{}});
+    u.n++;u.dias.add(dia);if(t>u.ult)u.ult=t;u.disp[cat]=(u.disp[cat]||0)+1;
+    if(ab)u.telas[l.tela]=(u.telas[l.tela]||0)+1;else u.acoes[l.acao]=(u.acoes[l.acao]||0)+1;});
+  Object.values(orgs).forEach(o=>{const a=o.a30.size,p=o.p30.size;o.tend=!a?'parado':!p?'subindo':a<p*0.5?'esfriando':a>p*1.5?'subindo':'estavel';o.queda=p?Math.round((1-a/p)*100):0;});
+  return orgs;}
+function usoOrgsCarteira(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo),grp=o=>!!(o.dados&&o.dados._grupo);
+  return (ADMIN_ORGS||[]).filter(o=>!arqd(o)&&!dem(o)&&!grp(o));}
+function usoQuando(t){if(!t)return '—';const dias=Math.floor((Date.now()-t)/86400000);const hh=new Date(t).toTimeString().slice(0,5);
+  return dias<=0?'hoje '+hh:dias===1?'ontem '+hh:dias<30?'há '+dias+' dias':fmtDataBR(usoDiaDe(t));}
+function usoNum(v){return `<span style="font-family:var(--font-num);font-variant-numeric:tabular-nums">${v}</span>`;}
+function usoTag(k){const t=USO_TEND[k]||USO_TEND.sem;return `<span class="tag ${t[1]}" style="white-space:nowrap">${t[2]} ${t[0]}</span>`;}
+function usoNomeUser(id,i){const n=USO.nomes&&USO.nomes[id];return n||('Usuário '+(i+1));}
+function usoSet(k,v){USO[k]=v;if(k==='org')USO.user=null;usoRender();try{document.getElementById('admin_main').scrollIntoView({block:'start'});}catch(e){}}
+function usoDispBarra(disp){const tot=Object.values(disp).reduce((s,x)=>s+x,0)||1;const cor={celular:'var(--uso-c)',computador:'var(--gold)',tablet:'var(--green)',outro:'var(--soft)'};
+  const ks=['celular','computador','tablet','outro'].filter(k=>disp[k]);if(!ks.length)return '<div class="gp-mini">sem registros</div>';
+  return `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line)">${ks.map(k=>`<i style="display:block;width:${disp[k]/tot*100}%;background:${cor[k]}"></i>`).join('')}</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:12px">${ks.map(k=>`<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:9px;height:9px;border-radius:2px;background:${cor[k]};display:inline-block"></i>${k} ${usoNum(Math.round(disp[k]/tot*100)+'%')}</span>`).join('')}</div>`;}
+function usoHeatHTML(heat){const max=Math.max(1,...heat.map(r=>Math.max(...r)));const dn=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  return `<div class="uso-heat" role="img" aria-label="Uso por hora e dia da semana">
+    <span></span>${Array.from({length:24},(_,h)=>`<span class="uso-hh">${h%3===0?h:''}</span>`).join('')}
+    ${heat.map((r,d)=>`<span class="uso-hd">${dn[d]}</span>${r.map((v,h)=>`<i title="${dn[d]} ${h}h: ${v} registro${v===1?'':'s'}" style="${v?`background:var(--uso-c);opacity:${(0.18+0.82*v/max).toFixed(2)}`:''}"></i>`).join('')}`).join('')}</div>`;}
+function usoRender(){const el=$('#admin_main');if(!el)return;const mob=ehMobile();
+  if(!USO.linhas||USO.buscaDias<Math.max(USO.dias,60)){el.innerHTML=`<div class="card card-pad" style="color:var(--muted)">Carregando o uso…</div>`;usoBuscar();return;}
+  const per=`<div class="pill-filter" style="margin:0">${[7,30,90].map(d=>`<button class="${USO.dias===d?'on':''}" onclick="usoSet('dias',${d})">${d} dias</button>`).join('')}</div>`;
+  const topo=(titulo,sub,volta)=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+    <div style="min-width:0">${volta||''}<div style="font-family:'Fraunces',serif;font-size:${mob?'19px':'21px'};font-weight:700;line-height:1.2">${titulo}</div><div class="gp-mini" style="font-size:12px;margin-top:2px">${sub}</div></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${per}<button class="btn btn-ghost btn-sm" onclick="USO.linhas=null;usoRender()" title="Buscar de novo">↻ Atualizar</button></div></div>`;
+  if(USO.erro){el.innerHTML=`<div class="card card-pad">${topo('Uso do Flow','Quem usa, quando, em que aparelho e quais módulos')}
+    <div class="uso-aviso">O registro de uso ainda não está ligado no banco. Assim que a tabela de uso for criada (issue #82), os acessos dos clientes começam a aparecer aqui.</div></div>`;return;}
+  const ag=usoAgrega(USO.linhas,Date.now(),USO.dias);const orgs=usoOrgsCarteira();
+  const o=USO.org&&orgs.find(x=>x.id===USO.org);
+  if(o){el.innerHTML=usoOrgHTML(o,ag[o.id],topo,mob);uxTabelasUso(el);return;}
+  USO.org=null;
+  const linhas=orgs.map(x=>({o:x,a:ag[x.id]||null})).map(r=>Object.assign(r,{tend:r.a?r.a.tend:'sem'}));
+  const ordem={esfriando:0,parado:1,sem:2,estavel:3,subindo:3};
+  linhas.sort((a,b)=>(ordem[a.tend]-ordem[b.tend])||((b.a?b.a.u30.size:0)-(a.a?a.a.u30.size:0))||(a.o.nome||'').localeCompare(b.o.nome||'','pt',{sensitivity:'base'}));
+  const comUso=linhas.filter(r=>r.a&&r.a.n).length,users=new Set();linhas.forEach(r=>{if(r.a)Object.keys(r.a.users).forEach(u=>users.add(u));});
+  const esf=linhas.filter(r=>r.tend==='esfriando').length,par=linhas.filter(r=>r.tend==='parado'||r.tend==='sem').length;
+  const kpi=(rot,v,cor)=>`<div class="uso-kpi"><div class="gp-mini" style="font-size:11.5px">${rot}</div><div style="font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;${cor?'color:'+cor:''}">${v}</div></div>`;
+  el.innerHTML=`<div class="card card-pad">${topo('Uso do Flow',`Carteira nos últimos ${USO.dias} dias · só o uso dos clientes (a Lidera não entra)`)}
+    <div class="uso-kpis">${kpi('Restaurantes com uso',comUso+' de '+linhas.length)}${kpi('Usuários ativos',users.size)}${kpi('Esfriando (queda > 50%)',esf,esf?'var(--red)':'')}${kpi('Parados ou sem uso',par,par?'var(--amber)':'')}</div>
+    ${linhas.length?`<div class="scroll-x"><table class="tc uso-tb" id="usoCarteira"><thead><tr><th>Restaurante</th><th class="num">Usuários 7d</th><th class="num">Usuários 30d</th><th class="num">Dias ativos</th><th>Último acesso</th><th>Tendência</th></tr></thead><tbody>
+      ${linhas.map(r=>`<tr class="uso-lin" onclick="usoSet('org','${r.o.id}')" tabindex="0" onkeydown="if(event.key==='Enter')usoSet('org','${r.o.id}')">
+        <td><span style="display:inline-flex;align-items:center;gap:8px;min-width:0">${orgAvatar(r.o,24)}<span style="min-width:0;overflow-wrap:anywhere">${esc(r.o.nome||'')}</span></span></td>
+        <td class="num" data-l="Usuários 7d">${usoNum(r.a?r.a.u7.size:0)}</td><td class="num" data-l="Usuários 30d">${usoNum(r.a?r.a.u30.size:0)}</td>
+        <td class="num" data-l="Dias ativos">${usoNum(r.a?r.a.dias.size:0)}</td><td data-l="Último acesso">${r.a?usoQuando(r.a.ult):'nunca'}</td>
+        <td data-l="Tendência">${usoTag(r.tend)}${r.tend==='esfriando'?` <span class="gp-mini" style="color:var(--red)">−${usoNum(r.a.queda+'%')}</span>`:''}</td></tr>`).join('')}
+    </tbody></table></div>`:`<div class="uso-aviso">Nenhum cliente ativo na carteira.</div>`}
+    <div class="gp-mini" style="margin-top:10px">Tendência: dias de uso por pessoa nos últimos 30 dias comparados com os 30 anteriores. Toque num restaurante para ver horários, aparelhos, módulos e cada usuário.</div></div>`;
+  uxTabelasUso(el);}
+function uxTabelasUso(el){try{if(typeof uxTabelas==='function')uxTabelas(el);}catch(e){}}
+function usoOrgHTML(o,a,topo,mob){const volta=`<button class="btn btn-ghost btn-sm" style="margin-bottom:8px" onclick="usoSet('org',null)">← Carteira</button>`;
+  const sub=`Últimos ${USO.dias} dias`+(a?` · ${a.u30.size} usuário${a.u30.size===1?'':'s'} em 30 dias · último acesso ${usoQuando(a.ult)}`:'');
+  const cab=topo(`<span style="display:inline-flex;align-items:center;gap:10px">${orgAvatar(o,mob?30:34)}<span>${esc(o.nome||'')}</span></span>`,sub,volta);
+  if(!a||!a.n)return `<div class="card card-pad">${cab}<div style="margin-bottom:8px">${usoTag(a?a.tend:'sem')}</div><div class="uso-aviso">Nenhum acesso registrado neste período.</div></div>`;
+  const users=Object.values(a.users).sort((x,y)=>y.dias.size-x.dias.size||y.n-x.n);
+  const usados=USO_MODULOS.filter(m=>ROUTES[m]&&a.mods[m]).sort((x,y)=>a.mods[y]-a.mods[x]),naoUsados=USO_MODULOS.filter(m=>ROUTES[m]&&!a.mods[m]);
+  const maxMod=Math.max(1,...usados.map(m=>a.mods[m]));
+  const u=USO.user&&a.users[USO.user];const ui=u?users.indexOf(u):-1;
+  const acoes=Object.keys(USO_ACOES).filter(k=>a.acoes[k]);
+  return `<div class="card card-pad">${cab}
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">${usoTag(a.tend)}${a.tend==='esfriando'?`<span style="font-size:12.5px;color:var(--red);font-weight:600">Uso caiu ${usoNum(a.queda+'%')} nos últimos 30 dias</span>`:''}${acoes.map(k=>`<span class="tag tag-gray">${USO_ACOES[k]}: ${usoNum(a.acoes[k])}</span>`).join('')}</div>
+    <div class="uso-grid">
+      <section><h4 class="uso-h">Usuários</h4>
+        <div class="scroll-x"><table class="tc uso-tb" id="usoUsuarios"><thead><tr><th>Usuário</th><th class="num">Dias ativos</th><th>Último acesso</th><th>Aparelho</th></tr></thead><tbody>
+        ${users.map((x,i)=>{const tot=x.n||1;const cel=Math.round(((x.disp.celular||0)+(x.disp.tablet||0))/tot*100);return `<tr class="uso-lin ${u===x?'on':''}" onclick="usoSet('user',USO.user==='${x.id}'?null:'${x.id}')" tabindex="0" onkeydown="if(event.key==='Enter')this.click()">
+          <td>${esc(usoNomeUser(x.id,i))}</td><td class="num" data-l="Dias ativos">${usoNum(x.dias.size)}</td><td data-l="Último acesso">${usoQuando(x.ult)}</td><td data-l="Aparelho">${cel>=50?'📱 celular':'💻 computador'} ${usoNum(Math.max(cel,100-cel)+'%')}</td></tr>`;}).join('')}
+        </tbody></table></div>
+        ${u?usoUserHTML(u,ui):`<div class="gp-mini" style="margin-top:6px">Toque num usuário para ver as telas que ele mais usa.</div>`}</section>
+      <section><h4 class="uso-h">Horários</h4>${usoHeatHTML(a.heat)}
+        <h4 class="uso-h" style="margin-top:16px">Aparelho</h4>${usoDispBarra(a.disp)}</section>
+      <section class="uso-full"><h4 class="uso-h">Módulos usados</h4>
+        ${usados.length?usados.map(m=>`<div class="uso-mod"><span>${esc(ROUTES[m].title)}</span><span class="uso-modbar"><i style="width:${Math.max(4,a.mods[m]/maxMod*100)}%"></i></span>${usoNum(a.mods[m])}</div>`).join(''):'<div class="gp-mini">nenhum</div>'}
+        <h4 class="uso-h" style="margin-top:14px">Não usados no período</h4>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${naoUsados.length?naoUsados.map(m=>`<span class="tag tag-gray">${esc(ROUTES[m].title)}</span>`).join(''):'<span class="gp-mini">usou todos</span>'}</div></section>
+    </div></div>`;}
+function usoUserHTML(u,i){const telas=Object.entries(u.telas).sort((a,b)=>b[1]-a[1]).slice(0,8);const max=Math.max(1,...telas.map(t=>t[1]));
+  const acoes=Object.keys(USO_ACOES).filter(k=>u.acoes[k]);
+  return `<div class="uso-user" id="usoUser"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(usoNomeUser(u.id,i))}</b><button class="icon-btn" title="Fechar" onclick="usoSet('user',null)">${icoX}</button></div>
+    <div class="gp-mini" style="margin:2px 0 10px">${usoNum(u.dias.size)} dia${u.dias.size===1?'':'s'} ativo${u.dias.size===1?'':'s'} · último acesso ${usoQuando(u.ult)}</div>
+    <div style="font-size:12px;font-weight:700;margin-bottom:6px">Telas mais usadas</div>
+    ${telas.length?telas.map(([t,n])=>`<div class="uso-mod"><span>${esc(usoTelaNome(t))}</span><span class="uso-modbar"><i style="width:${Math.max(4,n/max*100)}%"></i></span>${usoNum(n)}</div>`).join(''):'<div class="gp-mini">sem telas no período</div>'}
+    ${acoes.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${acoes.map(k=>`<span class="tag tag-gray">${USO_ACOES[k]}: ${usoNum(u.acoes[k])}</span>`).join('')}</div>`:''}
+    <div style="font-size:12px;font-weight:700;margin:12px 0 6px">Celular × computador</div>${usoDispBarra(u.disp)}</div>`;}
 let ADMIN_ERROS=null;
 async function adminErrosCarregar(){if(ADMIN_ERROS||window._adminErrBusca||typeof sb==='undefined'||!sb)return;window._adminErrBusca=1;
   try{const r=await sb.from('app_erros').select('criado_em,org_id,usuario,msg,origem,tela').gte('criado_em',new Date(Date.now()-7*86400000).toISOString()).order('criado_em',{ascending:false}).limit(200);ADMIN_ERROS=r.error?[]:(r.data||[]);if(ADMIN_ERROS.length&&document.getElementById('admin_modo'))renderAdmin();}catch(e){ADMIN_ERROS=[];}window._adminErrBusca=0;}
@@ -13823,8 +13995,8 @@ async function showAdmin(){marcaAplica('');const b=adminBox();b.style.display='b
 }
 function consNome(id){if(!id)return 'Lidera';const c=CONSULTORES.find(x=>x.id===id);return c?(c.nome||c.email||'Consultor'):(IS_SUPER?'Lidera · grupo '+donoNome(id):'Lidera');}
 function renderAdmin(){
-  const gestao=(adminModo==='gestao'&&!adminSel);const escondeLista=gestao||(ehMobile()&&!!adminSel);
-  const mo=$('#admin_modo');if(mo)mo.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="pill-filter" style="margin:0"><button class="${adminModo==='gestao'&&!adminSel?'on':''}" onclick="adminSetModo('gestao')">📊 Gestão de projetos</button><button class="${adminModo==='clientes'||adminSel?'on':''}" onclick="adminSetModo('clientes')">🏪 Clientes</button></div>${adminSel&&(adminModo==='gestao'||ehMobile())?`<button class="btn btn-ghost btn-sm" onclick="adminSel=null;renderAdmin()">← ${adminModo==='gestao'?'Voltar à gestão':'Voltar à lista'}</button>`:''}${adminErrosHTML()}${adminCertsHTML()}</div>`;
+  const gestao=((adminModo==='gestao'||adminModo==='uso')&&!adminSel);const escondeLista=gestao||(ehMobile()&&!!adminSel);
+  const mo=$('#admin_modo');if(mo)mo.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="pill-filter" style="margin:0;max-width:100%;min-width:0"><button class="${adminModo==='gestao'&&!adminSel?'on':''}" onclick="adminSetModo('gestao')">📊 Gestão${ehMobile()?'':' de projetos'}</button><button class="${adminModo==='clientes'||adminSel?'on':''}" onclick="adminSetModo('clientes')">🏪 Clientes</button><button class="${adminModo==='uso'&&!adminSel?'on':''}" onclick="adminSetModo('uso')">📈 Uso</button></div>${adminSel&&(adminModo==='gestao'||ehMobile())?`<button class="btn btn-ghost btn-sm" onclick="adminSel=null;renderAdmin()">← ${adminModo==='gestao'?'Voltar à gestão':'Voltar à lista'}</button>`:''}${adminErrosHTML()}${adminCertsHTML()}</div>`;
   const sd=$('#admin_side');if(sd)sd.style.display=escondeLista?'none':'';
   renderAdminSide();renderAdminMain();}
 function renderAdminSide(){const el=$('#admin_side');if(!el)return;
@@ -13866,7 +14038,7 @@ async function adminSelOrg(id){adminSel=id;adminProjTab='dados';
   renderAdminList();renderAdminMain();
   if(o&&mudou)await projSaveOrg(o);}
 function renderAdminMain(){const el=$('#admin_main');if(!el)return;
-  if(!adminSel){if(adminModo==='gestao'){renderGestao();return;}el.innerHTML=adminOverviewHTML();return;}
+  if(!adminSel){if(adminModo==='gestao'){renderGestao();return;}if(adminModo==='uso'){usoRender();return;}el.innerHTML=adminOverviewHTML();return;}
   const o=ADMIN_ORGS.find(x=>x.id===adminSel);
   if(!o){adminSel=null;el.innerHTML=adminOverviewHTML();return;}
   const k=adminKpis(o);const susp=o.status==='suspenso';const arq=!!(o.dados&&o.dados._arquivado);const nm=(o.nome||'').replace(/'/g,'');
