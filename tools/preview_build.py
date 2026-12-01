@@ -43,7 +43,9 @@ COPIAR = ["index.html", "pdv", "versao.json"]
 
 FAIXA = """
 <!-- preview_build.py: faixa e demonstração do preview -->
-<style>#flowPreviewFaixa{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b45309;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:5px 8px;pointer-events:none;opacity:.92}</style>
+<style>#flowPreviewFaixa{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b45309;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:5px 8px;pointer-events:none;opacity:.92}
+/* a faixa não cobre o rodapé do menu (nome, engrenagem dos dados do negócio, Sair) */
+#sidebar .side-foot{padding-bottom:48px}</style>
 <div id="flowPreviewFaixa">PREVIEW · sem banco: nada do que você fizer aqui vai para o Flow de verdade</div>
 <script>
 (function(){

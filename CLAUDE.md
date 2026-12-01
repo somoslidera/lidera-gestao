@@ -122,6 +122,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - **Impostos no custo da nota:** entram ICMS-ST, FCP-ST, IPI, frete, seguro e outras despesas, item a item. O ICMS normal **não** entra (já está no preço). `extrasSuspeito` quase sempre é item não lido no PDF, não imposto.
 - **Padrão de compra:** o produto tem `uni` (g, ml, un, kg, L) e uma embalagem opcional (`embNome` + `embQtd`). `lmQtdNaUnidade` converte a quantidade da nota; se não consegue, o custo não atualiza e a linha mostra o aviso âmbar que abre `lmPadraoCompraModal`. **Salvar a nota nunca altera `ins.uni`.** A embalagem "só nesta nota" fica na linha (`r.embLanc`).
 - **Bonificação e troca:** valor 0 com `tipoNota`, sem mudar o preço de compra do produto. Bonificação entra no estoque com custo zero; troca entra pelo custo médio e dá saída do devolvido.
+- **Dados do negócio (#104):** as perguntas da antiga anamnese (imóvel, utilidades, equipamentos, marketing, sócios, funcionários…) ficam em Configurações → Dados do negócio (`DN_SECOES`), abertas pela engrenagem ao lado do nome do restaurante no rodapé do menu. Não há assistente nem nada que abra sozinho. Cada seção tem o seu Salvar e grava só o que mudou (`dnAplica`, listas registro por registro pelo `id`); a Lidera edita as mesmas seções em Cadastro do cliente → Dados do negócio (`dnAdminGravar`, com trava em `atualizado_em`).
 - **Folha:** encargos (`fe_`) e rescisão são despesa real e ficam mesmo quando se remove o colaborador; só os salários (`fn_`) saem.
 
 ### DRE e metas

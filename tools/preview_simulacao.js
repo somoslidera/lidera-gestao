@@ -137,6 +137,12 @@
       ['Buffet Modelo','',''],['Sushi Demonstração','','']];
     var ORGS=base.map(function(b,i){return {id:'00000000-0000-4000-8000-00000000000'+(i+1),nome:b[0],status:'ativo',consultor_id:null,responsavel:'Sócio '+(i+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
       dados:{conta:{restaurante:b[0],logo:b[1],tema:b[2]},_cadastro:{segmento:'Restaurante à la carte',instagram:'https://www.instagram.com/exemplo/'}}};});
+    /* Dados do negócio (#104) do 1º cliente, para a aba Cadastro → Dados do negócio abrir preenchida */
+    ORGS[0].dados.conta.nome='Sócio 1';ORGS[0].dados.conta.tipoNegocio='Hamburgueria';
+    ORGS[0].dados.fin={regime:'simples',mei:false,aliquota:6,imovel:{aluguel:5200,iptuAnual:3600},utilidades:{energia:2100,agua:380,internet:150},
+      operacionais:{gas:900,oleo:380,descartaveis:1100},sistemas:{software:199,contabil:750},
+      funcionarios:[{id:'pl-f-1',regime:'Sócio',nome:'Sócio 1',cargo:'Sócio-administrador',salario:7000},{id:'pl-f-2',regime:'CLT',nome:'Colaborador 1',cargo:'Chapeiro',salario:2400,diasTrabalhados:22,vt:200}],
+      marketplaces:[{id:'pl-mp-1',plataforma:'iFood',mensalidade:130,comissao:27,pctVendas:35}],custosFixos:[]};
     /* o sb do app é const (null no preview): em vez de banco falso, as funções do painel que leem e gravam trabalham em memória */
     var acha=function(id){return ORGS.find(function(x){return x.id===id;});};
     var salvo=function(){var st=document.getElementById('cad_status');if(st){st.textContent='Salvo ✓ (só neste navegador)';st.style.color='var(--green)';}};
@@ -149,6 +155,9 @@
     window.cadLogoSalvar=function(id,ref){conta(id,'logo',ref);return Promise.resolve();};
     if(typeof cadContaSalvar==='function')window.cadContaSalvar=function(id,campo,valor){conta(id,campo,valor);return Promise.resolve();};
     window.logoEnviarArquivo=function(id,f){return logoQuadrado(f).then(logoDataURL);};
+    var copia=function(v){return JSON.parse(JSON.stringify(v));};
+    window.dnAdminLer=function(id){var x=acha(id);return Promise.resolve(copia((x&&x.dados)||{}));};
+    window.dnAdminGravar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d))x.dados=d;return Promise.resolve(copia(x.dados));};
     try{IS_SUPER=true;}catch(e){}
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
       try{adminModo='clientes';}catch(e){}
