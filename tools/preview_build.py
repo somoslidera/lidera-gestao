@@ -39,11 +39,13 @@ PROJETO_PROD = "fvcbxorfstqqeewocxkf"
 HOST_PROD = f"https://{PROJETO_PROD}.supabase.co"
 HOST_FALSO = "https://preview-sem-banco.invalid"
 
-COPIAR = ["index.html", "pdv", "versao.json", "manifest.webmanifest", "sw.js", "icons"]
+COPIAR = ["index.html", "pdv", "versao.json", "assets", "manifest.webmanifest", "sw.js", "icons"]
 
 FAIXA = """
 <!-- preview_build.py: faixa e demonstração do preview -->
-<style>#flowPreviewFaixa{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b45309;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:5px 8px;pointer-events:none;opacity:.92}</style>
+<style>#flowPreviewFaixa{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b45309;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:5px 8px;pointer-events:none;opacity:.92}
+/* a faixa não cobre o rodapé do menu (nome, engrenagem dos dados do negócio, Sair) */
+#sidebar .side-foot{padding-bottom:48px}</style>
 <div id="flowPreviewFaixa">PREVIEW · sem banco: nada do que você fizer aqui vai para o Flow de verdade</div>
 <script>
 (function(){
@@ -52,7 +54,7 @@ FAIXA = """
   try{
     if(typeof sb!=='undefined'&&sb){document.getElementById('flowPreviewFaixa').textContent='ERRO: preview conectado ao banco. Feche esta aba.';return;}
     if(location.search.indexOf('vazio=1')>=0)return;
-    var marca='flow_preview_demo_v1';
+    var marca='flow_preview_demo_v2';
     if(localStorage.getItem(marca))return;
     if(typeof buildDemoDados!=='function'||typeof DEMO_SPECS==='undefined'||!DEMO_SPECS.length)return;
     DB=buildDemoDados(DEMO_SPECS[0]);

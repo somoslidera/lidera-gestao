@@ -103,7 +103,7 @@ async function rodar(largura) {
   await pag.screenshot({ path: join(PRINTS, `compra-lista-${largura}.png`), fullPage: largura < 600 });
   await semRolagem(pag, largura, "Lista");
 
-  // ---- Posição: tag na coluna "Compra" (logo depois de Crítico), não no nome; contagem sem os comprados ----
+  // ---- Posição: tag na coluna "Compra" (logo depois de Mínimo; Crítico fica escondido por padrão), não no nome; contagem sem os comprados ----
   await pag.evaluate(() => { estoqueTab = "contagem"; viewEstoque(); });
   await pag.waitForTimeout(300);
   const pos = await pag.evaluate(({ a, e }) => {
@@ -113,8 +113,8 @@ async function rodar(largura) {
     return { ths, col: tdA ? [...trA.children].indexOf(tdA) : -1, cel: tdA ? tdA.innerText : "", nome: trA ? trA.children[0].innerText : "",
       nomeTag: !!(trA && trA.children[0].querySelector(".est-compra")), vazia: tdE ? tdE.innerHTML.trim() : null, x: !!(tdA && tdA.querySelector(".est-compra-x")) };
   }, { a: A.id, e: E.id });
-  const iCrit = pos.ths.indexOf("Crítico");
-  checa(iCrit > 0 && pos.ths[iCrit + 1] === "Compra" && pos.col === iCrit + 1, `${largura}: coluna Compra não está logo depois de Crítico (${JSON.stringify(pos.ths)}, célula na ${pos.col})`);
+  const iCrit = pos.ths.indexOf("Mínimo");
+  checa(!pos.ths.includes("Crítico") && iCrit > 0 && pos.ths[iCrit + 1] === "Compra" && pos.col === iCrit + 1, `${largura}: coluna Compra não está logo depois de Mínimo (ou Crítico apareceu por padrão) (${JSON.stringify(pos.ths)}, célula na ${pos.col})`);
   checa(/Comprado · chega \d\d\/\d\d/.test(pos.cel) && /atualizado em \d\d\/\d\d \d\d:\d\d/.test(pos.cel), `${largura}: coluna Compra sem etiqueta e "atualizado em dd/mm hh:mm" em ${A.nome}: ${JSON.stringify(pos.cel)}`);
   checa(!pos.nomeTag && !/Comprado/.test(pos.nome), `${largura}: a etiqueta continua na célula do nome`);
   checa(pos.x, `${largura}: coluna Compra sem o ×`);
