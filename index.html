@@ -501,6 +501,15 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 #authScreen .unidade-card .un-sub{font-size:12px;color:var(--soft)}
 #authScreen .auth-wm{font-family:'Fraunces',serif;font-size:34px;font-weight:600;color:var(--navy);text-align:center}
 #authScreen .auth-by{font-size:13px;color:var(--gold);text-align:center;margin-top:-2px;margin-bottom:22px}
+/* Campo de senha com olho (#100): senhaCampo() no JS. O olho fica dentro do campo, à direita; o texto para antes dele. */
+.senha-box{position:relative}
+.senha-box .input{padding-right:48px}
+.senha-box .input::-ms-reveal,.senha-box .input::-ms-clear{display:none}
+.senha-olho{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;background:none;border-radius:10px;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.senha-olho:hover{color:var(--ink)}
+.senha-olho:focus-visible{outline:2px solid var(--navy);outline-offset:-6px}
+.senha-olho svg{pointer-events:none}
+body.dark .senha-olho:focus-visible{outline-color:#9fb4e8}
 .cloud-banner{background:var(--gold);color:#fff;font-size:13px;font-weight:600;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
 .cloud-banner button{background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600}
 .admin-wrap{max-width:1240px;margin:0 auto;padding:28px 36px}
@@ -9419,8 +9428,8 @@ function viewConta(){
   else if(contaTab==='seg'){
     if(sb){body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Segurança</div><div class="desc" style="margin-bottom:16px">Troque sua senha de acesso</div>
       <div id="sec_msg" style="display:none;font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:14px"></div>
-      <div class="field" style="max-width:360px"><label>Nova senha</label><input class="input" id="sec_p1" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
-      <div class="field" style="max-width:360px"><label>Confirmar nova senha</label><input class="input" id="sec_p2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')trocarSenha()"></div>
+      <div class="field" style="max-width:360px"><label>Nova senha</label>${senhaCampo('sec_p1',{placeholder:'Mínimo 6 caracteres',autocomplete:'new-password'})}</div>
+      <div class="field" style="max-width:360px"><label>Confirmar nova senha</label>${senhaCampo('sec_p2',{placeholder:'Repita a nova senha',autocomplete:'new-password',enter:'trocarSenha()'})}</div>
       <button class="btn btn-primary" onclick="trocarSenha()">Atualizar senha</button>
       <div style="font-size:12px;color:var(--muted);margin-top:14px">Você está conectado${PERFIL&&PERFIL.email?' como <b>'+esc(PERFIL.email)+'</b>':''}. A nova senha passa a valer imediatamente.</div></div>`;}
     else body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Segurança</div><div class="desc" style="margin-bottom:16px">Senha e autenticação</div>
@@ -10777,6 +10786,26 @@ function estDerivDetTxt(x){const l=estDerivPor(x);const u=uSym(x.uni);if(!l.leng
 /* Posição e lista de compras: ideal e crítico de porcionado em porções */
 function estIdealVal(x,k){const v=k==='min'?x.min:x.crit;if(!v)return '';return estEhPorc(x.ins)?estNPorc(x.ins,v):v;}
 function estIdealSet(id,campo,v){if(!podeIdeal())return toast('Sem permissão para alterar o mínimo e o crítico. Peça ao administrador: Equipe → seu acesso → Alterar estoque mínimo e crítico');const ins=DB.insumos[id];if(!ins)return;const n=parseFloat(v)||0;ins[campo]=estEhPorc(ins)?opQtdUni(ins,n):n;finTouch();}
+/* Posição: Mínimo e Crítico editados na tabela (#99). Reordenar a cada valor fazia a linha mudar de lugar e o próximo
+   número cair em outro produto. Enquanto a pessoa edita, só a linha e os totais do topo se atualizam; a tabela volta a
+   ordenar quando o foco sai dela (ou ao trocar filtro, ordenar, recarregar). */
+let estPosAdiado=false,estPosSoTopo=false;
+function estPosIdealMudou(el){estPosAdiado=true;
+  const tr=el&&el.closest('tr'),id=tr&&tr.dataset.ins;
+  if(id){const x=estoqueItens().find(y=>y.ins.id===id);const c=tr.querySelector('input[oninput*="estoqueCrit"]');
+    if(x&&c){const red=x.crit>0&&x.atual<=x.crit;c.style.borderColor=red?'var(--red)':'';c.style.color=red?'var(--red)':'';c.style.fontWeight=red?'700':'';}}
+  estPosSoTopo=true;try{viewEstoque();}catch(e){}finally{estPosSoTopo=false;}}
+function estPosTrocaTopo(html){const t=document.createElement('template');t.innerHTML=html;const v=$('#view');if(!v)return;
+  ['.kpi-grid','#estPosStatus'].forEach(sel=>{const novo=t.content.querySelector(sel),velho=v.querySelector(sel);if(novo&&velho)velho.replaceWith(novo);});
+  try{kpiFit(v);}catch(e){}}
+function estPosSaiu(ev){if(!estPosAdiado)return;const tb=document.getElementById('estoqueTbody');if(tb&&ev.relatedTarget&&tb.contains(ev.relatedTarget))return;
+  // clique fora (ex.: no cabeçalho para ordenar): espera o clique terminar, para não sumir com o alvo dele
+  const fim=()=>setTimeout(()=>{if(!estPosAdiado||current!=='estoque'||estoqueTab!=='contagem')return;const t=document.getElementById('estoqueTbody');if(t&&t.contains(document.activeElement))return;
+    if(document.querySelector('#modalRoot .modal'))return;telaRedesenhar();},0);
+  if(!estPosApertado)return fim();let ok=false;const uma=()=>{if(ok)return;ok=true;fim();};['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,uma,{once:true,capture:true}));}
+let estPosApertado=false;
+document.addEventListener('pointerdown',()=>{estPosApertado=true;},true);
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{estPosApertado=false;},true));
 function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual);}
 
 /* contagem: porcionado contado em porções; busca e categoria filtram sem perder o que já foi digitado */
@@ -11091,6 +11120,7 @@ function imprimirContagem(cat){
   setTimeout(fim,1500);
 }
 function viewEstoque(){
+  if(!estPosSoTopo)estPosAdiado=false;   // redesenho completo: a Posição volta a ordenar
   const abas=estAbasPermitidas();if(!abas.some(([k])=>k===estoqueTab)){if(!abas.length){$('#topActions').innerHTML='';$('#view').innerHTML=`<div class="card">${emptyState('Sem permissões de estoque','Peça ao administrador para liberar o que você pode fazer em Estoque & Compras.','')}</div>`;return;}estoqueTab=abas[0][0];estReqSel=null;}
   const items=estoqueItens();try{estCritAvisos(items);}catch(e){}
   const valorTotal=items.reduce((s,x)=>s+x.valorEstoque,0);
@@ -11134,7 +11164,7 @@ function viewEstoque(){
     const visiveis=['comprar','nome','min','pacotes','uni'].concat(CRIT?['crit']:[],VCOMPRA?['compra']:[],!MULTI||souDoPrincipal()?['atual']:[],COMP?['grupo','sub','fornecedor']:[],VCUSTO?['custo','ultCompra']:[]);
     if(!visiveis.includes(SORT.estoque.k))SORT.estoque={k:'comprar',d:-1};   // ordenado por coluna que sumiu (visão, filtro "Preço subiu", marca de compra): volta ao padrão
     const filt=applySort('estoque',filt0);window.EST_POS_FILT=filt;const CHIPS=estPosKpisHTML(baseCat,SEMEMB);
-    $('#view').innerHTML=`
+    const _posHtml=`
     ${estTabsHTML()}
     ${souDoPrincipal()&&!podeVerValores()?`<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="kpi"><div class="ic ${comprarList.length?'ic-red':'ic-green'}">${ico('cmv')}</div><div class="k-lbl">Itens a comprar</div><div class="k-val" style="color:${comprarList.length?'var(--red)':'var(--green)'}">${comprarList.length}</div><div class="k-sub" style="color:var(--soft)">abaixo do mínimo</div></div><div class="kpi"><div class="ic ic-navy">${ico('cmv')}</div><div class="k-lbl">Produtos no estoque</div><div class="k-val">${items.length}</div><div class="k-sub" style="color:var(--soft)">${itCMV.length} do CMV · ${itFora.length} fora</div></div></div>${estAlertasHTML(items,CHIPS)}`:souDoPrincipal()?`<div class="kpi-grid kpi5">
       <div class="kpi"><div class="ic ic-navy">${ico('cash')}</div><div class="k-lbl">Estoque CMV</div><div class="k-val">${fmtBRL(valorCMV)}</div><div class="k-sub" style="color:var(--soft)">${itCMV.length} produtos · entra no CMV</div></div>
@@ -11150,11 +11180,11 @@ function viewEstoque(){
       ${estPosColsHTML(COMP)}</div>
     <div class="card"><div class="scroll-x"><table class="tc est-pos">
       <thead><tr>${thS('estoque','Insumo','nome')}${thS('estoque','Mínimo','min',1)}${CRIT?thS('estoque','Crítico','crit',1):''}${VCOMPRA?thS('estoque','Compra','compra',0,'Comprado, aguardando chegada (marcado na Lista de Compras)'):''}${MULTI?ARMS.map(a=>`<th class="num" title="Saldo em ${esc(a.nome)}">${esc(estArmCurto(a))}</th>`).join('')+(souDoPrincipal()?thS('estoque','Total','atual',1):''):thS('estoque','Atual','atual',1)}${thS('estoque','Em pacotes','pacotes',1)}<th class="num" title="Dias de estoque pelo consumo dos últimos 30 dias (vendas baixadas, perdas e saídas)">Cobertura</th>${COMP?thS('estoque','Categoria','grupo')+thS('estoque','Subcategoria','sub')+thS('estoque','Fornecedor','fornecedor'):''}${VCUSTO?thS('estoque','Custo médio','custo',1)+thS('estoque','Última compra','ultCompra',1):''}${VPORC?`<th class="num" title="Subprodutos com porção definida no cadastro: custo médio × tamanho da porção">Custo por porção</th>`:''}${thS('estoque','Unid.','uni',1)}</tr></thead>
-      <tbody id="estoqueTbody">${filt.map(x=>`
+      <tbody id="estoqueTbody" onfocusout="estPosSaiu(event)">${filt.map(x=>`
         <tr data-ins="${x.ins.id}" data-busca="${esc([x.nome,x.cat,x.sub,x.fornecedor,insFornAtual(x.ins)].filter(Boolean).join(' '))}">
           <td><a onclick="estKardex('${x.ins.id}')" title="Ver o kardex (histórico de entradas e saídas)" style="font-weight:700;cursor:pointer">${esc(x.nome)}</a>${x.ins.tipo==='preparado'?'<div style="font-size:11px;color:var(--gold);font-weight:600">subproduto</div>':''}</td>
-          <td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right" value="${estIdealVal(x,'min')}" placeholder="0" title="Estoque mínimo: abaixo dele, o produto entra na lista de compras, que sugere completar até ele${estEhPorc(x.ins)?' (em porções)':''}" oninput="estIdealSet('${x.ins.id}','estoqueMin',this.value)" onchange="viewEstoque()">`:`<span style="color:var(--muted)">${x.min?(estEhPorc(x.ins)?estQP(x.ins,x.min,true):estQ(x.min)):'—'}</span>`}${estEhPorc(x.ins)?'<div class="gp-mini">porções</div>':''}</td>
-          ${CRIT?`<td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right;${x.crit>0&&x.atual<=x.crit?'border-color:var(--red);color:var(--red);font-weight:700':''}" value="${estIdealVal(x,'crit')}" placeholder="—" title="Estoque crítico (ponto de pedido): ao chegar aqui, entra na lista de compras. Vazio = usa o mínimo.${estEhPorc(x.ins)?' Em porções.':''}" oninput="estIdealSet('${x.ins.id}','estoqueCrit',this.value)" onchange="viewEstoque()">`:`<span style="color:${x.crit>0&&x.atual<=x.crit?'var(--red)':'var(--muted)'}">${x.crit?(estEhPorc(x.ins)?estQP(x.ins,x.crit,true):estQ(x.crit)):'—'}</span>`}</td>`:''}
+          <td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right" value="${estIdealVal(x,'min')}" placeholder="0" title="Estoque mínimo: abaixo dele, o produto entra na lista de compras, que sugere completar até ele${estEhPorc(x.ins)?' (em porções)':''}" oninput="estIdealSet('${x.ins.id}','estoqueMin',this.value)" onchange="estPosIdealMudou(this)">`:`<span style="color:var(--muted)">${x.min?(estEhPorc(x.ins)?estQP(x.ins,x.min,true):estQ(x.min)):'—'}</span>`}${estEhPorc(x.ins)?'<div class="gp-mini">porções</div>':''}</td>
+          ${CRIT?`<td class="num">${souDoPrincipal()&&podeIdeal()?`<input class="input" type="number" step="0.01" style="width:74px;text-align:right;${x.crit>0&&x.atual<=x.crit?'border-color:var(--red);color:var(--red);font-weight:700':''}" value="${estIdealVal(x,'crit')}" placeholder="—" title="Estoque crítico (ponto de pedido): ao chegar aqui, entra na lista de compras. Vazio = usa o mínimo.${estEhPorc(x.ins)?' Em porções.':''}" oninput="estIdealSet('${x.ins.id}','estoqueCrit',this.value)" onchange="estPosIdealMudou(this)">`:`<span style="color:${x.crit>0&&x.atual<=x.crit?'var(--red)':'var(--muted)'}">${x.crit?(estEhPorc(x.ins)?estQP(x.ins,x.crit,true):estQ(x.crit)):'—'}</span>`}</td>`:''}
           ${VCOMPRA?`<td class="tc-full est-compra-td">${estCompraTagHTML(x.ins)}</td>`:''}
           ${MULTI?ARMS.map(a=>{const v=estSaldoArm(x.ins,a.id);return `<td class="num" style="${v<-0.0005?'color:var(--red);font-weight:700':''}" title="${v<-0.0005?'Saldo negativo: saiu mais do que entrou neste armazém':''}${v&&estEhPorc(x.ins)?estQReqBase(v,x.ins):''}">${v?(estEhPorc(x.ins)?estQP(x.ins,v,true):estQ(v)):'<span style=\"color:var(--soft)\">—</span>'}</td>`;}).join('')+(souDoPrincipal()?`<td class="num"><b>${estAtualCel(x)}</b></td>`:''):`<td class="num"><b>${estAtualCel(x)}</b></td>`}
           <td class="num">${estPacotesCel(x,SEMEMB)}</td>
@@ -11166,6 +11196,8 @@ function viewEstoque(){
           <td class="num">${uSym(x.uni)}</td>
         </tr>`).join('')}</tbody>
     </table></div></div>`;
+    if(estPosSoTopo)return estPosTrocaTopo(_posHtml);
+    $('#view').innerHTML=_posHtml;
     if(buscaEst){const _e=$('#estBusca');if(_e)filtrarLinhas(_e,'#estoqueTbody');}
     return;
   }
@@ -12933,6 +12965,27 @@ function aplicarAcessoMembro(){
   const se=document.querySelector('.side-edit');if(se)se.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes('conta'))?'':'none';
 }
 
+/* ---- CAMPO DE SENHA COM OLHO (#100) ----
+   Um componente só para os campos de senha da pessoa (login e Criar conta, nova senha pelo link, Configurações › Segurança).
+   Chaves e tokens das integrações NÃO usam: continuam sempre escondidos.
+   O olho não rouba o foco do campo (pointerdown/mousedown sem default), é type="button" (não envia nada) e o Enter
+   continua no campo. Ao enviar (senhaEsconder) e ao redesenhar a tela a senha volta a ficar escondida. Nada vai para o aparelho. */
+const OLHO_ICO={
+  ver:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  esconder:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.8"/><path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>'};
+function senhaCampo(id,o={}){
+  return `<div class="senha-box"><input class="input" id="${id}" type="password" placeholder="${esc(o.placeholder||'')}"${o.autocomplete?` autocomplete="${o.autocomplete}"`:''}${o.enter?` onkeydown="if(event.key==='Enter')${o.enter}"`:''}>`+
+    `<button type="button" class="senha-olho" aria-controls="${id}" aria-label="Mostrar senha" aria-pressed="false" onpointerdown="senhaOlhoSegura(event,this)" onmousedown="event.preventDefault()" onclick="senhaOlho(this)">${OLHO_ICO.ver}</button></div>`;}
+function senhaOlhoSegura(e,b){const i=b.previousElementSibling;b._foco=!!i&&document.activeElement===i;e.preventDefault();}
+function senhaOlhoEstado(b,ver){b.setAttribute('aria-pressed',ver?'true':'false');b.setAttribute('aria-label',ver?'Esconder senha':'Mostrar senha');b.innerHTML=ver?OLHO_ICO.esconder:OLHO_ICO.ver;}
+function senhaOlho(b){const i=b.previousElementSibling;if(!i)return;
+  const foco=b._foco||document.activeElement===i;b._foco=false;
+  const ini=i.selectionStart,fim=i.selectionEnd,ver=i.type==='password';
+  i.type=ver?'text':'password';senhaOlhoEstado(b,ver);
+  if(foco){i.focus();try{i.setSelectionRange(ini,fim);}catch(e){}}}
+function senhaEsconder(){document.querySelectorAll('.senha-box').forEach(w=>{const i=w.querySelector('input'),b=w.querySelector('.senha-olho');
+  if(i)i.type='password';if(b)senhaOlhoEstado(b,false);});}
+
 /* ---- LOGIN ---- */
 function authBox(){let b=document.getElementById('authScreen');if(!b){b=document.createElement('div');b.id='authScreen';document.body.appendChild(b);}return b;}
 function showLogin(signup){const b=authBox();b.style.display='flex';
@@ -12940,16 +12993,16 @@ function showLogin(signup){const b=authBox();b.style.display='flex';
     <div class="auth-wm">Flow</div><div class="auth-by">by Lidera</div>
     <div id="auth_err" style="display:none;background:var(--red-bg);color:var(--red);font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px"></div>
     <div class="field"><label>E-mail</label><input class="input" id="auth_email" type="email" placeholder="voce@restaurante.com"></div>
-    <div class="field"><label>Senha</label><input class="input" id="auth_pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')${signup?'doSignup()':'doLogin()'}"></div>
+    <div class="field"><label>Senha</label>${senhaCampo('auth_pass',{placeholder:'••••••••',enter:signup?'doSignup()':'doLogin()'})}</div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="${signup?'doSignup()':'doLogin()'}">${signup?'Criar conta':'Entrar'}</button>
     ${signup?'':'<div style="text-align:center;margin-top:12px"><a onclick="telaEsqueci()" style="color:var(--muted);cursor:pointer;font-size:12.5px">Esqueci minha senha</a></div>'}
     <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:${signup?'14':'8'}px">${signup?'Já tem conta? <a onclick="showLogin(false)" style="color:var(--navy);cursor:pointer">Entrar</a>':'É um novo cliente? <a onclick="showLogin(true)" style="color:var(--navy);cursor:pointer">Criar conta</a>'}</div>
   </div>`;}
 function hideLogin(){const b=document.getElementById('authScreen');if(b)b.style.display='none';}
 function authErr(m){const e=document.getElementById('auth_err');if(e){e.style.display='block';e.textContent=m;}}
-async function doLogin(){const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||!pass)return authErr('Informe e-mail e senha.');
+async function doLogin(){senhaEsconder();const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||!pass)return authErr('Informe e-mail e senha.');
   const {error}=await sb.auth.signInWithPassword({email,password:pass});if(error)return authErr('E-mail ou senha inválidos.');await afterAuth();}
-async function doSignup(){const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||pass.length<6)return authErr('Informe e-mail e uma senha de ao menos 6 caracteres.');
+async function doSignup(){senhaEsconder();const email=$('#auth_email').value.trim(),pass=$('#auth_pass').value;if(!email||pass.length<6)return authErr('Informe e-mail e uma senha de ao menos 6 caracteres.');
   const {error}=await sb.auth.signUp({email,password:pass});if(error)return authErr(error.message);
   authErr('');telaMensagem('Conta criada!','Sua conta foi criada. Aguarde a liberação do acesso pela Lidera para começar a usar.');}
 /* Sair pelo menu lateral (e pelo topo, com o menu escondido no computador): confirma antes; com alteração ainda não enviada, avisa e tenta enviar antes de sair. */
@@ -12963,7 +13016,7 @@ async function logout(){if(sb)await sb.auth.signOut();CLOUD=false;ORG=null;PERFI
 function secMsg(m,kind){const e=document.getElementById('sec_msg');if(!e)return;e.style.display='block';e.textContent=m;
   if(kind==='green'){e.style.background='var(--green-bg)';e.style.color='var(--green)';}else{e.style.background='var(--red-bg)';e.style.color='var(--red)';}}
 async function trocarSenha(){
-  if(!sb)return;
+  senhaEsconder();if(!sb)return;
   const n1=$('#sec_p1').value, n2=$('#sec_p2').value;
   if(!n1||n1.length<6)return secMsg('A nova senha precisa de ao menos 6 caracteres.','red');
   if(n1!==n2)return secMsg('As senhas não coincidem.','red');
@@ -13006,11 +13059,11 @@ function telaNovaSenha(){hideAdmin();const b=authBox();b.style.display='flex';
     <div style="font-size:16px;font-weight:700;font-family:'Fraunces',serif;text-align:center;margin-bottom:4px">Definir nova senha</div>
     <div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5;margin-bottom:18px">Escolha uma nova senha para sua conta.</div>
     <div id="auth_err" style="display:none;background:var(--red-bg);color:var(--red);font-size:13px;padding:10px 12px;border-radius:10px;margin-bottom:12px"></div>
-    <div class="field"><label>Nova senha</label><input class="input" id="nv_p1" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password"></div>
-    <div class="field"><label>Confirmar nova senha</label><input class="input" id="nv_p2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" onkeydown="if(event.key==='Enter')doNovaSenha()"></div>
+    <div class="field"><label>Nova senha</label>${senhaCampo('nv_p1',{placeholder:'Mínimo 6 caracteres',autocomplete:'new-password'})}</div>
+    <div class="field"><label>Confirmar nova senha</label>${senhaCampo('nv_p2',{placeholder:'Repita a nova senha',autocomplete:'new-password',enter:'doNovaSenha()'})}</div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" onclick="doNovaSenha()">Salvar nova senha</button>
   </div>`;}
-async function doNovaSenha(){
+async function doNovaSenha(){senhaEsconder();
   const n1=$('#nv_p1').value,n2=$('#nv_p2').value;
   if(!n1||n1.length<6)return authErr('A nova senha precisa de ao menos 6 caracteres.');
   if(n1!==n2)return authErr('As senhas não coincidem.');
