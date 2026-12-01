@@ -153,7 +153,11 @@
           if(rnd()<.12)linhas.push({org_id:o.id,user_id:uid,tela:'financeiro/lancamentos',acao:acoes[Math.floor(rnd()*acoes.length)],dispositivo:ap,criado_em:new Date(t+30000).toISOString()});}}});});
     linhas.sort(function(a,b){return a.criado_em<b.criado_em?1:-1;});
     return {linhas:linhas,nomes:nomes};}
-  function painelLidera(){
+  /* no preview o Sair abre a tela de login (#100); para sair do painel de mentira, um botão que recarrega o app de demonstração */
+  function voltarAppBtn(){var b=document.querySelector('#adminScreen .admin-wrap button[onclick="logout()"]');if(!b||document.getElementById('fsimVoltarApp'))return;
+    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.textContent='← App de demonstração';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);}
+  function painelLidera(modo){
+    var alvo=(typeof modo==='string')?modo:'clientes';   // 'uso' abre direto na aba 📈 Uso (#82)
     fechar();
     var hoje=new Date().toISOString();
     var base=[['Restaurante Demo Brasa',svgLogo('#1a120d','B','#e0702a','c'),'brasa'],['Pizzaria Exemplo',svgLogo('#7a141b','P','#f2d38a'),'rubi'],
@@ -187,11 +191,17 @@
     var USO_MOCK=usoMock(ORGS);
     window.usoCarregar=function(desde){var d=Date.parse(desde)||0;return Promise.resolve({ok:true,linhas:USO_MOCK.linhas.filter(function(l){return Date.parse(l.criado_em)>=d;})});};
     window.usoNomes=function(){return Promise.resolve(USO_MOCK.nomes);};
+    /* "Abrir app" de um cliente fictício: entra no app de demonstração como a Lidera entra num cliente (faixa dourada com
+       "← Voltar ao painel", o mesmo bannerCloud/voltarAdmin do app). Os dados continuam os da demonstração deste navegador. */
+    window.abrirCliente=function(id){var x=acha(id);if(!x)return toast('Erro ao abrir');try{ORG={id:x.id,nome:x.nome};ADMIN_MODE=true;MEMBRO_PERMS=null;}catch(e){}
+      hideAdmin();bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+    if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     try{IS_SUPER=true;}catch(e){}
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
-      try{adminModo='clientes';}catch(e){}
+      try{adminModo=alvo;adminSel=null;}catch(e){}
       try{renderAdmin();}catch(e){try{renderAdminList();renderAdminMain();}catch(e2){}}
-      toast('Painel Lidera de mentira: 6 restaurantes fictícios. Recarregue a página para voltar ao app.');});
+      voltarAppBtn();
+      toast('Painel Lidera de mentira: 6 restaurantes fictícios. "← App de demonstração" (no topo) volta ao app.');});
   }
 
   /* telas de senha (#100): no preview não há banco, então o login nunca aparece sozinho. Abre a tela por cima do app. */
@@ -282,6 +292,8 @@
       '<div class="fs-t">Permissões</div><div class="fs-ck" id="fsimSubs">'+ESTOQUE_SUBS.map(function(a){return '<label><input type="checkbox" data-sub="'+a[0]+'"'+(!rasc.sub||rasc.sub[a[0]]?' checked':'')+'> '+h(a[1])+'</label>';}).join('')+'</div>':'';
     p.innerHTML='<div class="fs-h"><b>Simular</b><button type="button" class="fs-x" aria-label="Fechar" id="fsimFechar">×</button></div><div class="fs-c">'+
       '<div class="fs-aviso">Nada aqui vai para o banco: tudo fica neste navegador.</div>'+
+      '<button type="button" class="fs-btn pri" id="fsimUso" style="margin:0 0 6px">📈 Painel Lidera › Uso dos clientes</button>'+
+      '<div class="fs-d" style="margin-top:0">Abre o painel da Lidera (clientes fictícios) direto na aba Uso. Link direto: <b>?painel=uso</b></div>'+
       '<div class="fs-d">Agora: <b>'+h(rotulo(st))+'</b></div>'+
       '<div class="fs-t">Perfil de quem está logado</div><select id="fsimNivel">'+opts+'</select>'+
       '<div class="fs-d">'+(nv==='dono'?'Dono do restaurante: vê tudo.':h(N?N.desc:''))+'</div>'+setoresHTML+persHTML+
@@ -317,6 +329,7 @@
     q('fsimPacotes').onclick=cenarioPacotes;
     q('fsimReceita8').onclick=cenarioReceita8;
     q('fsimLidera').onclick=painelLidera;
+    q('fsimUso').onclick=function(){painelLidera('uso');};
     q('fsimLogin').onclick=function(){fechar();telaLogin();};
     q('fsimNovaSenha').onclick=function(){fechar();telaNovaSenhaSim();};
     q('fsimZerar').onclick=zerarDemo;
@@ -337,4 +350,8 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
+  /* link direto: ?painel=uso (ou ?painel=clientes) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
+  (function(){var m=/[?&]painel=(uso|clientes|1)(?:&|$)/.exec(location.search);if(!m)return;
+    try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
+    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':'clientes');},300);})();
 })();

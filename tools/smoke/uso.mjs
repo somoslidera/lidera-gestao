@@ -216,7 +216,44 @@ async function painel(largura) {
   await ctx.close();
 }
 
-for (const l of [1280, 390]) { await registro(l); await painel(l); }
+// 5. Caminho do testador (homologação do PR #122): do app do cliente até o painel Uso em ≤ 2 cliques, link direto ?painel=uso,
+//    ida e volta cliente ↔ painel pela faixa "← Voltar ao painel" (a mesma do app de verdade) e Sair do painel volta ao app.
+async function caminho(largura) {
+  const { ctx, pag, erros, banco } = await abrir(largura);
+  const naTela = (sel) => pag.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(); if (!r.width || r.bottom > innerHeight || r.top < 0) return false; const x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!x && e.contains(x); }, sel);
+  const usoAberto = () => pag.evaluate(() => { const a = document.getElementById("adminScreen"); return !!(a && a.style.display !== "none" && document.getElementById("usoCarteira")); });
+  // app do cliente → Simular (1) → "📈 Painel Lidera › Uso dos clientes" (2)
+  checa(await naTela("#fsimBtn"), `${largura}: botão Simular não está visível no app`);
+  await pag.click("#fsimBtn"); await pag.waitForTimeout(300);
+  checa(await naTela("#fsimUso"), `${largura}: "Painel Lidera › Uso" não aparece no topo do Simular sem rolar`);
+  await pag.click("#fsimUso"); await pag.waitForTimeout(1200);
+  checa(await usoAberto(), `${largura}: 2 cliques não abriram o painel Uso`);
+  // painel → Clientes → Abrir app de um cliente → faixa "← Voltar ao painel" (1) → aba Uso (2)
+  await pag.locator("#admin_modo button", { hasText: "Clientes" }).click(); await pag.waitForTimeout(300);
+  await pag.locator("#admin_listc > div", { hasText: "Pizzaria Exemplo" }).first().click(); await pag.waitForTimeout(400);
+  await pag.locator("#admin_main button", { hasText: "Abrir app" }).first().click(); await pag.waitForTimeout(800);
+  const noCliente = await pag.evaluate(() => ({ admin: (document.getElementById("adminScreen") || {}).style?.display, faixa: (document.getElementById("cloudBanner") || {}).textContent || "" }));
+  checa(noCliente.admin === "none" && /Pizzaria Exemplo/.test(noCliente.faixa) && /Voltar ao painel/.test(noCliente.faixa), `${largura}: Abrir app não entrou no cliente com a faixa (${JSON.stringify(noCliente)})`);
+  checa(await naTela("#cloudBanner button"), `${largura}: "← Voltar ao painel" não está visível no app do cliente`);
+  if (largura < 600) checa(await pag.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${largura}: app do cliente rola na horizontal com a faixa`);
+  await pag.screenshot({ path: join(PRINTS, `uso-voltar-painel-${largura}.png`) });
+  await pag.click("#cloudBanner button"); await pag.waitForTimeout(1000);
+  await pag.locator("#admin_modo button", { hasText: "Uso" }).click(); await pag.waitForTimeout(500);
+  checa(await usoAberto(), `${largura}: do app do cliente, Voltar ao painel + Uso não abriu o painel Uso`);
+  // "← App de demonstração" (só no preview: lá o Sair abre o login) volta ao app
+  checa(await naTela("#fsimVoltarApp"), `${largura}: botão "← App de demonstração" sumiu depois de voltar ao painel`);
+  await pag.click("#fsimVoltarApp"); await pag.waitForTimeout(2500);
+  checa(await pag.evaluate(() => { const a = document.getElementById("adminScreen"); return (!a || a.style.display === "none") && !!document.querySelector("#view").children.length; }), `${largura}: "← App de demonstração" não voltou ao app`);
+  // link direto
+  await pag.goto(BASE + "/?painel=uso", { waitUntil: "load" }); await pag.waitForTimeout(2500);
+  checa(await usoAberto(), `${largura}: ?painel=uso não abriu o painel Uso`);
+  checa(!/painel=/.test(pag.url()), `${largura}: ?painel ficou no endereço (${pag.url()})`);
+  checa(!erros.length, `${largura}: erro de JavaScript: ${erros[0]}`);
+  checa(!banco.length, `${largura}: requisição ao Supabase: ${banco[0]}`);
+  await ctx.close();
+}
+
+for (const l of [1280, 390]) { await registro(l); await painel(l); await caminho(l); }
 await nav.close();
 srv.close();
 if (falhas.length) { console.error("uso: FALHOU\n - " + falhas.join("\n - ")); process.exit(1); }
