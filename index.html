@@ -2495,6 +2495,8 @@ function periodoRange(p){p=p||periodo;const now=new Date(),y=now.getFullYear(),m
   const iso=(yy,mm,dd)=>yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
   const ld=(yy,mm)=>new Date(yy,mm+1,0).getDate();
   if(p==='mesAnterior'){const pm=m===0?11:m-1,py=m===0?y-1:y;return{de:iso(py,pm,1),ate:iso(py,pm,ld(py,pm)),label:'Mês anterior',nm:1};}
+  // janelas móveis (#74): terminam hoje; nm em meses de 30 dias, para os fixos do período (totaisGerais)
+  if(p==='ult30'||p==='ult7'){const n=p==='ult30'?30:7,h=hojeISO();return{de:diasSoma(h,-(n-1)),ate:h,label:'Últimos '+n+' dias',nm:n/30,movel:true};}
   if(p==='ult3'){let sm=m-2,sy=y;if(sm<0){sm+=12;sy--;}return{de:iso(sy,sm,1),ate:iso(y,m,ld(y,m)),label:'Últimos 3 meses',nm:3};}
   if(p==='ano')return{de:iso(y,0,1),ate:iso(y,m,ld(y,m)),label:'Este ano ('+y+')',nm:m+1};
   if(p==='anoAnterior')return{de:iso(y-1,0,1),ate:iso(y-1,11,31),label:'Ano anterior ('+(y-1)+')',nm:12};
