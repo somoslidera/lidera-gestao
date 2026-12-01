@@ -3786,8 +3786,8 @@ function viewDashboard(){
       ticket:ticket!=null?`Ticket <b>${fmtBRL(ticket)}</b> ${dashVar(ticket,b.ticket,{semTit:'Sem pratos baixados (Baixa por vendas) no período de comparação'})}`:`Ticket <b>—</b> <span class="dsh-sembase" title="Ticket = faturamento ÷ pratos baixados (Baixa por vendas). Sem pratos baixados no período.">sem pratos baixados</span>`,
       cmv:cmvFonte?`CMV ${cmvFonte} <b>${fmtPct(cmvAt)}</b> ${dashVar(cmvAt,cmvB,{pp:true,menorMelhor:true,semTit:'Sem CMV '+cmvFonte+' no período de comparação'})}`:`CMV <b>—</b> <span class="dsh-sembase">sem contagem nem compra lançada</span>`,
       cmvReal:b.cmvReal,cmvLanc:b.cmvLanc};}
-  // meta de faturamento do período (Parâmetros › Metas)
-  const MT=metaPeriodo(R);const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
+  // meta de faturamento do período (Parâmetros › Metas); mês de hoje sem meta repete a do anterior (#136)
+  if(metasRepetirMesAtual())save();const MT=metaPeriodo(R);const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
   const mFalta=Math.max(0,metaRef-t.faturamento);const porDiaTrab=MT.diasTrabDecorr>0?t.faturamento/MT.diasTrabDecorr:0;const projecao=porDiaTrab*MT.diasTrab;
   const mCor=metaRef<=0?'var(--soft)':t.faturamento>=(MT.desafiador||Infinity)?'var(--green)':t.faturamento>=metaRef?'var(--green)':t.faturamento>=(MT.minimo||0)&&MT.minimo>0?'var(--amber)':mPct>=70?'var(--amber)':'var(--red)';
   const marcos=[['Mínimo',MT.minimo,'var(--amber)'],['Realista',MT.realista,'var(--navy)'],['Desafiador',MT.desafiador,'var(--green)']].filter(x=>x[1]>0);const escala=Math.max(t.faturamento,MT.desafiador,MT.realista,MT.minimo,1)*1.08;
@@ -3831,7 +3831,7 @@ function viewDashboard(){
   </div>
   <div class="dsh-3">
     <div class="card dsh-card dsh-pe-card">
-      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?'Meta realista':MT.minimo?'Meta mínima':'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
+      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?'Meta realista':MT.minimo?'Meta mínima':'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
       ${metaRef>0?`<div class="dsh-pe-body">
         ${dashArc(mPct,mCor)}
         <div class="dsh-pe-n">${fmtBRL(metaRef)}</div>
@@ -6356,6 +6356,7 @@ function ymAnterior(ym){const [y,m]=ym.split('-').map(Number);return m===1?(y-1)
 function ymCurto(ym){return MESES_CURTOS[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);}
 function metaRepetidaDe(m){const r=m&&m.repetida;if(!r||typeof r!=='object'||!/^\d{4}-\d{2}$/.test(r.de||''))return '';
   return ((+m.minimo||0)===(+r.min||0)&&(+m.realista||0)===(+r.rea||0)&&(+m.desafiador||0)===(+r.des||0))?r.de:'';}
+function metaRepetidaTag(de,ym){return `<span class="tag tag-gray meta-repetida" title="Copiada da meta de ${ymCurto(de)} porque ${ym?ymCurto(ym):'este mês'} estava sem meta. Ao editar, a marca some." style="font-size:10.5px;white-space:nowrap">${ym?ymCurto(ym)+' ':''}repetida de ${ymCurto(de)}</span>`;}
 function podeMetas(){return podeArea('financeiro')&&!finSoLanc();}
 function metaMesCru(ym){const mf=(DB.fin&&DB.fin.metasFat)||{};const a=mf[ym.slice(0,4)];return (a&&a.meses&&a.meses[ym])||null;}
 function metasRepetirMesAtual(){if(!podeMetas())return false;const ym=hojeISO().slice(0,7);
@@ -6367,19 +6368,19 @@ function metasRepetirMesAtual(){if(!podeMetas())return false;const ym=hojeISO().
 function diasTrabEntre(de,ate){if(!de||!ate||ate<de)return 0;const ds=diasTrabalho();let n=0;const a=new Date(de+'T12:00:00'),b=new Date(ate+'T12:00:00');for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(ds.includes(d.getDay())&&!feriadoFechado(d.toISOString().slice(0,10)))n++;}return n;}
 function diasTrabMes(ym){const [y,m]=ym.split('-').map(Number);const ld=new Date(y,m,0).getDate();return diasTrabEntre(ym+'-01',ym+'-'+String(ld).padStart(2,'0'));}
 /* metas somadas num período (mês atual, últimos 3, ano…) */
-function metaPeriodo(R){const out={minimo:0,realista:0,desafiador:0,meses:0,tem:false};let d=new Date(R.de.slice(0,7)+'-01T12:00:00');const fim=R.ate.slice(0,7);
+function metaPeriodo(R){const out={minimo:0,realista:0,desafiador:0,meses:0,tem:false,repetidas:[]};let d=new Date(R.de.slice(0,7)+'-01T12:00:00');const fim=R.ate.slice(0,7);
   while(d.toISOString().slice(0,7)<=fim){const ym=d.toISOString().slice(0,7);const m=metasDoMes(ym);
     // janela móvel (Últimos 30/7 dias, #74): só a parte da meta do mês que cai na janela, pelos dias de funcionamento
     let f=1;if(R.movel){const [yy,mm]=ym.split('-').map(Number);const ini=ym+'-01',fimM=ym+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');const dt=diasTrabMes(ym);f=dt>0?diasTrabEntre(R.de>ini?R.de:ini,R.ate<fimM?R.ate:fimM)/dt:0;}
-    out.minimo+=m.minimo*f;out.realista+=m.realista*f;out.desafiador+=m.desafiador*f;out.meses++;if(m.tem)out.tem=true;d.setMonth(d.getMonth()+1);}
+    out.minimo+=m.minimo*f;out.realista+=m.realista*f;out.desafiador+=m.desafiador*f;out.meses++;if(m.tem)out.tem=true;if(m.repetidaDe&&f>0)(out.repetidas=out.repetidas||[]).push({ym,de:m.repetidaDe});d.setMonth(d.getMonth()+1);}
   out.diasTrab=diasTrabEntre(R.de,R.ate);const h=hojeISO();out.diasTrabDecorr=h<R.de?0:diasTrabEntre(R.de,h<R.ate?h:R.ate);out.diasTrabRest=Math.max(0,out.diasTrab-out.diasTrabDecorr);return out;}
-function metasFatSet(ano,ym,campo,v){const cfg=metasAno(ano);if(ym){cfg.meses[ym]=cfg.meses[ym]||{};const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));cfg.meses[ym][campo]=(v===''||isNaN(n))?'':n;}save();viewFinanceiro();}
+function metasFatSet(ano,ym,campo,v){const cfg=metasAno(ano);if(ym){cfg.meses[ym]=cfg.meses[ym]||{};const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));cfg.meses[ym][campo]=(v===''||isNaN(n))?'':n;delete cfg.meses[ym].repetida;}save();viewFinanceiro();}   // editar tira a marca "repetida de" (#136)
 function diasTrabToggle(d){d=+d;let ds=diasTrabalho();ds=ds.includes(d)?ds.filter(x=>x!==d):ds.concat([d]);if(!ds.length)return toast('Marque ao menos um dia de funcionamento');DB.fin.diasTrabalho=ds.sort();save();viewFinanceiro();}
 let metasAnoSel=new Date().getFullYear();
-function prmMetasFatHTML(){const ano=metasAnoSel;const cfg=metasAno(ano);const ds=diasTrabalho();const NOMES_D=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function prmMetasFatHTML(){if(metasRepetirMesAtual())save();const ano=metasAnoSel;const cfg=metasAno(ano);const ds=diasTrabalho();const NOMES_D=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const money=v=>v>0?fmtN(Math.round(v)):'';const tot={ref:0,min:0,rea:0,des:0};
   const linhas=MESES.map((nome,i)=>{const ym=ano+'-'+String(i+1).padStart(2,'0');const m=metasDoMes(ym);const dt=diasTrabMes(ym);tot.ref+=m.ref;tot.min+=m.minimo;tot.rea+=m.realista;tot.des+=m.desafiador;
-    return `<tr><td style="padding:6px 0;border-top:1px solid var(--line);white-space:nowrap"><b>${nome}</b><div class="gp-mini">${dt} dias</div></td>
+    return `<tr><td style="padding:6px 0;border-top:1px solid var(--line);white-space:nowrap"><b>${nome}</b><div class="gp-mini">${dt} dias</div>${m.repetidaDe?metaRepetidaTag(m.repetidaDe):''}</td>
       <td class="num" style="padding:6px 4px;border-top:1px solid var(--line);color:var(--muted);white-space:nowrap" title="Receita lançada em ${ano-1}, só para consulta">${m.ref>0?fmtBRL(m.ref):'<span style="color:var(--soft)">—</span>'}</td>
       <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.minimo)}" placeholder="—" title="Meta mínima do mês, digitada" style="width:104px;padding:5px 8px;text-align:right" onchange="metasFatSet(${ano},'${ym}','minimo',this.value)"></td>
       <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.realista)}" placeholder="—" style="width:104px;padding:5px 8px;text-align:right;font-weight:600" onchange="metasFatSet(${ano},'${ym}','realista',this.value)"></td>
