@@ -184,6 +184,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - Painel admin com a lista de clientes e o cockpit de Gestão de Projetos (Plano de Guerra por etapas, reuniões, demandas). O CRM fica fora do `dados` do cliente, porque o cliente não pode ver as anotações internas.
 - Cliente-grupo: dono com várias unidades vira uma linha extra com `dados._grupo=true`.
 - Demos: organizações com `dados._demo=true`, fora da contagem de clientes.
+- **Uso do Flow (#82):** `usoReg(acao,tela)` põe na fila uma linha de `app_uso` a cada tela nova (gancho no fim de `go()` e na troca de aba) e nas ações-chave (`salvar_lancamento`, `contagem`, `baixa_vendas`, `leitura_ia`); `usoFlush` manda em lote (30 s, 50 na fila, ao sair da aba). Só grava com banco e cliente na própria organização; falha do insert desliga em silêncio. Ação-chave nova entra com `usoReg('<acao>','<tela>')` no caminho de sucesso e em `USO_ACOES`. O painel é Painel Lidera › 📈 Uso (`usoRender`). SQL em `supabase/uso-setup.sql`.
 
 ## Armadilhas conhecidas
 

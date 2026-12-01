@@ -129,6 +129,30 @@
      no cabeçalho e no Cadastro do cliente. Enviar, trocar e remover logo funcionam; recarregar a página volta ao app. */
   function svgLogo(fundo,letra,cor,forma){var f=forma==='c'?'<circle cx="32" cy="32" r="30" fill="'+fundo+'"/>':'<rect width="64" height="64" rx="12" fill="'+fundo+'"/>';
     return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+f+'<text x="32" y="42" font-family="Georgia,serif" font-size="30" font-weight="700" fill="'+cor+'" text-anchor="middle">'+letra+'</text></svg>');}
+  function usoMock(orgs){   // determinístico: semente fixa, datas relativas a hoje
+    var s=82;function rnd(){s=(s*1103515245+12345)%2147483648;return s/2147483648;}
+    var D=86400000,hoje=new Date();hoje.setHours(0,0,0,0);
+    var telas=['dashboard','dashboard','financeiro/lancamentos','financeiro/lancamentos','financeiro/dre','financeiro/contas-a-pagar','financeiro/fluxo-de-caixa',
+      'estoque/posicao','estoque/posicao','estoque/contar','estoque/lista-de-compras','estoque/baixa-por-vendas','estoque/movimentacoes','fichas-tecnicas','produtos','buffet','folha','cmv'];
+    var acoes=['salvar_lancamento','contagem','baixa_vendas','leitura_ia'];
+    var aparelhos=['celular · Safari','computador · Chrome','celular · Chrome','tablet · Safari'];
+    var nomesBase=['Sócio','Colaborador','Gerente Demo'];
+    /* [prob. de uso por dia nos dias 0–29, prob. nos dias 30–59] para cada usuário do restaurante */
+    var perfis=[[[.85,.8],[.6,.6],[.45,.5]],[[.2,.85],[.05,.7],[0,.6]],[[.75,.15],[.6,.1]],[[0,.55],[0,.3]],[],[[.5,.5]]];
+    var linhas=[],nomes={};
+    orgs.forEach(function(o,oi){(perfis[oi]||[]).forEach(function(pu,ui){
+      var uid='00000000-0000-4000-9000-'+('000000000000'+(oi+1)+'0'+(ui+1)).slice(-12);
+      nomes[uid]=ui===0?'Sócio '+(oi+1):ui===1?'Colaborador '+(oi+1):'Gerente Demo '+(oi+1);
+      var ap=aparelhos[(oi+ui)%aparelhos.length];
+      for(var d=59;d>=0;d--){if(rnd()>=(d<31?pu[0]:pu[1]))continue;   // 31: o dia 30 cai metade na janela dos últimos 30 dias
+        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay();if(wd===1&&rnd()<.6)continue;   // segunda mais fraca
+        var n=3+Math.floor(rnd()*6);
+        var h0=ui===0?(rnd()<.5?9:20):ui===1?(rnd()<.6?14:10):(rnd()<.5?11:16);
+        for(var k=0;k<n;k++){var h=Math.min(23,h0+Math.floor(rnd()*3)),m=Math.floor(rnd()*60);var t=dia.getTime()+h*3600000+m*60000;if(t>Date.now())t=Date.now()-(n-k)*60000;
+          linhas.push({org_id:o.id,user_id:uid,tela:telas[Math.floor(rnd()*telas.length)],acao:'abrir',dispositivo:(ui===0&&rnd()<.2)?'computador · Chrome':ap,criado_em:new Date(t).toISOString()});
+          if(rnd()<.12)linhas.push({org_id:o.id,user_id:uid,tela:'financeiro/lancamentos',acao:acoes[Math.floor(rnd()*acoes.length)],dispositivo:ap,criado_em:new Date(t+30000).toISOString()});}}});});
+    linhas.sort(function(a,b){return a.criado_em<b.criado_em?1:-1;});
+    return {linhas:linhas,nomes:nomes};}
   function painelLidera(){
     fechar();
     var hoje=new Date().toISOString();
@@ -158,6 +182,11 @@
     var copia=function(v){return JSON.parse(JSON.stringify(v));};
     window.dnAdminLer=function(id){var x=acha(id);return Promise.resolve(copia((x&&x.dados)||{}));};
     window.dnAdminGravar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d))x.dados=d;return Promise.resolve(copia(x.dados));};
+    /* Uso do Flow (#82): 60 dias de acessos fictícios por restaurante, para o modo "📈 Uso" não abrir vazio.
+       Um de cada tendência: estável (Brasa), esfriando (Pizzaria), subindo (Cantina), parado (Hamburgueria), sem uso (Buffet), estável (Sushi). */
+    var USO_MOCK=usoMock(ORGS);
+    window.usoCarregar=function(desde){var d=Date.parse(desde)||0;return Promise.resolve({ok:true,linhas:USO_MOCK.linhas.filter(function(l){return Date.parse(l.criado_em)>=d;})});};
+    window.usoNomes=function(){return Promise.resolve(USO_MOCK.nomes);};
     try{IS_SUPER=true;}catch(e){}
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
       try{adminModo='clientes';}catch(e){}
