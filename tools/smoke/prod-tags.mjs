@@ -52,6 +52,8 @@ async function rodar(largura, altura, celular) {
   const tag = `${largura}`;
   const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, hasTouch: !!celular, isMobile: !!celular });
   const pag = await ctx.newPage();
+  // em 1280 px roda SEM as fontes da internet: a matriz tem de caber também com a fonte reserva (antes de o Inter carregar)
+  if (largura === 1280) await pag.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });

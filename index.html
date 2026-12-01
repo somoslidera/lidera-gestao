@@ -1044,7 +1044,11 @@ body.dark .fcard.fc-nova{color:#9DB4E8}
 /* matriz subcategoria × setor (computador): uma coluna por setor, linha de 38 px sem quebra, cabeçalho fixo ao rolar */
 .modal.cat-larga{max-width:min(1100px,92vw)}
 .modal.cat-larga .modal-body{max-height:none;padding:16px 24px}
-.cat-mat select.input.cat-ent{width:165px;max-width:none;height:30px;min-height:0;padding:0 24px 0 8px;font-size:12px;line-height:28px}
+/* a matriz não pode depender da fonte para caber: o cabeçalho do setor quebra em 2 linhas e o nome corta com "…"
+   (com a fonte reserva, antes de o Inter carregar, ela passava 10 px em 1280 px e rolava para o lado) */
+.cat-mat thead .cm-set{white-space:normal}
+.cat-mat .cm-col{max-width:118px;flex-wrap:wrap;justify-content:center;text-align:center;line-height:1.25}
+.cat-mat select.input.cat-ent{width:150px;max-width:none;height:30px;min-height:0;padding:0 24px 0 8px;font-size:12px;line-height:28px}
 .cat-mat-wrap{max-height:max(240px,calc(100vh - 430px));overflow:auto;border:1px solid var(--line);border-radius:10px}
 .cat-mat{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .cat-mat th,.cat-mat td{height:38px;padding:0 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle;background:var(--card)}
@@ -1053,7 +1057,7 @@ body.dark .fcard.fc-nova{color:#9DB4E8}
 .cat-mat tbody tr:hover>*{background:var(--bg)}
 .cat-mat .cm-nome{position:sticky;left:0;z-index:1;text-align:left;font-weight:500;padding-left:12px;width:100%}
 .cat-mat thead .cm-nome{z-index:3}
-.cat-mat .cm-txt{display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.cat-mat .cm-txt{display:inline-block;max-width:min(260px,22vw);overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .cat-mat .cm-set{text-align:center;width:1%}
 .cat-mat .cm-ent,.cat-mat .cm-del{width:1%}
 .cat-mat .cm-del{padding:0 8px 0 2px}
