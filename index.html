@@ -12422,9 +12422,14 @@ function estReqInsRel(ins,arm,seen){if(!ins)return '';
   if(ins.tipo==='preparado'){const l=catSetoresDe(ins.grupo||'CMV',ins.sub||ins.cat||'');if(l.length)return l.includes(arm)?'s':'n';
     seen=seen||new Set();if(seen.has(ins.id))return '';const s2=new Set(seen);s2.add(ins.id);return estReqCompsRel(ins.comps,arm,s2);}
   return prodNoSetor(ins,arm)?'s':'n';}
-function estReqCompsRel(comps,arm,seen){const n={};let max=0;const arms=setoresSemPrincipal().map(a=>a.id);
+/* setores pela maioria dos ingredientes: os ids empatados no topo, ou null quando nenhum ingrediente tem setor */
+function estReqSetoresDosComps(comps,seen){const n={};let max=0;const arms=setoresSemPrincipal().map(a=>a.id);
   for(const c of (comps||[])){const ins=DB.insumos[c[0]];if(!ins||!(+c[1]>0))continue;arms.forEach(a=>{if(estReqInsRel(ins,a,seen)==='s'){n[a]=(n[a]||0)+1;if(n[a]>max)max=n[a];}});}
-  if(!max)return '';return n[arm]===max?'s':'n';}
+  return max?arms.filter(a=>n[a]===max):null;}
+function estReqCompsRel(comps,arm,seen){const l=estReqSetoresDosComps(comps,seen);return !l?'':l.includes(arm)?'s':'n';}
+/* setores do prato (ficha): o que a ficha disser em f.setores (escolha à mão, issue #144) vale primeiro; sem isso, a regra
+   provisória da maioria dos ingredientes. null = sem como saber (o prato aparece em todos). */
+function estReqSetoresDaFicha(f){if(!f)return null;if(Array.isArray(f.setores)){const l=f.setores.filter(id=>estArm(id));if(l.length)return l;}return estReqSetoresDosComps(f.comps);}
 /* insumo bruto LIGADO ao setor (fora a revenda): só o vínculo explícito (produto ou subcategoria), nunca o "setor sem vínculo vê tudo" */
 function estReqInsLigado(ins,arm){if(!ins||ins.tipo==='preparado'||!estEstocavel(ins)||ins.revenda)return false;   // revenda já está na previsão pela ficha espelho
 
@@ -12434,7 +12439,7 @@ function estReqSetorFiltra(arm){return !!arm&&arm!==EST_ARM_PRINCIPAL&&estMultiA
 function estReqNoSetor(k,arm){if(!estReqSetorFiltra(arm))return !String(k).startsWith('ins:');k=String(k);
   if(k.startsWith('ins:'))return estReqInsLigado(DB.insumos[k.slice(4)],arm);
   if(k.startsWith('prep:'))return estReqInsRel(DB.insumos[k.slice(5)],arm)!=='n';
-  const f=DB.fichas[k];return !!f&&estReqCompsRel(f.comps,arm)!=='n';}
+  const f=DB.fichas[k];if(!f)return false;const l=estReqSetoresDaFicha(f);return !l||l.includes(arm);}
 function estReqPrepsHTML(r,prev,fechada){const todos=Object.values(DB.insumos).filter(i=>i.tipo==='preparado').sort((a,b)=>a.nome.localeCompare(b.nome));
   const est=todos.filter(p=>p.estocavel&&prodNoSetor(p,r.para)&&estReqNoSetor('prep:'+p.id,r.para)),hora=todos.filter(p=>!p.estocavel&&(p.comps||[]).length&&estReqNoSetor('prep:'+p.id,r.para));if(!est.length&&!hora.length)return '';
   const cab=(t,h)=>`<tr><td colspan="2" style="padding:10px 0 2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--navy);font-weight:700;border:0">${t} <span class="gp-mini" style="text-transform:none;letter-spacing:0;font-weight:400">${h}</span></td></tr>`;

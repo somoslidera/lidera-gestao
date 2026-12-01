@@ -127,6 +127,11 @@ async function rodar(largura) {
   const avulso = await pag.evaluate((id) => (DB.requisicoes.find((x) => x.id === id).itens || []).filter((x) => x.avulso).map((x) => (DB.insumos[x.insumoId] || {}).nome), ids.r);
   checa(avulso.some((n) => /Água mineral/i.test(n || "")), `${largura}: o item avulso não entrou (${JSON.stringify(avulso)})`);
 
+  // f.setores na ficha (escolha à mão, issue #144) vence a maioria dos ingredientes
+  const manual = await pag.evaluate((id) => { const f = DB.fichas[id]; const antes = typeof estReqSetoresDaFicha === "function";
+    if (!antes) return "sem estReqSetoresDaFicha"; f.setores = ["bar"]; const ok = estReqNoSetor(id, "bar") && !estReqNoSetor(id, "producao"); delete f.setores; const volta = !estReqNoSetor(id, "bar") && estReqNoSetor(id, "producao"); return ok && volta ? "" : "f.setores não manda"; }, ids.feijoada);
+  checa(!manual, `${largura}: ${manual}`);
+
   checa(!erros.length, `${largura}: erro de JS: ${erros.join(" | ")}`);
   checa(!banco.length, `${largura}: chamada ao banco: ${banco[0]}`);
   await ctx.close();
