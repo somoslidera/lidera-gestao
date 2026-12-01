@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- supabase-js com versão exata (#85): versão nova só entra por PR. Síncrono de propósito: o sb é criado quando o script do app roda. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <style>
 :root{
   --font-num:'Inter',system-ui,-apple-system,sans-serif;--navy:#1D3573;--navy-700:#172b5e;--navy-900:#10203f;
@@ -12717,10 +12718,16 @@ function bellAbrir(id){const n=notifs().find(x=>x.id===id);if(!n)return;const me
   if(n.rota==='estoque'){estoqueTab=n.tab||'requisicoes';estReqSel=n.reqId||null;go('estoque');}else if(n.rota)go(n.rota);renderBell();}
 /* puxa a nuvem quando outra sessão salvou (requisição nova, retorno, etc.). Só quando não há nada pendente aqui. */
 let _pollT=null;
-function iniciarPoll(){clearInterval(_pollT);_pollT=setInterval(cloudPoll,45000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPoll();});}
-async function cloudPoll(){try{if(!CLOUD||!sb||!ORG||ADMIN_MODE||CLOUD_CONFLICT||SAVE_STATE!=='saved'||document.visibilityState!=='visible')return;
+/* #85: o ouvinte de "voltou para a aba" é registrado uma vez só (antes, cada troca de organização somava mais um),
+   e o cloudPoll não roda duas vezes ao mesmo tempo (dois downloads do dados gravando o DB em corrida). */
+let _pollVisOuvinte=false,_pollRodando=false;
+function iniciarPoll(){clearInterval(_pollT);_pollT=setInterval(cloudPoll,45000);
+  if(!_pollVisOuvinte){_pollVisOuvinte=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloudPoll();});}}
+async function cloudPoll(){if(_pollRodando)return;_pollRodando=true;try{await cloudPollUma();}catch(e){}finally{_pollRodando=false;}}
+async function cloudPollUma(){try{if(!CLOUD||!sb||!ORG||ADMIN_MODE||CLOUD_CONFLICT||SAVE_STATE!=='saved'||document.visibilityState!=='visible')return;const orgId=ORG.id;
     const {data,error}=await sb.from('organizacoes').select('atualizado_em').eq('id',ORG.id).maybeSingle();if(error||!data||!data.atualizado_em||data.atualizado_em===CLOUD_TS)return;
     if(SAVE_STATE!=='saved')return;const r=await sb.from('organizacoes').select('dados,atualizado_em').eq('id',ORG.id).maybeSingle();if(r.error||!r.data||!r.data.dados||!r.data.dados.insumos)return;
+    if(!ORG||ORG.id!==orgId||SAVE_STATE!=='saved')return;   // trocou de organização (ou começou a salvar) enquanto baixava: não grava os dados da outra
     const antes=notifMinhas().filter(n=>!notifLida(n)).length;DB=r.data.dados;CLOUD_TS=r.data.atualizado_em;CLOUD_BASE=_cloneDB(DB);normData();renderBell();
     const novas=notifMinhas().filter(n=>!notifLida(n)).length;if(novas>antes){const n=notifMinhas()[0];toast('🔔 '+n.titulo,5000);}
     telaDepoisDaNuvem();}catch(e){}}
