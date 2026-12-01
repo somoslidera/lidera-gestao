@@ -1,0 +1,126 @@
+// Roda todos os smokes do preview e decide pelo CÓDIGO DE SAÍDA de cada um (nunca pelo texto da saída).
+// Antes de rodar: monta o _site/ (preview_build.py) e confere que todo pag.goto de um smoke diz qual demo abre.
+//
+//   node tools/smoke/rodar.mjs                  # todos os *.mjs desta pasta, menos _*.mjs e este arquivo
+//   node tools/smoke/rodar.mjs mock posicao     # só esses (com ou sem .mjs)
+//   node tools/smoke/rodar.mjs --pular=tema     # todos menos esses (separe vários por vírgula)
+//   node tools/smoke/rodar.mjs --sem-build      # usa o _site/ que já existe
+//   node tools/smoke/rodar.mjs --tempo=900      # tempo-limite por smoke, em segundos (padrão 600)
+//   node tools/smoke/rodar.mjs --paralelo=2     # quantos smokes ao mesmo tempo (padrão 1; mais que isso pode dar falso vermelho por lentidão)
+//
+// A saída completa de cada smoke fica em tools/smoke/logs/<nome>.log. No fim, imprime
+//   smokes=N falharam=M -> lista
+// e sai com código 1 se algum falhou (ou passou do tempo, ou o build ou a conferência de demo falhou).
+import { spawn, execFileSync } from "node:child_process";
+import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
+import { join, resolve, dirname, basename } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const RAIZ = resolve(AQUI, "../..");
+const LOGS = join(AQUI, "logs");
+const EU = basename(fileURLToPath(import.meta.url));
+
+const args = process.argv.slice(2);
+const opt = (nome, padrao) => { const a = args.find((x) => x.startsWith(`--${nome}=`)); return a ? a.slice(nome.length + 3) : padrao; };
+const semBuild = args.includes("--sem-build");
+const TEMPO = Math.max(10, Number(opt("tempo", process.env.SMOKE_TEMPO || 600))) * 1000;
+const PARALELO = Math.max(1, Number(opt("paralelo", process.env.SMOKE_PARALELO || 1)));
+const PULAR = new Set(String(opt("pular", "")).split(",").map((s) => s.trim().replace(/\.mjs$/, "")).filter(Boolean));
+const PEDIDOS = args.filter((a) => !a.startsWith("--")).map((s) => s.replace(/\.mjs$/, ""));
+
+const todos = (await readdir(AQUI)).filter((f) => f.endsWith(".mjs") && !f.startsWith("_") && f !== EU).sort();
+const desconhecidos = PEDIDOS.filter((p) => !todos.includes(p + ".mjs"));
+if (desconhecidos.length) { console.error(`rodar: smoke não encontrado: ${desconhecidos.join(", ")}`); process.exit(2); }
+const lista = (PEDIDOS.length ? PEDIDOS.map((p) => p + ".mjs") : todos).filter((f) => !PULAR.has(f.replace(/\.mjs$/, "")));
+if (!lista.length) { console.error("rodar: nenhum smoke para rodar"); process.exit(2); }
+
+// ---------- 1. todo goto diz qual demo abre ----------
+// O preview abre por padrão o restaurante fictício completo (tools/preview_mock.js). Quando esse padrão mudou (#56),
+// smokes que abriam o endereço sem dizer a demo passaram a carregar outros dados e quebraram. Regra: cada linha com
+// .goto( para o preview tem "demo=" ou "vazio=" no endereço, ou um comentário "// demo: <qual e por quê>" na mesma
+// linha (ex.: "// demo: mock (padrão do preview)", "// demo: mesma sessão"). about:blank não conta.
+async function conferirDemo(arquivos) {
+  const erros = [];
+  for (const f of arquivos) {
+    const linhas = (await readFile(join(AQUI, f), "utf8")).split("\n");
+    linhas.forEach((l, i) => {
+      if (!/\.goto\(/.test(l) || /\.goto\(\s*["'`]about:blank/.test(l)) return;
+      if (/[?&]demo=|[?&]vazio=/.test(l) || /\/\/\s*demo:\s*\S/.test(l)) return;
+      erros.push(`${f}:${i + 1}: goto sem dizer qual demo abre (use ?demo=base, ?vazio=1 ou o comentário "// demo: mock …")`);
+    });
+  }
+  return erros;
+}
+
+// ---------- 2. roda um smoke e devolve o resultado pelo código de saída ----------
+// Ctrl+C no runner também derruba os smokes em andamento (cada um roda no próprio grupo de processos).
+const vivos = new Set();
+for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => {
+  for (const f of vivos) { try { process.kill(process.platform !== "win32" ? -f.pid : f.pid, "SIGKILL"); } catch {} }
+  process.exit(130);
+});
+function rodar(arq) {
+  return new Promise((ok) => {
+    const ini = Date.now();
+    // grupo de processos próprio: no tempo esgotado, mata o smoke e o Chromium que ele abriu
+    const grupo = process.platform !== "win32";
+    const filho = spawn(process.execPath, [join(AQUI, arq)], { cwd: AQUI, env: process.env, stdio: ["ignore", "pipe", "pipe"], detached: grupo });
+    vivos.add(filho);
+    let saida = "";
+    filho.stdout.on("data", (d) => (saida += d));
+    filho.stderr.on("data", (d) => (saida += d));
+    let estourou = false;
+    const t = setTimeout(() => {
+      estourou = true;
+      try { if (grupo) process.kill(-filho.pid, "SIGKILL"); else filho.kill("SIGKILL"); } catch { filho.kill("SIGKILL"); }
+    }, TEMPO);
+    filho.on("close", async (codigo, sinal) => {
+      clearTimeout(t); vivos.delete(filho);
+      const seg = Math.round((Date.now() - ini) / 1000);
+      const passou = !estourou && codigo === 0;
+      const motivo = estourou ? `passou de ${TEMPO / 1000} s` : codigo === null ? `parou pelo sinal ${sinal}` : `código ${codigo}`;
+      await writeFile(join(LOGS, arq.replace(/\.mjs$/, ".log")), saida + `\n[rodar] ${passou ? "ok" : "FALHOU"} · ${motivo} · ${seg} s\n`);
+      ok({ arq, passou, motivo, seg, saida });
+    });
+  });
+}
+
+await mkdir(LOGS, { recursive: true });
+const falhas = [];
+
+const demo = await conferirDemo(lista);
+if (demo.length) {
+  console.log(`conferência de demo: ${demo.length} goto sem dizer qual demo abre`);
+  demo.forEach((e) => console.log("  - " + e));
+  falhas.push("conferência de demo");
+}
+
+if (!semBuild) {
+  try { execFileSync("python3", [join(RAIZ, "tools/preview_build.py")], { cwd: RAIZ, stdio: "inherit" }); }
+  catch { console.log("smokes=0 falharam=1 -> preview_build.py"); process.exit(1); }
+}
+
+console.log(`rodando ${lista.length} smoke(s), ${PARALELO} por vez, tempo-limite de ${TEMPO / 1000} s cada`);
+const fila = [...lista];
+const resultados = [];
+async function trabalhador() {
+  while (fila.length) {
+    const arq = fila.shift();
+    const r = await rodar(arq);
+    resultados.push(r);
+    console.log(`${r.passou ? "ok    " : "FALHOU"} ${arq.padEnd(24)} ${String(r.seg).padStart(4)} s${r.passou ? "" : "  (" + r.motivo + ")"}`);
+    if (!r.passou) {
+      const fim = r.saida.trim().split("\n").slice(-20);
+      fim.forEach((l) => console.log("         │ " + l));
+    }
+  }
+}
+await Promise.all(Array.from({ length: Math.min(PARALELO, lista.length) }, trabalhador));
+
+const caidos = resultados.filter((r) => !r.passou).map((r) => r.arq.replace(/\.mjs$/, ""));
+caidos.sort();
+falhas.push(...caidos);
+console.log(`\nsmokes=${lista.length} falharam=${caidos.length}${caidos.length ? " -> " + caidos.join(", ") : ""}` + (demo.length ? ` (+ conferência de demo: ${demo.length})` : ""));
+console.log(`saída completa de cada smoke em ${LOGS}`);
+process.exit(falhas.length ? 1 : 0);

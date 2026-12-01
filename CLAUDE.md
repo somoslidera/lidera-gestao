@@ -22,7 +22,7 @@ Quem usa é dono de restaurante e a equipe dele, e **a maioria usa pelo celular*
 
 1. Branch a partir da `main` (`git switch -c <tema>`).
 2. Editar o `index.html` (ou `pdv/`, `supabase/`).
-3. Testar local: `python3 tools/preview_build.py && python3 tools/serve.py`, abrir `http://localhost:4179`.
+3. Testar local: `python3 tools/preview_build.py && python3 tools/serve.py`, abrir `http://localhost:4179`. Antes de abrir o PR, rodar os smokes com `node tools/smoke/rodar.mjs`: ele decide pelo código de saída de cada um e termina com `smokes=N falharam=M -> lista`. O mesmo script roda no GitHub em todo PR para a `main` (check "Smokes do preview"); check vermelho não vai para produção. Todo `pag.goto` de smoke diz qual demo abre (`?demo=base`, `?vazio=1` ou o comentário `// demo: …`). Veja `tools/README.md`.
 4. Abrir o PR (o modelo em `.github/pull_request_template.md` já traz a checklist) com a etiqueta **`homologar`**. O Cloudflare Pages gera um link de preview, sem banco e com o restaurante de demonstração: `https://<branch-com-hifens>.flow-preview.pages.dev`, com o nome cortado em 28 caracteres. Por isso, prefira nomes de branch curtos. O link fixo `flow-preview.pages.dev` é a `main`, que já está em produção, e não serve para homologar.
    **Toda mudança de tela traz, no mesmo PR, os dados fictícios que a deixam visível no preview (em tools/preview_mock.js). O link de teste nunca pode abrir a tela nova vazia.** O preview abre com um restaurante fictício completo (cerca de 3 meses de histórico); `?demo=base` abre só a demo simples e `?vazio=1`, a base vazia. Veja `tools/README.md`.
 5. **Homologação:** quem vai usar testa no link do PR, no celular (390 px) e no computador, e comenta "homologado". Anexar o print no PR.
