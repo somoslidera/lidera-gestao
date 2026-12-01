@@ -3628,7 +3628,9 @@ function rotaSairDoApp(descartar){try{ROTA_ON=false;if(!ROTA_PEND||descartar)ROT
 // ‹ some de ativo na 1ª tela do Flow (não sai do app); › só fica ativo depois de voltar. HIST_MAX guarda até onde o avançar vai (por aba do navegador).
 let HIST_MAX=(()=>{try{return Math.max(HIST_I,+sessionStorage.getItem('flow_hmax')||0);}catch(e){return HIST_I;}})();
 function rotaPush(st,t,u){history.pushState(st,t,u);HIST_MAX=HIST_I;try{sessionStorage.setItem('flow_hmax',String(HIST_MAX));}catch(e){}}
-function rotaSeta(d){try{if(d<0){if(HIST_I>0)history.back();}else if(HIST_I<HIST_MAX)history.forward();}catch(e){}}
+// entrada de janela já fechada logo depois da 1ª tela: voltar cairia na mesma tela, então o ‹ fica inativo
+function rotaSoModalAntes(){const st=history.state;return HIST_I===1&&!!(st&&st.flow&&st.m)&&!rotaModalAberto();}
+function rotaSeta(d){try{if(d<0){if(HIST_I>0&&!rotaSoModalAntes())history.back();}else if(HIST_I<HIST_MAX)history.forward();}catch(e){}}
 const ROTA_FIN_NOMES={visao:'Visão Geral',lanc:'Lançamentos',pagar:'Contas a Pagar',receber:'Contas a Receber',permuta:'Permutas',fluxo:'Fluxo de Caixa',dre:'DRE',conc:'Conciliação',custosfixos:'Custos Fixos',param:'Parâmetros'};
 function rotaPodeTela(r){return !!ROUTES[r]&&(!MEMBRO_PERMS||MEMBRO_PERMS.includes(r)||r==='notificacoes');}
 function rotaIrTela(r){try{if(r==='estoque'){const a=estAbasPermitidas();if(a.length){estoqueTab=a[0][0];estReqSel=null;}}else if(r==='financeiro')finTab='visao';}catch(e){}go(r);}
@@ -3642,7 +3644,7 @@ function rotaTrilhaHTML(){const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&am
 function rotaNavAtualiza(){navSubAtualiza();try{
   const set=document.getElementById('rotaSetas'),tr=document.getElementById('rotaTrilha');if(!set||!tr)return;
   const on=ROTA_ON&&rotaTelaVisivel();set.style.display=on?'':'none';
-  const v=document.getElementById('rnVoltar'),a=document.getElementById('rnAvancar');if(v)v.disabled=!(HIST_I>0);if(a)a.disabled=!(HIST_I<HIST_MAX);
+  const v=document.getElementById('rnVoltar'),a=document.getElementById('rnAvancar');if(v)v.disabled=!(HIST_I>0)||rotaSoModalAntes();if(a)a.disabled=!(HIST_I<HIST_MAX);
   tr.innerHTML=on?rotaTrilhaHTML():'';}catch(e){}}
 /* ===== Menu lateral com subpáginas (estilo Vercel), subitens ocultáveis e menu escondido no computador (decisão D23) =====
    Item com subpáginas (NAV_SUB) ganha a seta ›: clicar no nome abre a tela e expande; clicar na seta só expande ou recolhe.
@@ -3778,7 +3780,7 @@ window.addEventListener('popstate',e=>{try{
   const alvo=rotaLer(location.hash);
   if(!alvo){if(temSt){history.go(dir);return;}rotaSync('replace');return;}   // entrada sem tela (ex.: painel Lidera): segue; # inválido: corrige
   rotaAplicaAba(alvo);go(alvo.rota,'replace');
-  if(temSt&&rotaHashDe(current)===antes)history.go(dir);   // nada mudou na tela (entrada repetida): continua para a próxima
+  if(temSt&&rotaHashDe(current)===antes&&(dir>0||HIST_I>0))history.go(dir);   // nada mudou na tela (entrada repetida): continua para a próxima, mas nunca antes da 1ª tela do Flow (sairia do app)
 }catch(err){}finally{rotaNavAtualiza();}});
 function normData(){
   DB.fin=DB.fin||{};const f=DB.fin;
