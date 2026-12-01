@@ -2202,11 +2202,11 @@ body.dark .prod-abas button.on{background:var(--card);color:#fff;border-color:va
 .op-card-acts{display:flex;justify-content:flex-end;margin-top:4px}
 .op-vazio{font-size:13px;color:var(--muted);padding:8px 0}
 /* ordem gravada (#146): "⋯" no rodapé com as ações raras e a perigosa (Cancelar ordem); o menu abre para cima, à esquerda */
-.op-dd{margin-right:auto}
-.op-dd .op-mais{width:40px;padding:0;justify-content:center;font-size:18px;line-height:1}
+.op-dd{margin-right:auto;display:flex}
+.op-dd .op-mais{width:42px;min-height:40px;padding:0;justify-content:center;font-size:18px;line-height:1}
 .op-dd .dd-menu{left:0;right:auto;top:auto;bottom:calc(100% + 6px)}
 .op-dd .dd-menu .op-perigo{color:var(--red)}
-@media(max-width:640px){.modal-foot .op-dd .op-mais{flex:0 0 46px;width:46px}.op-dd .dd-menu{left:12px;right:12px;bottom:12px}}
+@media(max-width:640px){.modal-foot .op-dd .op-mais{flex:0 0 46px;width:46px}.op-dd .dd-menu{position:absolute;left:0;right:auto;top:auto;bottom:calc(100% + 6px);min-width:220px}.op-dd .dd-menu .btn{min-height:44px}}
 .pc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .pc-bar .pc-busca{flex:1 1 220px;min-width:0;max-width:320px}
 .pc-bar select.input{width:auto;max-width:240px}
