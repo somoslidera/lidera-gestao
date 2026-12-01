@@ -1,6 +1,6 @@
 // Teste do login em 2 colunas e das boas-vindas em 3 passos (#61). Roda contra o _site/ (sem banco).
 // Login: no computador (1280 px) a arte (LOGIN_ARTE) fica à esquerda e o formulário à direita, lado a lado e sem rolagem
-// lateral; em 390 px só o formulário, numa coluna, sem rolagem lateral e com o botão Entrar de pelo menos 44 px. No código,
+// lateral, com a foto do LOGIN_ARTE (arquivo em assets/, ~1400 e ~900 px) e o véu da marca por cima; em 390 px só o formulário, numa coluna, sem rolagem lateral e com o botão Entrar de pelo menos 44 px. No código,
 // o fluxo de autenticação (entrar, criar conta, esqueci, nova senha, boot com o link #access_token) é igual ao da main e
 // a arte tem um único ponto de troca. Boas-vindas, só em conta nova (contaNova: sem lançamentos, fichas nem movimentos de
 // estoque): conta antiga (demo) com ?boasvindas=1 não vê e nada é gravado, nem para um membro da Equipe; conta nova
@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(AQUI, "../../_site");
 const PRINTS = join(AQUI, "prints");
-const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json" };
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp" };
 const srv = createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -94,6 +94,14 @@ async function rodar(largura, modo) {
       checa(m.arte && m.lado && m.arte.r <= m.lado.l + 1 && Math.abs(m.arte.t - m.lado.t) < 2, `${rot} login: arte e formulário não estão lado a lado`);
       checa(m.card && m.lado && m.card.l >= m.lado.l && m.card.r <= m.lado.r + 0.5, `${rot} login: o formulário não fica na coluna da direita`);
       checa(m.frase === m.esperado, `${rot} login: a frase da arte não vem do LOGIN_ARTE`);
+      // a foto do LOGIN_ARTE: está no fundo da coluna, o arquivo existe no site e abre como imagem de ~1400 e ~900 px
+      const foto = await pag.evaluate(async () => { const el = document.querySelector("#authScreen .auth-arte");
+        const bg = getComputedStyle(el).backgroundImage, veu = getComputedStyle(el, "::before").backgroundImage;
+        const tam = async (src) => { if (!src) return null; const i = new Image(); i.src = src; try { await i.decode(); return i.naturalWidth; } catch (e) { return 0; } };
+        return { bg, veu, grande: await tam(LOGIN_ARTE.imagem), menor: await tam(LOGIN_ARTE.imagemMenor), img: LOGIN_ARTE.imagem }; });
+      checa(foto.img && foto.bg.includes(foto.img.split("/").pop()), `${rot} login: a foto do LOGIN_ARTE não está no fundo da arte (${foto.bg.slice(0, 120)})`);
+      checa(foto.grande >= 1200 && foto.menor >= 800, `${rot} login: a foto não abriu (${foto.grande} / ${foto.menor} px)`);
+      checa(/gradient/.test(foto.veu), `${rot} login: sem o véu sobre a foto (o texto pode ficar ilegível)`);
     } else {
       checa(!m.arte || !m.arte.vis, `${rot} login: no celular a arte deveria sumir (só o formulário)`);
       checa(m.card && m.card.l >= 0 && m.card.r <= m.vw + 0.5, `${rot} login: o formulário sai da tela`);
@@ -126,7 +134,7 @@ async function rodar(largura, modo) {
   // ---------- conta nova: abre 1x, navega e não volta ----------
   {
     const { ctx, pag, erros, toque } = await abrir(largura, modo, "/?contanova=1");
-    await pag.waitForSelector("#bvPassos", { timeout: 6000 }).catch(() => {});
+    await pag.waitForSelector("#bvPassos", { timeout: 6000 }).catch(() => {}); await pag.waitForTimeout(500);   // a folha sobe com animação: mede depois
     let e = await bvEstado(pag);
     checa(e && e.passo === 1 && e.dots === 3 && e.n === "Passo 1 de 3" && e.etapa === "produtos", `${rot} boas-vindas: não abriram no passo 1 de 3 (${JSON.stringify(e)})`);
     checa(e && e.tit === "Cadastre seus produtos" && e.prim === "proximo" && !e.voltar, `${rot} boas-vindas: passo 1 com título ou botões errados`);
@@ -188,7 +196,7 @@ async function rodar(largura, modo) {
   }
 }
 
-for (const modo of ["light", "dark"]) for (const l of [1280, 390]) {
+for (const [modo, l] of [["light", 1440], ["light", 1280], ["light", 390], ["dark", 1280], ["dark", 390]]) {
   try { await rodar(l, modo); } catch (e) { falhas.push(`${l} ${modo}: parou no meio: ${String(e).split("\n")[0]}`); }
 }
 await nav.close(); srv.close();

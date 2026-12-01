@@ -31,6 +31,7 @@ jobs:
           mkdir _publicar
           cp index.html versao.json CNAME _publicar/
           cp -R pdv _publicar/pdv
+          cp -R assets _publicar/assets
           touch _publicar/.nojekyll
           find _publicar -type f | sort
 

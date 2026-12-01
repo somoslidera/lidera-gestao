@@ -756,8 +756,11 @@ body.dark .hero-card{background:linear-gradient(135deg,#22386B 0%,#16244A 60%,#0
   #authScreen .auth-arte{display:flex;flex:1 1 56%;min-width:0;position:relative;overflow:hidden;align-items:flex-end;padding:56px 56px 64px;color:#fff;
     background:radial-gradient(620px 420px at 18% 12%,rgba(164,138,87,.38),transparent 62%),radial-gradient(520px 380px at 92% 96%,rgba(164,138,87,.22),transparent 60%),
       repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 26px),linear-gradient(160deg,#27457f 0%,#1D3573 55%,#101F42 100%)}
-  #authScreen .auth-arte.com-img{background-size:cover;background-position:center}
-  #authScreen .auth-arte.com-img::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,31,66,.05) 35%,rgba(16,31,66,.82) 100%)}
+  #authScreen .auth-arte.com-img{background-size:cover;background-repeat:no-repeat;background-color:#1D3573}
+  /* véu na cor da marca: leve no alto (a foto aparece), forte embaixo (o texto fica legível), toque dourado no canto */
+  #authScreen .auth-arte.com-img::before{content:'';position:absolute;inset:0;
+    background:radial-gradient(520px 360px at 0% 0%,rgba(164,138,87,.22),transparent 70%),
+      linear-gradient(180deg,rgba(29,53,115,.18) 0%,rgba(29,53,115,.10) 38%,rgba(16,31,66,.72) 68%,rgba(16,31,66,.94) 100%)}
   #authScreen .auth-arte::after{content:'';position:absolute;left:56px;top:56px;width:64px;height:3px;background:#A48A57;border-radius:2px}
   #authScreen .auth-arte-tx{position:relative;max-width:520px}
   #authScreen .auth-arte-wm{font-family:'Fraunces',serif;font-size:22px;font-weight:600;margin-bottom:26px}
@@ -13109,13 +13112,20 @@ function senhaEsconder(){document.querySelectorAll('.senha-box').forEach(w=>{con
 
 /* ---- LOGIN ---- */
 /* Coluna da esquerda do login no computador (#61). ÚNICO ponto para trocar a arte da Lidera:
-   imagem = caminho ou URL da imagem (vazio = placeholder neutro na identidade, azul e dourado, desenhado no CSS);
-   frase e sub = o texto de valor por cima da arte. No celular a coluna some e fica só o formulário. */
-const LOGIN_ARTE={imagem:'',frase:'A gestão do seu restaurante num lugar só.',sub:'Custo do cardápio, estoque e financeiro, com o acompanhamento da Lidera.'};
+   imagem = caminho ou URL da imagem grande (~1400 px; vazio = placeholder azul e dourado desenhado no CSS);
+   imagemMenor = a mesma imagem menor (~900 px), usada em tela comum, com a grande nas telas de alta densidade (opcional);
+   foco = qual parte da foto fica sempre à vista (background-position, ex.: '60% 25%');
+   frase e sub = o texto de valor por cima da arte. No celular a coluna some e fica só o formulário.
+   Arquivo do repo fica em assets/ (publicado pelo .github/workflows/pages.yml). Foto provisória: banco de imagens com
+   licença livre (Pexels), até a Lidera mandar a definitiva; origem e licença no PR #123. */
+const LOGIN_ARTE={imagem:'assets/login-arte-1400.webp',imagemMenor:'assets/login-arte-900.webp',foco:'60% 25%',
+  frase:'A gestão do seu restaurante num lugar só.',sub:'Custo do cardápio, estoque e financeiro, com o acompanhamento da Lidera.'};
 /* Login e demais telas de acesso em 2 colunas: arte à esquerda (só no computador) e o cartão do formulário à direita.
    Só muda a moldura: os campos, os ids e as funções de entrar, criar conta e senha continuam os mesmos. */
-function authHTML(card){const img=String(LOGIN_ARTE.imagem||'').trim();
-  return `<div class="auth-arte${img?' com-img':''}" aria-hidden="true"${img?` style="background-image:url('${esc(img)}')"`:''}><div class="auth-arte-tx">
+function authHTML(card){const img=String(LOGIN_ARTE.imagem||'').trim(),menor=String(LOGIN_ARTE.imagemMenor||'').trim();
+  const u=s=>`url('${esc(s)}')`;
+  const estilo=img?` style="background-image:${u(img)};${menor?`background-image:image-set(${u(menor)} 1x,${u(img)} 2x);`:''}background-position:${esc(LOGIN_ARTE.foco||'center')}"`:'';
+  return `<div class="auth-arte${img?' com-img':''}" aria-hidden="true"${estilo}><div class="auth-arte-tx">
       <div class="auth-arte-wm">Flow <span>by Lidera</span></div>
       <div class="auth-arte-frase">${esc(LOGIN_ARTE.frase||'')}</div>
       <div class="auth-arte-sub">${esc(LOGIN_ARTE.sub||'')}</div></div></div>
