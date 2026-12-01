@@ -3855,7 +3855,9 @@ function lcFornSelectHTML(ins){const lista=insFornecedores(ins.id);const atual=i
 function lcFornSet(insId,v){const ins=DB.insumos[insId];if(!ins)return;if(v==='__outro__'){const n=prompt('Nome do fornecedor para esta compra:');if(!n||!n.trim()){viewEstoque();return;}v=n.trim();ensureFornecedor(v);}
   if(v==='__sem__')ins.fornecedorCompra='';else ins.fornecedorCompra=v;if(v==='__sem__')ins.fornecedorCompra=' ';save();viewEstoque();}
 const LC_AGRUP={fornecedor:{rot:'fornecedor',de:x=>x.fornecedor||'Sem fornecedor'},categoria:{rot:'categoria',de:x=>x.sub||x.cat||'Sem categoria'}};
-let LC=Object.assign({agrup:'fornecedor',sel:[]},(function(){try{return JSON.parse(localStorage.getItem('flow_lc')||'{}');}catch(e){return {};}})());
+/* "Mostrar todos" (#97): LC.todos=true lista, por fornecedor, todos os produtos comprados (não os porcionados), do crítico ao acima do mínimo,
+   com a quantidade a pedir preenchida (sugestão ou 0) e editável. Padrão: só sugeridos. Fica neste aparelho (flow_lc). */
+let LC=Object.assign({agrup:'fornecedor',sel:[],todos:false},(function(){try{return JSON.parse(localStorage.getItem('flow_lc')||'{}');}catch(e){return {};}})());
 function lcSet(k,v){LC[k]=v;if(k==='agrup')LC.sel=[];try{localStorage.setItem('flow_lc',JSON.stringify(LC));}catch(e){}viewEstoque();}
 function lcToggle(key){const i=LC.sel.indexOf(key);if(i>=0)LC.sel.splice(i,1);else LC.sel.push(key);try{localStorage.setItem('flow_lc',JSON.stringify(LC));}catch(e){}viewEstoque();}
 // Categoria (grupo DRE) → Subcategoria dependentes, iguais às dos Lançamentos (fonte: DB.categorias)
