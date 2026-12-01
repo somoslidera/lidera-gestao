@@ -400,7 +400,9 @@
       if(pE)opNova('mock-op-1',pE.data,'concluida',[opIt('estrog',0,pE)],{obs:'Reposição da semana',concluidaEm:emISO(pE.data,'15:00')});
       opNova('mock-op-2',diasSoma(HOJE,-5),'cancelada',[opIt('molho',30)],{obs:'Evento adiado'});
       if(pF){var itF=opIt('feijoada',Math.ceil((+pF.qtd||0)/0.4)+20,pF);opNova('mock-op-3',diasSoma(HOJE,-1),'producao',[itF,opIt('estrog',25)],{obs:'Feijoada de sábado'});}
-      opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',40)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
+      /* #127: a Nº 4 pede 200 porções de estrogonofe (44 kg), perto da média das produções do histórico (45 kg): "Registrar produzido"
+         grava em 1 passo; digitar 440000 g (um zero a mais) mostra o aviso de fora da média e pede a 2ª confirmação. */
+      opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',200)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
       opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});}catch(e){}
 
     /* ---------- equipe com acesso ---------- */

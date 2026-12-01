@@ -1685,6 +1685,9 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
 .ux-conf-t{font-family:'Fraunces',serif;font-size:18px;font-weight:700;color:var(--ink);line-height:1.25}
 .ux-conf-x{font-size:13px;color:var(--muted);line-height:1.55;margin-top:8px}
 .ux-conf-b{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+/* #127: quantidade da produção fora da média (etapa 1 no campo; etapa 2 com os botões empilhados no celular) */
+.input.pr-fora{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-bg)}
+@media(max-width:640px){.pr-conf .ux-conf-b{flex-direction:column-reverse}.pr-conf .ux-conf-b .btn{width:100%}}
 .ux-conf-ico{display:inline-flex;width:22px;height:22px;color:var(--amber);vertical-align:-3px;margin-right:8px}.ux-conf-ico svg{width:22px;height:22px}
 .ux-conf-lista{margin:10px 0 0;padding:0;list-style:none;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .ux-conf-lista li{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;font-size:13px;color:var(--ink);border-top:1px solid var(--line)}.ux-conf-lista li:first-child{border-top:0}
@@ -12895,6 +12898,19 @@ function estProdArmsDoMembro(d){if(!d)return '';const ids=estProdIdsPermitidos()
     const de=ids.includes(EST_ARM_PRINCIPAL)?EST_ARM_PRINCIPAL:comSaldo;if(!de)return 'Você não tem setor de produção vinculado. Peça ao administrador.';d.armDe=de;}
   if(!ids.includes(d.armPara))d.armPara=ids.find(id=>id!==EST_ARM_PRINCIPAL)||d.armDe;
   return '';}
+/* quantidade fora da média (#127): compara com a média das últimas produções do mesmo preparado e pede confirmação em 2 etapas.
+   Decisões provisórias (a confirmar na homologação), cada uma numa constante: limite ±50%, média das últimas 10, só avisa com 3 ou mais. */
+const PROD_MEDIA_LIMITE=50,PROD_MEDIA_ULTIMAS=10,PROD_MEDIA_MIN_REG=3;
+function prodMedia(subId){const L=estProducoes().filter(p=>p.subId===subId&&+p.qtd>0).map((p,i)=>({p,i})).sort((a,b)=>((b.p.data||'').localeCompare(a.p.data||''))||(b.i-a.i)).slice(0,PROD_MEDIA_ULTIMAS);
+  if(L.length<PROD_MEDIA_MIN_REG)return null;return {media:L.reduce((s,x)=>s+(+x.p.qtd),0)/L.length,n:L.length};}
+function prodForaMedia(sub,qtd){if(!sub||!(qtd>0))return null;const m=prodMedia(sub.id);if(!m||!(m.media>0))return null;const pct=Math.round((qtd/m.media-1)*100);
+  return Math.abs(pct)>PROD_MEDIA_LIMITE?{pct,media:m.media,n:m.n,acima:pct>0}:null;}
+function prodQtdMediaTxt(sub,q){return estQReqBase(q,sub)+(prepPorcao(sub)?' ('+prepPorcaoTxt(sub,q)+')':'');}
+function prodForaMediaTxt(sub,qtd,f){return `<b>${prodQtdMediaTxt(sub,qtd)}</b> está <b>${Math.abs(f.pct)}% ${f.acima?'acima':'abaixo'} da média</b> (média: ${prodQtdMediaTxt(sub,f.media)}, das últimas ${f.n} produções)`;}
+function prodMediaAviso(sub,qtd){const f=prodForaMedia(sub,qtd);const box=$('#pr_media');
+  ['#pr_qtd','#pr_porc'].forEach(s=>{const el=$(s);if(el){el.classList.toggle('pr-fora',!!f);el.setAttribute('aria-invalid',f?'true':'false');}});
+  if(box){box.innerHTML=f?`<div class="alert alert-amber" style="display:flex;gap:8px;align-items:flex-start;margin:0 0 10px">${icoWarn}<div>${prodForaMediaTxt(sub,qtd,f)}. Confira se não houve erro de digitação.</div></div>`:'';box.style.display=f?'block':'none';}
+  return f;}
 function estProducaoModal(subId){if(!pode('producao'))return toast('Seu acesso não permite registrar produção');const subs=estSubprodutos();if(!subs.length)return toast('Marque um preparado como subproduto com estoque primeiro');
   const sub=DB.insumos[subId]||subs[0];const multi=estMultiArm();const cfg=estCfg();
   if(!estProdDraft||estProdDraft.subId!==sub.id){estProdDraft={subId:sub.id,data:hojeISO(),qtd:+sub.rendimento||1,armDe:EST_ARM_PRINCIPAL,armPara:cfg.armVendas,comps:estReceitaPara(sub,+sub.rendimento||1).map(x=>({insumoId:x.insumoId,q:x.q})),obs:'',forn:estProdFornPadrao(sub)};}
@@ -12904,6 +12920,7 @@ function estProducaoModal(subId){if(!pode('producao'))return toast('Seu acesso n
     <div class="grid-2"><div class="field"><label>Subproduto <span class="hint">digite para buscar</span></label><input class="input" id="pr_sub" autocomplete="off" value="${esc(sub.nome)}" onfocus="this.select()" oninput="estProdSubAbrir(this)" onclick="estProdSubAbrir(this)" onkeydown="estSugTecla(event)" onblur="estProdSubSaiu(this)"></div>
       <div class="field"><label>${prepPorcao(sub)?'Peso total produzido':'Quantidade produzida'} <span class="hint">${u}</span></label><input class="input" id="pr_qtd" type="number" step="0.001" min="0" value="${d.qtd}" oninput="estProdRecalc(true)"></div>
       ${prepPorcao(sub)?`<div class="field"><label>${esc(prepPlural(prepPorcao(sub).nome,2).replace(/^./,c=>c.toUpperCase()))} produzidas <span class="hint">${estQ(prepPorcao(sub).base,bSym(sub.uni))} cada</span></label><input class="input" id="pr_porc" type="number" step="1" min="0" inputmode="numeric" value="${Math.round((prepPorcoesDe(sub,d.qtd)||0)*10)/10}" oninput="estProdPorcoes(this.value)"></div>`:''}</div>
+    <div id="pr_media" role="status" style="display:none"></div>
     ${rf.length?`<div class="field"><label>Fornecedor do bruto <span class="hint">muda o rendimento esperado</span></label><select class="input" id="pr_forn" onchange="estProdDraft.forn=this.value;estProdRecalc()"><option value="">Padrão da receita (${estQ(sub.rendimento||1,u)})</option>${rf.map(r=>`<option value="${esc(r.forn)}" ${d.forn===r.forn?'selected':''}>${esc(r.forn)} · rende ${estQ(r.rend,u)}</option>`).join('')}</select></div>`:''}
     <div class="grid-2"><div class="field"><label>Data</label><input type="date" class="input" id="pr_data" value="${d.data}" onchange="estProdDraft.data=this.value"></div>
       ${multi?`<div class="field"><label>Brutos saem de / porcionado entra em</label><div style="display:flex;gap:6px">${estArmSelect('pr_de',d.armDe,`style="flex:1" onchange="estProdDraft.armDe=this.value;estProdRecalc()"`)}${estArmSelect('pr_para',d.envPrincipal&&estProdRetDe(d)?EST_PROD_RET:d.armPara,`style="flex:1" onchange="estProdParaMuda(this.value)"`,estProdRetDe(d)?`<option value="${EST_PROD_RET}" ${d.envPrincipal?'selected':''}>Estoque principal (pede aceite)</option>`:'')}</div><div id="pr_ret_hint">${estProdRetHint(d)}</div></div>`:`<div class="field"><label>Observação <span class="hint">opcional</span></label><input class="input" id="pr_obs" value="${esc(d.obs)}" placeholder="Ex.: lote da manhã" oninput="estProdDraft.obs=this.value"></div>`}</div>
@@ -12933,18 +12950,24 @@ function estProdRecalc(deQtd){const d=estProdDraft;const sub=DB.insumos[d.subId]
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 110px 110px;gap:6px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ins.nome)}</div><div style="font-size:11px;color:${sal<(+c.q||0)?'var(--red)':'var(--soft)'}">saldo ${estQ(sal,u)}${sal<(+c.q||0)?' · vai ficar negativo':''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${c.q}" style="text-align:right;padding:6px 8px" oninput="estProdDraft.comps[${i}].q=parseFloat(this.value)||0;estProdRecalc()"><div style="text-align:right;font-size:12.5px">${fmtBRL(custo)}</div></div>`;}).join('')||'<div class="gp-mini">A receita deste subproduto não tem ingredientes.</div>';
   const un=d.qtd?total/d.qtd:0;const teor=estReceitaPara(sub,sub.rendimento||1);const ref=teor.find(x=>d.comps.some(c=>c.insumoId===x.insumoId));let rend='';const esperado=estProdEsperado(sub,d.forn);
   if(ref){const usado=d.comps.find(c=>c.insumoId===ref.insumoId);const rt=ref.q?(usado.q/ref.q)*esperado:0;if(rt>0)rend=`<span title="Pela receita${d.forn?' (fornecedor '+esc(d.forn)+')':''}, essa quantidade de ${esc((DB.insumos[ref.insumoId]||{}).nome||'')} renderia ${estQ(rt,uSym(sub.uni))}">rendimento <b style="color:${d.qtd/rt<0.9?'var(--red)':d.qtd/rt<1?'var(--amber)':'var(--green)'}">${Math.round(d.qtd/rt*100)}%</b> <span class="gp-mini">esperado ${estQ(rt,uSym(sub.uni))}</span></span>`;}
+  prodMediaAviso(sub,d.qtd);
   const t=$('#pr_tot');if(t)t.innerHTML=`${opQtdAviso(sub,d.qtd)}<span>Custo dos ingredientes <b>${fmtBRL(total)}</b></span><span>Custo por ${uSym(sub.uni)} <b style="color:var(--navy)">${fmtBRL(un)}</b> <span class="gp-mini">(hoje ${fmtBRL(estCustoAtual(sub))})</span></span>${rend}`;
   const piso=estProdPiso(sub,d.comps);const ap=$('#pr_aprov');if(ap){const abaixo=!!(piso&&d.qtd>0&&d.qtd<piso.piso);if(abaixo&&ap.style.display==='none'){ap.innerHTML=estProdAprovHTML(sub,piso,d.qtd);}else if(abaixo){const m=$('#pr_motivo');if(m)ap.querySelector('.alert div div').innerHTML=`<b>Rendimento abaixo do mínimo aceito.</b> Esta produção rendeu ${estQ(d.qtd,uSym(sub.uni))}; o piso para o bruto usado é ${estQ(piso.piso,uSym(sub.uni))} (mínimo ${estQ(piso.minimo,uSym(sub.uni))}${(+sub.toler>0)?', tolerância '+sub.toler+'%':''}). Só conclui com aprovação de um responsável.`;}ap.style.display=abaixo?'block':'none';d.abaixoMin=abaixo;d.piso=piso;}}
-function estProducaoSalvar(){const d=estProdDraft;if(!d)return;if(!pode('producao'))return toast('Seu acesso não permite registrar produção');const sub=DB.insumos[d.subId];if(!sub)return;const qtd=parseFloat(($('#pr_qtd')||{}).value)||d.qtd;if(!(qtd>0))return toast('Informe a quantidade produzida');
+function estProducaoSalvar(confirmado){const d=estProdDraft;if(!d)return;if(!pode('producao'))return toast('Seu acesso não permite registrar produção');const sub=DB.insumos[d.subId];if(!sub)return;const qtd=parseFloat(($('#pr_qtd')||{}).value)||d.qtd;if(!(qtd>0))return toast('Informe a quantidade produzida');
   const selDe=$('#pr_de'),selPara=$('#pr_para');if(selDe)d.armDe=selDe.value;if(selPara){if(selPara.value===EST_PROD_RET){d.envPrincipal=true;d.armPara=estProdRetDe(d)||d.armPara;}else{d.envPrincipal=false;d.armPara=selPara.value;}}   // grava o que a tela mostra
   const retDe=d.envPrincipal?estProdRetDe(d):'';if(d.envPrincipal&&!retDe)return toast('Só setores de produção devolvem ao principal (marque "produção" no armazém em Estoque › configurar)');
   const ids=estProdIdsPermitidos();if(ids&&(!ids.includes(d.armDe)||!ids.includes(d.armPara)))return toast('Você só registra produção nos seus setores: escolha a origem e o destino de novo');
-  if(opQtdAviso(sub,qtd)&&!confirm('Quantidade fora do comum: '+estQReqBase(qtd,sub)+' ('+fmtN(qtd/((+sub.rendimento)||1),0)+' receitas). Registrar assim mesmo?'))return;
+  const fora=prodForaMedia(sub,qtd);   // #127: fora da média pede a confirmação do Flow mais abaixo (no lugar deste confirm)
+  if(!fora&&opQtdAviso(sub,qtd)&&!confirm('Quantidade fora do comum: '+estQReqBase(qtd,sub)+' ('+fmtN(qtd/((+sub.rendimento)||1),0)+' receitas). Registrar assim mesmo?'))return;
   const comps=d.comps.filter(c=>c.insumoId&&c.q>0);if(!comps.length)return toast('Informe os ingredientes consumidos');
   const extra={forn:d.forn||'',esperado:estProdEsperado(sub,d.forn)};const piso=estProdPiso(sub,comps);
   if(piso&&qtd<piso.piso){const motivo=(($('#pr_motivo')||{}).value||'').trim();if(!motivo)return toast('Produção abaixo do mínimo: informe o motivo');
     const chk=$('#pr_aprovo');const aprovador=chk?(chk.checked?(quemSou()||'responsável'):''):((($('#pr_aprovador')||{}).value||'').trim());if(!aprovador)return toast(chk?'Marque a aprovação para concluir':'Informe quem aprovou esta produção');
     Object.assign(extra,{abaixoMin:true,piso:piso.piso,minimo:piso.minimo,motivo,aprovadoPor:aprovador,por:quemSou()});}
+  if(fora&&confirmado!==true){prodMediaAviso(sub,qtd);   // etapa 2: a janela repete o número; Voltar não grava e devolve ao campo
+    uxConfirma({titulo:'Confirme a quantidade',aviso:true,semFundo:true,texto:`Você vai registrar ${prodForaMediaTxt(sub,qtd,fora)} de <b>${esc(sub.nome)}</b>.<br><br>A quantidade está certa?`,sim:'Sim, a quantidade está certa',nao:'Voltar e corrigir'},
+      ()=>estProducaoSalvar(true),()=>{const el=$('#pr_porc')||$('#pr_qtd');if(el){el.focus();try{el.select();}catch(e){}}});
+    const c=$('#uxConfirm');if(c)c.classList.add('pr-conf');return;}
   const p=estProduzir(Object.assign({subId:sub.id,qtd,data:d.data,armDe:d.armDe,armPara:d.armPara,comps,obs:(($('#pr_obs')||{}).value||'').trim()},extra));if(!p)return toast('Não foi possível registrar');
   if(d.opId!=null&&d.opItem!=null)opRegistrar(d.opId,d.opItem,p);
   let retOk=false;if(retDe&&d.armPara===retDe&&p.qtd>0){const r={id:uid(),data:d.data||hojeISO(),de:retDe,itens:[{insumoId:sub.id,qEnv:estR(p.qtd,3)}],obs:'Produção de '+fmtDataBR(d.data||hojeISO()),por:quemSou(),criadoEm:new Date().toISOString(),status:'pendente',prodId:p.id};estRetornos().push(r);retOk=true;
