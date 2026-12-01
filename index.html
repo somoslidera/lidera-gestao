@@ -12413,6 +12413,25 @@ function estReqImprimir(id){const r=estRequisicoes().find(x=>x.id===id);if(!r)re
   const fim=()=>{document.body.classList.remove('print-contagem');pa.innerHTML='';window.removeEventListener('afterprint',fim);};
   window.addEventListener('afterprint',fim);window.print();setTimeout(fim,1500);}
 function estReqSet(id,k,v){const r=estRequisicoes().find(x=>x.id===id);if(!r||!estReqEditavel(r)||!estReqMinha(r))return;if(k==='para'&&!estReqDestinoOk(v))return toast('Você só requisita para o seu setor');if(k==='de'&&meusSetores()&&!pode('req_separar'))return toast('A origem da requisição é definida pelo estoque');r[k]=v;save();if(k==='de'||k==='para')viewEstoque();}
+/* #130: a previsão da Nova requisição mostra só o que é do setor PARA. O vínculo produto ↔ setor é o mesmo de prodNoSetor:
+   "Disponível nos setores" do produto, senão a subcategoria em Categorias (setor sem vínculo nenhum vê o que não é de outro setor).
+   Prato (ficha) e preparado sem vínculo próprio valem pelos ingredientes: 's' = algum ingrediente é do setor, 'n' = todos são de
+   outro setor, '' = sem como saber (fica). */
+function estReqInsRel(ins,arm,seen){if(!ins)return '';
+  if(Array.isArray(ins.setores)&&ins.setores.length)return ins.setores.includes(arm)?'s':'n';
+  if(ins.tipo==='preparado'){const l=catSetoresDe(ins.grupo||'CMV',ins.sub||ins.cat||'');if(l.length)return l.includes(arm)?'s':'n';
+    seen=seen||new Set();if(seen.has(ins.id))return '';const s2=new Set(seen);s2.add(ins.id);return estReqCompsRel(ins.comps,arm,s2);}
+  return prodNoSetor(ins,arm)?'s':'n';}
+function estReqCompsRel(comps,arm,seen){let v='';for(const c of (comps||[])){const x=estReqInsRel(DB.insumos[c[0]],arm,seen);if(x==='s')return 's';if(x==='n')v='n';}return v;}
+/* insumo bruto LIGADO ao setor: só o vínculo explícito (produto ou subcategoria), nunca o "setor sem vínculo vê tudo" */
+function estReqInsLigado(ins,arm){if(!ins||ins.tipo==='preparado'||!estEstocavel(ins))return false;
+  if(Array.isArray(ins.setores)&&ins.setores.length)return ins.setores.includes(arm);return catSetoresDe(ins.grupo||'CMV',ins.sub||ins.cat||'').includes(arm);}
+function estReqSetorFiltra(arm){return !!arm&&arm!==EST_ARM_PRINCIPAL&&estMultiArm();}
+/* a linha da previsão (ficha, 'prep:<id>' ou 'ins:<id>') vale para o setor? */
+function estReqNoSetor(k,arm){if(!estReqSetorFiltra(arm))return !String(k).startsWith('ins:');k=String(k);
+  if(k.startsWith('ins:'))return estReqInsLigado(DB.insumos[k.slice(4)],arm);
+  if(k.startsWith('prep:'))return estReqInsRel(DB.insumos[k.slice(5)],arm)!=='n';
+  const f=DB.fichas[k];return !!f&&estReqCompsRel(f.comps,arm)!=='n';}
 function estReqPrepsHTML(r,prev,fechada){const todos=Object.values(DB.insumos).filter(i=>i.tipo==='preparado').sort((a,b)=>a.nome.localeCompare(b.nome));
   const est=todos.filter(p=>p.estocavel&&prodNoSetor(p,r.para)),hora=todos.filter(p=>!p.estocavel&&(p.comps||[]).length);if(!est.length&&!hora.length)return '';
   const cab=(t,h)=>`<tr><td colspan="2" style="padding:10px 0 2px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--navy);font-weight:700;border:0">${t} <span class="gp-mini" style="text-transform:none;letter-spacing:0;font-weight:400">${h}</span></td></tr>`;
