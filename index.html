@@ -443,6 +443,12 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
   .topbar #topActions:empty{display:none}
   .topbar #topActions>*{flex:0 0 auto}
   .topbar #topActions>div{display:flex!important;flex-wrap:nowrap!important;gap:8px}
+  /* Dashboard (#74): período e "Comparar com" em duas linhas, cada um na largura toda (nada escondido à direita) */
+  .topbar #topActions>div.per-sel{flex:1 1 100%;flex-wrap:wrap!important}
+  .dsh-legend{flex-wrap:wrap;justify-content:flex-end;row-gap:2px}
+  .topbar #topActions .per-sel>select.input{flex:1 1 100%;max-width:none!important;width:100%}
+  .topbar #topActions .per-cmp{flex:1 1 100%;min-width:0}
+  .topbar #topActions .per-cmp select.input{flex:1 1 0;min-width:0;max-width:none}
   .topbar #topActions .btn{min-height:38px;padding:8px 12px;font-size:13px;white-space:nowrap}
   .topbar #topActions .input,#topActions select.input{min-height:38px;font-size:15px;width:auto;min-width:150px;padding:6px 10px}
   .content{padding:12px}
@@ -1075,7 +1081,6 @@ thead th{letter-spacing:.7px}
 .catpick .cp-col{overflow:auto;padding:6px;max-height:inherit}.catpick .cp-g{border-right:1px solid var(--line);background:var(--bg)}.catpick .cp-h{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;padding:6px 10px 4px;position:sticky;top:0;background:inherit}
 .catpick button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--ink);background:transparent;border:0;cursor:pointer}.catpick .cp-g button.on,.catpick .cp-g button:hover{background:var(--navy);color:#fff}.catpick .cp-s button:hover{background:var(--amber-bg);color:var(--navy)}.catpick .cp-n{margin-left:auto;font-size:11px;opacity:.6}.catpick .cp-g button.on .cp-n{opacity:.8}.catpick .cp-empty{font-size:13px;color:var(--soft);padding:10px}.catpick .cp-only{margin-top:6px;border-top:1px solid var(--line)!important;border-radius:0 0 9px 9px;color:var(--muted);font-size:12px}.catpick .cp-rec{font-size:9.5px;font-weight:800;letter-spacing:.3px;color:var(--green);background:var(--green-bg);border-radius:6px;padding:1px 5px}.catpick .cp-g button.on .cp-rec{background:rgba(255,255,255,.2);color:#fff}
 @media(max-width:640px){.catpick{inset:auto 0 0 0;border-radius:16px 16px 0 0;grid-template-columns:1fr;max-height:78vh;box-shadow:0 -10px 40px rgba(16,32,63,.3)}.catpick .cp-col{max-height:78vh}.catpick .cp-g{border-right:0}.catpick button{padding:12px 14px;font-size:15px}.catpick .cp-back{color:var(--navy);font-weight:700}}
-.nav-badge{margin-left:auto;background:var(--gold);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px;min-width:18px;text-align:center;line-height:16px}
 .pc-row{display:grid;grid-template-columns:28px 1fr 118px 96px 96px 96px 118px 64px;gap:6px;align-items:center;margin-bottom:6px}.pc-row .input{padding:6px 8px}.pc-row .money-inp{padding-left:34px}.pc-cob{font-weight:700;font-size:13px;color:var(--navy);text-align:right;white-space:nowrap}
 @media(max-width:640px){.pc-row{grid-template-columns:28px 1fr 1fr 64px;row-gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}.pc-row .pc-x{grid-column:1/5;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.pc-row .pc-x .input{font-size:13px;padding-left:28px}.pc-row .pc-x .money-pre{font-size:11px;left:8px}.pc-row .pc-x .pc-cob{grid-column:1/4;text-align:right;font-size:14px;padding-top:2px}.pc-row .pc-x .pc-cob::before{content:'Cobrança ';font-weight:400;color:var(--soft);font-size:11px}}
 .pt-ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.pt-ctl-f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.3px}.pt-ctl-f .input{padding:6px 9px;font-size:13px;min-width:170px}
@@ -1209,6 +1214,16 @@ body.dark .prm-chip{background:var(--card)}body.dark .prm-nav a:hover{background
 .dsh-kpi-val{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:clamp(20px,1.9vw,27px);font-weight:700;letter-spacing:-.6px;line-height:1.05;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dsh-kpi-foot{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsh-kpi-foot b{font-weight:700}
 .dsh-kpi-vis{margin-top:8px;min-height:12px}
+.per-cmp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}.per-cmp select{max-width:200px}
+.dsh-cmp{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.5;font-variant-numeric:tabular-nums}.dsh-cmp b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.dsh-cmp-card{flex-shrink:0;margin:-4px 0 6px}
+.dsh-var{display:inline-block;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.dsh-var.bom{background:var(--green-bg);color:var(--green)}.dsh-var.ruim{background:var(--red-bg);color:var(--red)}.dsh-var.igual{background:var(--bg);color:var(--muted)}
+.dsh-cmp b.dsh-var-rs{font-weight:600;color:var(--muted);white-space:nowrap}
+.dsh-vs{color:var(--soft);white-space:nowrap}.dsh-sembase{font-size:11px;color:var(--soft);font-style:normal;border:1px dashed var(--line);border-radius:99px;padding:0 7px;white-space:nowrap}
+.dsh-legend i.fantasma{background:var(--soft);opacity:.35}
+@media(max-width:1180px){.dsh-cmp{white-space:normal;overflow:visible}}   /* cartão estreito: a variação quebra a linha em vez de cortar (abaixo de 1180 px o Dashboard já rola) */
+@media(min-width:641px) and (max-width:1180px){.per-cmp span{font-size:0}.per-cmp span::after{content:'Comparar';font-size:12px}.per-sel>select.input{max-width:150px!important}.per-cmp select{max-width:160px}}
 .dsh-bullet{position:relative;height:8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:visible}
 .dsh-bullet i{display:block;height:100%;border-radius:99px}
 .dsh-bullet s{position:absolute;top:-4px;width:2px;height:14px;background:var(--ink);border-radius:4px;opacity:.6;margin-left:-1px}
@@ -1878,6 +1893,7 @@ body[data-tema=marinho] #topActions .btn-ghost:hover{background:rgba(255,255,255
 body[data-tema=marinho] #topActions .btn-primary{background:linear-gradient(180deg,#D8C190,#B99C64);color:#0E1A3A;box-shadow:0 10px 22px -12px rgba(0,0,0,.6)}
 body[data-tema=marinho] #topActions .input,body[data-tema=marinho] #topActions select.input{background-color:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24);color:#fff}
 body[data-tema=marinho] #topActions select.input option{color:#0E1A3A;background:#fff}
+body[data-tema=marinho] #topActions .per-cmp{color:rgba(255,255,255,.82)}
 body[data-tema=marinho] #saveStatus{filter:brightness(1.6)}
 body[data-tema=marinho] #view:has(.dsh-fit),body[data-tema=marinho] #view:has(.pill-filter.tabs){background:radial-gradient(640px 220px at 88% 0,rgba(201,176,126,.20),transparent 70%) top/100% 176px no-repeat local,linear-gradient(180deg,var(--band),var(--band2)) top/100% 176px no-repeat local}
 @media(max-width:900px){body[data-tema=marinho] #view:has(.dsh-fit),body[data-tema=marinho] #view:has(.pill-filter.tabs){background-size:100% 120px,100% 120px}}
@@ -1934,7 +1950,13 @@ body[data-tema=marinho]{--font-num:'Geist','Manrope',Inter,system-ui,sans-serif}
    Cores pela cor do próprio menu (currentColor): vale no claro, no escuro e nos temas opcionais. */
 .nav a .nav-chev{order:9;margin-left:auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin-right:-6px;border-radius:6px;opacity:.45;flex:0 0 auto;transition:transform .16s ease,opacity .12s,background-color .12s}
 .nav a .nav-chev svg,.nav a.active .nav-chev svg{width:14px;height:14px;opacity:1;color:inherit!important}
-.nav a:has(.nav-badge) .nav-chev{margin-left:4px}
+.nav a:has(.nav-ponto) .nav-chev{margin-left:0}
+/* contadores (#135): o número fica no subitem a que pertence (.nav-cont); o item de 1º nível ganha só um ponto (.nav-ponto)
+   quando algum número não está à vista (grupo recolhido, subitem oculto ou sem subpáginas). Cor do próprio menu, sem dourado. */
+.nav a .nav-ponto{order:8;margin-left:auto;width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.85;flex:0 0 auto}
+.nav .nav-sub a.nav-sa.tem-cont{opacity:.86}
+.nav .nav-sub a.nav-sa.tem-cont:hover,.nav .nav-sub a.nav-sa.tem-cont.on{opacity:1}
+.nav .nav-sub a.nav-sa .nav-cont{order:8;margin-left:auto;flex:0 0 auto;min-width:20px;height:18px;padding:0 6px;border-radius:999px;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11px;font-weight:700;line-height:18px;text-align:center;color:inherit;background:color-mix(in srgb,currentColor 18%,transparent)}
 .nav a .nav-chev:hover{opacity:.95;background:color-mix(in srgb,currentColor 12%,transparent)}
 .nav a.sub-aberto .nav-chev{transform:rotate(90deg)}
 .nav a .nav-chev:focus-visible,.nav-sa:focus-visible,.nav-olho:focus-visible,.nav-edit-b:focus-visible{outline:2px solid var(--gold-soft);outline-offset:1px}
@@ -2499,6 +2521,8 @@ function periodoRange(p){p=p||periodo;const now=new Date(),y=now.getFullYear(),m
   const iso=(yy,mm,dd)=>yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
   const ld=(yy,mm)=>new Date(yy,mm+1,0).getDate();
   if(p==='mesAnterior'){const pm=m===0?11:m-1,py=m===0?y-1:y;return{de:iso(py,pm,1),ate:iso(py,pm,ld(py,pm)),label:'Mês anterior',nm:1};}
+  // janelas móveis (#74): terminam hoje; nm em meses de 30 dias, para os fixos do período (totaisGerais)
+  if(p==='ult30'||p==='ult7'){const n=p==='ult30'?30:7,h=hojeISO();return{de:diasSoma(h,-(n-1)),ate:h,label:'Últimos '+n+' dias',nm:n/30,movel:true};}
   if(p==='ult3'){let sm=m-2,sy=y;if(sm<0){sm+=12;sy--;}return{de:iso(sy,sm,1),ate:iso(y,m,ld(y,m)),label:'Últimos 3 meses',nm:3};}
   if(p==='ano')return{de:iso(y,0,1),ate:iso(y,m,ld(y,m)),label:'Este ano ('+y+')',nm:m+1};
   if(p==='anoAnterior')return{de:iso(y-1,0,1),ate:iso(y-1,11,31),label:'Ano anterior ('+(y-1)+')',nm:12};
@@ -2506,9 +2530,15 @@ function periodoRange(p){p=p||periodo;const now=new Date(),y=now.getFullYear(),m
   return{de:iso(y,m,1),ate:iso(y,m,ld(y,m)),label:'Mês atual',nm:1};}
 function setPeriodo(v){periodo=v;if(v==='custom'&&!periodoCustom.de){const r=periodoRange('mesAtual');periodoCustom={de:r.de,ate:r.ate};}ROUTES[current].render();}
 function setPeriodoCustom(k,v){periodoCustom[k]=v;periodo='custom';if(periodoCustom.de&&periodoCustom.ate)ROUTES[current].render();}
-function periodoSeletor(){const opts=[['mesAtual','Mês atual'],['mesAnterior','Mês anterior'],['ult3','Últimos 3 meses'],['ano','Este ano'],['anoAnterior','Ano anterior'],['custom','Selecionar período…']];
-  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <select class="input" style="max-width:185px;height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box" onchange="setPeriodo(this.value)">${opts.map(([v,l])=>`<option value="${v}" ${periodo===v?'selected':''}>${l}</option>`).join('')}</select>
+/* "Comparar com" (#74, só no Dashboard): nada · período anterior (mesmo tamanho, logo antes) · mesmo período do ano anterior */
+let periodoComparar='nada';
+function setComparar(v){periodoComparar=v;ROUTES[current].render();}
+function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||periodo==='ult30'||periodo==='ult7';
+  const opts=[['mesAtual','Mês atual'],['mesAnterior','Mês anterior'],...(moveis?[['ult30','Últimos 30 dias'],['ult7','Últimos 7 dias']]:[]),['ult3','Últimos 3 meses'],['ano','Este ano'],['anoAnterior','Ano anterior'],['custom','Selecionar período…']];
+  const cmpOpts=[['nada','Nada'],['anterior','Período anterior'],['ano','Mesmo período do ano anterior']];
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" class="per-sel">
+    <select class="input" aria-label="Período" style="max-width:185px;height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box" onchange="setPeriodo(this.value)">${opts.map(([v,l])=>`<option value="${v}" ${periodo===v?'selected':''}>${l}</option>`).join('')}</select>
+    ${cfg.dash?`<label class="per-cmp"><span>Comparar com</span><select class="input" id="dshComparar" aria-label="Comparar com" style="height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box" onchange="setComparar(this.value)">${cmpOpts.map(([v,l])=>`<option value="${v}" ${periodoComparar===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
     ${periodo==='custom'?`<input type="date" class="input" style="max-width:150px;height:38px" value="${periodoCustom.de||''}" onchange="setPeriodoCustom('de',this.value)"><span style="color:var(--soft);font-size:12px">até</span><input type="date" class="input" style="max-width:150px;height:38px" value="${periodoCustom.ate||''}" onchange="setPeriodoCustom('ate',this.value)">`:''}
   </div>`;}
 function totaisGerais(R){
@@ -3410,7 +3440,8 @@ function rotaNavAtualiza(){navSubAtualiza();try{
    sozinha e quem não pode abrir a aba não vê o subitem. A Folha é subitem do Financeiro (e continua como item em RH).
    Aberto/fechado: por aparelho (flow_menu_abertos). Subitens ocultos: por usuário e aparelho (flow_menu_ocultos_<id>), nunca no banco.
    Os itens de primeiro nível são obrigatórios: não somem nem podem ser ocultados (cadeado no modo de edição).
-   Menu escondido no computador: body.side-off, por aparelho (flow_menu_escondido), botão #sideBtn no topo e Ctrl/Cmd+B. */
+   Menu escondido no computador: body.side-off, por aparelho (flow_menu_escondido), botão #sideBtn no topo e Ctrl/Cmd+B.
+   Contadores (#135): cada número fica no subitem a que pertence; o item de 1º nível mostra no máximo um ponto discreto. */
 const NAV_SUB={
   financeiro:()=>[...finTabsPermitidas(finTabsLista()).map(([k,l])=>({id:'financeiro:'+k,nome:l,ir:()=>{finTab=k;go('financeiro');},on:()=>current==='financeiro'&&finTab===k})),
     ...(rotaPodeTela('folha')?[{id:'financeiro:folha',nome:ROUTES.folha.title,ir:()=>go('folha'),on:()=>current==='folha'}]:[])],
@@ -3427,6 +3458,14 @@ function navOcultosChave(){return 'flow_menu_ocultos_'+String((PERFIL&&PERFIL.id
 function navOcultos(){const v=navLer(navOcultosChave(),[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}
 function navAbertos(){return navLer('flow_menu_abertos',{});}
 function navSubItens(r){try{return NAV_SUB[r]();}catch(e){return [];}}
+/* contadores do menu (#135): {aba:[número, explicação]}. Financeiro: notas aguardando definição de pagamento → Contas a Pagar
+   (onde fica a fila); notas da Sefaz para revisar → Lançamentos (onde fica a caixa da Sefaz). */
+function navContadores(r){if(r!=='financeiro')return {};try{const o={};
+  const pend=(MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc()))?0:pagtoPendentes().length;
+  const nfe=(NFE_CACHE||[]).filter(x=>x&&x.status==='nova').length;
+  if(pend)o.pagar=[pend,pend+(pend>1?' notas aguardando':' nota aguardando')+' definição de pagamento'];
+  if(nfe)o.lanc=[nfe,nfe+(nfe>1?' notas':' nota')+' da Sefaz para revisar'];
+  return o;}catch(e){return {};}}
 function navSubAtualiza(){try{
   const nav=document.getElementById('nav');if(!nav)return;
   const ab=navAbertos();
@@ -3439,11 +3478,16 @@ function navSubAtualiza(){try{
     let box=a.nextElementSibling;if(!box||!box.classList.contains('nav-sub')){box=document.createElement('div');box.className='nav-sub';box.dataset.subDe=r;box.innerHTML='<div class="nav-sub-in"></div>';a.after(box);}
     let ch=a.querySelector('.nav-chev');if(!ch){ch=document.createElement('span');ch.className='nav-chev';ch.setAttribute('role','button');ch.tabIndex=0;ch.innerHTML=ICO_CHEV;a.appendChild(ch);}
     const aberto=tem&&(NAV_EDIT||ab[r]===true);
+    const cont=navContadores(r),fora=Object.keys(cont).filter(k=>!(aberto&&!NAV_EDIT&&vis.some(s=>s.id===r+':'+k)));   // número que não está à vista num subitem
+    let pt=a.querySelector('.nav-ponto');
+    if(fora.length){if(!pt){pt=document.createElement('span');pt.className='nav-ponto';pt.setAttribute('role','img');a.insertBefore(pt,ch);}
+      const dica=Object.keys(cont).map(k=>cont[k][1]).join(' · ');pt.title=dica;pt.setAttribute('aria-label',dica);}
+    else if(pt)pt.remove();
     a.classList.toggle('tem-sub',tem);a.classList.toggle('sub-aberto',aberto);
     ch.style.display=(tem&&!NAV_EDIT)?'':'none';ch.setAttribute('aria-expanded',aberto?'true':'false');ch.setAttribute('aria-label',(aberto?'Recolher':'Mostrar')+' as páginas de '+ROUTES[r].title);ch.title=aberto?'Recolher':'Mostrar as páginas';
     box.hidden=!tem;box.classList.toggle('aberto',aberto);box.inert=!aberto;
-    const html=tem?vis.map(s=>{const on=s.on(),o=oc.has(s.id);
-      return `<a class="nav-sa${on?' on':''}${o?' oculto':''}" data-sub="${esc(s.id)}" tabindex="0"${on?' aria-current="page"':''}><span class="t">${esc(s.nome)}</span>${NAV_EDIT?`<span class="nav-olho" aria-label="${o?'Mostrar':'Ocultar'} ${esc(s.nome)} no menu" title="${o?'Oculto: toque para mostrar':'Toque para ocultar'}">${o?ICO_OLHO_OFF:ICO_OLHO}</span>`:''}</a>`;}).join(''):'';
+    const html=tem?vis.map(s=>{const on=s.on(),o=oc.has(s.id),c=NAV_EDIT?null:cont[s.id.slice(r.length+1)];
+      return `<a class="nav-sa${on?' on':''}${o?' oculto':''}${c?' tem-cont':''}" data-sub="${esc(s.id)}" tabindex="0"${on?' aria-current="page"':''}${c?` title="${esc(c[1])}"`:''}><span class="t">${esc(s.nome)}</span>${c?`<span class="nav-cont" aria-label="${esc(c[1])}">${c[0]}</span>`:''}${NAV_EDIT?`<span class="nav-olho" aria-label="${o?'Mostrar':'Ocultar'} ${esc(s.nome)} no menu" title="${o?'Oculto: toque para mostrar':'Toque para ocultar'}">${o?ICO_OLHO_OFF:ICO_OLHO}</span>`:''}</a>`;}).join(''):'';
     if(box._h!==html){box._h=html;box.firstElementChild.innerHTML=html;}
   }
   nav.querySelectorAll('a[data-route]').forEach(a=>{let l=a.querySelector('.nav-lock');   // obrigatórios: cadeado só no modo de edição
@@ -3630,7 +3674,10 @@ function temaCardHtml(){const at=temaAtual();Object.keys(TEMAS).forEach(temaFont
 function toastHtml(msg,ms){toast(msg,ms,true);}   // só para mensagem com marcação nossa; o texto digitado dentro dela tem de vir com esc()
 function toast(msg,ms,html){const el=document.createElement('div');el.className='toast';el.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>${html?msg:esc(msg)}`;$('#toastRoot').appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='.3s';setTimeout(()=>el.remove(),300);},ms||2200);}
 function modal(html,wide,noBg){if(typeof estSugFechar==='function')estSugFechar();$('#modalRoot').innerHTML=`<div class="modal-overlay"${noBg?'':' onclick="if(event.target===this)closeModal()"'}><div class="modal ${wide?'wide':''}">${html}</div></div>`;}
-function closeModal(){if(typeof estSugFechar==='function')estSugFechar();$('#modalRoot').innerHTML='';}
+function closeModal(){if(typeof estSugFechar==='function')estSugFechar();const r=$('#modalRoot');
+  /* #96: o campo focado que some ao fechar dispara onchange/onblur no Chrome, depois que o rascunho já foi zerado */
+  const a=document.activeElement;if(a&&r&&a!==r&&r.contains(a)){a.onchange=a.onblur=a.oninput=null;}
+  r.innerHTML='';}
 const icoX=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
 const icoPlus=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>`;
 const icoEdit=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
@@ -3672,15 +3719,42 @@ function dashCentros(R){const ls=(DB.lancamentos||[]).filter(l=>l.data>=R.de&&l.
   const desp=cs.reduce((s,c)=>s+c.total,0);const lucro=rec-desp;
   cs.forEach(c=>{c.pct=rec>0?c.total/rec*100:0;c.estouro=rec>0&&c.max!=null&&c.pct>c.max;c.abaixo=rec>0&&c.min!=null&&c.total>0&&c.pct<c.min;});
   return {rec,desp,lucro,lucroPct:rec>0?lucro/rec*100:0,cs};}
+function dashMesVals(ym){const ls=lancMes(ym);let rec=0,desp=0;ls.forEach(l=>{if(grupoTipo(l.grupo)==='receita')rec+=(l.valor||0);else desp+=(l.valor||0);});
+  const tx=taxasRecebimento(ls);desp+=tx.total||0;contasAbertasMes(ym).forEach(x=>{desp+=(+x.valor||0);});return {rec,desp};}
 function dashMeses(R,n){const out=[];const a=new Date(R.ate+'T12:00:00');
-  for(let i=n-1;i>=0;i--){const d=new Date(a.getFullYear(),a.getMonth()-i,1);const ym=d.toISOString().slice(0,7);const ls=lancMes(ym);let rec=0,desp=0;ls.forEach(l=>{if(grupoTipo(l.grupo)==='receita')rec+=(l.valor||0);else desp+=(l.valor||0);});
-    const tx=taxasRecebimento(ls);desp+=tx.total||0;contasAbertasMes(ym).forEach(x=>{desp+=(+x.valor||0);});out.push({ym,label:['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d.getMonth()]+(d.getMonth()===0||i===n-1?'/'+String(d.getFullYear()).slice(2):''),rec,desp,res:rec-desp});}
+  for(let i=n-1;i>=0;i--){const d=new Date(a.getFullYear(),a.getMonth()-i,1);const ym=d.toISOString().slice(0,7);const {rec,desp}=dashMesVals(ym);out.push({ym,label:['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d.getMonth()]+(d.getMonth()===0||i===n-1?'/'+String(d.getFullYear()).slice(2):''),rec,desp,res:rec-desp});}
   return out;}
 function dashCaixa(){const h=hojeISO(),em7=diasSoma(h,7);const cp=(DB.fin.contasPagar||[]).filter(x=>!x.pago),cr=(DB.fin.contasReceber||[]).filter(x=>!x.recebido);
   const soma=a=>a.reduce((s,x)=>s+(+x.valor||0),0);
   return {saldo:saldoContas(),vencidas:cp.filter(x=>x.vencimento&&x.vencimento<h),pagar7:cp.filter(x=>x.vencimento&&x.vencimento>=h&&x.vencimento<=em7),receber7:cr.filter(x=>x.vencimento&&x.vencimento>=h&&x.vencimento<=em7),pagarTot:soma(cp),receberTot:soma(cr),soma,
     proximos:cp.slice().sort((a,b)=>(a.vencimento||'').localeCompare(b.vencimento||'')).slice(0,6)};}
-function dashDelta(atual,ant){if(!(ant>0))return '';const d=(atual-ant)/ant*100;const up=d>=0;return `<span class="dsh-delta ${up?'up':'down'}" title="Comparado ao período anterior">${up?'▲':'▼'} ${fmtN(Math.abs(d),1)}%</span>`;}
+/* ===== Comparar com (#74): só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual ===== */
+const MESES_CURTOS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function isoAnoMenos(iso,fim){const y=+iso.slice(0,4),m=+iso.slice(5,7),d=+iso.slice(8,10);const ld=new Date(y-1,m,0).getDate();
+  const dd=fim&&d===new Date(y,m,0).getDate()?ld:Math.min(d,ld);return (y-1)+'-'+String(m).padStart(2,'0')+'-'+String(dd).padStart(2,'0');}
+/* período de comparação: "anterior" = mesmo tamanho, logo antes (periodoAnterior); "ano" = as mesmas datas um ano antes.
+   Período em andamento (hoje dentro dele): compara os mesmos dias decorridos (1º a hoje × 1º ao mesmo dia), senão o mês que mal começou perde de lavada do mês fechado. */
+function periodoComparado(R,modo){if(!modo||modo==='nada')return null;
+  const B=modo==='ano'?{de:isoAnoMenos(R.de),ate:isoAnoMenos(R.ate,true),nm:R.nm}:periodoAnterior(R);
+  const h=hojeISO();B.parcial=false;
+  if(h>=R.de&&h<R.ate){const ate2=diasSoma(B.de,diasDecorridos(R)-1);if(ate2<B.ate){B.ate=ate2;B.parcial=true;}}
+  const fimMes=iso=>+iso.slice(8,10)===new Date(+iso.slice(0,4),+iso.slice(5,7),0).getDate();const yy=iso=>iso.slice(2,4);
+  const mes=iso=>MESES_CURTOS[+iso.slice(5,7)-1];
+  B.rot=B.de.slice(8,10)==='01'&&fimMes(B.ate)?(B.de.slice(0,7)===B.ate.slice(0,7)?mes(B.de)+'/'+yy(B.de):mes(B.de)+(yy(B.de)!==yy(B.ate)?'/'+yy(B.de):'')+'–'+mes(B.ate)+'/'+yy(B.ate))
+    :(B.de===B.ate?ddmm(B.de):ddmm(B.de)+' a '+ddmm(B.ate))+(yy(B.ate)!==yy(R.ate)?'/'+yy(B.ate):'');   // ano só quando muda
+  B.tit=(modo==='ano'?'Mesmo período do ano anterior':'Período anterior')+': '+fmtDataBR(B.de)+' a '+fmtDataBR(B.ate)+(B.parcial?' (os mesmos dias já decorridos no período atual)':'');
+  return B;}
+function dashPratos(R){return estBaixas().filter(b=>b.data>=R.de&&b.data<=R.ate).reduce((s,b)=>s+(b.pratos||0),0);}
+/* os 4 números que comparam, pelas mesmas funções do período atual (dashCentros = DRE) */
+function dashCmpDados(R){const cen=dashCentros(R);const cr=cmvRealPeriodo(R),cl=cmvLancPeriodo(R);const pratos=dashPratos(R);
+  return {fat:cen.rec,lucro:cen.lucro,temMov:cen.rec>0||cen.desp>0,cmvReal:cr,cmvLanc:cl&&cl.pct!=null?cl.pct:null,ticket:pratos>0&&cen.rec>0?cen.rec/pratos:null};}
+/* variação: seta pelo sentido, cor pelo papel do indicador (CMV subir é ruim). base null = "sem base" */
+function dashVar(atual,base,o){o=o||{};
+  if(base==null||atual==null)return `<span class="dsh-sembase" title="${esc(o.semTit||'Sem dado no período de comparação')}">sem base</span>`;
+  const dif=atual-base,dir=Math.abs(dif)<0.005?0:dif>0?1:-1;const cls=dir===0?'igual':((dir>0)!==!!o.menorMelhor?'bom':'ruim');
+  const txt=o.pp?fmtN(Math.abs(dif),1)+' p.p.':base!==0?fmtN(Math.abs(dif/Math.abs(base)*100),1)+'%':'';
+  const seta=dir>0?'▲':dir<0?'▼':'=';
+  return `<span class="dsh-var ${cls}">${seta}${txt?' '+txt:''}</span>`+(o.brl?` <b class="dsh-var-rs">${dif>=0?'+':'−'}${fmtMil(Math.abs(dif))}</b>`:'');}
 function fmtMil(v){const a=Math.abs(v);if(a>=1e6)return (v<0?'-':'')+'R$ '+fmtN(a/1e6,1)+' mi';if(a>=1000)return (v<0?'-':'')+'R$ '+fmtN(a/1000,a>=100000?0:1)+' mil';return fmtBRL(v);}
 /* sparkline (linha + área) usada nos KPIs */
 function dashSpark(vals,W,H,cor){W=W||120;H=H||34;const n=vals.length;if(n<2)return '';const max=Math.max(1,...vals),min=0;const x=i=>2+i*((W-4)/(n-1)),y=v=>H-3-((v-min)/(max-min||1))*(H-8);
@@ -3694,23 +3768,27 @@ function dashArc(pct,cor){const r=78,cx=100,cy=100,len=Math.PI*r;const p=clamp(p
   return `<svg viewBox="0 0 200 108" class="dsh-arc"><path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/><path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="${cor}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(len*p).toFixed(1)} ${len.toFixed(1)}"/><text x="100" y="88" text-anchor="middle" font-family="var(--font-num)" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="34" fill="${cor}">${fmtN(Math.min(pct,999),pct>=100?0:1)}%</text><text x="100" y="104" text-anchor="middle" font-size="10.5" fill="var(--soft)">da meta do período</text></svg>`;}
 /* barras dos últimos meses, com eixo e grade, no tamanho real do quadro */
 function dashSvgMeses(ms,W,H){W=W||520;H=H||200;const fs=clamp(Math.round(H/17),10,12.5),axL=Math.min(56,W*0.13),pad=8,top=fs+12,base=H-fs-8;
-  const max0=Math.max(1,...ms.map(x=>Math.max(x.rec,x.desp)));const step=Math.pow(10,Math.floor(Math.log10(max0)));const nice=Math.ceil(max0/(step/2))*(step/2);const max=nice||1;
+  const max0=Math.max(1,...ms.map(x=>Math.max(x.rec,x.desp,x.cmp?x.cmp.rec:0,x.cmp?x.cmp.desp:0)));const step=Math.pow(10,Math.floor(Math.log10(max0)));const nice=Math.ceil(max0/(step/2))*(step/2);const max=nice||1;
   const slot=(W-axL-pad)/ms.length,bw=Math.min(slot*0.32,54);const y=v=>base-(v/max)*(base-top);const x=i=>axL+i*slot+slot/2;
   const grade=[0,.5,1].map(f=>`<line x1="${axL}" x2="${W-pad}" y1="${y(max*f).toFixed(1)}" y2="${y(max*f).toFixed(1)}" stroke="var(--line)" stroke-dasharray="${f?'3 4':'0'}"/><text x="${axL-6}" y="${(y(max*f)+3.5).toFixed(1)}" text-anchor="end" font-size="${fs-1.5}" fill="var(--soft)">${f?fmtMil(max*f).replace('R$ ',''):'0'}</text>`).join('');
-  const barras=ms.map((m,i)=>{const atual=i===ms.length-1;return `<g><rect x="${(x(i)-bw-1.5).toFixed(1)}" y="${y(m.rec).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(m.rec)).toFixed(1)}" rx="4" fill="var(--navy)" opacity="${atual?1:.55}"><title>${m.label}: receita ${fmtBRL(m.rec)}</title></rect><rect x="${(x(i)+1.5).toFixed(1)}" y="${y(m.desp).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(m.desp)).toFixed(1)}" rx="4" fill="var(--gold)" opacity="${atual?1:.55}"><title>${m.label}: despesas ${fmtBRL(m.desp)}</title></rect><text x="${x(i).toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="${fs}" font-weight="${atual?700:500}" fill="${atual?'var(--ink)':'var(--soft)'}">${m.label}</text>${m.rec||m.desp?`<text x="${x(i).toFixed(1)}" y="${(Math.min(y(m.rec),y(m.desp))-5).toFixed(1)}" text-anchor="middle" font-size="${fs-1}" font-weight="700" fill="${m.res>=0?'var(--green)':'var(--red)'}">${m.res>=0?'+':'−'}${fmtMil(Math.abs(m.res)).replace('R$ ','')}</text>`:''}</g>`;}).join('');
+  const fant=(xx,v,cor,tit)=>`<rect class="dsh-fantasma" x="${xx.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(v)).toFixed(1)}" rx="4" fill="${cor}" opacity=".22"><title>${tit}</title></rect>`;
+  const barras=ms.map((m,i)=>{const atual=i===ms.length-1,c=m.cmp;const tR=`${m.label}: receita ${fmtBRL(m.rec)}${c?` · ${c.label}: ${fmtBRL(c.rec)}`:''}`,tD=`${m.label}: despesas ${fmtBRL(m.desp)}${c?` · ${c.label}: ${fmtBRL(c.desp)}`:''}`;
+    return `<g>${c?fant(x(i)-bw-1.5-bw*.3,c.rec,'var(--navy)',tR)+fant(x(i)+1.5+bw*.3,c.desp,'var(--gold)',tD):''}<rect x="${(x(i)-bw-1.5).toFixed(1)}" y="${y(m.rec).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(m.rec)).toFixed(1)}" rx="4" fill="var(--navy)" opacity="${atual?1:.55}"><title>${tR}</title></rect><rect x="${(x(i)+1.5).toFixed(1)}" y="${y(m.desp).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(m.desp)).toFixed(1)}" rx="4" fill="var(--gold)" opacity="${atual?1:.55}"><title>${tD}</title></rect><text x="${x(i).toFixed(1)}" y="${H-2}" text-anchor="middle" font-size="${fs}" font-weight="${atual?700:500}" fill="${atual?'var(--ink)':'var(--soft)'}">${m.label}</text>${m.rec||m.desp?`<text x="${x(i).toFixed(1)}" y="${(Math.min(y(m.rec),y(m.desp))-5).toFixed(1)}" text-anchor="middle" font-size="${fs-1}" font-weight="700" fill="${m.res>=0?'var(--green)':'var(--red)'}">${m.res>=0?'+':'−'}${fmtMil(Math.abs(m.res)).replace('R$ ','')}</text>`:''}</g>`;}).join('');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block">${grade}${barras}</svg>`;}
 /* três barras de CMV contra a meta */
-function dashCmvBars(itens,meta,W,H){W=W||300;H=H||180;const fs=clamp(Math.round(H/15),10,12.5);const top=fs*2+10,base=H-fs-10;const max=Math.max(meta,...itens.map(i=>i.v||0))*1.18||1;
+function dashCmvBars(itens,meta,W,H){W=W||300;H=H||180;const fs=clamp(Math.round(H/15),10,12.5);const top=fs*2+10,base=H-fs-10;const max=Math.max(meta,...itens.map(i=>Math.max(i.v||0,i.ant||0)))*1.18||1;
   const slot=W/itens.length,bw=Math.min(slot*0.46,60);const y=v=>base-(v/max)*(base-top);const x=i=>i*slot+slot/2;const ym=y(meta);
-  const barras=itens.map((it,i)=>{const cor=it.v!=null?cmvCorRef(it.v):'var(--line)';return `<g>${it.v!=null?`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(it.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(it.v)).toFixed(1)}" rx="6" fill="${cor}" opacity=".9"/>`:`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(meta*0.6).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base-y(meta*0.6)).toFixed(1)}" rx="6" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`}<text x="${x(i).toFixed(1)}" y="${(it.v!=null?y(it.v):y(meta*0.6))-6}" text-anchor="middle" font-family="var(--font-num)" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="${fs+6}" fill="${it.v!=null?cor:'var(--soft)'}">${it.v!=null?fmtPct(it.v):'—'}</text><text x="${x(i).toFixed(1)}" y="${H-1}" text-anchor="middle" font-size="${fs}" fill="var(--muted)">${it.n}</text></g>`;}).join('');
+  const barras=itens.map((it,i)=>{const cor=it.v!=null?cmvCorRef(it.v):'var(--line)';const tit=`CMV ${it.n.toLowerCase()}: ${it.v!=null?fmtPct(it.v):'sem dado'}${it.cmpRot?` · ${it.cmpRot}: ${it.ant!=null?fmtPct(it.ant):'sem base'}`:''}`;
+    const fant=it.ant!=null?`<rect class="dsh-fantasma" x="${(x(i)-bw/2+bw*.28).toFixed(1)}" y="${y(it.ant).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(it.ant)).toFixed(1)}" rx="6" fill="var(--soft)" opacity=".3"><title>${tit}</title></rect>`:'';
+    return `<g>${fant}${it.v!=null?`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(it.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(it.v)).toFixed(1)}" rx="6" fill="${cor}" opacity=".9"><title>${tit}</title></rect>`:`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(meta*0.6).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base-y(meta*0.6)).toFixed(1)}" rx="6" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`}<text x="${x(i).toFixed(1)}" y="${(it.v!=null?y(it.v):y(meta*0.6))-6}" text-anchor="middle" font-family="var(--font-num)" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="${fs+6}" fill="${it.v!=null?cor:'var(--soft)'}">${it.v!=null?fmtPct(it.v):'—'}</text><text x="${x(i).toFixed(1)}" y="${H-1}" text-anchor="middle" font-size="${fs}" fill="var(--muted)">${it.n}</text></g>`;}).join('');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><line x1="0" x2="${W}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity=".55"/>${barras}</svg>`;}
 function viewDashboard(){
-  $('#topActions').innerHTML=periodoSeletor();
-  const R=periodoRange();const t=totaisGerais(R);const Rant=periodoAnterior(R);const tAnt=totaisGerais(Rant);
+  $('#topActions').innerHTML=periodoSeletor({dash:true});
+  const R=periodoRange();const t=totaisGerais(R);
   const despMes=(DB.desperdicios||[]).filter(d=>d.data>=R.de&&d.data<=R.ate).reduce((s,d)=>s+(d.custoTotal||0),0);
   const cmvTeorico=t.cmv,cmvRealP=cmvRealPeriodo(R),cmvLancO=cmvLancPeriodo(R),cmvLanc=cmvLancO&&cmvLancO.pct!=null?cmvLancO.pct:null;
   const cmvRef=cmvRealP!=null?cmvRealP:cmvLanc;const cmvHead=cmvRef!=null?cmvRef:cmvTeorico;const cmvGap=cmvRef!=null?cmvRef-cmvTeorico:null;const cmvMeta=cmvAlvoRef();
-  const cen=dashCentros(R),cenAnt=dashCentros(Rant);const meses=dashMeses(R,6);const temHist=meses.some(m=>m.rec||m.desp);
+  const cen=dashCentros(R);const meses=dashMeses(R,6);const temHist=meses.some(m=>m.rec||m.desp);
   const dias=diasPeriodo(R),decorr=diasDecorridos(R)||dias;const porDia=t.faturamento/decorr;
   const pratosVend=estBaixas().filter(b=>b.data>=R.de&&b.data<=R.ate).reduce((s,b)=>s+(b.pratos||0),0);
   // ponto de equilíbrio
@@ -3720,7 +3798,20 @@ function viewDashboard(){
     :gpct>=100?`Cada real vendido daqui em diante deixa cerca de <b>${fmtPct(t.mcPctEq)}</b> de margem.`
     :decorr<dias&&porDia>0?`No ritmo atual (${fmtBRL(porDia)}/dia) o empate chega no <b>dia ${Math.ceil(ritmoDias)}</b>${ritmoDias>dias?', depois do fim do período':''}.`
     :`Faltou vender <b>${fmtBRL(falta)}</b> para pagar todas as contas do período.`;
-  const dRec=dashDelta(t.faturamento,tAnt.faturamento),dRes=dashDelta(cen.lucro,cenAnt.lucro);
+  // Comparar com (#74): os números do período atual não mudam; só ganham a variação contra o período escolhido
+  const B=periodoComparado(R,periodoComparar);let cmp=null;
+  if(B){const b=dashCmpDados(B);const sem=`Sem lançamentos de ${fmtDataBR(B.de)} a ${fmtDataBR(B.ate)} para comparar`;
+    const ticket=pratosVend>0&&t.faturamento>0?t.faturamento/pratosVend:null;
+    const cmvFonte=cmvRealP!=null?'real':cmvLanc!=null?'lançado':null;const cmvAt=cmvFonte==='real'?cmvRealP:cmvLanc,cmvB=cmvFonte==='real'?b.cmvReal:cmvFonte?b.cmvLanc:null;
+    // meses do mesmo período um ano antes, atrás das barras dos últimos 6 meses
+    if(periodoComparar==='ano')meses.forEach(m=>{const ymA=(+m.ym.slice(0,4)-1)+m.ym.slice(4);const v=dashMesVals(ymA);m.cmp={rec:v.rec,desp:v.desp,label:MESES_CURTOS[+m.ym.slice(5,7)-1]+'/'+ymA.slice(2,4)};});
+    const vs=`<span class="dsh-vs" title="${esc(B.tit)}">vs ${B.rot}</span>`;
+    cmp={B,vs,cmvFonte,
+      fat:dashVar(t.faturamento,b.fat>0?b.fat:null,{brl:true,semTit:sem}),
+      lucro:dashVar(cen.lucro,b.temMov?b.lucro:null,{brl:true,semTit:sem}),
+      ticket:ticket!=null?`Ticket <b>${fmtBRL(ticket)}</b> ${dashVar(ticket,b.ticket,{semTit:'Sem pratos baixados (Baixa por vendas) no período de comparação'})}`:`Ticket <b>—</b> <span class="dsh-sembase" title="Ticket = faturamento ÷ pratos baixados (Baixa por vendas). Sem pratos baixados no período.">sem pratos baixados</span>`,
+      cmv:cmvFonte?`CMV ${cmvFonte} <b>${fmtPct(cmvAt)}</b> ${dashVar(cmvAt,cmvB,{pp:true,menorMelhor:true,semTit:'Sem CMV '+cmvFonte+' no período de comparação'})}`:`CMV <b>—</b> <span class="dsh-sembase">sem contagem nem compra lançada</span>`,
+      cmvReal:b.cmvReal,cmvLanc:b.cmvLanc};}
   // meta de faturamento do período (Parâmetros › Metas)
   const MT=metaPeriodo(R);const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
   const mFalta=Math.max(0,metaRef-t.faturamento);const porDiaTrab=MT.diasTrabDecorr>0?t.faturamento/MT.diasTrabDecorr:0;const projecao=porDiaTrab*MT.diasTrab;
@@ -3733,18 +3824,21 @@ function viewDashboard(){
   const margemCor=cen.lucro<0?'var(--red)':cen.lucroPct>=reguaLucro()?'var(--green)':'var(--amber)';
   const despPct=t.faturamento>0?cen.desp/t.faturamento*100:0;
   const cmvItens=[{n:'Teórico',v:cmvTeorico},{n:'Real',v:cmvRealP},{n:'Lançado',v:cmvLanc}];
+  if(cmp){cmvItens[1].ant=cmp.cmvReal;cmvItens[2].ant=cmp.cmvLanc;cmvItens[1].cmpRot=cmvItens[2].cmpRot=cmp.B.rot;}   // o teórico vem das fichas de hoje: não tem período para comparar
   $('#view').innerHTML=`
   <div class="dsh-fit">
   <div class="dsh-kpis">
     <div class="dsh-kpi">
-      <div class="dsh-kpi-top"><span class="lbl">Faturamento</span>${dRec||`<span class="chip soft">${R.label}</span>`}</div>
+      <div class="dsh-kpi-top"><span class="lbl">Faturamento</span><span class="chip soft">${R.label}</span></div>
       <div class="dsh-kpi-val">${fmtBRL(t.faturamento)}</div>
+      ${cmp?`<div class="dsh-cmp" data-cmp="fat">${cmp.fat} ${cmp.vs}</div><div class="dsh-cmp" data-cmp="ticket" title="Ticket médio = faturamento ÷ pratos baixados (Baixa por vendas) no período">${cmp.ticket}</div>`:''}
       <div class="dsh-kpi-foot">${fmtBRL(porDia)} por dia · ${decorr<dias?decorr+' de '+dias+' dias':dias+' dias'}</div>
       <div class="dsh-kpi-vis">${temHist?dashSpark(meses.map(m=>m.rec),120,34,'var(--navy)'):''}</div>
     </div>
     <div class="dsh-kpi">
-      <div class="dsh-kpi-top"><span class="lbl">Resultado</span>${dRes||''}</div>
+      <div class="dsh-kpi-top"><span class="lbl">Resultado</span></div>
       <div class="dsh-kpi-val" style="color:${margemCor}">${fmtBRL(cen.lucro)}</div>
+      ${cmp?`<div class="dsh-cmp" data-cmp="lucro">${cmp.lucro} ${cmp.vs}</div>`:''}
       <div class="dsh-kpi-foot">${t.faturamento>0?`margem <b style="color:${margemCor}">${fmtPct(cen.lucroPct)}</b> · meta ${fmtN(reguaLucro(),reguaLucro()%1?1:0)}%`:'sem receita no período'}</div>
       <div class="dsh-kpi-vis">${t.faturamento>0?dashBullet(Math.max(cen.lucroPct,0),reguaLucro(),margemCor):''}</div>
     </div>
@@ -3774,11 +3868,12 @@ function viewDashboard(){
       :`<div class="dsh-pe-body"><div class="dsh-vazio">Sem meta de faturamento para este período.<br><button class="btn btn-primary btn-sm" onclick="prmIr('metasfat')">Definir meta</button></div></div>`}
     </div>
     <div class="card dsh-card">
-      <div class="dsh-head"><div><div class="ttl">Últimos 6 meses</div><div class="desc">Receita e despesas lançadas, com o resultado de cada mês</div></div><div class="dsh-legend"><span><i style="background:var(--navy)"></i>Receita</span><span><i style="background:var(--gold)"></i>Despesas</span></div></div>
+      <div class="dsh-head"><div><div class="ttl">Últimos 6 meses</div><div class="desc">Receita e despesas lançadas, com o resultado de cada mês</div></div><div class="dsh-legend"><span><i style="background:var(--navy)"></i>Receita</span><span><i style="background:var(--gold)"></i>Despesas</span>${cmp&&meses.some(m=>m.cmp&&(m.cmp.rec||m.cmp.desp))?`<span><i class="fantasma"></i>ano anterior</span>`:''}</div></div>
       <div class="dsh-chart">${temHist?dashSvgMeses(meses):`<div class="dsh-vazio">Ainda não há histórico de lançamentos.</div>`}</div>
     </div>
     <div class="card dsh-card">
       <div class="dsh-head"><div><div class="ttl">CMV</div><div class="desc">Teórico (fichas) × real (contagem) × lançado (notas)</div></div><div class="dsh-legend"><span><i class="dash"></i>meta ${fmtPct(cmvMeta)}</span></div></div>
+      ${cmp?`<div class="dsh-cmp dsh-cmp-card" data-cmp="cmv">${cmp.cmv} ${cmp.vs}</div>`:''}
       <div class="dsh-chart dsh-chart-cmv">${dashCmvBars(cmvItens,cmvMeta)}</div>
       <div class="dsh-foot">${cmvGap!=null?(cmvGap>4?`Cada ponto acima do teórico é dinheiro que saiu do estoque sem virar venda.`:`Estoque e cardápio estão alinhados.`):`Registre uma contagem de estoque para comparar o CMV real com o teórico.`}${despMes>0?` Desperdício registrado: <b>${fmtBRL(despMes)}</b>.`:''} <a onclick="go('cmv')">Ver controle de CMV</a></div>
     </div>
@@ -3787,7 +3882,8 @@ function viewDashboard(){
   const ajustaGrafico=()=>{const el=$('.dsh-chart:not(.dsh-chart-cmv)');if(el&&temHist){const w=el.clientWidth,h=el.clientHeight;if(w>40&&h>40)el.innerHTML=dashSvgMeses(meses,w,h);}
     const ec=$('.dsh-chart-cmv');if(ec){const w=ec.clientWidth,h=ec.clientHeight;if(w>40&&h>40)ec.innerHTML=dashCmvBars(cmvItens,cmvMeta,w,h);}};
   requestAnimationFrame(ajustaGrafico);setTimeout(ajustaGrafico,80);
-  if(!window._dshResize){window._dshResize=true;window.addEventListener('resize',()=>{if(current==='dashboard')requestAnimationFrame(ajustaGrafico);});}
+  window._dshAjusta=ajustaGrafico;   // o resize redesenha com o período e a comparação de agora, não os da 1ª abertura
+  if(!window._dshResize){window._dshResize=true;window.addEventListener('resize',()=>{if(current==='dashboard'&&window._dshAjusta)requestAnimationFrame(window._dshAjusta);});}
 }
 function alertRow(t,ic,html){return `<div class="alert alert-${t}">${ic}<div>${html}</div></div>`;}
 function miniEngenharia(){
@@ -5619,9 +5715,7 @@ function pagtoPendentes(){const map=new Map();(DB.lancamentos||[]).forEach(l=>{i
     let g=map.get(k);if(!g){g={key:k,nome:liqNome(l),data:l.data,valor:0,ids:[],itens:[],obs:l.obs||'',cats:new Set()};map.set(k,g);}
     g.valor=+(g.valor+(+l.valor||0)).toFixed(2);g.ids.push(l.id);g.itens.push(l);if(l.data&&l.data<g.data)g.data=l.data;g.cats.add(l.grupo||'');if(!g.obs&&l.obs)g.obs=l.obs;});
   return Array.from(map.values()).map(g=>{g.cat=[...g.cats].filter(Boolean).join(', ');g.dias=Math.max(0,Math.round((new Date(hojeISO()+'T12:00:00')-new Date(g.data+'T12:00:00'))/86400000)||0);return g;}).sort((a,b)=>(a.data||'').localeCompare(b.data||''));}
-function pagtoNavBadge(){const a=document.querySelector('#nav a[data-route=financeiro]');if(!a)return;let b=a.querySelector('.nav-badge');
-  const n=(MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc()))?0:pagtoPendentes().length;
-  if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='nav-badge';a.appendChild(b);}b.textContent=n;b.title=n+' nota(s) aguardando definição de pagamento';}
+function pagtoNavBadge(){navSubAtualiza();}   // o número fica no subitem Contas a Pagar do menu (navContadores, #135)
 function pagtoPendHTML(compacto){const pend=pagtoPendentes();if(!pend.length)return '';const tot=pend.reduce((s,g)=>s+g.valor,0);const podeDef=podeFinPagto();
   if(compacto)return `<div class="card card-pad" style="border-color:var(--amber);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div><div style="font-weight:700">⏳ ${pend.length} nota${pend.length>1?'s':''} aguardando definição de pagamento · ${fmtBRL(tot)}</div><div class="gp-mini">${podeDef?'Defina forma, boletos e vencimentos para entrarem no fluxo de caixa.':'O financeiro ainda vai definir forma e vencimentos.'}${pend.some(g=>g.dias>2)?` <span style="color:var(--red);font-weight:600">${pend.filter(g=>g.dias>2).length} há mais de 2 dias.</span>`:''}</div></div>
@@ -6281,7 +6375,10 @@ function diasTrabEntre(de,ate){if(!de||!ate||ate<de)return 0;const ds=diasTrabal
 function diasTrabMes(ym){const [y,m]=ym.split('-').map(Number);const ld=new Date(y,m,0).getDate();return diasTrabEntre(ym+'-01',ym+'-'+String(ld).padStart(2,'0'));}
 /* metas somadas num período (mês atual, últimos 3, ano…) */
 function metaPeriodo(R){const out={minimo:0,realista:0,desafiador:0,meses:0,tem:false};let d=new Date(R.de.slice(0,7)+'-01T12:00:00');const fim=R.ate.slice(0,7);
-  while(d.toISOString().slice(0,7)<=fim){const ym=d.toISOString().slice(0,7);const m=metasDoMes(ym);out.minimo+=m.minimo;out.realista+=m.realista;out.desafiador+=m.desafiador;out.meses++;if(m.tem)out.tem=true;d.setMonth(d.getMonth()+1);}
+  while(d.toISOString().slice(0,7)<=fim){const ym=d.toISOString().slice(0,7);const m=metasDoMes(ym);
+    // janela móvel (Últimos 30/7 dias, #74): só a parte da meta do mês que cai na janela, pelos dias de funcionamento
+    let f=1;if(R.movel){const [yy,mm]=ym.split('-').map(Number);const ini=ym+'-01',fimM=ym+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');const dt=diasTrabMes(ym);f=dt>0?diasTrabEntre(R.de>ini?R.de:ini,R.ate<fimM?R.ate:fimM)/dt:0;}
+    out.minimo+=m.minimo*f;out.realista+=m.realista*f;out.desafiador+=m.desafiador*f;out.meses++;if(m.tem)out.tem=true;d.setMonth(d.getMonth()+1);}
   out.diasTrab=diasTrabEntre(R.de,R.ate);const h=hojeISO();out.diasTrabDecorr=h<R.de?0:diasTrabEntre(R.de,h<R.ate?h:R.ate);out.diasTrabRest=Math.max(0,out.diasTrab-out.diasTrabDecorr);return out;}
 function metasFatSet(ano,ym,campo,v){const cfg=metasAno(ano);if(ym){cfg.meses[ym]=cfg.meses[ym]||{};const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));cfg.meses[ym][campo]=(v===''||isNaN(n))?'':n;}save();viewFinanceiro();}
 function diasTrabToggle(d){d=+d;let ds=diasTrabalho();ds=ds.includes(d)?ds.filter(x=>x!==d):ds.concat([d]);if(!ds.length)return toast('Marque ao menos um dia de funcionamento');DB.fin.diasTrabalho=ds.sort();save();viewFinanceiro();}
@@ -7100,8 +7197,7 @@ function nfeInboxRender(){const el=$('#nfeInbox');if(!el||!NFE_CACHE)return;cons
       <div><div style="font-weight:700">📨 Notas recebidas da Sefaz <span class="tag tag-gold" style="font-size:9px;letter-spacing:.3px">${novas.length} para revisar · ${fmtBRL(tot)}</span></div><div class="gp-mini">Chegam sozinhas de hora em hora. Nada entra nos lançamentos sem alguém revisar itens, quantidades e o vínculo com o cadastro.${resumos.length?' <b>'+resumos.length+'</b> aguardando o XML completo.':''}</div></div>
       <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button>${feitas.length?`<button class="btn btn-ghost btn-sm" onclick="nfeHistoricoModal()">Histórico</button>`:''}</div></div>
     ${ab.length?ab.sort((a,b)=>String(b.dhEmi||'').localeCompare(String(a.dhEmi||''))).map(linha).join(''):'<div class="gp-mini" style="padding:6px 0">Nenhuma nota nova para revisar.</div>'}`;}
-function nfeNavBadge(){lancAbaBadge();const a=document.querySelector('#nav a[data-route=financeiro]');if(!a)return;let b=a.querySelector('.nav-badge.nfe');const n=(NFE_CACHE||[]).filter(x=>x.status==='nova').length;
-  if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='nav-badge nfe';b.style.background='var(--gold)';a.appendChild(b);}b.textContent=n;b.title=n+' nota(s) da Sefaz para revisar';}
+function nfeNavBadge(){lancAbaBadge();navSubAtualiza();}   // o número fica no subitem Lançamentos do menu (navContadores, #135)
 async function nfeSync(){toast('Consultando a Sefaz…');const r=await chamarFn('nfe-sync',{acao:'sync',orgId:ORG.id});const d=r.data||{};
   if(!d.ok)return toast('Sefaz: '+(d.erro||'falha'),8000);if(d.pulado)toast(d.pulado,7000);else toast('Sefaz '+d.cStat+' · '+(d.novas||0)+' nota(s) nova(s)'+(d.resumos?' · '+d.resumos+' resumo(s)':'')+(d.canceladas?' · '+d.canceladas+' cancelada(s)':''),8000);
   nfeInboxCarregar();const st=$('#nfe_status');if(st)nfeCarregarStatus();}
@@ -11767,7 +11863,7 @@ function estMovLinhas(foco){const box=$('#em_linhas');if(!box)return;const d=est
       <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>`:''}</div>`;}).join('');
   estMovResumo();
   if(foco){const els=box.querySelectorAll('.em-n');const el=els[els.length-1];if(el&&!el.value&&!ehMobile())el.focus();}}
-function estMovProd(i,v,final,id){estMovLer();const ins=id?DB.insumos[id]:estProdPorNome(v,estMovDraft.tipo==='entrada',final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estMovDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
+function estMovProd(i,v,final,id){if(!estMovDraft)return;estMovLer();const ins=id?DB.insumos[id]:estProdPorNome(v,estMovDraft.tipo==='entrada',final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estMovDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
   /* a linha na tela guarda o produto (estMovLer lê de lá): mantém igual ao rascunho */
   const row=($('#em_linhas')||document).querySelectorAll('.em-row')[i];if(row){row.dataset.id=it.insumoId;if(ins)row.dataset.custo=estCustoAtual(ins);}
   if(ins){it.custo=estCustoAtual(ins);if(!estMovDraft.armManual&&i===0&&estMovDraft.tipo==='entrada'){estMovDraft.arm=estMovArmDef('entrada',ins);const a=$('#em_arm');if(a)a.value=estMovDraft.arm;}
@@ -11856,7 +11952,7 @@ function estTransfAddRecebidos(dias){estTransfLer();const d=estTransfDraft;const
   const ids=Object.keys(acc);if(!ids.length)return toast('Nenhuma entrada de estoque nos últimos '+dias+' dias');
   ids.forEach(id=>{if(!d.itens.some(x=>x.insumoId===id)){const vazio=d.itens.findIndex(x=>!x.insumoId);const it={insumoId:id,q:String(estR(acc[id],3))};if(vazio>=0)d.itens[vazio]=it;else d.itens.push(it);}});
   estTransfLinhas();toast(ids.length+' produto(s) recebido(s) adicionados: ajuste a quantidade que vai para cada unidade');}
-function estTransfProd(i,v,final,id){estTransfLer();const ins=id?DB.insumos[id]:estProdPorNome(v,false,final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estTransfDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
+function estTransfProd(i,v,final,id){if(!estTransfDraft)return;estTransfLer();const ins=id?DB.insumos[id]:estProdPorNome(v,false,final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estTransfDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
   const row=($('#tr_linhas')||document).querySelectorAll('.tr-row')[i];if(row)row.dataset.id=it.insumoId;
   if(!ins)return;if(final)return setTimeout(()=>{const box=$('#tr_linhas'),f=estFocoGuardar(box);estTransfLer();estTransfLinhas();estFocoVoltar(box,f);},0);
   estTransfLinhas();const q=$('#tr_linhas').querySelectorAll('.tr-q')[i];if(q)q.focus();}
