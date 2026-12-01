@@ -6959,6 +6959,49 @@ function catPickerKey(e){if(e.key==='Escape'){catPickerClose();e.stopPropagation
 function catPickerClose(){const el=$('#catpick');if(el)el.remove();_cp=null;document.removeEventListener('mousedown',catPickerOut,true);document.removeEventListener('keydown',catPickerKey,true);}
 /* embalagem válida só para esta nota: r.embLanc={nome,qtd} (gravada no lançamento como embNome/embQtd), sem mexer no produto */
 function insEmbDe(r,ins){if(r&&r.embLanc&&+r.embLanc.qtd>0)return {nome:r.embLanc.nome||'',qtd:+r.embLanc.qtd,soNota:true};return insEmb(ins);}
+/* #152: embalagem escolhida por linha. "Unidade avulsa" é uma embalagem de 1 na unidade do produto, só nesta nota
+   (gravada como embNome/embQtd=1, que a versão anterior do app também converte certo). A embalagem lembrada do produto não muda. */
+function embEhAvulsa(e){return !!e&&+e.qtd===1;}
+function lmEmbAvulsaNome(ins){return ins&&ins.uni==='un'?'unidade':uSym((ins&&ins.uni)||'un');}
+const EMB_SIGLA={pct:'pacote',pc:'pacote',pac:'pacote',pacote:'pacote',cx:'caixa',caixa:'caixa',fd:'fardo',fardo:'fardo',sc:'saco',saco:'saco',dz:'duzia',duzia:'duzia',bd:'bandeja',bandeja:'bandeja',gf:'garrafa',garrafa:'garrafa',pt:'pote',pote:'pote',gl:'galao',galao:'galao',mc:'maco',maco:'maco',eng:'engradado',engradado:'engradado',bb:'bombona',bombona:'bombona',lata:'lata',bisnaga:'bisnaga',balde:'balde',pe:'pe'};
+function embFamilia(s){return EMB_SIGLA[lmNorm(s).replace(/[^a-z]/g,'')]||'';}
+/* a embalagem entra na conta desta linha? (mesma regra do lmQtdNaUnidade) */
+function lmEmbAplica(r,ins){const emb=insEmbDe(r,ins);const ru=r.uni||'';return !!emb&&(!ru||ru==='un'||!BASE[ru]||!uniCompat(ru,ins.uni));}
+/* aviso: a nota diz unidade (ou outra embalagem) e a embalagem lembrada é pacote; ou a nota é de troca/bonificação */
+function lmEmbAviso(r,ins){if(!ins||ins.uni!=='un'||r.embOk||!(+r.qtd>0))return '';const emb=insEmbDe(r,ins);
+  if(!emb||emb.soNota||!(emb.qtd>1)||!lmEmbAplica(r,ins))return '';
+  const uc=String(r._uCom||r.uni||'').trim(),fu=embFamilia(uc),fe=embFamilia(emb.nome);
+  const naoBate=(r.fromIA&&(r.uni||'')==='un')||(!!fu&&!!fe&&fu!==fe);
+  if(!naoBate&&!lmGratis())return '';
+  const q=fmtN(+r.qtd,(+r.qtd)%1?3:0);
+  return (lmGratis()?'Nota de '+(lmTipoNota==='bonif'?'bonificação':'troca')+': ':'')+'a nota diz <b>'+q+' '+esc(uc?uc.toUpperCase():'un')+'</b>; a embalagem lembrada é <b>'+esc(emb.nome)+' com '+fmtN(emb.qtd,emb.qtd%1?3:0)+' un</b>. Confira.';}
+/* quantidade final que entra no estoque, sempre visível antes de lançar */
+function lmEntraTxt(r,ins){const qi=lmQtdNaUnidade(r,ins);if(qi==null)return '';
+  const n=`<b style="font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink)">${fmtN(qi,qi%1?3:0)} ${uSym(ins.uni)}</b>`;
+  if(!estCfg().entradas)return `= ${n} <span class="gp-mini">(o estoque não registra entradas)</span>`;
+  if(!lmGratis()&&!(lmTotalLinha(r)>0))return `= ${n} <span class="gp-mini">(sem valor, não entra no estoque)</span>`;
+  return `= ${n} ${estMultiArm()?'entram em <b>'+esc(estArmNome(estArmEntradaDe(ins)))+'</b>':'entram no estoque'}`;}
+function lmEmbBloco(r,i){const ins=r&&r.insumoId&&DB.insumos[r.insumoId];if(!ins||!(+r.qtd>0)||lmQtdNaUnidade(r,ins)==null)return '';
+  const lemb=insEmb(ins),e=(r.embLanc&&+r.embLanc.qtd>0)?r.embLanc:null,u=uSym(ins.uni);
+  const sel=e?(embEhAvulsa(e)?'avulsa':'nota'):(lemb?'lemb':'avulsa');
+  const opt=(v,t)=>`<option value="${v}" ${sel===v?'selected':''}>${esc(t)}</option>`;
+  const ops=(lemb?opt('lemb',lemb.nome+' com '+fmtN(lemb.qtd,lemb.qtd%1?3:0)+' '+u+' (lembrada)'):'')
+    +opt('avulsa',ins.uni==='un'?'unidade avulsa':u+' (sem embalagem)')
+    +(e&&!embEhAvulsa(e)?opt('nota',e.nome+' com '+fmtN(+e.qtd,(+e.qtd)%1?3:0)+' '+u+' (só nesta nota)'):'')
+    +opt('outra','Outra embalagem…');
+  const av=lmEmbAviso(r,ins);const q=fmtN(+r.qtd,(+r.qtd)%1?3:0);
+  return `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--muted);min-width:0">
+      <span style="font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">Embalagem</span>
+      <select class="input lm-emb-sel" data-i="${i}" title="Como esta linha veio na nota. A troca vale só nesta nota e não muda o cadastro do produto." style="width:auto;max-width:100%;min-width:0;padding:4px 8px;height:auto;min-height:32px" onchange="lmEmbEscolher(${i},this.value)">${ops}</select>
+      <span class="lm-entra" style="min-width:0">${lmEntraTxt(r,ins)}</span></div>
+    ${av?`<div class="lm-emb-aviso" style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--ink);border:1px solid var(--amber);background:var(--amber-bg);border-radius:9px;padding:7px 10px"><span style="color:var(--amber);font-weight:700">⚠</span><span style="flex:1 1 220px;min-width:0">${av}</span>
+      <button class="btn btn-primary btn-sm lm-emb-avulsa" onclick="lmEmbEscolher(${i},'avulsa')">Lançar ${q} un avulsas</button><button class="btn btn-ghost btn-sm" onclick="lmEmbEscolher(${i},'lemb')">É ${esc(insEmbDe(r,ins).nome)} mesmo</button></div>`:''}`;}
+function lmEmbEscolher(i,v){const r=lancDraft[i];const ins=r&&DB.insumos[r.insumoId];if(!ins)return;
+  if(v==='outra')return lmPadraoCompraModal(i);
+  if(v==='avulsa')r.embLanc={nome:lmEmbAvulsaNome(ins),qtd:1};else if(v==='lemb')r.embLanc=null;
+  r.embOk=true;renderLmRows();}
+function lmEmbWrap(r,i,css){if(!(r&&r.insumoId&&DB.insumos[r.insumoId]))return '';const h=lmEmbBloco(r,i);return `<div id="lm_embw_${i}" class="lm-embw" style="${css}min-width:0;${h?'':'display:none'}">${h}</div>`;}
+function lmEmbRefresh(i){const el=document.getElementById('lm_embw_'+i);if(!el)return;const h=lmEmbBloco(lancDraft[i],i);el.innerHTML=h;el.style.display=h?'':'none';}
 function lmBlank(){return {embLanc:null,data:hojeISO(),grupo:'',sub:'',desc:'',nf:'',fornecedor:'',parcelas:1,parcelasLista:[],vencimento:'',vunStr:'',vun:0,qtd:1,forma:'',insumoId:'',insSugerido:'',uni:'',descOrig:'',fromIA:false};}
 function lmTotalLinha(r){const q=+r.qtd||0,v=+r.vun||0;return Math.round(q*v*100)/100;}
 function lmAgrupar(rows){const map=new Map();
@@ -7052,6 +7095,7 @@ function renderLmRowsMobile(el){const grupos=ordPt(Object.keys(DB.categorias));c
      ${L('Descrição',lmDescCel(r,i))}
      ${L('NF nº',`<input class="input" value="${esc(r.nf||'')}" placeholder="número da nota" oninput="lancDraft[${i}].nf=this.value">`)}
      ${L('Produto',lmProdutoCel(r,i))}
+     ${lmEmbWrap(r,i,'')}
      ${L('Fornecedor',`<input class="input" list="lm_forn" value="${esc(r.fornecedor)}" placeholder="opcional" oninput="lancDraft[${i}].fornecedor=this.value" onchange="lmNotaAutoCond();lmPermutaRefresh()">`)}
      <div style="display:grid;grid-template-columns:1fr 84px;gap:8px">
        ${L('Valor',`<div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="decimal" value="${r.vunStr||''}" placeholder="0,00" title="Valor unitário (aceita até 4 casas, ex.: 106,1604)" oninput="lmVunInput(${i},this)" onblur="lmVunBlur(${i},this)"></div>`)}
@@ -7077,6 +7121,7 @@ function renderLmRows(){const el=$('#lm_rows');if(!el)return;
      <select class="input" style="min-width:0" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()"><option value="" ${!r.forma?'selected':''}>—</option>${formas.map(x=>`<option ${x===r.forma?'selected':''}>${esc(x)}</option>`).join('')}</select>
      ${lmParcelasCel(r,i)}
      <button class="btn btn-ghost btn-sm" title="Remover linha" style="color:var(--red);padding:6px 6px;${lancDraft.length>1?'':'visibility:hidden'}" onclick="lmRemoveRow(${i})">${icoX}</button>
+     ${lmEmbWrap(r,i,'grid-column:1/-1;')}
    </div>`).join('');lmAtualizaTotal();}
 function lmAplicarTodas(campo,valor){
   if(campo==='grupo'){lancDraft.forEach(r=>{r.grupo=valor;const subs=((DB.categorias[valor]||{subs:[]}).subs)||[];if(!lmFuzzyFind(subs,r.sub))r.sub='';});const subsHtml=`<option value="">Subcategoria…</option>`+ordPt(((DB.categorias[valor]||{subs:[]}).subs)||[]).map(s=>`<option>${esc(s)}</option>`).join('');['#lm_bulk_sub','#lm_bulkm_sub'].forEach(q=>{const bs=$(q);if(bs)bs.innerHTML=subsHtml;});}
@@ -7092,7 +7137,7 @@ function lmSetTotal(){const alvo=moneyVal('lm_total');const rows=lancDraft.filte
   renderLmRows();toast((alvo>atual?'Acréscimo':'Desconto')+' de '+fmtBRL(Math.abs(alvo-atual))+' rateado entre '+rows.length+' item(ns)');}
 function lmReescalaParcelas(r,novoTotal){const L=r.parcelasLista||[];if(!L.length)return;const soma=L.reduce((s,x)=>s+(+x.valor||0),0);let acc=0;
   L.forEach((p,k)=>{const v=(k===L.length-1)?+(novoTotal-acc).toFixed(2):+(soma>0?(+p.valor||0)*novoTotal/soma:novoTotal/L.length).toFixed(2);acc=+(acc+v).toFixed(2);p.valor=v;});}
-function lmRecalc(i){const r=lancDraft[i];if(!r)return;const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmAtualizaTotal();}
+function lmRecalc(i){const r=lancDraft[i];if(!r)return;const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
 /* ----- Vínculo com o catálogo de Produtos ----- */
 function lmDescCel(r,i){
   // linha manual (aluguel, energia...) continua com texto livre
@@ -7143,16 +7188,17 @@ function lmPadraoCompraModal(i){const r=lancDraft[i];const ins=r&&DB.insumos[r.i
   const _sug=(()=>{try{return embNomeQtd(r.descOrig||r.desc||'',ins.uni);}catch(e){return null;}})();   // "MACARRAO 1500G" → 1500 g · "24X100G" → 24 × 100 g (issue #15)
   const doNome=_sug?+(_sug.q/(TO_BASE[ins.uni]||1)).toFixed(3):0;
   const contaSug=(_sug&&_sug.n>1)?` (${_sug.n} × ${_sug.v.toLocaleString('pt-BR',{maximumFractionDigits:3})} ${_sug.u} = ${doNome.toLocaleString('pt-BR',{maximumFractionDigits:3})} ${uSym(ins.uni)})`:'';
-  const sugQtd=(r.embLanc&&r.embLanc.qtd)||doNome||ins.embQtd||'';
+  const eL=(r.embLanc&&!embEhAvulsa(r.embLanc))?r.embLanc:null;   // unidade avulsa (#152) não é sugestão de embalagem
+  const sugQtd=(eL&&eL.qtd)||doNome||ins.embQtd||'';
   modal(`<div class="modal-head"><h3>Padrão de compra · ${esc(ins.nome)}</h3><button class="x" onclick="lmVoltarLanc()">${icoX}</button></div>
   <div class="modal-body">
     ${embDatalist()}
     <div style="font-size:13px;color:var(--muted);margin-bottom:12px">A nota traz <b>${fmtN(+r.qtd||0,(+r.qtd)%1?3:0)} ${esc(r.uni||'un')}</b>, mas o produto é medido em <b>${uSym(ins.uni)}</b> (a unidade da ficha técnica). Diga quanto cada embalagem contém e o Flow converte, sem mudar a unidade do produto.</div>
     <div class="grid-2">
-      <div class="field"><label>Você compra em</label><input class="input" id="pc_emb_nome" list="emb_dl" value="${esc((r.embLanc&&r.embLanc.nome)||ins.embNome||'')}" placeholder="pé, pacote, caixa…"></div>
+      <div class="field"><label>Você compra em</label><input class="input" id="pc_emb_nome" list="emb_dl" value="${esc((eL&&eL.nome)||ins.embNome||'')}" placeholder="pé, pacote, caixa…"></div>
       <div class="field"><label>Cada uma tem <span class="hint">${uSym(ins.uni)}</span></label><input class="input" id="pc_emb_qtd" type="number" step="0.001" min="0" value="${sugQtd}" placeholder="Ex.: 400"></div>
     </div>
-    ${(doNome&&!(r.embLanc&&r.embLanc.qtd))?`<div class="gp-mini" style="margin:-4px 0 10px">Sugestão tirada da descrição desta linha: <b>${esc(r.descOrig||r.desc||'')}</b>${esc(contaSug)}. Confira.</div>`:''}
+    ${(doNome&&!eL)?`<div class="gp-mini" style="margin:-4px 0 10px">Sugestão tirada da descrição desta linha: <b>${esc(r.descOrig||r.desc||'')}</b>${esc(contaSug)}. Confira.</div>`:''}
     ${outras.length?`<label style="display:flex;gap:9px;align-items:flex-start;cursor:pointer;font-size:12.5px;margin:0 0 12px"><input type="checkbox" id="pc_todas" ${mesmaDesc?'checked':''} style="margin-top:2px;width:15px;height:15px;accent-color:var(--navy);flex:0 0 auto"><span>Usar a mesma embalagem ${outras.length>1?'nas outras <b>'+outras.length+'</b> linhas':'na <b>outra linha</b>'} deste produto nesta nota.${mesmaDesc?'':' <span style="color:var(--muted)">Deixe desmarcado se elas vieram em tamanhos diferentes.</span>'}</span></label>`:''}
     <div class="field" style="margin-top:4px"><label>Vale para</label>
       <div style="display:grid;gap:8px">
@@ -7165,13 +7211,13 @@ function lmPadraoCompraModal(i){const r=lancDraft[i];const ins=r&&DB.insumos[r.i
 function lmPadraoCompraSalvar(i,modo,todas){const r=lancDraft[i];const ins=r&&DB.insumos[r.insumoId];if(!ins)return lmVoltarLanc();
   const alvo=x=>x===r||(todas&&x.insumoId===ins.id);   // antes valia para TODAS as linhas do produto e uma sobrescrevia a outra
   const nome=($('#pc_emb_nome').value||'').trim(),per=parseFloat($('#pc_emb_qtd').value)||0;if(!nome||!(per>0))return toast('Informe a embalagem e quanto ela contém');
-  if(modo==='prod'){ins.embNome=nome;ins.embQtd=per;lancDraft.forEach(x=>{if(alvo(x)){lmGuardaUni(x);x.embLanc=null;if(!x.uni||x.uni==='un')x.uni=nome;}});save();lancarModal(true);toast('Padrão de compra salvo no produto: '+nome+' com '+per+' '+uSym(ins.uni));return;}
-  lancDraft.forEach(x=>{if(alvo(x)){lmGuardaUni(x);x.embLanc={nome,qtd:per};if(!x.uni||x.uni==='un')x.uni=nome;}});
+  if(modo==='prod'){ins.embNome=nome;ins.embQtd=per;lancDraft.forEach(x=>{if(alvo(x)){lmGuardaUni(x);x.embLanc=null;x.embOk=true;if(!x.uni||x.uni==='un')x.uni=nome;}});save();lancarModal(true);toast('Padrão de compra salvo no produto: '+nome+' com '+per+' '+uSym(ins.uni));return;}
+  lancDraft.forEach(x=>{if(alvo(x)){lmGuardaUni(x);x.embLanc={nome,qtd:per};x.embOk=true;if(!x.uni||x.uni==='un')x.uni=nome;}});
   lancarModal(true);toast('Só nesta nota: '+nome+' com '+per+' '+uSym(ins.uni)+'. O produto não mudou.');}
 /* guarda a unidade que veio na nota antes de ela virar o nome da embalagem, para o desvincular conseguir desfazer */
 function lmGuardaUni(x){if(x&&x.uniOrig===undefined)x.uniOrig=x.uni||'';}
 function lmDesvincular(i){const r=lancDraft[i];if(!r)return;r.insumoId='';if(r.descOrig)r.desc=r.descOrig;
-  r.embLanc=null;if(r.uniOrig!==undefined){r.uni=r.uniOrig;delete r.uniOrig;}   // sem isso a embalagem errada voltava junto no novo vínculo (issue #5)
+  r.embLanc=null;delete r.embOk;if(r.uniOrig!==undefined){r.uni=r.uniOrig;delete r.uniOrig;}   // sem isso a embalagem errada voltava junto no novo vínculo (issue #5)
   renderLmRows();}
 function lmVoltarLanc(){lancarModal(true);}
 function lmVincularModal(i){const r=lancDraft[i];if(!r)return;
@@ -7569,7 +7615,7 @@ async function nfeRevisar(chave){lancarModal();lmLoading(true,'Abrindo a nota da
       const tot=+((it.vProd||0)+extras).toFixed(2);const qtd=+it.qCom||1;const u=(it.uCom||'').trim();const uBase=normUniNfe(u);
       let embLanc=null;const ne=embDaUnidade(u,raw);if(ins&&!uBase&&ne>1&&!insEmb(ins)&&ins.uni==='un'){embLanc={nome:u,qtd:ne};nEmb++;}
       const hi=ins?hist.find(l=>l.insumoId===ins.id):null;const vun=qtd>0?tot/qtd:tot;
-      return Object.assign(lmBlank(),{data:dataNota,grupo:hi?hi.grupo:gDef,sub:hi?(hi.sub||''):sDef,desc:ins?ins.nome:raw,descOrig:raw,nf:n.nNF||'',fromIA:true,fornecedor:forn,vun,vunStr:fmtUnitInput(vun),qtd,forma:'',insumoId:ins?ins.id:'',insSugerido:(m&&!m.mesmoForn)?m.id:'',uni:uBase||u,embLanc,_cProd:it.cProd||'',_ean:it.ean||''});});
+      return Object.assign(lmBlank(),{data:dataNota,grupo:hi?hi.grupo:gDef,sub:hi?(hi.sub||''):sDef,desc:ins?ins.nome:raw,descOrig:raw,nf:n.nNF||'',fromIA:true,fornecedor:forn,vun,vunStr:fmtUnitInput(vun),qtd,forma:'',insumoId:ins?ins.id:'',insSugerido:(m&&!m.mesmoForn)?m.id:'',uni:uBase||u,_uCom:u,embLanc,_cProd:it.cProd||'',_ean:it.ean||''});});
     if(!lidas.length)throw new Error('a nota não tem itens');
     lancDraft=lmAgrupar(lidas);lmNfe={chave,cnpj,forn,nNF:n.nNF||''};
     const obsP=['NF-e '+chave];if(n.infCpl)obsP.push(String(n.infCpl).slice(0,240));lmObs=obsP.join(' · ');const ob=$('#lm_obs');if(ob)ob.value=lmObs;
@@ -10817,7 +10863,7 @@ function lmAbrirDoXml(d,det){lancarModal();lmTipoNota=det.tipo;lmTipoDet=det;
   const gDef=hist.length?hist[0].grupo:'CMV',sDef=hist.length?(hist[0].sub||''):'';
   lancDraft=lmAgrupar((d.itens||[]).map(it=>{const raw=(it.desc||'').trim();const m=lmAcharInsumo(raw,forn);const ins=(m&&m.mesmoForn)?DB.insumos[m.id]:null;
     const qtd=+it.qtd||1;const tot=+(+it.vTotal||0).toFixed(2);const vun=qtd>0?tot/qtd:tot;const u=(it.uCom||'').trim();const hi=ins?hist.find(l=>l.insumoId===ins.id):null;
-    return Object.assign(lmBlank(),{data:d.data||hojeISO(),grupo:hi?hi.grupo:gDef,sub:hi?(hi.sub||''):sDef,desc:ins?ins.nome:raw,descOrig:raw,nf:d.nNF||'',fromIA:true,fornecedor:forn,vun,vunStr:fmtUnitInput(vun),qtd,forma:'',insumoId:ins?ins.id:'',insSugerido:(m&&!m.mesmoForn)?m.id:'',uni:normUniNfe(u)||u});}));
+    return Object.assign(lmBlank(),{data:d.data||hojeISO(),grupo:hi?hi.grupo:gDef,sub:hi?(hi.sub||''):sDef,desc:ins?ins.nome:raw,descOrig:raw,nf:d.nNF||'',fromIA:true,fornecedor:forn,vun,vunStr:fmtUnitInput(vun),qtd,forma:'',insumoId:ins?ins.id:'',insSugerido:(m&&!m.mesmoForn)?m.id:'',uni:normUniNfe(u)||u,_uCom:u});}));
   if(!lancDraft.length)lancDraft=[lmBlank()];
   renderLmRows();lmTipoRender();const bn=$('#lm_bulk_nf');if(bn&&d.nNF)bn.value=d.nNF;
   lmIaStatus('XML da NF '+esc(d.nNF||'')+' de '+esc(forn)+'. É '+(det.tipo==='bonif'?'bonificação':'troca')+': confira os itens e o vínculo com o cadastro e clique em Lançar.','info');}
