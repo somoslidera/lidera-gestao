@@ -2226,6 +2226,12 @@ body.dark .prod-abas button.on{background:var(--card);color:#fff;border-color:va
 .op-card-nomes{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .op-card-acts{display:flex;justify-content:flex-end;margin-top:4px}
 .op-vazio{font-size:13px;color:var(--muted);padding:8px 0}
+/* ordem gravada (#146): "⋯" no rodapé com as ações raras e a perigosa (Cancelar ordem); o menu abre para cima, à esquerda */
+.op-dd{margin-right:auto;display:flex}
+.op-dd .op-mais{width:42px;min-height:40px;padding:0;justify-content:center;font-size:18px;line-height:1}
+.op-dd .dd-menu{left:0;right:auto;top:auto;bottom:calc(100% + 6px)}
+.op-dd .dd-menu .op-perigo{color:var(--red)}
+@media(max-width:640px){.modal-foot .op-dd .op-mais{flex:0 0 46px;width:46px}.op-dd .dd-menu{position:absolute;left:0;right:auto;top:auto;bottom:calc(100% + 6px);min-width:220px}.op-dd .dd-menu .btn{min-height:44px}}
 .pc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .pc-bar .pc-busca{flex:1 1 220px;min-width:0;max-width:320px}
 .pc-bar select.input{width:auto;max-width:240px}
@@ -12578,22 +12584,39 @@ function opEditar(id){const o=opAchar(id);if(!o)return;opSel=id;const novo=!!o._
     ${ins.length?`<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:600;margin-bottom:4px">Insumos necessários <span class="hint">pela receita, para o que ainda falta produzir · saldo em ${esc(estArmNome(de))}</span></div><div class="scroll-x"><table style="font-size:12.5px"><thead><tr><th>Insumo</th><th class="num">Necessário</th><th class="num">Saldo</th>${valores?'<th class="num">Custo</th>':''}</tr></thead><tbody>${linsIns}</tbody>${valores?`<tfoot><tr style="font-weight:700;border-top:2px solid var(--navy)"><td colspan="3">Custo teórico dos insumos</td><td class="num">${fmtBRL(custoIns)}</td></tr></tfoot>`:''}</table></div></div>`:''}
     ${req?`<div class="gp-mini" style="margin-top:10px">Requisição ligada: <a class="gp-link" onclick="closeModal();estReqAbrir('${req.id}')">${fmtDataBR(req.data)} · ${esc(estArmNome(req.para))}</a> ${estReqStatusTag(req)}</div>`:''}
   </div>
-  <div class="modal-foot" style="flex-wrap:wrap;gap:8px">${novo?opFootNovoHTML(o,multi):`
-    ${fechada?'':`<button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="opCancelar('${o.id}')">Cancelar ordem</button>`}
-    ${!fechada&&multi&&ins.length&&pode('req_criar')?`<button class="btn btn-ghost" onclick="opGerarRequisicao('${o.id}')" title="Cria a requisição ao estoque com os insumos acima e abre para revisar e enviar">📨 ${o.reqId?'Nova requisição':'Gerar requisição'}</button>`:''}
-    ${(o.itens||[]).length?`<button class="btn btn-ghost" onclick="opImprimir('${o.id}')" title="Folha A4 com o que produzir e os insumos, para levar à produção">🖨️ Imprimir</button>`:''}
-    ${!fechada&&(o.itens||[]).length?`<button class="btn btn-primary" onclick="opProduzirMenu('${o.id}')">⚙ Registrar produzido</button>`:''}
-    <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>`}
-  </div>`,true);
+  <div class="modal-foot" style="flex-wrap:wrap;gap:8px">${novo?opFootNovoHTML(o,multi):opFootGravadaHTML(o,ins.length)}</div>`,true);
   if(!fechada&&!(o.itens||[]).length&&!ehMobile()){const a=$('#op_add');if(a)a.focus();}}
 /* rodapé da ordem nova (ainda não gravada): sem "Cancelar ordem"; principal = Gerar requisição (com setor de produção e permissão) ou Salvar ordem */
 function opFootNovoHTML(o,multi){const tem=(o.itens||[]).length;const req=multi&&pode('req_criar');
   return `<button class="btn btn-ghost" style="margin-right:auto" onclick="closeModal()">Fechar</button>${tem?`<button class="btn btn-ghost" onclick="opImprimir('${o.id}')" title="Folha A4 com o que produzir e os insumos, para levar à produção">🖨️ Imprimir</button>`:''}${req?`<button class="btn btn-ghost" onclick="opSalvarNova('${o.id}')">Salvar ordem</button><button class="btn btn-primary" onclick="opSalvarNova('${o.id}',true)" title="Salva a ordem, cria a requisição ao estoque com os insumos acima e abre para revisar e enviar">📨 Gerar requisição</button>`:`<button class="btn btn-primary" onclick="opSalvarNova('${o.id}')">Salvar ordem</button>`}`;}
+/* ação principal da ordem gravada, pelo status (#146). Planejada: Gerar requisição (com setor de produção, permissão e insumos a
+   requisitar), senão Registrar produzido. Insumos requisitados / Em produção: Registrar produzido. Concluída / Cancelada: nenhuma.
+   O cartão da lista usa a mesma regra. */
+function opPrincipal(o,nIns){const st=o.status||'aberta';if(opFechadaSt(st))return null;if(!(o.itens||[]).some(it=>DB.insumos[it.subId]))return null;
+  if(nIns==null)nIns=opInsumos(o).length;
+  if(st==='aberta'&&estMultiArm()&&pode('req_criar')&&nIns)return {k:'req',rot:'Gerar requisição',ico:'📨 ',on:`opGerarRequisicao('${o.id}')`,t:'Cria a requisição ao estoque com os insumos acima e abre para revisar e enviar'};
+  if(pode('producao'))return {k:'prod',rot:'Registrar produzido',ico:'⚙ ',on:`opProduzirMenu('${o.id}')`,t:'Registra o que voltou da produção'};
+  return null;}
+/* rodapé da ordem gravada: ⋯ (ações raras e Cancelar ordem, perigosa) · Fechar · Imprimir · Duplicar (fechada) · principal */
+function opFootGravadaHTML(o,nIns){const fechada=opFechadaSt(o.status||'aberta');const tem=(o.itens||[]).length;const p=opPrincipal(o,nIns);
+  const mais=[];
+  if(!fechada&&o.status!=='aberta'&&o.reqId&&estMultiArm()&&nIns&&pode('req_criar'))mais.push(`<button class="btn btn-ghost" data-acao="novareq" onclick="opGerarRequisicao('${o.id}')" title="Cria outra requisição ao estoque com os insumos que ainda faltam">📨 Nova requisição</button>`);
+  if(!fechada)mais.push(`<button class="btn btn-ghost op-perigo" data-acao="cancelar" onclick="opCancelar('${o.id}')">Cancelar ordem</button>`);
+  const dd=mais.length?`<div class="dd op-dd"><button class="btn btn-ghost op-mais" aria-label="Mais ações" title="Mais ações" onclick="ddToggle(this)">⋯</button><div class="dd-menu" onclick="ddFechar()">${mais.join('')}</div></div>`:'';
+  return `${dd}<button class="btn btn-ghost"${dd?'':' style="margin-right:auto"'} onclick="closeModal()">Fechar</button>`
+    +(tem?`<button class="btn btn-ghost" data-acao="imprimir" onclick="opImprimir('${o.id}')" title="Folha A4 com o que produzir e os insumos, para levar à produção">🖨️ Imprimir</button>`:'')
+    +(fechada&&tem&&pode('producao')?`<button class="btn btn-ghost" data-acao="duplicar" onclick="opDuplicar('${o.id}')" title="Abre uma ordem nova com os mesmos preparados e quantidades, para hoje">Duplicar</button>`:'')
+    +(p?`<button class="btn btn-primary" data-acao="${p.k}" onclick="${p.on}" title="${esc(p.t)}">${p.ico}${p.rot}</button>`:'');}
+/* Duplicar: ordem nova (rascunho, como opNova) com os mesmos preparados, quantidades, setor e observação; nada produzido */
+function opDuplicar(id){const b=estOrdens().find(x=>x.id===id);if(!b)return;if(!pode('producao'))return toast('Seu acesso não permite planejar produção');
+  opRasc={id:uid(),_novo:true,data:hojeISO(),para:estMultiArm()?estArmValido(b.para||opArmPadrao()):EST_ARM_PRINCIPAL,status:'aberta',itens:(b.itens||[]).filter(it=>DB.insumos[it.subId]).map(it=>({subId:it.subId,qtdUni:+it.qtdUni||0,produzido:0,producoes:[]})),obs:b.obs||'',por:quemSou(),reqId:''};
+  opEditar(opRasc.id);}
 function opSet(id,k,v,semRender){const o=opAchar(id);if(!o)return;o[k]=v;opGrava(o);if(!semRender)opEditar(id);}
 function opAddItem(id,subId){const o=opAchar(id);const sub=DB.insumos[subId];if(!o||!sub)return;const pz=prepPorcao(sub);o.itens.push({subId,qtdUni:pz?opQtdUni(sub,10):estR(+sub.rendimento||1,3),produzido:0,producoes:[]});opGrava(o);opEditar(id);}
 function opSetQtd(id,i,v){const o=opAchar(id);const it=o&&o.itens[i];if(!it)return;const sub=DB.insumos[it.subId];it.qtdUni=opQtdUni(sub,parseFloat(v)||0);opGrava(o);clearTimeout(_opT);_opT=setTimeout(()=>{if(opSel===id&&document.querySelector('.modal-head'))opEditar(id);},900);}
 function opDelItem(id,i){const o=opAchar(id);if(!o)return;o.itens.splice(i,1);opGrava(o);opEditar(id);}
-function opCancelar(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;if(!confirm('Cancelar esta ordem de produção? As produções já registradas continuam no estoque.'))return;o.status='cancelada';save();closeModal();viewEstoque();}
+function opCancelar(id){const o=estOrdens().find(x=>x.id===id);if(!o||opFechadaSt(o.status||'aberta'))return;
+  uxConfirma({titulo:'Cancelar esta ordem de produção?',texto:'As produções já registradas continuam no estoque. A ordem fica como Cancelada e não volta.',sim:'Cancelar ordem',nao:'Voltar',perigo:true},()=>{o.status='cancelada';save();closeModal();viewEstoque();toast('Ordem de produção cancelada');});}
 function opGerarRequisicao(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;if(!pode('req_criar'))return toast('Seu acesso não permite criar requisição');if(!estMultiArm())return toast('A requisição exige um segundo armazém (o setor de produção)');
   const para=estArmValido(o.para);if(para===EST_ARM_PRINCIPAL)return toast('Escolha o setor que vai produzir: os insumos saem do principal para ele');if(!estReqDestinoOk(para))return toast('Você só requisita para o seu setor');
   const itens=opInsumos(o).map(x=>{const tem=Math.max(0,estSaldoArm(x.ins,para));const falta=Math.max(0,estR(x.q+(+x.ins.reqMin||0)-tem,3));return {insumoId:x.insumoId,nec:estR(x.q,3),tem:estR(tem,3),qtd:estReqArredonda(falta,x.ins),manual:false};});
@@ -12648,8 +12671,7 @@ function opCartaoHTML(o,nums){const st=o.status||'aberta';const its=(o.itens||[]
   const nomes=its.slice(0,3).map(it=>esc(DB.insumos[it.subId].nome)).join(', ')+(n>3?' e mais '+(n-3):'');
   const pct=n?Math.round(its.reduce((a,it)=>a+((+it.qtdUni||0)>0?Math.min(1,(+it.produzido||0)/(+it.qtdUni)):0),0)/n*100):0;
   const req=o.reqId?estRequisicoes().find(r=>r.id===o.reqId):null;
-  const acao=(!fechada&&st==='aberta'&&n&&estMultiArm()&&pode('req_criar'))?['Gerar requisição',`opGerarRequisicao('${o.id}')`,1]
-    :(!fechada&&n&&pode('producao'))?['Registrar produzido',`opProduzirMenu('${o.id}')`,1]:['Abrir',`opEditar('${o.id}')`,0];
+  const pr=opPrincipal(o);const acao=pr?[pr.rot,pr.on,1]:['Abrir',`opEditar('${o.id}')`,0];
   return `<div class="op-card" data-op="${esc(o.id)}" data-st="${esc(st)}" role="button" tabindex="0" onclick="opEditar('${o.id}')" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();opEditar('${o.id}')}">
     <div class="op-card-top"><div class="op-card-id"><b>Nº ${nums[o.id]||'—'}</b><span> · ${fmtDataBR(o.data)}</span></div>${opStatusTag(o)}</div>
     <div class="op-card-meta">${estMultiArm()?`<span>${esc(estArmNome(o.para))}</span> · `:''}<span class="op-card-n">${n} ${n===1?'item':'itens'}</span>${pct>0&&!fechada?` · <span>${pct}% produzido</span>`:''}${req?` · <span>requisição ${esc(((REQ_STATUS[req.status]||REQ_STATUS.aberta)[0]||'').toLowerCase())}</span>`:''}</div>
