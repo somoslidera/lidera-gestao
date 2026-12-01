@@ -997,6 +997,18 @@ body.dark .cat-chip{background:#222F4E}
 .lanc-filtro th{padding:4px 6px!important;border-bottom:1px solid var(--line)}
 .lanc-filtro .input{height:30px;padding:4px 8px;font-size:12px;width:100%;min-width:80px}
 .th-sort:hover{color:var(--gold)}
+/* ordenação genérica por cabeçalho (#105): ordTabelas marca os cabeçalhos que ordenam */
+th.ord-th,td.ord-th{cursor:pointer;user-select:none;-webkit-user-select:none}
+th.ord-th:hover,td.ord-th:hover{color:var(--gold)}
+.ord-th:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.ord-seta{color:var(--gold);font-weight:700;white-space:nowrap}
+.ord-mob{display:none}
+@media(max-width:640px){
+  .ord-mob{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-width:0}
+  .ord-mob label{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap}
+  .ord-mob select.input{width:0;flex:1 1 0;min-width:0;height:44px}
+  .ord-mob .btn{min-width:44px;min-height:44px;padding:0 12px;flex:0 0 auto}
+}
 
 /* cards de fichas técnicas */
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
@@ -4170,6 +4182,95 @@ const SORTCOLS={
 function setSort(tab,k){const s=SORT[tab];if(s.k===k)s.d=-s.d;else{s.k=k;s.d=1;}tab==='insumos'?viewInsumos():viewEstoque();}
 function applySort(tab,arr){const s=SORT[tab],acc=SORTCOLS[tab][s.k];if(!acc)return arr;return arr.slice().sort((a,b)=>{let x=acc(a),y=acc(b);if(typeof x==='string'||typeof y==='string'){x=(x||'').toString().toLowerCase();y=(y||'').toString().toLowerCase();return x<y?-s.d:x>y?s.d:0;}return ((x||0)-(y||0))*s.d;});}
 function thS(tab,label,k,num,title){const s=SORT[tab],a=s.k===k?(s.d>0?' ↑':' ↓'):'';return `<th class="${num?'num ':''}th-sort"${title?` title="${esc(title)}"`:''} onclick="setSort('${tab}','${k}')">${label}${a}</th>`;}
+/* ---- ordenação genérica de qualquer tabela de tela (#105) ----
+   Toda <table> com cabeçalho (<thead>) em #view ou numa janela ordena ao clicar no cabeçalho; clicar de novo inverte; a seta mostra a coluna ativa.
+   Ordena no próprio DOM, sem redesenhar a tela (filtros, busca, campos e rolagem ficam como estão). A ordem padrão é a do desenho, até alguém clicar.
+   Valor da célula: data-ord-v, senão o texto (sem botões), senão o valor do campo. Coluna de datas, de números (moeda, %, quantidade) ou de texto,
+   decidida pelos valores. Vazio sempre no fim. Linha com colspan, "Total…"/"Subtotal…" ou class total/tot/grp/sec/cat separa grupos: fica no lugar
+   e as linhas entre elas ordenam dentro do grupo. Linha data-ord-filho anda com a de cima. Fora: data-ord="nao", tabelas com .th-sort (Posição e
+   Produtos têm a ordenação própria), documentos (POP/cargo), cabeçalho com rowspan e impressão. Enquanto alguém edita um campo da tabela, ela não
+   reordena; ao sair da tabela, reordena (mesma regra do #99). O estado vale para a sessão, por tela + cabeçalho (tabelas iguais na mesma tela,
+   como os fornecedores da Lista de Compras, ordenam juntas). No celular, tabela que vira cartões (table.tc) ganha o seletor "Ordenar por". */
+const ORD={};let ORD_EDIT=null;
+const ORD_COLL=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+const ORD_MES={jan:1,janeiro:1,fev:2,fevereiro:2,mar:3,'março':3,marco:3,abr:4,abril:4,mai:5,maio:5,jun:6,junho:6,jul:7,julho:7,ago:8,agosto:8,set:9,setembro:9,out:10,outubro:10,nov:11,novembro:11,dez:12,dezembro:12};
+const ORD_FIXO=/^(\(=\)|(sub)?total\b|ano$)/i;
+function ordTexto(n){let s='';for(const c of n.childNodes){if(c.nodeType===3)s+=c.nodeValue;else if(c.nodeType===1){const tg=c.tagName;if(tg==='BUTTON'||tg==='SELECT'||tg==='INPUT'||tg==='TEXTAREA'||tg==='SCRIPT'||tg==='STYLE'||tg==='svg'||tg==='SVG'||(c.classList&&(c.classList.contains('print-only')||c.classList.contains('ord-seta'))))continue;s+=' '+ordTexto(c);}}return s;}
+function ordValor(td){if(!td)return '';if(td.hasAttribute('data-ord-v'))return td.getAttribute('data-ord-v');let t=ordTexto(td).replace(/\s+/g,' ').trim();
+  if(!t||t==='—'||t==='-'){const c=td.querySelector('input:not([type=checkbox]):not([type=hidden]):not([type=radio]):not([type=button]),select,textarea');if(c){t=c.tagName==='SELECT'?((c.selectedOptions&&c.selectedOptions[0]&&c.selectedOptions[0].value!=='')?c.selectedOptions[0].textContent:''):c.value;if(/^-?\d+(\.\d+)?$/.test((t||'').trim()))t=t.trim().replace('.',',');}}   // campo type=number usa ponto: 0.187 vira 0,187
+  t=(t||'').trim();return (t==='—'||t==='-'||t==='–')?'':t;}
+function ordData(s){let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return +m[1]*1e4+ +m[2]*100+ +m[3];
+  m=s.match(/^(\d{1,2})\/(\d{4})(?!\d)/);if(m&&+m[1]>=1&&+m[1]<=12)return +m[2]*1e4+ +m[1]*100;   // "11/2026" (mês/ano)
+  m=s.match(/^(?:(?:dom|seg|ter|qua|qui|sex|s[áa]b)[a-zçá-]*\.?,?\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?:\D{1,6}(\d{1,2})[:h](\d{2}))?/i);
+  if(m){const d=+m[1],mo=+m[2];
+    if(d<1||d>31||mo<1||mo>12)return null;let a=m[3]?+m[3]:new Date().getFullYear();if(a<100)a+=2000;return a*1e4+mo*100+d+(m[4]?(+m[4]*60+ +m[5])/1e4:0);}
+  m=s.match(/^([a-zç]+)\.?(?:(?:\s+de\s+|[\s/]+)(\d{2,4}))?(?=$|[\s·(])/i);if(m&&ORD_MES[m[1].toLowerCase()]){let a=m[2]?+m[2]:0;if(a&&a<100)a+=2000;return a*1e4+ORD_MES[m[1].toLowerCase()]*100;}
+  return null;}
+function ordNum(s){s=s.replace(/\u2212/g,'-').replace(/\u00a0/g,' ');const m=s.match(/^(\()?\s*([+-])?\s*(?:R\$\s*)?([+-])?\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?/);if(!m)return null;
+  let v=parseFloat(m[4].replace(/\./g,'')+(m[5]?'.'+m[5]:''));if(m[2]==='-'||m[3]==='-'||(m[1]&&/\)/.test(s)))v=-v;return v;}
+function ordCabecalho(t){if(!t.tHead){const c=t.querySelector(':scope>tbody>tr[data-ord-cab]');return c||null;}   /* tabela sem <thead> (DRE): a linha de títulos marcada com data-ord-cab */
+  const trs=[...t.tHead.rows];if(trs.some(r=>[...r.cells].some(c=>c.rowSpan>1)))return null;
+  for(let i=trs.length-1;i>=0;i--){const r=trs[i];if(!r.cells.length||/(^|\s)lanc-filtro(\s|$)/.test(r.className||''))continue;if([...r.cells].some(c=>c.tagName!=='TH'))continue;
+    if(![...r.cells].some(c=>!c.querySelector('input,select,textarea,.msel,button')&&ordTexto(c).trim()))continue;return r;}return null;}   // linha de filtros (só campos) não é cabeçalho
+function ordLinhas(t){const out=[];for(const tb of t.tBodies)out.push([...tb.rows]);return out;}
+function ordEhSep(tr,nCol){if(tr.hasAttribute('data-ord-fixo')||tr.hasAttribute('data-ord-cab'))return true;if(tr.hasAttribute('data-ord-filho'))return false;
+  const cs=tr.cells;let n=0;for(const c of cs){if(c.colSpan>1)return true;n+=1;}if(n!==nCol)return true;
+  if(/(^|\s)(total|tot|grp|sec|cat|dre-cat|bf-cat|lanc-filtro)(\s|$)/.test(tr.className||''))return true;
+  return ORD_FIXO.test(ordTexto(cs[0]||tr).replace(/\s+/g,' ').trim());}
+function ordElegivel(t){if(t.dataset.ord==='nao'||t.closest('[data-ord="nao"],#printArea,#chkPrintArea,[contenteditable],.print-only'))return false;
+  if(/(^|\s)jd-/.test(t.className||'')||t.querySelector('.th-sort'))return false;return true;}
+function ordChave(t,hdr,root){const r=(location.hash||'').split('?')[0];const hs=[...hdr.cells].map(c=>ordTexto(c).replace(/\s+/g,' ').trim()).join('¦');return r+'|'+(root&&root.id||'')+'|'+hs;}
+function ordId(tr,vistos){const b=tr.getAttribute('data-id')||tr.getAttribute('data-n')||tr.getAttribute('data-ins')||ordTexto(tr.cells[0]||tr).replace(/\s+/g,' ').trim();const n=(vistos[b]||0)+1;vistos[b]=n;return b+'#'+n;}
+/* prepara a tabela (uma vez): cabeçalhos clicáveis, colunas, chave; devolve false se não ordena */
+function ordPreparar(t,root){if(t._ordK)return true;if(!ordElegivel(t))return false;const hdr=ordCabecalho(t);if(!hdr)return false;
+  const nCol=[...hdr.cells].reduce((s,c)=>s+c.colSpan,0);let dados=0;const linhas=ordLinhas(t).flat();for(const tr of linhas)if(!ordEhSep(tr,nCol))dados++;if(dados<1)return false;
+  const cols=[];let ci=0;for(const th of hdr.cells){const span=th.colSpan;const rot=ordTexto(th).replace(/\s+/g,' ').trim();
+    if(span===1&&rot&&!th.querySelector('input,select,textarea,button,.msel')){const tem=linhas.some(tr=>!ordEhSep(tr,nCol)&&ordValor(tr.cells[ci])!=='');if(tem)cols.push({c:ci,th,rot});}ci+=span;}
+  if(!cols.length)return false;t._ordK=ordChave(t,hdr,root);t._ordN=nCol;t._ordCols=cols;
+  cols.forEach(o=>{o.th.classList.add('ord-th');o.th.dataset.ordc=o.c;o.th.tabIndex=0;o.th.setAttribute('aria-sort','none');if(!o.th.title)o.th.title='Ordenar por '+o.rot;});
+  linhas.forEach((tr,i)=>{if(tr._ordI==null)tr._ordI=i;});return true;}
+function ordTipo(vals){let ne=0,d=0,n=0;for(const v of vals){if(v==='')continue;ne++;if(ordData(v)!=null)d++;else if(ordNum(v)!=null)n++;}if(!ne)return 't';if(d/ne>=.6)return 'd';if((n+d)/ne>=.6)return 'n';return 't';}
+/* aplica a ordem ativa (ou a de edição congelada) na tabela; só mexe no DOM se a ordem mudou */
+function ordAplicar(t,forcar){const k=t._ordK,s=ORD[k];const grupos=ordLinhas(t);let novas=false;
+  grupos.forEach(rs=>{let mx=-1;rs.forEach(r=>{if(r._ordI!=null&&r._ordI>mx)mx=r._ordI;});rs.forEach(r=>{if(r._ordI==null){r._ordI=++mx;novas=true;}});});
+  const sig=k+'|'+(s?s.c+':'+s.d:'-')+'|'+grupos.map(g=>g.length).join(',');if(!forcar&&!novas&&t._ordSig===sig)return;t._ordSig=sig;
+  const congelada=ORD_EDIT&&ORD_EDIT.k===k&&!forcar?ORD_EDIT.pos:null;
+  grupos.forEach((rs,gi)=>{const tb=t.tBodies[gi];let seg=[];const segs=[];const fecha=fim=>{if(seg.length)segs.push({rows:seg,fim});seg=[];};
+    for(let i=0;i<rs.length;i++){const tr=rs[i];if(ordEhSep(tr,t._ordN))fecha(tr);else if(tr.hasAttribute('data-ord-filho')&&seg.length)seg[seg.length-1].filhos.push(tr);else seg.push({tr,filhos:[]});}fecha(null);
+    segs.forEach(sg=>{let alvo;
+      if(congelada){const vistos={};const pos=sg.rows.map(u=>{const id=ordId(u.tr,vistos);return {u,p:congelada.has(id)?congelada.get(id):1e9+u.tr._ordI};});alvo=pos.sort((a,b)=>a.p-b.p).map(x=>x.u);}
+      else if(!s){alvo=sg.rows.slice().sort((a,b)=>a.tr._ordI-b.tr._ordI);}
+      else{const vals=sg.rows.map(u=>ordValor(u.tr.cells[ordCelIdx(u.tr,s.c)]));const tp=ordTipo(vals);
+        const it=sg.rows.map((u,i)=>{const v=vals[i];let x=v;if(tp==='d'){x=ordData(v);if(x==null)x=ordNum(v);}else if(tp==='n')x=ordNum(v);return {u,e:v===''||x==null,x};});
+        it.sort((a,b)=>{if(a.e!==b.e)return a.e?1:-1;if(!a.e){const r=tp==='t'?ORD_COLL.compare(a.x,b.x):(a.x-b.x);if(r)return r*s.d;}return a.u.tr._ordI-b.u.tr._ordI;});alvo=it.map(o=>o.u);}
+      const atual=sg.rows.map(u=>u.tr),nova=alvo.map(u=>u.tr);if(atual.every((r,i)=>r===nova[i]))return;
+      const ref=sg.fim||null;alvo.forEach(u=>{tb.insertBefore(u.tr,ref);u.filhos.forEach(f=>tb.insertBefore(f,ref));});});});}
+function ordCelIdx(tr,c){let ci=0;const cs=tr.cells;for(let i=0;i<cs.length;i++){if(ci===c)return i;ci+=cs[i].colSpan;}return -1;}
+function ordSetas(t){const s=ORD[t._ordK];(t._ordCols||[]).forEach(o=>{const on=s&&s.c===o.c;let sp=o.th.querySelector('.ord-seta');const txt=on?(s.d>0?' ↑':' ↓'):'';
+  if(on){if(!sp){sp=document.createElement('span');sp.className='ord-seta';o.th.appendChild(sp);}if(sp.textContent!==txt)sp.textContent=txt;}else if(sp)sp.remove();
+  const ar=on?(s.d>0?'ascending':'descending'):'none';if(o.th.getAttribute('aria-sort')!==ar)o.th.setAttribute('aria-sort',ar);});}
+function ordMobHTML(t){const s=ORD[t._ordK];return `<label>Ordenar por</label><select class="input" aria-label="Ordenar por" onchange="ordMobSet(this)"><option value="">Padrão da tela</option>${t._ordCols.map(o=>`<option value="${o.c}"${s&&s.c===o.c?' selected':''}>${esc(o.rot)}</option>`).join('')}</select><button type="button" class="btn btn-ghost" onclick="ordMobInv(this)" aria-label="Inverter a ordem"${s?'':' disabled'}>${s&&s.d<0?'↓':'↑'}</button>`;}
+function ordMob(t,root){if(!t.classList.contains('tc')||!ehMobile())return;const k=t._ordK;const ja=[...root.querySelectorAll('.ord-mob')].find(d=>d._ordK===k);
+  const anc=t.parentElement&&t.parentElement.classList.contains('scroll-x')?t.parentElement:t;
+  if(ja){const s=ORD[k],sel=ja.querySelector('select'),b=ja.querySelector('button');const v=s?String(s.c):'';if(sel&&sel.value!==v)sel.value=v;const bt=s&&s.d<0?'↓':'↑';if(b){if(b.textContent!==bt)b.textContent=bt;if(b.disabled!==!s)b.disabled=!s;}return;}
+  const d=document.createElement('div');d.className='ord-mob no-print';d._ordK=k;d.innerHTML=ordMobHTML(t);anc.parentNode.insertBefore(d,anc);}
+function ordMobSet(sel){const k=sel.parentNode._ordK;if(sel.value==='')delete ORD[k];else{const c=+sel.value;ORD[k]={c,d:ORD[k]&&ORD[k].c===c?ORD[k].d:1};}ordChaveAplicar(k);}
+function ordMobInv(b){const k=b.parentNode._ordK;if(!ORD[k])return;ORD[k].d=-ORD[k].d;ordChaveAplicar(k);}
+function ordRaizes(){return [document.getElementById('view'),document.getElementById('modalRoot'),document.getElementById('admin_main')].filter(Boolean);}
+function ordChaveAplicar(k){ordRaizes().forEach(root=>root.querySelectorAll('table').forEach(t=>{if(t._ordK===k){ordAplicar(t,true);ordSetas(t);}}));uxAgendar();}
+function ordClicar(th){const t=th.closest('table');if(!t||!t._ordK)return;const k=t._ordK,c=+th.dataset.ordc;const s=ORD[k];ORD[k]={c,d:s&&s.c===c?-s.d:1};
+  if(ORD_EDIT&&ORD_EDIT.k===k)ORD_EDIT=null;ordChaveAplicar(k);}
+function ordEditando(k){const a=document.activeElement,t=a&&a.closest&&a.closest('table');return !!(t&&t._ordK===k&&a.matches('input,select,textarea'));}
+function ordTabelas(){const ts=[];ordRaizes().forEach(root=>root.querySelectorAll('table').forEach(t=>{try{if(ordPreparar(t,root))ts.push([t,root]);}catch(e){}}));
+  /* a tela redesenhou a tabela e o campo em edição sumiu (o foco saiu): a pessoa saiu da tabela, então reordena */
+  if(ORD_EDIT&&!ordEditando(ORD_EDIT.k)){const k=ORD_EDIT.k;ORD_EDIT=null;ts.forEach(([t])=>{if(t._ordK===k)t._ordSig=null;});}
+  ts.forEach(([t,root])=>{try{if(ORD[t._ordK]||t._ordSig!==undefined)ordAplicar(t,false);ordSetas(t);ordMob(t,root);}catch(e){}});}
+document.addEventListener('click',e=>{const th=e.target&&e.target.closest&&e.target.closest('.ord-th');if(th)ordClicar(th);});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const th=e.target&&e.target.closest&&e.target.closest('.ord-th');if(th&&e.target===th){e.preventDefault();ordClicar(th);}});
+/* edição dentro da tabela ordenada: congela a ordem até a pessoa sair da tabela */
+document.addEventListener('focusin',e=>{const el=e.target;if(!el||!el.matches||!el.matches('input,select,textarea'))return;const t=el.closest('table');if(!t||!t._ordK||!ORD[t._ordK]||el.closest('thead'))return;
+  if(ORD_EDIT&&ORD_EDIT.k===t._ordK)return;const pos=new Map();const vistos={};let i=0;ordRaizes().forEach(root=>root.querySelectorAll('table').forEach(x=>{if(x._ordK!==t._ordK)return;ordLinhas(x).flat().forEach(tr=>pos.set(ordId(tr,vistos),i++));}));ORD_EDIT={k:t._ordK,pos};});
+document.addEventListener('focusout',()=>{if(!ORD_EDIT)return;clearTimeout(window._ordEdT);window._ordEdT=setTimeout(()=>{if(!ORD_EDIT||ordEditando(ORD_EDIT.k))return;const k=ORD_EDIT.k;ORD_EDIT=null;ordChaveAplicar(k);},120);});
 function viewInsumos(){
   $('#topActions').innerHTML=`<button class="btn btn-primary" onclick="editInsumo()">${icoPlus} Novo produto</button>`
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('insumo')">≡ Categorias</button>`
@@ -6821,12 +6922,12 @@ function viewDRE(){
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
     <div class="card"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real do mês, receitas e despesas lançadas</div></div>
       <table class="dre-table"><tbody>
-        <tr style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td><td class="num" style="padding:4px 13px">% receita</td>${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
+        <tr data-ord-cab style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td><td class="num" style="padding:4px 13px">% receita</td>${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
         ${(function(){const colR=dreCollapsed.has('__rec__');return `<tr class="grp" onclick="dreToggle('__rec__')" style="cursor:pointer"><td><span style="display:inline-block;width:12px;color:var(--muted)">${colR?'▸':'▾'}</span> Receita Bruta</td><td class="num">${fmtBRL(rec)}</td><td class="num" style="color:var(--soft)">${rec?'100%':'—'}</td>${mob?'':'<td></td>'}</tr>`
           +(colR?'':recGrupos.map(g=>Object.entries(d.receita[g]).map(([s,v])=>`<tr class="ind"><td>${esc(s)}</td><td class="num">${fmtBRL(v)}</td><td class="num" style="color:var(--soft)">${pctTxt(v)}</td>${mob?'':'<td></td>'}</tr>`).join('')).join(''));})()}
         ${centros.map(c=>{const p=pct(c.total);const st=dreCentroStatus(c,p,!!rec);const ab=dreOpen.has(c.id);const varios=new Set(c.itens.map(x=>x.g)).size>1;
           return `<tr class="dre-cat" onclick="dreToggleCentro('${c.id}')" style="cursor:pointer" title="${c.itens.length?'Clique para ver o que compõe este centro':'Nenhum lançamento neste centro no mês'}"><td style="font-size:11px;letter-spacing:.5px;color:var(--gold);text-transform:uppercase;font-weight:700;padding:10px 13px 8px"><span style="display:inline-block;width:12px;color:var(--muted)">${c.itens.length?(ab?'▾':'▸'):''}</span> ${c.nome}${mob?`<div style="font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin:2px 0 0 15px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${st.cor};margin-right:4px"></span>ref. ${c.ref}</div>`:''}</td><td class="num" style="font-weight:700;color:${c.total?'var(--red)':'var(--soft)'}">${fmtBRL(-c.total)}</td><td class="num" style="font-weight:700;color:${st.cor}">${pctTxt(c.total)}</td>${mob?'':`<td class="num" style="font-size:11.5px;color:var(--muted);white-space:nowrap" title="${st.txt}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st.cor};margin-right:5px"></span>${c.ref}</td>`}</tr>`
-          +(ab&&c.id==='cmv'&&cs2.bebidas>0?`<tr class="ind" style="font-weight:600"><td>Cozinha (produção)</td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.cozinha)}</td><td class="num" style="color:var(--soft)">${pctTxt(cs2.cozinha)}</td>${mob?'':'<td></td>'}</tr><tr class="ind" style="font-weight:600"><td>Bebidas e revenda <span class="gp-mini" title="Compras de produtos marcados como revenda ou da subcategoria Bebidas">revenda + subcategoria Bebidas</span></td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.bebidas)}</td><td class="num" style="color:var(--soft)">${pctTxt(cs2.bebidas)}</td>${mob?'':'<td></td>'}</tr><tr class="ind"><td colspan="${mob?3:4}" style="font-size:10.5px;color:var(--soft);padding:6px 13px 2px">Por subcategoria</td></tr>`:'')
+          +(ab&&c.id==='cmv'&&cs2.bebidas>0?`<tr class="ind" data-ord-fixo style="font-weight:600"><td>Cozinha (produção)</td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.cozinha)}</td><td class="num" style="color:var(--soft)">${pctTxt(cs2.cozinha)}</td>${mob?'':'<td></td>'}</tr><tr class="ind" data-ord-fixo style="font-weight:600"><td>Bebidas e revenda <span class="gp-mini" title="Compras de produtos marcados como revenda ou da subcategoria Bebidas">revenda + subcategoria Bebidas</span></td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.bebidas)}</td><td class="num" style="color:var(--soft)">${pctTxt(cs2.bebidas)}</td>${mob?'':'<td></td>'}</tr><tr class="ind"><td colspan="${mob?3:4}" style="font-size:10.5px;color:var(--soft);padding:6px 13px 2px">Por subcategoria</td></tr>`:'')
           +(ab?c.itens.map(x=>`<tr class="ind"><td>${varios?`<span style="color:var(--soft)">${esc(x.g)} › </span>`:''}${esc(x.s)}${(x.g===TAXA_GRUPO&&x.s===TAXA_SUB)?` <span class="tag tag-gray" style="font-size:9px;letter-spacing:.3px" title="Calculado a partir das receitas × a taxa de cada bandeira (Financeiro → Parâmetros). Não é um lançamento.">CALCULADO</span>`:''}</td><td class="num" style="color:var(--red)">${fmtBRL(-x.v)}</td><td class="num" style="color:var(--soft)">${pctTxt(x.v)}</td>${mob?'':'<td></td>'}</tr>`).join(''):'');}).join('')}
         <tr class="total"><td>(=) Lucro líquido${mob?`<div style="font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px">ref. ≥ ${reguaLucro()}%</div>`:''}</td><td class="num" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${fmtBRL(lucro)}</td><td class="num" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${pctTxt(lucro)}</td>${mob?'':`<td class="num" style="font-size:11.5px;white-space:nowrap;font-weight:600"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${!rec?'var(--soft)':pct(lucro)>=reguaLucro()?'var(--green)':pct(lucro)>=0?'var(--amber)':'var(--red)'};margin-right:5px"></span>≥ ${reguaLucro()}%</td>`}</tr>
       </tbody></table>
@@ -10926,7 +11027,7 @@ function kpiFit(root){if(!root)return;root.querySelectorAll('.kpi').forEach(k=>{
   const cw=livre(),sw=precisa();if(cw<=0||sw<=cw)return;
   const fs=parseFloat(getComputedStyle(el).fontSize)||20;el.style.fontSize=Math.max(12,Math.floor(fs*cw/sw*0.97*10)/10)+'px';el.style.textOverflow='clip';
   if(precisa()>livre())el.style.whiteSpace='normal';});}
-function uxAplicar(){_uxRaf=0;try{uxTabelas(document.getElementById('view'));uxIcones(document.body);kpiFit(document.getElementById('view'));}catch(e){}}
+function uxAplicar(){_uxRaf=0;try{ordTabelas();}catch(e){}try{uxTabelas(document.getElementById('view'));uxIcones(document.body);kpiFit(document.getElementById('view'));}catch(e){}}
 window.addEventListener('resize',()=>{clearTimeout(window._kpiT);window._kpiT=setTimeout(()=>kpiFit(document.getElementById('view')),150);});
 function uxAgendar(){if(!_uxRaf)_uxRaf=requestAnimationFrame(uxAplicar);}
 (function(){const ini=()=>{try{new MutationObserver(uxAgendar).observe(document.body,{childList:true,subtree:true});uxAgendar();}catch(e){}};if(document.body)ini();else document.addEventListener('DOMContentLoaded',ini);})();
