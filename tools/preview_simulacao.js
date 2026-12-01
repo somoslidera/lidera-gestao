@@ -168,6 +168,11 @@
   /* telas de senha (#100): no preview não há banco, então o login nunca aparece sozinho. Abre a tela por cima do app. */
   function telaLogin(){showLogin(false);}
   function telaNovaSenhaSim(){telaNovaSenha();}
+  /* boas-vindas em 3 passos (#61): sem banco não há login, então o preview usa uma "pessoa" fixa por perfil simulado.
+     ?boasvindas=1 roda a mesma regra do login (abre só se essa pessoa ainda não viu); o botão do painel abre sempre. */
+  function pessoaPreview(){var st=lerEstado();return 'preview-'+(st?st.nivel:'dono');}
+  function boasVindasLogin(){return boasVindasAuto(pessoaPreview());}
+  function boasVindasSim(){fechar();boasVindasAbrir();}
   /* Sair e entrar de novo no preview: sem banco, o logout do app só recarregaria a página e o login nunca apareceria.
      Aqui o Sair abre a tela de login de verdade, e Entrar / Criar conta / Salvar nova senha / Enviar link, com os campos
      válidos, devolvem à demonstração (o caminho de erro continua sendo o do app). Nada vai para servidor nenhum. */
@@ -266,6 +271,8 @@
       '<div class="fs-t">Telas de senha</div>'+
       '<button type="button" class="fs-btn" id="fsimLogin">Tela de login<div class="fs-d" style="margin:2px 0 0">Entrar e Criar conta, com o olho para mostrar a senha. Sem banco, Entrar não entra de verdade. Recarregue a página para voltar ao app</div></button>'+
       '<button type="button" class="fs-btn" id="fsimNovaSenha">Definir nova senha<div class="fs-d" style="margin:2px 0 0">A tela que abre pelo link do e-mail, com os dois campos de senha. Recarregue a página para voltar ao app</div></button>'+
+      '<div class="fs-t">Primeiro acesso</div>'+
+      '<button type="button" class="fs-btn" id="fsimBoasVindas">Boas-vindas em 3 passos<div class="fs-d" style="margin:2px 0 0">A janela que abre sozinha uma vez por pessoa depois do login. Aqui abre sempre; para ver a regra do "só uma vez", use o endereço com ?boasvindas=1</div></button>'+
       '<button type="button" class="fs-btn" id="fsimZerar">Zerar e recarregar demonstração</button>'+
       '<label class="fs-btn" style="display:block">Abrir um arquivo .json exportado<div class="fs-d" style="margin:2px 0 0">Só lê o arquivo escolhido, neste navegador. Nada é enviado. Nunca coloque esse arquivo no repositório.</div><input type="file" accept=".json,application/json" id="fsimArq" style="display:none"></label>'+
       '</div>';
@@ -290,6 +297,7 @@
     q('fsimLidera').onclick=painelLidera;
     q('fsimLogin').onclick=function(){fechar();telaLogin();};
     q('fsimNovaSenha').onclick=function(){fechar();telaNovaSenhaSim();};
+    q('fsimBoasVindas').onclick=boasVindasSim;
     q('fsimZerar').onclick=zerarDemo;
     q('fsimArq').onchange=function(){carregarArquivo(this);};
   }
@@ -300,7 +308,7 @@
   }
 
   /* API para o teste automatizado (tools/smoke/simulacao.mjs) e para quem preferir o console */
-  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,estado:lerEstado,abrir:abrir};
+  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,boasVindas:boasVindasSim,boasVindasLogin:boasVindasLogin,estado:lerEstado,abrir:abrir};
 
   // recarregou com uma simulação ligada: entra de novo como o membro de teste
   var st0=lerEstado();
@@ -308,4 +316,6 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
+  // ?boasvindas=1: como se a pessoa tivesse acabado de entrar (abre uma vez; recarregar com o mesmo endereço não abre de novo)
+  if(/[?&]boasvindas=1(&|$)/.test(location.search))setTimeout(boasVindasLogin,800);
 })();
