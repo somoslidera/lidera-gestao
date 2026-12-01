@@ -4024,12 +4024,12 @@ function viewDashboard(){
       ticket:ticket!=null?`Ticket <b>${fmtBRL(ticket)}</b> ${dashVar(ticket,b.ticket,{semTit:'Sem pratos baixados (Baixa por vendas) no período de comparação'})}`:`Ticket <b>—</b> <span class="dsh-sembase" title="Ticket = faturamento ÷ pratos baixados (Baixa por vendas). Sem pratos baixados no período.">sem pratos baixados</span>`,
       cmv:cmvFonte?`CMV ${cmvFonte} <b>${fmtPct(cmvAt)}</b> ${dashVar(cmvAt,cmvB,{pp:true,menorMelhor:true,semTit:'Sem CMV '+cmvFonte+' no período de comparação'})}`:`CMV <b>—</b> <span class="dsh-sembase">sem contagem nem compra lançada</span>`,
       cmvReal:b.cmvReal,cmvLanc:b.cmvLanc};}
-  // meta de faturamento do período (Parâmetros › Metas)
-  const MT=metaPeriodo(R);const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
+  // meta de faturamento do período (Parâmetros › Metas); mês de hoje sem meta repete a do anterior (#136)
+  if(metasRepetirMesAtual())save();const MT=metaPeriodo(R);const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
   const mFalta=Math.max(0,metaRef-t.faturamento);const porDiaTrab=MT.diasTrabDecorr>0?t.faturamento/MT.diasTrabDecorr:0;const projecao=porDiaTrab*MT.diasTrab;
   const mCor=metaRef<=0?'var(--soft)':t.faturamento>=(MT.desafiador||Infinity)?'var(--green)':t.faturamento>=metaRef?'var(--green)':t.faturamento>=(MT.minimo||0)&&MT.minimo>0?'var(--amber)':mPct>=70?'var(--amber)':'var(--red)';
-  const marcos=[['Mínimo',MT.minimo,'var(--amber)'],['Realista',MT.realista,'var(--navy)'],['Desafiador',MT.desafiador,'var(--green)']].filter(x=>x[1]>0);const escala=Math.max(t.faturamento,MT.desafiador,MT.realista,MT.minimo,1)*1.08;
-  const mTxt=metaRef<=0?'':t.faturamento>=metaRef?`Meta ${MT.realista?'realista':'mínima'} batida${MT.desafiador>t.faturamento?`: faltam <b>${fmtBRL(MT.desafiador-t.faturamento)}</b> para a desafiadora`:MT.desafiador?' e a desafiadora também':''}.`
+  const marcos=[[META_NOME.minimo,MT.minimo,'var(--amber)'],[META_NOME.realista,MT.realista,'var(--navy)'],[META_NOME.desafiador,MT.desafiador,'var(--green)']].filter(x=>x[1]>0);const escala=Math.max(t.faturamento,MT.desafiador,MT.realista,MT.minimo,1)*1.08;
+  const mTxt=metaRef<=0?'':t.faturamento>=metaRef?`${MT.realista?META_NOME.realista:META_NOME.minimo} batida${MT.desafiador>t.faturamento?`: faltam <b>${fmtBRL(MT.desafiador-t.faturamento)}</b> para a ${META_NOME.desafiador}`:MT.desafiador?` e a ${META_NOME.desafiador} também`:''}.`
     :MT.diasTrabRest>0?`Faltam <b>${fmtBRL(mFalta)}</b>: <b>${fmtBRL(mFalta/MT.diasTrabRest)}</b> por dia nos ${MT.diasTrabRest} dias de funcionamento que restam${porDiaTrab>0?`. No ritmo atual (${fmtBRL(porDiaTrab)}/dia) o período fecha em <b>${fmtBRL(projecao)}</b>`:''}.`
     :`Período encerrado em ${fmtPct(mPct)} da meta.`;
   const CS=metaCompraSemana();const VS=vendasSemana();
@@ -4069,7 +4069,7 @@ function viewDashboard(){
   </div>
   <div class="dsh-3">
     <div class="card dsh-card dsh-pe-card">
-      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?'Meta realista':MT.minimo?'Meta mínima':'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
+      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?META_NOME.minimo:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
       ${metaRef>0?`<div class="dsh-pe-body">
         ${dashArc(mPct,mCor)}
         <div class="dsh-pe-n">${fmtBRL(metaRef)}</div>
@@ -6605,7 +6605,9 @@ const DRE_LUCRO_REF=15;
 function reguaPLL(){return (DB.fin&&DB.fin.reguaPLL)||{};}
 /* ===== METAS DE FATURAMENTO (Parâmetros › Metas) =====
    fin.metasFat[ano] = { meses:{ 'AAAA-MM': {minimo, realista, desafiador} } }  ·  fin.diasTrabalho = [1..6] (0=dom)
+   Nomes na tela (#137, 01/12/2026): minimo = Meta Base, realista = Meta de Referência, desafiador = Super Meta. Só o rótulo mudou: as chaves gravadas são as mesmas.
    As três metas são digitadas (27/10/2026: mínimo deixou de ser ano anterior × IPCA). A receita do mesmo mês do ano anterior aparece só como referência de consulta. */
+const META_NOME={minimo:'Meta Base',realista:'Meta de Referência',desafiador:'Super Meta'};
 const DIAS_TRAB_PADRAO=[1,2,3,4,5,6];
 function diasTrabalho(){DB.fin=DB.fin||{};const d=DB.fin.diasTrabalho;return (Array.isArray(d)&&d.length)?d.map(Number):DIAS_TRAB_PADRAO.slice();}
 /* ===== FERIADOS (Parâmetros › Metas de faturamento, 06/11/2026) =====
@@ -6640,38 +6642,61 @@ function metasAno(ano){DB.fin=DB.fin||{};if(!DB.fin.metasFat||typeof DB.fin.meta
 function metaRefLancada(ym){const p=ym.split('-');const ymAnt=(+p[0]-1)+'-'+p[1];return lancMes(ymAnt).filter(l=>grupoTipo(l.grupo)==='receita').reduce((s,l)=>s+(+l.valor||0),0);}
 function metasDoMes(ym){const ano=ym.slice(0,4);const cfg=metasAno(ano);const m=cfg.meses[ym]||{};const refL=metaRefLancada(ym);const refManual=m.ref!=null&&m.ref!==''&&+m.ref>0;const ref=refManual?+m.ref:refL;
   const minimo=+m.minimo||0;const realista=+m.realista||0;const desafiador=+m.desafiador||0;
-  return {ym,ref,refManual,refLancada:refL,minimo,realista,desafiador,tem:!!(minimo||realista||desafiador)};}
+  return {ym,ref,refManual,refLancada:refL,minimo,realista,desafiador,tem:!!(minimo||realista||desafiador),repetidaDe:metaRepetidaDe(m)};}
+/* ===== META REPETIDA (#136) =====
+   O mês de hoje sem meta recebe as três metas do último mês que tem meta (até 12 meses para trás; os meses vazios do meio não são preenchidos), gravadas, com a marca de origem m.repetida={de:'AAAA-MM',min,rea,des}.
+   Quando grava: só quando alguém que edita metas (Financeiro completo) abre o Dashboard ou Parâmetros › Metas de faturamento.
+   Não fica no normData de propósito: o normData roda ao abrir o app e gravaria no banco de todos os clientes sem ninguém ver.
+   Regras: só o mês de hoje; só se algum dos 12 meses anteriores tem meta (nunca inventa); nunca sobrescreve: campo digitado ou apagado à mão
+   (valor '' gravado) conta como decisão e o mês não é preenchido. Idempotente: depois de copiar, o mês deixa de estar vazio.
+   A marca só vale enquanto os valores forem os copiados: editar apaga a marca, e uma aba antiga que edite sem apagá-la também a derruba. */
+const META_REPETE_MESES=12;   // até quantos meses para trás a meta repetida procura
+function ymAnterior(ym){const [y,m]=ym.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0');}
+function ymCurto(ym){return MESES_CURTOS[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);}
+function metaRepetidaDe(m){const r=m&&m.repetida;if(!r||typeof r!=='object'||!/^\d{4}-\d{2}$/.test(r.de||''))return '';
+  return ((+m.minimo||0)===(+r.min||0)&&(+m.realista||0)===(+r.rea||0)&&(+m.desafiador||0)===(+r.des||0))?r.de:'';}
+function metaRepetidaTag(de,ym){return `<span class="tag tag-gray meta-repetida" title="Copiada da meta de ${ymCurto(de)} porque ${ym?ymCurto(ym):'este mês'} estava sem meta. Ao editar, a marca some." style="font-size:10.5px;white-space:nowrap">${ym?ymCurto(ym)+' ':''}repetida de ${ymCurto(de)}</span>`;}
+function podeMetas(){return podeArea('financeiro')&&!finSoLanc();}
+function metaMesCru(ym){const mf=(DB.fin&&DB.fin.metasFat)||{};const a=mf[ym.slice(0,4)];return (a&&a.meses&&a.meses[ym])||null;}
+function metasRepetirMesAtual(){if(!podeMetas())return false;const ym=hojeISO().slice(0,7);
+  const m=metaMesCru(ym);if(m&&['minimo','realista','desafiador'].some(k=>m[k]!=null))return false;   // já tem meta (ou alguém apagou à mão): não mexe
+  // último mês com meta, buscando para trás até 12 meses (decisão de 01/12: mês sem ninguém no Flow não impede a cópia); só o mês de hoje é preenchido
+  let ant=ym,a=null;for(let i=0;i<META_REPETE_MESES&&!a;i++){ant=ymAnterior(ant);const x=metaMesCru(ant);if(x&&['minimo','realista','desafiador'].some(k=>+x[k]>0))a=x;}
+  if(!a)return false;   // nenhum mês com meta nos últimos 12: não inventa
+  const v=k=>(+a[k]>0)?+a[k]:'';const min=v('minimo'),rea=v('realista'),des=v('desafiador');
+  const cfg=metasAno(ym.slice(0,4));cfg.meses[ym]=Object.assign(cfg.meses[ym]||{},{minimo:min,realista:rea,desafiador:des,repetida:{de:ant,min:+min||0,rea:+rea||0,des:+des||0}});
+  return true;}
 function diasTrabEntre(de,ate){if(!de||!ate||ate<de)return 0;const ds=diasTrabalho();let n=0;const a=new Date(de+'T12:00:00'),b=new Date(ate+'T12:00:00');for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(ds.includes(d.getDay())&&!feriadoFechado(d.toISOString().slice(0,10)))n++;}return n;}
 function diasTrabMes(ym){const [y,m]=ym.split('-').map(Number);const ld=new Date(y,m,0).getDate();return diasTrabEntre(ym+'-01',ym+'-'+String(ld).padStart(2,'0'));}
 /* metas somadas num período (mês atual, últimos 3, ano…) */
-function metaPeriodo(R){const out={minimo:0,realista:0,desafiador:0,meses:0,tem:false};let d=new Date(R.de.slice(0,7)+'-01T12:00:00');const fim=R.ate.slice(0,7);
+function metaPeriodo(R){const out={minimo:0,realista:0,desafiador:0,meses:0,tem:false,repetidas:[]};let d=new Date(R.de.slice(0,7)+'-01T12:00:00');const fim=R.ate.slice(0,7);
   while(d.toISOString().slice(0,7)<=fim){const ym=d.toISOString().slice(0,7);const m=metasDoMes(ym);
     // janela móvel (Últimos 30/7 dias, #74): só a parte da meta do mês que cai na janela, pelos dias de funcionamento
     let f=1;if(R.movel){const [yy,mm]=ym.split('-').map(Number);const ini=ym+'-01',fimM=ym+'-'+String(new Date(yy,mm,0).getDate()).padStart(2,'0');const dt=diasTrabMes(ym);f=dt>0?diasTrabEntre(R.de>ini?R.de:ini,R.ate<fimM?R.ate:fimM)/dt:0;}
-    out.minimo+=m.minimo*f;out.realista+=m.realista*f;out.desafiador+=m.desafiador*f;out.meses++;if(m.tem)out.tem=true;d.setMonth(d.getMonth()+1);}
+    out.minimo+=m.minimo*f;out.realista+=m.realista*f;out.desafiador+=m.desafiador*f;out.meses++;if(m.tem)out.tem=true;if(m.repetidaDe&&f>0)(out.repetidas=out.repetidas||[]).push({ym,de:m.repetidaDe});d.setMonth(d.getMonth()+1);}
   out.diasTrab=diasTrabEntre(R.de,R.ate);const h=hojeISO();out.diasTrabDecorr=h<R.de?0:diasTrabEntre(R.de,h<R.ate?h:R.ate);out.diasTrabRest=Math.max(0,out.diasTrab-out.diasTrabDecorr);return out;}
-function metasFatSet(ano,ym,campo,v){const cfg=metasAno(ano);if(ym){cfg.meses[ym]=cfg.meses[ym]||{};const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));cfg.meses[ym][campo]=(v===''||isNaN(n))?'':n;}save();viewFinanceiro();}
+function metasFatSet(ano,ym,campo,v){const cfg=metasAno(ano);if(ym){cfg.meses[ym]=cfg.meses[ym]||{};const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));cfg.meses[ym][campo]=(v===''||isNaN(n))?'':n;delete cfg.meses[ym].repetida;}save();viewFinanceiro();}   // editar tira a marca "repetida de" (#136)
 function diasTrabToggle(d){d=+d;let ds=diasTrabalho();ds=ds.includes(d)?ds.filter(x=>x!==d):ds.concat([d]);if(!ds.length)return toast('Marque ao menos um dia de funcionamento');DB.fin.diasTrabalho=ds.sort();save();viewFinanceiro();}
 let metasAnoSel=new Date().getFullYear();
-function prmMetasFatHTML(){const ano=metasAnoSel;const cfg=metasAno(ano);const ds=diasTrabalho();const NOMES_D=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function prmMetasFatHTML(){if(metasRepetirMesAtual())save();const ano=metasAnoSel;const cfg=metasAno(ano);const ds=diasTrabalho();const NOMES_D=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const money=v=>v>0?fmtN(Math.round(v)):'';const tot={ref:0,min:0,rea:0,des:0};
   const linhas=MESES.map((nome,i)=>{const ym=ano+'-'+String(i+1).padStart(2,'0');const m=metasDoMes(ym);const dt=diasTrabMes(ym);tot.ref+=m.ref;tot.min+=m.minimo;tot.rea+=m.realista;tot.des+=m.desafiador;
-    return `<tr><td style="padding:6px 0;border-top:1px solid var(--line);white-space:nowrap"><b>${nome}</b><div class="gp-mini">${dt} dias</div></td>
+    return `<tr><td style="padding:6px 0;border-top:1px solid var(--line);white-space:nowrap"><b>${nome}</b><div class="gp-mini">${dt} dias</div>${m.repetidaDe?metaRepetidaTag(m.repetidaDe):''}</td>
       <td class="num" style="padding:6px 4px;border-top:1px solid var(--line);color:var(--muted);white-space:nowrap" title="Receita lançada em ${ano-1}, só para consulta">${m.ref>0?fmtBRL(m.ref):'<span style="color:var(--soft)">—</span>'}</td>
-      <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.minimo)}" placeholder="—" title="Meta mínima do mês, digitada" style="width:104px;padding:5px 8px;text-align:right" onchange="metasFatSet(${ano},'${ym}','minimo',this.value)"></td>
-      <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.realista)}" placeholder="—" style="width:104px;padding:5px 8px;text-align:right;font-weight:600" onchange="metasFatSet(${ano},'${ym}','realista',this.value)"></td>
-      <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.desafiador)}" placeholder="—" style="width:104px;padding:5px 8px;text-align:right" onchange="metasFatSet(${ano},'${ym}','desafiador',this.value)"></td>
+      <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.minimo)}" placeholder="—" title="${META_NOME.minimo} do mês, digitada" style="width:104px;padding:5px 8px;text-align:right" onchange="metasFatSet(${ano},'${ym}','minimo',this.value)"></td>
+      <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.realista)}" placeholder="—" title="${META_NOME.realista} do mês: é a que o Dashboard acompanha" style="width:104px;padding:5px 8px;text-align:right;font-weight:600" onchange="metasFatSet(${ano},'${ym}','realista',this.value)"></td>
+      <td class="num" style="padding:6px 4px;border-top:1px solid var(--line)"><input class="input" inputmode="numeric" value="${money(m.desafiador)}" placeholder="—" title="${META_NOME.desafiador} do mês" style="width:104px;padding:5px 8px;text-align:right" onchange="metasFatSet(${ano},'${ym}','desafiador',this.value)"></td>
       <td class="num" style="padding:6px 0 6px 6px;border-top:1px solid var(--line);color:var(--muted);white-space:nowrap">${m.realista>0&&dt?fmtBRL(m.realista/dt):'—'}</td></tr>`;}).join('');
   return `<div class="card card-pad" style="grid-column:1/-1">
-    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Metas de faturamento</div><div class="desc">Três metas por mês, digitadas com o cliente: mínimo, realista e desafiador. A receita do mesmo mês do ano anterior fica ao lado só para consulta. A meta do dia é a do mês dividida pelos dias de funcionamento, já descontando os feriados em que a casa fecha.</div></div>
+    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Metas de faturamento</div><div class="desc">Três metas por mês, digitadas com o cliente: ${META_NOME.minimo}, ${META_NOME.realista} e ${META_NOME.desafiador}. Mês sem meta repete a do último mês com meta, com a marca "repetida de", até alguém editar. A receita do mesmo mês do ano anterior fica ao lado só para consulta. A meta do dia é a do mês dividida pelos dias de funcionamento, já descontando os feriados em que a casa fecha.</div></div>
       <div style="display:flex;gap:8px;align-items:center"><select class="input" style="width:auto;padding:6px 10px" onchange="metasAnoSel=+this.value;viewFinanceiro()">${[ano-1,ano,ano+1].map(a=>`<option value="${a}" ${a===ano?'selected':''}>${a}</option>`).join('')}</select></div></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
       <div class="field" style="margin:0"><label>Dias de funcionamento <span class="hint">a meta diária divide por eles</span></label><div style="display:flex;gap:6px;flex-wrap:wrap">${NOMES_D.map((n,i)=>{const on=ds.includes(i);return `<button type="button" class="dia-chip ${on?'on':''}" onclick="diasTrabToggle(${i})" title="${on?'Funciona: clique para tirar':'Fechado: clique para marcar'}">${on?'✓ ':''}${n}</button>`;}).join('')}</div></div>
       ${prmFeriadosHTML(ano)}
     </div>
-    <div class="scroll-x"><table style="width:100%"><thead><tr><th style="text-align:left;padding:4px 0;font-size:10.5px;color:var(--soft)">Mês</th><th class="num" style="font-size:10.5px;color:var(--soft)" title="Receita lançada no mesmo mês do ano anterior, só para consulta">Receita ${ano-1}</th><th class="num" style="font-size:10.5px;color:var(--soft)">Mínimo</th><th class="num" style="font-size:10.5px;color:var(--soft)">Realista</th><th class="num" style="font-size:10.5px;color:var(--soft)">Desafiador</th><th class="num" style="font-size:10.5px;color:var(--soft)">Realista / dia</th></tr></thead>
+    <div class="scroll-x"><table style="width:100%"><thead><tr><th style="text-align:left;padding:4px 0;font-size:10.5px;color:var(--soft)">Mês</th><th class="num" style="font-size:10.5px;color:var(--soft)" title="Receita lançada no mesmo mês do ano anterior, só para consulta">Receita ${ano-1}</th><th class="num" style="font-size:10.5px;color:var(--soft)">${META_NOME.minimo}</th><th class="num" style="font-size:10.5px;color:var(--soft)">${META_NOME.realista}</th><th class="num" style="font-size:10.5px;color:var(--soft)">${META_NOME.desafiador}</th><th class="num" style="font-size:10.5px;color:var(--soft)" title="${META_NOME.realista} dividida pelos dias de funcionamento">Referência / dia</th></tr></thead>
       <tbody>${linhas}<tr style="font-weight:700"><td style="padding:8px 0;border-top:2px solid var(--navy)">Ano</td><td class="num" style="padding:8px 4px;border-top:2px solid var(--navy)">${tot.ref>0?fmtBRL(tot.ref):'—'}</td><td class="num" style="padding:8px 4px;border-top:2px solid var(--navy)">${tot.min>0?fmtBRL(tot.min):'—'}</td><td class="num" style="padding:8px 4px;border-top:2px solid var(--navy)">${tot.rea>0?fmtBRL(tot.rea):'—'}</td><td class="num" style="padding:8px 4px;border-top:2px solid var(--navy)">${tot.des>0?fmtBRL(tot.des):'—'}</td><td style="border-top:2px solid var(--navy)"></td></tr></tbody></table></div>
-    <div class="gp-mini" style="margin-top:6px">Receita ${ano-1} = o que foi lançado no mesmo mês do ano passado, só para comparar. O Dashboard acompanha a meta <b>realista</b> e mostra o mínimo e o desafiador como marcos.</div>
+    <div class="gp-mini" style="margin-top:6px">Receita ${ano-1} = o que foi lançado no mesmo mês do ano passado, só para comparar. O Dashboard acompanha a <b>${META_NOME.realista}</b> e mostra a ${META_NOME.minimo} e a ${META_NOME.desafiador} como marcos.</div>
     ${prmOnde(['Dashboard (meta do período e do dia)'])}
   </div>`;}
 /* meta de compra da semana: o que foi vendido na semana × CMV alvo (ou a última apuração de CMV, se houver) */
@@ -8933,7 +8958,7 @@ const PRM_SECOES=[
  {id:'recebimento',nome:'Meios de recebimento',desc:'Bandeiras, taxas e prazo do dinheiro',chaves:'bandeira cartao credito debito pix dinheiro voucher taxa prazo recebimento maquininha receita bruta liquida'},
  {id:'formas',nome:'Formas de pagamento',desc:'Opções do menu Forma nos lançamentos',chaves:'forma pagamento lancamento pix boleto transferencia dinheiro fiscal financeiro separar quem define pagamento juros multa desconto'},
  {id:'categorias',nome:'Categorias',desc:'Grupos e subcategorias do DRE',chaves:'categoria grupo subcategoria dre receita despesa cmv utilidades pessoal'},
- {id:'metasfat',nome:'Metas de faturamento',desc:'Mínimo, realista e desafiador por mês',chaves:'meta faturamento minimo realista desafiador dias trabalhados funcionamento compra semanal'},
+ {id:'metasfat',nome:'Metas de faturamento',desc:'Meta Base, Meta de Referência e Super Meta por mês',chaves:'meta faturamento base referencia super minimo realista desafiador dias trabalhados funcionamento compra semanal'},
  {id:'metas',nome:'Referências',desc:'CMV alvo, ponto de equilíbrio e a régua PLL',chaves:'referencia cmv alvo ponto de equilibrio margem pll lucro regua'},
  {id:'contas',nome:'Contas bancárias',desc:'Saldos que alimentam a Visão Geral',chaves:'conta banco saldo caixa bancaria'},
  {id:'estoque',nome:'Estoque e PDV',desc:'Armazéns, automações e sistema de vendas',chaves:'estoque armazem cozinha pdv vuca automatico compras vendas desperdicio contagem'},
@@ -13807,7 +13832,10 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   rotulo:'Abrir a Lista de Compras',pode:()=>podeArea('estoque')&&(pode('posicao')||pode('compras')),ir:()=>{estoqueTab='compras';go('estoque');}},
   {id:'2026-12-01-dados-negocio',ate:'2027-01-15',titulo:'Dados do negócio em Configurações',
   texto:'O botão "Editar dados do negócio" saiu do menu. Agora os dados do negócio ficam em Configurações → Dados do negócio, numa página só, com uma seção embaixo da outra e um Salvar em cada uma. Para abrir, toque na engrenagem ao lado do nome do restaurante, no fim do menu. Preencher é opcional, e o que você já tinha preenchido continua lá.',
-  rotulo:'Abrir Dados do negócio',pode:()=>rotaPodeTela('conta'),ir:()=>dnAbrir()}];
+  rotulo:'Abrir Dados do negócio',pode:()=>rotaPodeTela('conta'),ir:()=>dnAbrir()},
+  {id:'2026-12-01-metas-nomes',ate:'2027-01-31',titulo:'Metas de faturamento com nomes novos',
+  texto:'As três metas agora se chamam Meta Base (antes mínima), Meta de Referência (antes realista, a que o Dashboard acompanha) e Super Meta (antes desafiadora). Os valores não mudaram. E o mês que começa sem meta já vem com a do último mês que tem meta, marcada "repetida de", até alguém editar.',
+  rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
 function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);const el=document.getElementById('novAviso');if(el)el.remove();if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
