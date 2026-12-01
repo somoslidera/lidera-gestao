@@ -373,6 +373,19 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 .dash-pill{display:flex;flex-direction:column;gap:1px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:#FAFBFC;min-width:96px}
 .dash-pill span{font-size:11px;color:var(--soft);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
 .dash-pill b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* Fluxo de Caixa por Dia · Semana · Mês (#51): linha por grupo, ▸ abre o detalhe */
+.fx-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.fx-bar .fx-rot{font-size:12px;color:var(--soft);font-weight:600}
+table.fx-tab tr.fx-det:not(.on){display:none!important}
+table.fx-tab tr.fx-grp>td{vertical-align:middle}
+.fx-tg{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-right:8px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);cursor:pointer;font-size:14px;line-height:1;vertical-align:middle;flex:0 0 auto}
+.fx-tg[aria-expanded=true]{background:var(--bg)}
+.fx-tg svg{width:14px;height:14px;transition:transform .15s}.fx-tg[aria-expanded=true] svg{transform:rotate(90deg)}
+.fx-per{display:flex;align-items:center;min-width:0}
+.fx-per .fx-n{font-size:11px;color:var(--soft);font-weight:400;margin-top:1px}
+.fx-det>td{background:var(--bg)}
+table.fx-sub{width:100%}
+@media(max-width:640px){.fx-tg{width:40px;height:40px;font-size:14px}.fx-bar .pill-filter button{min-height:38px}.fx-det>td>div{padding-top:4px}}
 .legend{display:flex;flex-direction:column;gap:9px}
 .legend .li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .legend .sw{width:13px;height:13px;border-radius:4px;flex-shrink:0;margin-top:2px}
@@ -2164,6 +2177,78 @@ body[data-marca]:not([data-tema]) .wiz-seg button.on{background:linear-gradient(
 .marca-op .sw i{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
 .marca-op b{display:block;font-size:13px;font-weight:600;line-height:1.2}
 .marca-op small{display:block;font-size:11px;color:var(--soft);line-height:1.25}
+
+/* #126: Estoque → Produção em sub-abas, ordens em cartões resumidos, preparados em lista ampla ou cartões */
+.prod-abas{margin:-4px 0 14px}
+.prod-abas button{background:transparent;border-color:transparent}
+.prod-abas button.on{background:var(--card);color:var(--navy);border-color:var(--navy)}
+body.dark .prod-abas button{background:transparent;border-color:transparent}
+body.dark .prod-abas button.on{background:var(--card);color:#fff;border-color:var(--gold)}
+.op-st{margin:2px 0 10px}
+.op-st .op-n{font-family:var(--font-num);font-variant-numeric:tabular-nums;opacity:.75;font-weight:600;margin-left:2px}
+.op-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.op-filtros .op-busca{flex:1 1 220px;min-width:0;max-width:320px}
+.op-filtros select.input{width:auto;max-width:220px}
+.op-per{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.op-per .input{width:150px}
+.op-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.op-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:pointer;background:var(--card);min-width:0}
+.op-card:hover,.op-card:focus-visible{border-color:var(--navy);outline:none;box-shadow:var(--shadow)}
+.op-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.op-card-id{font-size:13.5px;font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.op-card-id span{color:var(--muted)}
+.op-card-meta{font-size:12px;color:var(--muted)}
+.op-card-nomes{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op-card-acts{display:flex;justify-content:flex-end;margin-top:4px}
+.op-vazio{font-size:13px;color:var(--muted);padding:8px 0}
+.pc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.pc-bar .pc-busca{flex:1 1 220px;min-width:0;max-width:320px}
+.pc-bar select.input{width:auto;max-width:240px}
+.pc-bar .pc-todos.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pc-vis{margin-left:auto}
+.pc-info{margin:0 0 8px}
+.pav{width:40px;height:40px;border-radius:10px;flex:0 0 40px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
+.pav img{width:100%;height:100%;object-fit:cover}
+.pav-ph{background:hsl(var(--h) 55% 92%);color:hsl(var(--h) 45% 32%)}
+.pav-ph svg{width:20px;height:20px}
+body.dark .pav-ph{background:hsl(var(--h) 30% 22%);color:hsl(var(--h) 60% 78%)}
+.pl{display:flex;flex-direction:column}
+.pl-row{display:grid;grid-template-columns:var(--pl-cols);gap:8px;align-items:center;padding:8px 4px;border-top:1px solid var(--line)}
+.pl-head{border-top:0;font-size:10.5px;text-transform:uppercase;letter-spacing:.2px;white-space:nowrap;color:var(--soft);font-weight:700;padding-top:0}
+.pl-row .num{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.pl-c{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-c-nome{min-width:0}
+.pl-n{font-size:13px;white-space:nowrap;line-height:1.2}.pl-n b{display:block;font-size:14px}.pl-n small{display:block;font-size:11px;color:var(--soft);font-weight:500}
+.pl-nome{font-weight:700;cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-pills,.pc-pills{display:flex;flex-wrap:wrap;gap:4px}
+.pl-acts,.pc-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.pl-mob{display:none}
+.pc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.pc-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pc-card-top{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.pc-card-nm{min-width:0;flex:1 1 auto}
+.pc-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.pc-nums span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--soft);font-weight:700}
+.pc-nums b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:13.5px}
+@media(max-width:640px){
+  .op-filtros{display:grid;grid-template-columns:1fr 1fr}
+  .op-filtros .op-busca{grid-column:1/-1;max-width:none}
+  .op-filtros select.input{width:100%;max-width:none}
+  .op-per{min-width:0}.op-per .input{width:0;flex:1 1 0;min-width:0}
+  .op-filtros .op-setor{order:1}.op-filtros .op-ord{order:2}.op-filtros .op-per{order:3}
+  .op-sec .section-head .desc{display:none}
+  .op-grade,.pc-grade{grid-template-columns:1fr}
+  .pc-bar{display:grid;grid-template-columns:1fr 1fr}
+  .pc-bar .pc-busca{grid-column:1/-1;max-width:none}
+  .pc-bar select.input{width:100%;max-width:none}
+  .pc-vis{margin-left:0;grid-column:1/-1}.pc-vis button{flex:1 1 0}
+  .pl-head{display:none}
+  .pl-row{grid-template-columns:40px minmax(0,1fr) auto;row-gap:6px}
+  .pl-row>.pl-d{display:none}
+  .pl-mob{display:block}
+  .pl-pills{grid-column:3;grid-row:1;flex-direction:column;align-items:flex-end}
+  .pl-acts{grid-column:2/-1}
+}
 </style>
 </head>
 <body>
@@ -3484,20 +3569,25 @@ function toggleSidebar(open){const sb=$('#sidebar'),bd=$('#backdrop');if(open===
    Só mexe no #: ?parâmetros (convite, ?v=, ?tela=, ?vazio=) e o # do link de senha (#access_token…) ficam como estão.
    Abas de outras telas (Configurações, Buffet, Parâmetros…) ainda não entram no endereço. */
 const ROTA_SLUG={dashboard:'dashboard',financeiro:'financeiro',dre:'dre',faturamento:'faturamento',insumos:'produtos',fichas:'fichas-tecnicas',estoque:'estoque',checklists:'checklists',pops:'pops',engenharia:'engenharia-de-menu',cmv:'cmv',desperdicio:'desperdicios',buffet:'buffet',folha:'folha',cargos:'cargos',formacao:'formacao',mapa:'plano-de-guerra',equipe:'equipe',conta:'configuracoes',notificacoes:'notificacoes'};
+/* sub-abas da Produção (#126): #/estoque/producao/<aba> */
+const PROD_ABAS=[['ordens','Ordens de produção','ordens'],['porcionamento','Produção e porcionamento','porcionamento'],['registradas','Produções registradas','registradas'],['comparacao','Requisitado × devolvido','requisitado-x-devolvido']];
+const PROD_ABA_DO_SLUG=Object.fromEntries(PROD_ABAS.map(a=>[a[2],a[0]])),PROD_ABA_SLUG=Object.fromEntries(PROD_ABAS.map(a=>[a[0],a[2]]));
+let prodAba='ordens';
 const ROTA_ABAS={
   estoque:{contagem:'posicao',mov:'movimentacoes',contar:'contar',producao:'producao',requisicoes:'requisicoes',vendas:'baixa-por-vendas',vendaspdv:'vendas-por-produto',compras:'lista-de-compras',porcoes:'quanto-comprar',historico:'historico-de-compras'},
   financeiro:{visao:'visao-geral',lanc:'lancamentos',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'}};
 function rotaInv(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));}
 const ROTA_DO_SLUG=rotaInv(ROTA_SLUG),ROTA_ABA_DO_SLUG={estoque:rotaInv(ROTA_ABAS.estoque),financeiro:rotaInv(ROTA_ABAS.financeiro)};
-function rotaLer(h){const m=/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/.exec(String(h||'').toLowerCase());if(!m)return null;
+function rotaLer(h){const m=/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/?$/.exec(String(h||'').toLowerCase());if(!m)return null;
   const rota=ROTA_DO_SLUG[m[1]];if(!rota||!ROUTES[rota])return null;
-  const aba=(m[2]&&ROTA_ABA_DO_SLUG[rota])?(ROTA_ABA_DO_SLUG[rota][m[2]]||null):null;return {rota,aba};}
+  const aba=(m[2]&&ROTA_ABA_DO_SLUG[rota])?(ROTA_ABA_DO_SLUG[rota][m[2]]||null):null;const sub=(rota==='estoque'&&aba==='producao')?(PROD_ABA_DO_SLUG[m[3]]||'ordens'):null;return {rota,aba,sub};}
 let ROTA_PEND={alvo:rotaLer(location.hash)},ROTA_ON=false,ROTA_GO=false,HIST_I=(history.state&&history.state.flow)?(+history.state.i||0):0;
 function rotaAplicaAba(a){if(!a||!a.aba)return;
   if(a.rota==='estoque'&&a.aba!==estoqueTab){estoqueTab=a.aba;estReqSel=null;}
+  if(a.rota==='estoque'&&a.aba==='producao'&&a.sub)prodAba=a.sub;
   else if(a.rota==='financeiro')finTab=a.aba;}
 function rotaHashDe(rota){const s=ROTA_SLUG[rota];if(!s)return '';let h='#/'+s;
-  try{if(rota==='estoque'&&ROTA_ABAS.estoque[estoqueTab]&&estAbasPermitidas().some(([k])=>k===estoqueTab))h+='/'+ROTA_ABAS.estoque[estoqueTab];
+  try{if(rota==='estoque'&&ROTA_ABAS.estoque[estoqueTab]&&estAbasPermitidas().some(([k])=>k===estoqueTab)){h+='/'+ROTA_ABAS.estoque[estoqueTab];if(estoqueTab==='producao'&&PROD_ABA_SLUG[prodAba])h+='/'+PROD_ABA_SLUG[prodAba];}
     else if(rota==='financeiro'&&ROTA_ABAS.financeiro[finTab])h+='/'+ROTA_ABAS.financeiro[finTab];}catch(e){}
   return h;}
 function rotaModalAberto(){return !!(document.querySelector('#modalRoot .modal-overlay')||document.getElementById('uxConfirm')||document.getElementById('catpick'));}
@@ -7699,6 +7789,19 @@ function finLancFeitos(){
 /* ----- Fluxo de Caixa ----- */
 let fluxoJanela=90;
 function fluxoSetJanela(n){fluxoJanela=parseInt(n)||90;viewFinanceiro();}
+/* visão Dia · Semana · Mês (#51): só muda o agrupamento da tabela, nunca o cálculo. Lembrada no aparelho (flow_fluxo_visao);
+   sem escolha, o computador abre em Dia (como antes) e o celular já abre por semana. Semana de segunda a domingo,
+   a mesma do atalho "Esta semana" do período do Financeiro (finAtalho). */
+const FLUXO_VISOES=[['dia','Dia'],['semana','Semana'],['mes','Mês']];
+const FLUXO_ABERTOS=new Set();
+function fluxoVisao(){let v='';try{v=localStorage.getItem('flow_fluxo_visao')||'';}catch(e){}return FLUXO_VISOES.some(([k])=>k===v)?v:(ehMobile()?'semana':'dia');}
+function fluxoSetVisao(v){if(!FLUXO_VISOES.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_visao',v);}catch(e){}viewFinanceiro();}
+function fluxoSemIni(iso){const d=new Date(iso+'T12:00:00');return diasSoma(iso,-((d.getDay()+6)%7));}
+function fluxoGrupo(iso,visao){if(visao==='mes'){const ym=iso.slice(0,7),n=mesNomeYM(ym);return {k:'m'+ym,rot:n.charAt(0).toUpperCase()+n.slice(1)};}
+  const ini=fluxoSemIni(iso),fim=diasSoma(ini,6);return {k:'s'+ini,rot:fmtDataBR(ini).slice(0,5)+' a '+fmtDataBR(fim)};}
+function fluxoGrpToggle(btn){const tr=btn.closest('tr'),det=tr&&tr.nextElementSibling;if(!det)return;const on=!det.classList.contains('on');
+  det.classList.toggle('on',on);btn.setAttribute('aria-expanded',on?'true':'false');
+  const k=tr.getAttribute('data-fxg');if(on)FLUXO_ABERTOS.add(k);else FLUXO_ABERTOS.delete(k);}
 function finFluxo(){
   const hoje=hojeISO();const rng=finRangeAtivo();const ate=rng?finAte:diasSoma(hoje,fluxoJanela);
   const abertura=saldoContas();
@@ -7712,11 +7815,12 @@ function finFluxo(){
   // acumulado parte do saldo real na véspera do primeiro movimento
   let acc=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;
   let menor={v:acc,d:movs.length?movs[0].data:hoje};
+  // saldo acumulado depois de cada movimento: o mesmo nas três visões
+  const accs=movs.map(x=>{const rec=grupoTipo(x.lanc.grupo)==='receita';acc=+(acc+(rec?x.valor:-x.valor)).toFixed(2);if(acc<menor.v)menor={v:acc,d:x.data};return acc;});
   let diaAnt='';
-  const rows=movs.map(x=>{
+  const linhaHTML=(x,i)=>{
     const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
-    acc=+(acc+(rec?x.valor:-x.valor)).toFixed(2);
-    if(acc<menor.v)menor={v:acc,d:x.data};
+    const acc=accs[i];
     const prev=!x.pago, atras=prev&&x.data<hoje;
     const nParc=(l.liquidacoes||[]).length;
     // linha 2: tudo que ajuda a reconhecer o lançamento
@@ -7736,11 +7840,11 @@ function finFluxo(){
       <td class="num" style="color:var(--red);white-space:nowrap">${rec?'—':fmtBRL(x.valor)}</td>
       <td class="num" style="font-weight:700;white-space:nowrap;color:${acc>=0?'var(--green)':'var(--red)'}">${fmtBRL(acc)}</td>
       <td class="num" style="white-space:nowrap">${prev?`<button class="icon-btn" onclick="liqTogglePago('${l.id}',${x.idx})" title="Marcar como ${rec?'recebido':'pago'}" style="width:auto;padding:0 9px;font-size:11px">○ baixar</button>`:`<span class="tag tag-green" style="font-size:9px">✓ baixado</span>`}</td>
-    </tr>`;}).join('');
+    </tr>`;};
+  const rows=movs.map(linhaHTML).join('');
   // versão celular: cartões em vez de tabela
-  let accM=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;
-  const cards=movs.map(x=>{const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
-    accM=+(accM+(rec?x.valor:-x.valor)).toFixed(2);
+  const cartaoHTML=(x,i)=>{const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
+    const accM=accs[i];
     const prev=!x.pago, atras=prev&&x.data<hoje;const nParc=(l.liquidacoes||[]).length;
     const info=[l.grupo?esc(l.grupo)+(l.sub?' · '+esc(l.sub):''):'',l.fornecedor?esc(l.fornecedor):'',l.nfe?'NF '+esc(l.nfe):'',nParc>1?('parcela '+(x.idx+1)+'/'+nParc):''].filter(Boolean).join(' · ');
     return `<div style="border:1px solid ${atras?'var(--red)':'var(--line)'};border-radius:12px;padding:11px 12px;margin-bottom:8px;${prev?'background:var(--bg)':''}">
@@ -7752,7 +7856,37 @@ function finFluxo(){
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
         <div style="font-size:12px;color:var(--muted)">Saldo após: <b style="color:${accM>=0?'var(--green)':'var(--red)'}">${fmtBRL(accM)}</b></div>
         ${prev?`<button class="btn btn-ghost btn-sm" onclick="liqTogglePago('${l.id}',${x.idx})">○ Dar baixa</button>`:`<span class="tag tag-green">✓ baixado</span>`}
-      </div></div>`;}).join('');
+      </div></div>`;};
+  const visao=fluxoVisao(),mob=ehMobile();
+  const cards=visao==='dia'&&mob?movs.map(cartaoHTML).join(''):'';
+  const cabDia=`<thead><tr><th style="min-width:96px">Dia</th><th>Lançamento</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Acumulado</th><th class="num">Situação</th></tr></thead>`;
+  // Semana/Mês: uma linha por grupo (entradas, saídas, saldo do período e o acumulado no fim do grupo); ▸ abre os movimentos
+  let grupos='';
+  if(visao!=='dia'&&movs.length){const gs=[];movs.forEach((x,i)=>{const g=fluxoGrupo(x.data,visao);let u=gs[gs.length-1];
+      if(!u||u.k!==g.k){u={k:g.k,rot:g.rot,ent:0,sai:0,its:[],prev:0,venc:0};gs.push(u);}
+      const rec=grupoTipo(x.lanc.grupo)==='receita';if(rec)u.ent+=x.valor;else u.sai+=x.valor;u.acc=accs[i];u.its.push(i);
+      if(!x.pago){u.prev++;if(x.data<hoje)u.venc++;}});
+    const totE=+gs.reduce((s,g)=>s+g.ent,0).toFixed(2),totS=+gs.reduce((s,g)=>s+g.sai,0).toFixed(2);
+    const cor=v=>v>=0?'var(--green)':'var(--red)';
+    grupos=gs.map(g=>{const ent=+g.ent.toFixed(2),sai=+g.sai.toFixed(2),sal=+(ent-sai).toFixed(2),on=FLUXO_ABERTOS.has(g.k),n=g.its.length;
+      diaAnt='';
+      const det=mob?g.its.map(i=>cartaoHTML(movs[i],i)).join('')
+        :`<table class="fx-sub" data-ord="nao">${cabDia}<tbody>${g.its.map(i=>linhaHTML(movs[i],i)).join('')}</tbody></table>`;
+      return `<tr class="fx-grp" data-fxg="${g.k}"${g.prev===n?' style="background:var(--bg)"':''}>
+        <td style="white-space:nowrap"><div class="fx-per"><button type="button" class="fx-tg" aria-expanded="${on}" aria-label="Ver os movimentos de ${esc(g.rot)}" title="Ver os movimentos" onclick="fluxoGrpToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div><div style="font-weight:600">${esc(g.rot)}</div><div class="fx-n">${n} movimento${n>1?'s':''}${g.prev?' · '+g.prev+' previsto'+(g.prev>1?'s':''):''}${g.venc?' · <span style="color:var(--red);font-weight:700">⚠ '+g.venc+' vencido'+(g.venc>1?'s':'')+'</span>':''}</div></div></div></td>
+        <td class="num" style="color:var(--green);white-space:nowrap">${ent?fmtBRL(ent):'—'}</td>
+        <td class="num" style="color:var(--red);white-space:nowrap">${sai?fmtBRL(sai):'—'}</td>
+        <td class="num" style="white-space:nowrap;color:${cor(sal)}">${fmtBRL(sal)}</td>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(g.acc)}">${fmtBRL(g.acc)}</td></tr>
+      <tr class="fx-det${on?' on':''}"><td colspan="5">${det}</td></tr>`;}).join('')
+      +`</tbody><tfoot><tr class="total fx-tot"><td style="font-weight:700">Total do período</td>
+        <td class="num" style="color:var(--green);font-weight:700;white-space:nowrap">${fmtBRL(totE)}</td>
+        <td class="num" style="color:var(--red);font-weight:700;white-space:nowrap">${fmtBRL(totS)}</td>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
+  const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês'}[visao];
+  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div></div>
+    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}</div>`;
   const vencidas=movs.filter(x=>!x.pago&&x.data<hoje);
   const futuros=movs.filter(x=>!x.pago);
   const aReceber=futuros.filter(x=>grupoTipo(x.lanc.grupo)==='receita').reduce((s,x)=>s+x.valor,0);
@@ -7772,7 +7906,11 @@ function finFluxo(){
     ${finFiltroBarHTML()}
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
-    ${ehMobile()
+    ${barra}
+    ${visao!=='dia'
+      ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${visao==='mes'?'Mês':'Semana'}</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo do período</th><th class="num">Saldo acumulado</th></tr></thead>
+    <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
+    :ehMobile()
       ?(cards||`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
       :`<div class="scroll-x"><table><thead><tr><th style="min-width:96px">Dia</th><th>Lançamento</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Acumulado</th><th class="num">Situação</th></tr></thead>
     <tbody>${rows||`<tr><td colspan="6" style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</td></tr>`}</tbody></table></div>`}
@@ -11077,7 +11215,7 @@ function estReqQtdIn(insumoId,v){const i=DB.insumos[insumoId];const n=parseFloat
 /* ordem de produção e registro: busca do preparado e aviso de quantidade fora do comum (ex.: gramas digitadas no campo de porções) */
 function opAddPorNome(id,nome){const n=lmNorm(nome);if(!n)return;const L=estSubprodutos();const com=L.filter(x=>lmNorm(x.nome).startsWith(n));const s=L.find(x=>lmNorm(x.nome)===n)||(com.length===1?com[0]:null);if(!s)return toast('Preparado não encontrado: escolha um da lista');opAddItem(id,s.id);}
 /* "+ adicionar preparado" da ordem: mesma lista dos campos de produto (fica embaixo do campo), só preparados com estoque que ainda não estão na ordem */
-function opSugAbrir(inp,id){const o=estOrdens().find(x=>x.id===id);if(!o)return;const ja=new Set((o.itens||[]).map(it=>it.subId));
+function opSugAbrir(inp,id){const o=opAchar(id);if(!o)return;const ja=new Set((o.itens||[]).map(it=>it.subId));
   estSugAbrir(inp,false,sid=>{inp.value='';opAddItem(id,sid);setTimeout(()=>{const n=$('#op_add');if(n)n.focus();},0);},i=>i.tipo==='preparado'&&i.estocavel&&!ja.has(i.id));}
 function opAddTecla(e,id){const lista=EST_SUG&&EST_SUG.inp===e.target&&EST_SUG.idx>=0;estSugTecla(e);if(e.key==='Enter'&&!lista){e.preventDefault();const v=e.target.value;estSugFechar();opAddPorNome(id,v);}}
 /* campo Subproduto do Registrar produção: troca só quando escolhe na lista; ao sair sem escolher volta o nome do subproduto atual */
@@ -11091,8 +11229,8 @@ function lcProduzirHTML(items){const ps=items.filter(x=>x.produzir>0.0005).sort(
   return `<div class="card card-pad no-print" style="margin-bottom:16px"><div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">Porcionados abaixo do mínimo <span class="gp-mini">${ps.length}</span></div><div class="desc">Não se compram, se produzem. O bruto que eles usam já está somado na lista abaixo.</div></div>${pode('producao')?`<button class="btn btn-ghost btn-sm" onclick="opNovaDoIdeal()">⚙ Planejar a produção</button>`:''}</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px">${ps.map(x=>`<span>${esc(x.nome)} <b>${estQP(x.ins,x.produzir)}</b></span>`).join('')}</div></div>`;}
 function opNovaDoIdeal(){if(!pode('producao'))return toast('Seu acesso não permite planejar produção');const its=estoqueItens().filter(x=>x.produzir>0.0005);if(!its.length)return toast('Nenhum porcionado abaixo do mínimo');
-  const o={id:uid(),data:hojeISO(),para:opArmPadrao(),status:'aberta',itens:its.map(x=>{let q=x.produzir;if(estEhPorc(x.ins))q=opQtdUni(x.ins,Math.ceil(prepPorcoesDe(x.ins,q)-0.0005));return {subId:x.ins.id,qtdUni:estR(q,3),produzido:0,producoes:[]};}).filter(it=>it.qtdUni>0),obs:'Repor o mínimo dos porcionados',criadoEm:new Date().toISOString(),por:quemSou(),reqId:''};
-  estOrdens().push(o);save();opEditar(o.id);}
+  const o={id:uid(),data:hojeISO(),para:opArmPadrao(),status:'aberta',itens:its.map(x=>{let q=x.produzir;if(estEhPorc(x.ins))q=opQtdUni(x.ins,Math.ceil(prepPorcoesDe(x.ins,q)-0.0005));return {subId:x.ins.id,qtdUni:estR(q,3),produzido:0,producoes:[]};}).filter(it=>it.qtdUni>0),obs:'Repor o mínimo dos porcionados',por:quemSou(),reqId:'',_novo:true};
+  opRasc=o;opEditar(o.id);}
 /* ---- lista suspensa (seleção simples ou múltipla) com busca e contagem: substitui fileiras de botões e selects longos ----
    mselHTML(id,{rot,ops:[{k,label,n,un,t,cor}],sel,multi,cb,todos,nTodos,semTodos,sm,buscaPh,tituloLista})
    cb = nome de função global (ou função) que recebe a chave escolhida (simples; '' = todas) ou a lista (múltipla). */
@@ -11443,7 +11581,7 @@ function viewEstoque(){
     : estoqueTab==='mov' ? (souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('saida')">${icoPlus} Nova movimentação</button>`:'')
     : estoqueTab==='vendaspdv' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">🖨️ Imprimir / PDF</button>`
     : estoqueTab==='vendas' ? ''
-    : estoqueTab==='producao' ? (estSubprodutos().length&&pode('producao')?`<button class="btn btn-primary no-print" onclick="estProducaoModal()">${icoPlus} Registrar produção</button>`:'')
+    : estoqueTab==='producao' ? prodTopHTML()
     : estoqueTab==='requisicoes' ? (estMultiArm()&&!estReqSel&&pode('req_criar')?`<button class="btn btn-primary no-print" onclick="estReqNova()">${icoPlus} Nova requisição</button>`:'')
     : `${pode('mov')&&souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('saida')">${icoPlus} Movimentação</button>${(estMultiArm()||estTransfEntreUnidades())?`<button class="btn btn-ghost no-print" onclick="estTransfModal('',{})">⇄ Transferir</button>`:''}`:''}${pode('contagem')?`<button class="btn btn-ghost no-print" onclick="estContagemNova()">📋 Contar</button>`:''}${pode('cmv')&&souDoPrincipal()?`<button class="btn btn-ghost no-print" onclick="lancarCmvDoEstoque()">↗ Registrar no CMV</button>`:''}`;
   if(pode('nota')&&MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc())&&['compras','historico','contagem'].includes(estoqueTab))$('#topActions').innerHTML+=`<button class="btn btn-ghost no-print" onclick="lancarModal()">📄 Lançar nota</button>`;
@@ -12312,14 +12450,25 @@ function opQtdTxt(sub,qtdUni){const pz=prepPorcao(sub);return pz?prepPorcaoTxt(s
 function opInsumos(o){const acc={};(o.itens||[]).forEach(it=>{const sub=DB.insumos[it.subId];if(!sub)return;const falta=Math.max(0,(+it.qtdUni||0)-(+it.produzido||0));if(!(falta>0))return;estReceitaPara(sub,falta).forEach(x=>{acc[x.insumoId]=estR((acc[x.insumoId]||0)+x.q,3);});});
   return Object.entries(acc).map(([insumoId,q])=>({insumoId,q,ins:DB.insumos[insumoId]})).filter(x=>x.ins).sort((a,b)=>a.ins.nome.localeCompare(b.ins.nome));}
 let opSel=null,_opT=null;
-function opNova(){if(!pode('producao'))return toast('Seu acesso não permite planejar produção');const o={id:uid(),data:hojeISO(),para:opArmPadrao(),status:'aberta',itens:[],obs:'',criadoEm:new Date().toISOString(),por:quemSou(),reqId:''};estOrdens().push(o);save();opEditar(o.id);}
-function opEditar(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;opSel=id;const subs=estSubprodutos();const multi=estMultiArm();const fechada=o.status==='concluida'||o.status==='cancelada';const valores=podeVerValores();
+/* ordem nova é rascunho (opRasc, com _novo) até "Salvar ordem" ou "Gerar requisição" (#126): sem "Cancelar ordem" antes de gravar.
+   O rascunho também fica no aparelho (RASC_NOMES.op), como os outros lançamentos. */
+let opRasc=null;
+function opAchar(id){return (opRasc&&opRasc.id===id)?opRasc:estOrdens().find(x=>x.id===id);}
+function opGrava(o){if(o&&!o._novo)save();}
+function opNova(){if(!pode('producao'))return toast('Seu acesso não permite planejar produção');opRasc={id:uid(),_novo:true,data:hojeISO(),para:opArmPadrao(),status:'aberta',itens:[],obs:'',por:quemSou(),reqId:''};opEditar(opRasc.id);try{rascOferecerModal('op');}catch(e){}}
+function opSalvarNova(id,gerar){const o=opRasc;if(!o||o.id!==id)return;if(!pode('producao'))return toast('Seu acesso não permite planejar produção');
+  if(!(o.itens||[]).length)return toast('Adicione pelo menos um preparado à ordem');
+  if(gerar){if(!pode('req_criar'))return toast('Seu acesso não permite criar requisição');const para=estArmValido(o.para);if(para===EST_ARM_PRINCIPAL)return toast('Escolha o setor que vai produzir: os insumos saem do principal para ele');if(!estReqDestinoOk(para))return toast('Você só requisita para o seu setor');}
+  delete o._novo;o.criadoEm=new Date().toISOString();estOrdens().push(o);opRasc=null;try{rascLimpar('op');}catch(e){}save();
+  if(gerar)return opGerarRequisicao(o.id);
+  closeModal();if(estoqueTab==='producao')prodAba='ordens';viewEstoque();toast('Ordem de produção salva');}
+function opEditar(id){const o=opAchar(id);if(!o)return;opSel=id;const novo=!!o._novo;const subs=estSubprodutos();const multi=estMultiArm();const fechada=o.status==='concluida'||o.status==='cancelada';const valores=podeVerValores();
   const linhas=(o.itens||[]).map((it,i)=>{const sub=DB.insumos[it.subId];if(!sub)return '';const pz=prepPorcao(sub);const lotes=(+it.qtdUni||0)/((+sub.rendimento)||1);const custo=custoInsumoBase(sub)*(+it.qtdUni||0)*(TO_BASE[sub.uni]||1);
     return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 110px ${valores?'100px':'0px'} 32px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub.nome)}</div><div class="gp-mini">${pz?estQ(pz.base,bSym(sub.uni))+' por '+esc(pz.nome)+' · ':''}${fmtN(lotes,2)} receita(s) · ${estQReqBase(it.qtdUni,sub)}${it.produzido?' · <span style="color:var(--green)">produzido '+opQtdTxt(sub,it.produzido)+'</span>':''}</div>${opQtdAviso(sub,it.qtdUni)}</div><div><input class="input" type="number" step="${pz?'1':'0.001'}" min="0" inputmode="decimal" value="${pz?Math.round((prepPorcoesDe(sub,it.qtdUni)||0)*10)/10:it.qtdUni}" ${fechada?'disabled':''} style="text-align:right;padding:6px 8px" title="${pz?esc(prepPlural(pz.nome,2)):uSym(sub.uni)}" oninput="opSetQtd('${o.id}',${i},this.value)"><div class="gp-mini" style="text-align:right">${pz?esc(prepPlural(pz.nome,2)):uSym(sub.uni)}</div></div><div style="text-align:right;font-size:12.5px">${valores?fmtBRL(custo):''}</div>${fechada?'<span></span>':`<button class="mini-del" onclick="opDelItem('${o.id}',${i})">${icoX}</button>`}</div>`;}).join('');
   const ins=opInsumos(o);const de=EST_ARM_PRINCIPAL;let custoIns=0;
   const linsIns=ins.map(x=>{const sal=multi?estSaldoArm(x.ins,de):(+x.ins.estoqueAtual||0);const falta=Math.max(0,x.q-sal);custoIns+=estCustoAtual(x.ins)*x.q;return `<tr><td>${esc(x.ins.nome)}</td><td class="num">${estQ(x.q,uSym(x.ins.uni))}</td><td class="num" style="color:${falta>0?'var(--red)':'var(--muted)'}">${estQ(sal,uSym(x.ins.uni))}${falta>0?'<div class="gp-mini" style="color:var(--red)">falta '+estQ(falta,uSym(x.ins.uni))+'</div>':''}</td>${valores?`<td class="num">${fmtBRL(estCustoAtual(x.ins)*x.q)}</td>`:''}</tr>`;}).join('');
   const req=o.reqId?estRequisicoes().find(r=>r.id===o.reqId):null;
-  modal(`<div class="modal-head"><h3>Ordem de produção ${opStatusTag(o)}</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+  modal(`<div class="modal-head"><h3>${novo?'Nova ordem de produção':'Ordem de produção '+opStatusTag(o)}</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
     <div class="grid-2"><div class="field"><label>Para quando</label><input type="date" class="input" value="${o.data}" ${fechada?'disabled':''} onchange="opSet('${o.id}','data',this.value)"></div>
       ${multi?`<div class="field"><label>Setor que vai produzir <span class="hint">os insumos vão do principal para ele</span></label>${estArmSelect('op_para',o.para,`${fechada?'disabled':''} onchange="opSet('${o.id}','para',this.value)"`)}</div>`:''}
@@ -12331,18 +12480,21 @@ function opEditar(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;opSel=
     ${ins.length?`<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:600;margin-bottom:4px">Insumos necessários <span class="hint">pela receita, para o que ainda falta produzir · saldo em ${esc(estArmNome(de))}</span></div><div class="scroll-x"><table style="font-size:12.5px"><thead><tr><th>Insumo</th><th class="num">Necessário</th><th class="num">Saldo</th>${valores?'<th class="num">Custo</th>':''}</tr></thead><tbody>${linsIns}</tbody>${valores?`<tfoot><tr style="font-weight:700;border-top:2px solid var(--navy)"><td colspan="3">Custo teórico dos insumos</td><td class="num">${fmtBRL(custoIns)}</td></tr></tfoot>`:''}</table></div></div>`:''}
     ${req?`<div class="gp-mini" style="margin-top:10px">Requisição ligada: <a class="gp-link" onclick="closeModal();estReqAbrir('${req.id}')">${fmtDataBR(req.data)} · ${esc(estArmNome(req.para))}</a> ${estReqStatusTag(req)}</div>`:''}
   </div>
-  <div class="modal-foot" style="flex-wrap:wrap;gap:8px">
+  <div class="modal-foot" style="flex-wrap:wrap;gap:8px">${novo?opFootNovoHTML(o,multi):`
     ${fechada?'':`<button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="opCancelar('${o.id}')">Cancelar ordem</button>`}
     ${!fechada&&multi&&ins.length&&pode('req_criar')?`<button class="btn btn-ghost" onclick="opGerarRequisicao('${o.id}')" title="Cria a requisição ao estoque com os insumos acima e abre para revisar e enviar">📨 ${o.reqId?'Nova requisição':'Gerar requisição'}</button>`:''}
     ${(o.itens||[]).length?`<button class="btn btn-ghost" onclick="opImprimir('${o.id}')" title="Folha A4 com o que produzir e os insumos, para levar à produção">🖨️ Imprimir</button>`:''}
     ${!fechada&&(o.itens||[]).length?`<button class="btn btn-primary" onclick="opProduzirMenu('${o.id}')">⚙ Registrar produzido</button>`:''}
-    <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>`}
   </div>`,true);
   if(!fechada&&!(o.itens||[]).length&&!ehMobile()){const a=$('#op_add');if(a)a.focus();}}
-function opSet(id,k,v,semRender){const o=estOrdens().find(x=>x.id===id);if(!o)return;o[k]=v;save();if(!semRender)opEditar(id);}
-function opAddItem(id,subId){const o=estOrdens().find(x=>x.id===id);const sub=DB.insumos[subId];if(!o||!sub)return;const pz=prepPorcao(sub);o.itens.push({subId,qtdUni:pz?opQtdUni(sub,10):estR(+sub.rendimento||1,3),produzido:0,producoes:[]});save();opEditar(id);}
-function opSetQtd(id,i,v){const o=estOrdens().find(x=>x.id===id);const it=o&&o.itens[i];if(!it)return;const sub=DB.insumos[it.subId];it.qtdUni=opQtdUni(sub,parseFloat(v)||0);save();clearTimeout(_opT);_opT=setTimeout(()=>{if(opSel===id&&document.querySelector('.modal-head'))opEditar(id);},900);}
-function opDelItem(id,i){const o=estOrdens().find(x=>x.id===id);if(!o)return;o.itens.splice(i,1);save();opEditar(id);}
+/* rodapé da ordem nova (ainda não gravada): sem "Cancelar ordem"; principal = Gerar requisição (com setor de produção e permissão) ou Salvar ordem */
+function opFootNovoHTML(o,multi){const tem=(o.itens||[]).length;const req=multi&&pode('req_criar');
+  return `<button class="btn btn-ghost" style="margin-right:auto" onclick="closeModal()">Fechar</button>${tem?`<button class="btn btn-ghost" onclick="opImprimir('${o.id}')" title="Folha A4 com o que produzir e os insumos, para levar à produção">🖨️ Imprimir</button>`:''}${req?`<button class="btn btn-ghost" onclick="opSalvarNova('${o.id}')">Salvar ordem</button><button class="btn btn-primary" onclick="opSalvarNova('${o.id}',true)" title="Salva a ordem, cria a requisição ao estoque com os insumos acima e abre para revisar e enviar">📨 Gerar requisição</button>`:`<button class="btn btn-primary" onclick="opSalvarNova('${o.id}')">Salvar ordem</button>`}`;}
+function opSet(id,k,v,semRender){const o=opAchar(id);if(!o)return;o[k]=v;opGrava(o);if(!semRender)opEditar(id);}
+function opAddItem(id,subId){const o=opAchar(id);const sub=DB.insumos[subId];if(!o||!sub)return;const pz=prepPorcao(sub);o.itens.push({subId,qtdUni:pz?opQtdUni(sub,10):estR(+sub.rendimento||1,3),produzido:0,producoes:[]});opGrava(o);opEditar(id);}
+function opSetQtd(id,i,v){const o=opAchar(id);const it=o&&o.itens[i];if(!it)return;const sub=DB.insumos[it.subId];it.qtdUni=opQtdUni(sub,parseFloat(v)||0);opGrava(o);clearTimeout(_opT);_opT=setTimeout(()=>{if(opSel===id&&document.querySelector('.modal-head'))opEditar(id);},900);}
+function opDelItem(id,i){const o=opAchar(id);if(!o)return;o.itens.splice(i,1);opGrava(o);opEditar(id);}
 function opCancelar(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;if(!confirm('Cancelar esta ordem de produção? As produções já registradas continuam no estoque.'))return;o.status='cancelada';save();closeModal();viewEstoque();}
 function opGerarRequisicao(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;if(!pode('req_criar'))return toast('Seu acesso não permite criar requisição');if(!estMultiArm())return toast('A requisição exige um segundo armazém (o setor de produção)');
   const para=estArmValido(o.para);if(para===EST_ARM_PRINCIPAL)return toast('Escolha o setor que vai produzir: os insumos saem do principal para ele');if(!estReqDestinoOk(para))return toast('Você só requisita para o seu setor');
@@ -12350,7 +12502,7 @@ function opGerarRequisicao(id){const o=estOrdens().find(x=>x.id===id);if(!o)retu
   if(!itens.length)return toast('Nada a requisitar: tudo já foi produzido');
   const r={id:uid(),data:o.data||hojeISO(),turno:'dia',de:EST_ARM_PRINCIPAL,para,status:'aberta',pratos:[],itens,obs:'Ordem de produção de '+fmtDataBR(o.data)+(o.obs?' · '+o.obs:''),criadoEm:new Date().toISOString(),transfId:'',por:quemSou(),opId:o.id};
   estRequisicoes().push(r);o.reqId=r.id;if(o.status==='aberta')o.status='requisitada';save();closeModal();estReqSel=r.id;estoqueTab='requisicoes';viewEstoque();toast('Requisição criada com '+itens.length+' insumo(s). Revise as quantidades e envie ao estoque.',5000);}
-function opProduzirMenu(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;const its=(o.itens||[]).filter(it=>DB.insumos[it.subId]);if(!its.length)return;if(its.length===1)return opProduzir(id,0);
+function opProduzirMenu(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;if(!pode('producao'))return toast('Seu acesso não permite registrar produção');const its=(o.itens||[]).filter(it=>DB.insumos[it.subId]);if(!its.length)return;if(its.length===1)return opProduzir(id,0);
   modal(`<div class="modal-head"><h3>Registrar produzido</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body"><div class="gp-mini" style="margin-bottom:8px">Qual preparado voltou da produção?</div>${(o.itens||[]).map((it,i)=>{const sub=DB.insumos[it.subId];if(!sub)return '';const falta=Math.max(0,(+it.qtdUni||0)-(+it.produzido||0));return `<button class="btn btn-ghost" style="display:flex;justify-content:space-between;width:100%;margin-bottom:6px;text-align:left" onclick="opProduzir('${id}',${i})"><span>${esc(sub.nome)}</span><span class="gp-mini">${falta>0?'falta '+opQtdTxt(sub,falta):'completo'}</span></button>`;}).join('')}</div><div class="modal-foot"><button class="btn btn-ghost" onclick="opEditar('${id}')">Voltar</button></div>`,true);}
 function opProduzir(id,i){const o=estOrdens().find(x=>x.id===id);const it=o&&o.itens[i];if(!it)return;const sub=DB.insumos[it.subId];if(!sub)return;let falta=Math.max(0,(+it.qtdUni||0)-(+it.produzido||0));if(!(falta>0))falta=+it.qtdUni||+sub.rendimento||1;const cfg=estCfg();const multi=estMultiArm();
   estProdDraft={subId:sub.id,data:hojeISO(),qtd:estR(falta,3),armDe:(multi&&o.para&&o.para!==EST_ARM_PRINCIPAL)?estArmValido(o.para):EST_ARM_PRINCIPAL,armPara:cfg.armVendas,comps:estReceitaPara(sub,falta).map(x=>({insumoId:x.insumoId,q:x.q})),obs:'Ordem de produção de '+fmtDataBR(o.data),forn:estProdFornPadrao(sub),opId:o.id,opItem:i};
@@ -12358,7 +12510,7 @@ function opProduzir(id,i){const o=estOrdens().find(x=>x.id===id);const it=o&&o.i
 function opRegistrar(opId,i,p){const o=estOrdens().find(x=>x.id===opId);const it=o&&o.itens[i];if(!it||!p)return;it.produzido=estR((+it.produzido||0)+(+p.qtd||0),3);(it.producoes=it.producoes||[]).push(p.id);p.opId=opId;
   const completa=(o.itens||[]).every(x=>(+x.produzido||0)>=(+x.qtdUni||0)-0.0005);o.status=completa?'concluida':'producao';if(completa)o.concluidaEm=new Date().toISOString();}
 /* folha A4 da ordem de produção: o que produzir (com caixa de conferido), insumos por categoria com saldo, assinaturas */
-function opImprimir(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;const itens=(o.itens||[]).filter(it=>DB.insumos[it.subId]);if(!itens.length)return toast('A ordem não tem preparados para imprimir');
+function opImprimir(id){const o=opAchar(id);if(!o)return;const itens=(o.itens||[]).filter(it=>DB.insumos[it.subId]);if(!itens.length)return toast('A ordem não tem preparados para imprimir');
   const rest=(DB.conta&&DB.conta.restaurante)||'Restaurante';const multi=estMultiArm();const valores=podeVerValores();
   const linhasProd=itens.map(it=>{const sub=DB.insumos[it.subId];const pz=prepPorcao(sub);const lotes=(+it.qtdUni||0)/((+sub.rendimento)||1);const falta=Math.max(0,(+it.qtdUni||0)-(+it.produzido||0));
     return `<div class="ci" style="font-size:12.5px"><span class="ci-n"><b>${esc(sub.nome)}</b><br><small>${pz?estQ(pz.base,bSym(sub.uni))+' por '+esc(pz.nome)+' · ':''}${fmtN(lotes,2)} receita(s) de ${estQ(sub.rendimento||1,uSym(sub.uni))}${it.produzido?' · já produzido '+(pz?prepPorcaoTxt(sub,it.produzido):estQ(it.produzido,uSym(sub.uni))):''}</small></span><span class="ci-q" style="width:150px">${pz?prepPorcaoTxt(sub,it.qtdUni)+'<br><small>'+estQ(it.qtdUni,uSym(sub.uni))+'</small>':estQ(it.qtdUni,uSym(sub.uni))}</span><span class="ci-q" style="width:110px;color:#666;font-weight:400">${falta>0?(pz?prepPorcaoTxt(sub,falta):estQ(falta,uSym(sub.uni))):'completo'}</span><span class="ci-b"></span></div>`;}).join('');
@@ -12376,26 +12528,131 @@ function opImprimir(id){const o=estOrdens().find(x=>x.id===id);if(!o)return;cons
   pa.innerHTML=pgWrap(pa.innerHTML,'ct');document.body.classList.add('print-contagem');
   const fim=()=>{document.body.classList.remove('print-contagem');pa.innerHTML='';window.removeEventListener('afterprint',fim);};
   window.addEventListener('afterprint',fim);window.print();setTimeout(fim,1500);}
-function opSecaoHTML(){const subs=estSubprodutos();if(!subs.length)return '';const todas=estOrdens().filter(o=>o.status!=='cancelada').sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criadoEm||'').localeCompare(a.criadoEm||''));const abertas=todas.filter(o=>o.status!=='concluida');const concl=todas.filter(o=>o.status==='concluida').slice(0,10);
-  const linha=o=>{const its=(o.itens||[]).map(it=>{const sub=DB.insumos[it.subId];if(!sub)return '';const pct=it.qtdUni?Math.min(100,Math.round((+it.produzido||0)/it.qtdUni*100)):0;return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sub.nome)}</span><span style="white-space:nowrap;color:${pct>=100?'var(--green)':pct>0?'var(--amber)':'var(--muted)'}">${opQtdTxt(sub,it.produzido||0)} / ${opQtdTxt(sub,it.qtdUni)}</span></div>`;}).join('');
-    const req=o.reqId?estRequisicoes().find(r=>r.id===o.reqId):null;
-    return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><div><b>${fmtDataBR(o.data)}</b>${estMultiArm()?' · '+esc(estArmNome(o.para)):''}${o.obs?' · <span class="gp-mini">'+esc(o.obs)+'</span>':''}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${opStatusTag(o)}${req?`<a class="gp-link" style="font-size:12px" onclick="estReqAbrir('${req.id}')">requisição ${estReqStatusTag(req)}</a>`:''}<button class="btn btn-ghost btn-sm" style="padding:4px 10px;min-height:0;font-size:12px" onclick="opImprimir('${o.id}')" title="Imprimir a ordem">🖨️</button><button class="btn btn-ghost btn-sm" style="padding:4px 10px;min-height:0;font-size:12px" onclick="opEditar('${o.id}')">Abrir</button></div></div>${its||'<div class="gp-mini">sem itens</div>'}</div>`;};
-  return `<div class="card card-pad" style="margin-bottom:16px"><div class="section-head"><div><div class="ttl">Ordens de produção</div><div class="desc">Planeje em porções: o Flow calcula receitas e insumos, gera a requisição ao estoque e, quando a produção volta, dá entrada no preparado.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${pode('producao')?`<button class="btn btn-primary btn-sm" onclick="opNova()">${icoPlus} Planejar produção</button>`:''}</div></div>
-    ${abertas.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px">${abertas.map(linha).join('')}</div>`:'<div class="gp-mini" style="padding:4px 0">Nenhuma ordem em aberto.</div>'}
-    ${concl.length?`<details style="margin-top:10px"><summary class="gp-link" style="font-size:12.5px;cursor:pointer">Concluídas (${concl.length})</summary><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:8px">${concl.map(linha).join('')}</div></details>`:''}</div>`;}
-function estProducaoHTML(){const subs=estSubprodutos();const ps=estProducoes().slice().sort((a,b)=>((b.data||'')).localeCompare(a.data||'')).slice(0,300);const multi=estMultiArm();
-  return `${estTabsHTML()}${opSecaoHTML()}<div class="card card-pad" style="margin-bottom:16px">
-    <div class="section-head"><div><div class="ttl">Produção e porcionamento</div><div class="desc">O bruto entra pela nota; aqui você registra o que virou porcionado. A produção baixa os brutos e dá entrada no subproduto com o custo dos ingredientes. A venda baixa o subproduto.</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${subs.length&&pode('producao')?`<button class="btn btn-primary btn-sm" onclick="estProducaoModal()">${icoPlus} Registrar produção</button>`:''}</div></div>
-    ${subs.length>6?`<input class="input" placeholder="🔎 Buscar subproduto" style="margin-bottom:8px;max-width:320px" oninput="estFiltrarFilhos(this,'#prod_cards')">`:''}${subs.length?`<div id="prod_cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px">${subs.map(s=>{const u=uSym(s.uni);const sal=+s.estoqueAtual||0;const cmp=estCustoAtual(s);const por=multi?estArmazens().map(a=>{const v=estSaldoArm(s,a.id);return v?esc(a.nome)+' '+estQ(v):'';}).filter(Boolean).join(' · '):'';
-      return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><a onclick="estKardex('${s.id}')" style="font-weight:700;cursor:pointer;min-width:0;flex:1 1 auto">${esc(s.nome)}</a><span style="font-weight:700;color:${sal<(+s.estoqueMin||0)?'var(--red)':'var(--navy)'};white-space:nowrap;flex-shrink:0;font-family:var(--font-num);font-variant-numeric:tabular-nums">${estQ(sal,u)}</span></div><div class="gp-mini">receita rende ${estQ(s.rendimento||1,u)}${prepPorcao(s)?' = '+prepPorcaoTxt(s,s.rendimento||1):''} · custo ${fmtBRL(cmp)}/${u}${prepPorcao(s)?' · '+fmtBRL(cmp*prepPorcao(s).base/(TO_BASE[s.uni]||1))+'/'+esc(prepPorcao(s).nome):''}${prepPorcao(s)&&sal?' · em estoque '+prepPorcaoTxt(s,sal):''}${por?' · '+por:''}</div><div style="display:flex;gap:6px;margin-top:4px">${pode('producao')?`<button class="btn btn-ghost btn-sm" style="padding:4px 10px;min-height:0;font-size:12px" onclick="estProducaoModal('${s.id}')">⚙ Produzir</button>`:''}<button class="btn btn-ghost btn-sm" style="padding:4px 10px;min-height:0;font-size:12px" onclick="editPreparado('${s.id}')">Receita</button></div></div>`;}).join('')}</div>`
-    :`<div style="font-size:13px;color:var(--muted);padding:6px 0">Nenhum subproduto com estoque ainda. Em <b>Fichas técnicas</b>, crie ou edite um preparado e marque <b>"Subproduto com estoque (porcionado)"</b>: ex.: "Bife de contrafilé 180 g" feito de contrafilé bruto, "Bolinho de costela" feito de costela, farinha e panko. <a class="gp-link" onclick="go('fichas')">Ir para as fichas</a></div>`}
-  </div>
-  <div class="card card-pad"><div class="ttl" style="margin-bottom:8px">Produções registradas</div>
+/* ===== #126 (reunião 01/12/2026): a tela Produção em sub-abas (#/estoque/producao/<aba>), ordens em cartões resumidos com
+   filtros (status, setor, período, busca) e ordenação, e "Produção e porcionamento" só com o que tem ordem aberta
+   (alternador "Mostrar todos"), em lista ampla ou cartões (lembrado no aparelho), ordenável por Crítico / Mínimo.
+   Nada aqui mexe em saldo: a produção continua pelo estProducaoModal/estProduzir de sempre. */
+const OP_ORD_STATUS={aberta:0,requisitada:1,producao:2,concluida:3,cancelada:4};
+let opF={st:'abertas',setor:'',de:'',ate:'',q:'',ord:'recentes'};
+function opNums(){const m={};estOrdens().slice().sort((a,b)=>(a.criadoEm||'').localeCompare(b.criadoEm||'')||(a.data||'').localeCompare(b.data||'')).forEach((o,i)=>{m[o.id]=i+1;});return m;}
+function opFechadaSt(st){return st==='concluida'||st==='cancelada';}
+function opContaSt(k){return estOrdens().filter(o=>{const st=o.status||'aberta';return k==='abertas'?!opFechadaSt(st):k==='todas'?true:st===k;}).length;}
+function opFiltradas(){const q=lmNorm(opF.q);
+  return estOrdens().filter(o=>{const st=o.status||'aberta';
+    if(opF.st==='abertas'){if(opFechadaSt(st))return false;}else if(opF.st!=='todas'&&st!==opF.st)return false;
+    if(opF.setor&&o.para!==opF.setor)return false;
+    if(opF.de&&(o.data||'')<opF.de)return false;if(opF.ate&&(o.data||'')>opF.ate)return false;
+    if(q){const txt=lmNorm([o.obs||'',estArmNome(o.para)||'',fmtDataBR(o.data),(OP_STATUS[st]||[''])[0]].concat((o.itens||[]).map(it=>(DB.insumos[it.subId]||{}).nome||'')).join(' '));if(!txt.includes(q))return false;}
+    return true;})
+  .sort((a,b)=>{if(opF.ord==='status'){const d=(OP_ORD_STATUS[a.status]||0)-(OP_ORD_STATUS[b.status]||0);if(d)return d;}
+    const c=(a.data||'').localeCompare(b.data||'')||(a.criadoEm||'').localeCompare(b.criadoEm||'');return opF.ord==='antigas'?c:-c;});}
+function opCartaoHTML(o,nums){const st=o.status||'aberta';const its=(o.itens||[]).filter(it=>DB.insumos[it.subId]);const n=its.length;const fechada=opFechadaSt(st);
+  const nomes=its.slice(0,3).map(it=>esc(DB.insumos[it.subId].nome)).join(', ')+(n>3?' e mais '+(n-3):'');
+  const pct=n?Math.round(its.reduce((a,it)=>a+((+it.qtdUni||0)>0?Math.min(1,(+it.produzido||0)/(+it.qtdUni)):0),0)/n*100):0;
+  const req=o.reqId?estRequisicoes().find(r=>r.id===o.reqId):null;
+  const acao=(!fechada&&st==='aberta'&&n&&estMultiArm()&&pode('req_criar'))?['Gerar requisição',`opGerarRequisicao('${o.id}')`,1]
+    :(!fechada&&n&&pode('producao'))?['Registrar produzido',`opProduzirMenu('${o.id}')`,1]:['Abrir',`opEditar('${o.id}')`,0];
+  return `<div class="op-card" data-op="${esc(o.id)}" data-st="${esc(st)}" role="button" tabindex="0" onclick="opEditar('${o.id}')" onkeydown="if((event.key==='Enter'||event.key===' ')&&event.target===this){event.preventDefault();opEditar('${o.id}')}">
+    <div class="op-card-top"><div class="op-card-id"><b>Nº ${nums[o.id]||'—'}</b><span> · ${fmtDataBR(o.data)}</span></div>${opStatusTag(o)}</div>
+    <div class="op-card-meta">${estMultiArm()?`<span>${esc(estArmNome(o.para))}</span> · `:''}<span class="op-card-n">${n} ${n===1?'item':'itens'}</span>${pct>0&&!fechada?` · <span>${pct}% produzido</span>`:''}${req?` · <span>requisição ${esc(((REQ_STATUS[req.status]||REQ_STATUS.aberta)[0]||'').toLowerCase())}</span>`:''}</div>
+    <div class="op-card-nomes">${nomes||'sem itens'}${o.obs?`<span class="gp-mini"> · ${esc(o.obs)}</span>`:''}</div>
+    <div class="op-card-acts"><button class="btn ${acao[2]?'btn-primary':'btn-ghost'} btn-sm btn-tq" onclick="event.stopPropagation();${acao[1]}">${acao[0]}</button></div></div>`;}
+function opListaHTML(){const L=opFiltradas();const nums=opNums();
+  if(!L.length){const filtrando=opF.q||opF.setor||opF.de||opF.ate||opF.st!=='abertas';
+    return `<div class="op-vazio">${estOrdens().length?'Nenhuma ordem com estes filtros.':'Ainda não tem ordem de produção.'}${filtrando?` <a class="gp-link" onclick="opLimparFiltros()">Limpar filtros</a>`:''}${!estOrdens().length&&pode('producao')?` <a class="gp-link" onclick="opNova()">Planejar a primeira</a>`:''}</div>`;}
+  return L.map(o=>opCartaoHTML(o,nums)).join('');}
+function opFiltro(k,v){opF[k]=v;if(k==='st')document.querySelectorAll('#op_st button').forEach(b=>b.classList.toggle('on',b.dataset.st===v));
+  const el=$('#op_lista');if(el)el.innerHTML=opListaHTML();}
+function opLimparFiltros(){opF={st:'abertas',setor:'',de:'',ate:'',q:'',ord:opF.ord};viewEstoque();}
+function opSecaoHTML(){const multi=estMultiArm();
+  const sts=[['abertas','Em aberto'],['aberta',OP_STATUS.aberta[0]],['requisitada',OP_STATUS.requisitada[0]],['producao',OP_STATUS.producao[0]],['concluida','Concluídas'],['cancelada','Canceladas'],['todas','Todas']];
+  return `<div class="card card-pad op-sec"><div class="section-head"><div><div class="ttl">Ordens de produção</div><div class="desc">Planeje em porções: o Flow calcula receitas e insumos, gera a requisição ao estoque e, quando a produção volta, dá entrada no preparado. Toque numa ordem para ver o detalhe.</div></div></div>
+    <div class="pill-filter op-st no-print" id="op_st" role="group" aria-label="Status">${sts.map(([k,l])=>`<button type="button" class="${opF.st===k?'on':''}" data-st="${k}" onclick="opFiltro('st','${k}')">${l} <span class="op-n">${opContaSt(k)}</span></button>`).join('')}</div>
+    <div class="op-filtros no-print">
+      <input class="input op-busca" id="op_q" autocomplete="off" placeholder="Buscar ordem ou preparado" aria-label="Buscar ordem ou preparado" value="${esc(opF.q)}" oninput="opFiltro('q',this.value)">
+      ${multi?`<select class="input op-setor" id="op_setor" aria-label="Setor" onchange="opFiltro('setor',this.value)"><option value="">Todos os setores</option>${estArmazens().map(a=>`<option value="${esc(a.id)}" ${opF.setor===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`:''}
+      <label class="op-per"><span>De</span><input type="date" class="input" id="op_de" value="${esc(opF.de)}" onchange="opFiltro('de',this.value)"></label>
+      <label class="op-per"><span>até</span><input type="date" class="input" id="op_ate" value="${esc(opF.ate)}" onchange="opFiltro('ate',this.value)"></label>
+      <select class="input op-ord" id="op_ord" aria-label="Ordenar" onchange="opFiltro('ord',this.value)">${[['recentes','Mais recentes'],['antigas','Mais antigas'],['status','Por status']].map(([k,l])=>`<option value="${k}" ${opF.ord===k?'selected':''}>${l}</option>`).join('')}</select>
+    </div>
+    <div id="op_lista" class="op-grade">${opListaHTML()}</div></div>`;}
+
+/* Produção e porcionamento */
+const PROD_ORDS=[['critico','Crítico primeiro'],['minimo','Abaixo do mínimo'],['nome','Nome'],['setor','Setor'],['qtd','A produzir'],['saldo','Saldo'],['status','Status da ordem']];
+let prodTodos=false,prodQ='';
+function prodPrefChave(){try{return 'flow_prod:'+rascUsuario();}catch(e){return 'flow_prod:local';}}
+function prodPref(){let p={};try{p=JSON.parse(localStorage.getItem(prodPrefChave())||'{}')||{};}catch(e){}return {vis:p.vis==='cartoes'?'cartoes':'lista',ord:PROD_ORDS.some(o=>o[0]===p.ord)?p.ord:'critico'};}
+function prodPrefSet(k,v){const p=prodPref();p[k]=v;try{localStorage.setItem(prodPrefChave(),JSON.stringify(p));}catch(e){}}
+const PROD_HUES=[18,140,205,275,42,335,172,226,96,8];
+function prodHue(cat){const s=lmNorm(cat||'-');let h=0;for(let k=0;k<s.length;k++)h=(h*31+s.charCodeAt(k))>>>0;return PROD_HUES[h%PROD_HUES.length];}
+/* foto do preparado ou, sem foto, o ícone da ficha com a cor da categoria (mínimo equivalente ao placeholder do #58) */
+function prodAvatarHTML(s){const cat=s.cat||s.sub||'';return s.foto?`<span class="pav"><img src="${esc(s.foto)}" alt="" loading="lazy"></span>`:`<span class="pav pav-ph" style="--h:${prodHue(cat)}" title="${esc(cat||'Sem categoria')}">${icoFicha}</span>`;}
+function prodQtd(s,q){return prepPorcao(s)?prepPorcaoTxt(s,q):estQ(q,uSym(s.uni));}
+/* célula de número da lista: valor em cima, unidade embaixo (cabe na coluna estreita sem cortar) */
+function prodQtdCel(s,q){const pz=prepPorcao(s);if(pz){const n=prepPorcoesDe(s,q);return `<b>${fmtN(n,1).replace(/,0$/,'')}</b><small>${esc(prepPlural(pz.nome,n))}</small>`;}const t=estQ(q,uSym(s.uni));const i=t.lastIndexOf(' ');return i>0?`<b>${t.slice(0,i)}</b><small>${t.slice(i+1)}</small>`:`<b>${t}</b>`;}
+function prodLinhas(){const abertas=estOrdens().filter(o=>!opFechadaSt(o.status||'aberta'));
+  return estSubprodutos().map(s=>{const ords=abertas.filter(o=>(o.itens||[]).some(it=>it.subId===s.id));let falta=0;
+    ords.forEach(o=>(o.itens||[]).forEach(it=>{if(it.subId===s.id)falta+=Math.max(0,(+it.qtdUni||0)-(+it.produzido||0));}));
+    const st=ords.map(o=>o.status||'aberta').sort((a,b)=>(OP_ORD_STATUS[b]||0)-(OP_ORD_STATUS[a]||0))[0]||'';   // a mais adiantada
+    const sal=+s.estoqueAtual||0,min=+s.estoqueMin||0,crit=+s.estoqueCrit||0;
+    const est=(crit>0&&sal<=crit)?'critico':(min>0&&sal<min)?'minimo':'ok';
+    const setor=[...new Set(ords.map(o=>o.para).filter(Boolean))].map(a=>estArmNome(a)).join(', ');
+    return {s,ords,falta:estR(falta,3),st,sal,min,crit,est,setor};});}
+function prodOrdena(L,ord){const nome=(a,b)=>a.s.nome.localeCompare(b.s.nome);
+  const kCrit=x=>x.crit>0?x.sal/x.crit:(x.min>0?1e6+x.sal/x.min:2e6),kMin=x=>x.min>0?x.sal/x.min:1e6;
+  const f={critico:(a,b)=>kCrit(a)-kCrit(b)||nome(a,b),minimo:(a,b)=>kMin(a)-kMin(b)||nome(a,b),nome,
+    setor:(a,b)=>(!a.setor)-(!b.setor)||(a.setor||'').localeCompare(b.setor||'')||nome(a,b),qtd:(a,b)=>b.falta-a.falta||nome(a,b),saldo:(a,b)=>a.sal-b.sal||nome(a,b),
+    status:(a,b)=>(a.st?-(OP_ORD_STATUS[a.st]+1):0)-(b.st?-(OP_ORD_STATUS[b.st]+1):0)||nome(a,b)}[ord]||nome;
+  return L.slice().sort(f);}
+function prodPillsHTML(x){const est=x.est==='critico'?'<span class="tag tag-red">No crítico</span>':x.est==='minimo'?'<span class="tag tag-amber">Abaixo do mínimo</span>':'';
+  return (x.st?opStatusTag({status:x.st}):'<span class="tag tag-gray">Sem ordem</span>')+est;}
+function prodAcoesHTML(s){return `${pode('producao')?`<button class="btn btn-ghost btn-sm btn-tq" onclick="estProducaoModal('${s.id}')">⚙ Produzir</button>`:''}<button class="btn btn-ghost btn-sm btn-tq" onclick="editPreparado('${s.id}')">Receita</button>`;}
+function prodListaHTML(){const P=prodPref();const todos=prodLinhas();const q=lmNorm(prodQ);const multi=estMultiArm();const crit=estMostraCrit()||todos.some(x=>x.crit>0);
+  const comOrdem=todos.filter(x=>x.ords.length);let L=prodTodos?todos:comOrdem;
+  if(q)L=L.filter(x=>lmNorm(x.s.nome+' '+(x.s.cat||'')).includes(q));L=prodOrdena(L,P.ord);
+  const info=prodTodos?`${todos.length} preparado(s) com estoque · ${comOrdem.length} com ordem aberta`:`${comOrdem.length} de ${todos.length} preparado(s) com ordem de produção aberta`;
+  if(!L.length)return `<div class="gp-mini pc-info">${info}</div><div class="op-vazio">${q?'Nenhum preparado com esta busca.':'Nenhum preparado com ordem de produção aberta.'}${!prodTodos?` <a class="gp-link" onclick="prodTodosAlterna()">Mostrar todos</a>`:''}</div>`;
+  const nomeHTML=x=>`<a class="pl-nome" onclick="estKardex('${x.s.id}')">${esc(x.s.nome)}</a><div class="gp-mini">${esc(x.s.cat||'')}${x.s.rendimento?`${x.s.cat?' · ':''}receita rende ${prodQtd(x.s,+x.s.rendimento||1)}`:''}</div>`;
+  const salCor=x=>x.est==='critico'?'var(--red)':x.est==='minimo'?'var(--amber)':'var(--navy)';
+  if(P.vis==='cartoes')return `<div class="gp-mini pc-info">${info}</div><div class="pc-grade" id="pc_itens">${L.map(x=>`<div class="pc-card" data-sub="${esc(x.s.id)}">
+      <div class="pc-card-top">${prodAvatarHTML(x.s)}<div class="pc-card-nm">${nomeHTML(x)}</div></div>
+      <div class="pc-pills">${prodPillsHTML(x)}</div>
+      <div class="pc-nums"><div><span>A produzir</span><b>${x.falta>0?prodQtd(x.s,x.falta):'—'}</b></div><div><span>Saldo</span><b style="color:${salCor(x)}">${prodQtd(x.s,x.sal)}</b></div><div><span>Mínimo</span><b>${x.min?prodQtd(x.s,x.min):'—'}</b></div>${crit?`<div><span>Crítico</span><b>${x.crit?prodQtd(x.s,x.crit):'—'}</b></div>`:''}</div>
+      ${multi&&x.setor?`<div class="gp-mini">Setor: ${esc(x.setor)}</div>`:''}
+      <div class="pc-acts">${prodAcoesHTML(x.s)}</div></div>`).join('')}</div>`;
+  const cols=`40px minmax(120px,2fr)${multi?' minmax(64px,1fr)':''} repeat(${crit?4:3},70px) 124px ${pode('producao')?'172px':'80px'}`;   // larguras fixas: cada linha é uma grade e as colunas precisam bater com o cabeçalho
+  return `<div class="gp-mini pc-info">${info}</div><div class="pl" id="pc_itens" style="--pl-cols:${cols}">
+    <div class="pl-row pl-head" aria-hidden="true"><span></span><span>Preparado</span>${multi?'<span>Setor</span>':''}<span class="num">A produzir</span><span class="num">Saldo</span><span class="num">Mínimo</span>${crit?'<span class="num">Crítico</span>':''}<span>Status</span><span></span></div>
+    ${L.map(x=>`<div class="pl-row" data-sub="${esc(x.s.id)}">${prodAvatarHTML(x.s)}<div class="pl-c-nome">${nomeHTML(x)}<div class="pl-mob gp-mini">${x.falta>0?'A produzir '+prodQtd(x.s,x.falta)+' · ':''}saldo <b style="color:${salCor(x)}">${prodQtd(x.s,x.sal)}</b>${x.min?' · mín. '+prodQtd(x.s,x.min):''}${crit&&x.crit?' · crít. '+prodQtd(x.s,x.crit):''}${multi&&x.setor?' · '+esc(x.setor):''}</div></div>
+      ${multi?`<span class="pl-c pl-d">${x.setor?esc(x.setor):'—'}</span>`:''}<span class="pl-n pl-d num">${x.falta>0?prodQtdCel(x.s,x.falta):'—'}</span><span class="pl-n pl-d num" style="color:${salCor(x)}">${prodQtdCel(x.s,x.sal)}</span><span class="pl-n pl-d num">${x.min?prodQtdCel(x.s,x.min):'—'}</span>${crit?`<span class="pl-n pl-d num">${x.crit?prodQtdCel(x.s,x.crit):'—'}</span>`:''}
+      <span class="pl-pills">${prodPillsHTML(x)}</span><span class="pl-acts">${prodAcoesHTML(x.s)}</span></div>`).join('')}</div>`;}
+function prodListaRender(){const el=$('#pc_lista');if(el)el.innerHTML=prodListaHTML();}
+function prodTodosAlterna(){prodTodos=!prodTodos;const b=$('#pc_todos');if(b){b.classList.toggle('on',prodTodos);b.setAttribute('aria-pressed',String(prodTodos));}prodListaRender();}
+function prodVis(v){prodPrefSet('vis',v);document.querySelectorAll('#pc_vis button').forEach(b=>b.classList.toggle('on',b.dataset.vis===v));prodListaRender();}
+function prodPorcHTML(){const P=prodPref();
+  return `<div class="card card-pad pc-sec"><div class="section-head"><div><div class="ttl">Produção e porcionamento</div><div class="desc">O bruto entra pela nota; aqui você registra o que virou porcionado. A produção baixa os brutos e dá entrada no subproduto com o custo dos ingredientes. A venda baixa o subproduto.</div></div></div>
+    <div class="pc-bar no-print">
+      <input class="input pc-busca" id="pc_q" autocomplete="off" placeholder="🔎 Buscar subproduto" aria-label="Buscar subproduto" value="${esc(prodQ)}" oninput="prodQ=this.value;prodListaRender()">
+      <button type="button" class="btn btn-ghost btn-sm btn-tq pc-todos${prodTodos?' on':''}" id="pc_todos" aria-pressed="${prodTodos}" title="Por padrão aparecem só os preparados com ordem de produção aberta" onclick="prodTodosAlterna()">Mostrar todos</button>
+      <select class="input pc-ord" id="pc_ord" aria-label="Ordenar" onchange="prodPrefSet('ord',this.value);prodListaRender()">${PROD_ORDS.map(([k,l])=>`<option value="${k}" ${P.ord===k?'selected':''}>${l}</option>`).join('')}</select>
+      <div class="pill-filter pc-vis" id="pc_vis" role="group" aria-label="Visão"><button type="button" class="${P.vis==='lista'?'on':''}" data-vis="lista" onclick="prodVis('lista')">Lista</button><button type="button" class="${P.vis==='cartoes'?'on':''}" data-vis="cartoes" onclick="prodVis('cartoes')">Cartões</button></div>
+    </div>
+    <div id="pc_lista">${prodListaHTML()}</div></div>`;}
+function prodSemSubHTML(){return `<div class="card card-pad"><div style="font-size:13px;color:var(--muted);padding:6px 0">Nenhum subproduto com estoque ainda. Em <b>Fichas técnicas</b>, crie ou edite um preparado e marque <b>"Subproduto com estoque (porcionado)"</b>: ex.: "Bife de contrafilé 180 g" feito de contrafilé bruto, "Bolinho de costela" feito de costela, farinha e panko. <a class="gp-link" onclick="go('fichas')">Ir para as fichas</a></div></div>`;}
+function prodRegistradasHTML(){const ps=estProducoes().slice().sort((a,b)=>((b.data||'')).localeCompare(a.data||'')).slice(0,300);const multi=estMultiArm();
+  return `<div class="card card-pad"><div class="ttl" style="margin-bottom:8px">Produções registradas</div>
     ${ps.length?`<div class="scroll-x"><table><thead><tr><th>Data</th><th>Subproduto</th><th class="num">Produzido</th><th class="num">Custo total</th><th class="num">Custo un.</th><th class="num" title="Quanto a receita dizia que esses ingredientes renderiam. Abaixo de 100% = quebra.">Rendimento</th>${multi?'<th>Brutos de / porcionado para</th>':''}<th>Obs.</th><th></th></tr></thead><tbody>
       ${ps.map(p=>{const s=DB.insumos[p.subId]||{nome:'(removido)',uni:'un'};const u=uSym(s.uni);const rend=p.rendTeorico?Math.round(p.qtd/p.rendTeorico*100):null;return `<tr><td><b>${fmtDataBR(p.data)}</b></td><td><a onclick="estProducaoVer('${p.id}')" style="font-weight:600;cursor:pointer">${esc(s.nome)}</a><div class="gp-mini">${p.comps.map(c=>esc((DB.insumos[c.insumoId]||{nome:'?'}).nome)+' '+estQ(c.q,uSym((DB.insumos[c.insumoId]||{}).uni))).join(' · ')}</div></td><td class="num">${estQ(p.qtd,u)}${prepPorcao(s)?'<div class="gp-mini">'+prepPorcaoTxt(s,p.qtd)+'</div>':''}</td><td class="num">${fmtBRL(p.custoTotal)}</td><td class="num">${fmtBRL(p.custoUn)}</td><td class="num" style="color:${rend==null?'var(--soft)':rend<90?'var(--red)':rend<100?'var(--amber)':'var(--green)'};font-weight:600">${rend==null?'—':rend+'%'}${p.abaixoMin?`<div><span class="tag tag-red" title="Piso ${estQ(p.piso,u)} · ${esc(p.motivo||'')} · aprovado por ${esc(p.aprovadoPor||'')}">abaixo do mínimo</span></div>`:''}${p.forn?`<div class="gp-mini">${esc(p.forn)}</div>`:''}</td>${multi?`<td style="font-size:12px">${esc(estArmNome(p.armDe))} → ${esc(estArmNome(p.armPara))}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(p.obs||'')}${p.abaixoMin?`<div style="color:var(--red)">${esc(p.motivo||'')} · aprovado por <b>${esc(p.aprovadoPor||'')}</b></div>`:''}</td><td><button class="icon-btn del" title="Desfazer" onclick="estProducaoDel('${p.id}')">${icoX}</button></td></tr>`;}).join('')}
     </tbody></table></div>`:`<div style="font-size:13px;color:var(--soft)">Nenhuma produção ainda.</div>`}
-  </div>${estProdComparacaoHTML()}`;}
+  </div>`;}
+function prodAbasHTML(abas){return `<div class="pill-filter prod-abas no-print" role="tablist" aria-label="Seções da Produção">${abas.map(([k,l])=>`<button type="button" role="tab" aria-selected="${prodAba===k}" class="${prodAba===k?'on':''}" data-aba="${k}" onclick="prodAba='${k}';viewEstoque()">${l}</button>`).join('')}</div>`;}
+function prodTopHTML(){if(!estSubprodutos().length||!pode('producao'))return '';
+  return prodAba==='ordens'?`<button class="btn btn-primary no-print" onclick="opNova()">${icoPlus} Planejar produção</button><button class="btn btn-ghost no-print" onclick="estProducaoModal()">Registrar produção</button>`
+    :`<button class="btn btn-primary no-print" onclick="estProducaoModal()">${icoPlus} Registrar produção</button>`;}
+function estProducaoHTML(){const subs=estSubprodutos();const comp=estProdComparacaoHTML();
+  const abas=PROD_ABAS.filter(a=>a[0]!=='comparacao'||comp);if(!abas.some(a=>a[0]===prodAba))prodAba='ordens';
+  const corpo=(!subs.length&&prodAba!=='registradas')?prodSemSubHTML():prodAba==='ordens'?opSecaoHTML():prodAba==='porcionamento'?prodPorcHTML():prodAba==='registradas'?prodRegistradasHTML():comp;
+  return `${estTabsHTML()}${prodAbasHTML(abas)}${corpo}`;}
 /* Requisitado × devolvido (seção 11): o que a produção recebeu do principal, o que produziu e o que devolveu, nos últimos 30 dias; rendimento real × receita por subproduto. */
 function estProdComparacaoHTML(){const dias=30;const de=diasSoma(hojeISO(),-dias);const multi=estMultiArm();const subs=estSubprodutos();if(!subs.length)return '';
   const ps=estProducoes().filter(p=>p.data>=de);const linhas=subs.map(s=>{const mine=ps.filter(p=>p.subId===s.id);if(!mine.length)return null;const u=uSym(s.uni);
@@ -12408,7 +12665,7 @@ function estProdComparacaoHTML(){const dias=30;const de=diasSoma(hojeISO(),-dias
       return `<tr><td><b>${esc(a.nome)}</b></td><td class="num">${fmtBRL(recV)}</td><td class="num">${fmtBRL(devV)}</td><td class="num" style="font-weight:600;color:${recV?'var(--navy)':'var(--soft)'}">${recV?Math.round(devV/recV*100)+'%':'—'}</td></tr>`;}).join('');
     recebido=`<div style="margin-top:12px"><div style="font-size:12.5px;font-weight:600;margin-bottom:4px">Recebido do principal × devolvido, por setor de produção <span class="hint">em R$, ao custo</span></div><div class="scroll-x"><table><thead><tr><th>Setor</th><th class="num">Recebido (requisições)</th><th class="num">Devolvido (retornos aceitos)</th><th class="num">Devolvido ÷ recebido</th></tr></thead><tbody>${linhasArm}</tbody></table></div><div class="gp-mini" style="margin-top:4px">O que foi recebido e não voltou como preparado está em uso, virou venda no próprio setor ou é perda. "Liberei 20 kg para 50 porções e voltaram 25": a tabela acima mostra isso por subproduto.</div></div>`;}}
   if(!linhas.length&&!recebido)return '';
-  return `<div class="card card-pad" style="margin-top:16px"><div class="ttl" style="margin-bottom:2px">Requisitado × devolvido · últimos ${dias} dias</div><div class="desc" style="margin-bottom:8px">Bruto usado nas produções, quanto virou subproduto, quanto voltou ao principal e o rendimento real contra a receita.</div>
+  return `<div class="card card-pad"><div class="ttl" style="margin-bottom:2px">Requisitado × devolvido · últimos ${dias} dias</div><div class="desc" style="margin-bottom:8px">Bruto usado nas produções, quanto virou subproduto, quanto voltou ao principal e o rendimento real contra a receita.</div>
     ${linhas.length?`<div class="scroll-x"><table><thead><tr><th>Subproduto</th><th class="num">Bruto usado</th><th class="num">Produzido</th><th class="num">Devolvido ao principal</th><th class="num">Rendimento real</th><th class="num" title="Produções abaixo do mínimo aceito">Abaixo do mín.</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>`:''}${recebido}</div>`;}
 /* membro preso a setores: o rascunho nasce com origem/destino que ele pode usar (o select só lista armazensPermitidos(),
    que já descarta setor apagado). Sem isso a tela mostrava "Produção → Produção" e gravava principal → estoque de vendas.
@@ -15755,8 +16012,8 @@ if(sb)sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){RECOVE
       redesenha a tela; mostra "Há novidades de outra pessoa · Atualizar". Sem nada em andamento, redesenha
       mantendo a posição da rolagem. */
 const RASC_DIAS=7, RASC_PREFIXO='flow_rasc:';
-const RASC_FEM={nota:false,mov:true,transf:true,prod:false,cont:true,venda:true};
-const RASC_NOMES={nota:'Lançamento de nota',mov:'Movimentação de estoque',transf:'Transferência entre estoques',prod:'Registro de produção',cont:'Contagem física',venda:'Baixa por vendas'};
+const RASC_FEM={nota:false,mov:true,transf:true,prod:false,cont:true,venda:true,op:true};
+const RASC_NOMES={nota:'Lançamento de nota',mov:'Movimentação de estoque',transf:'Transferência entre estoques',prod:'Registro de produção',cont:'Contagem física',venda:'Baixa por vendas',op:'Ordem de produção'};
 function rascUsuario(){try{return (typeof PERFIL!=='undefined'&&PERFIL&&(PERFIL.id||PERFIL.email))||(typeof MY_UID!=='undefined'&&MY_UID)||'local';}catch(e){return 'local';}}
 function rascOrg(){try{return (typeof ORG!=='undefined'&&ORG&&ORG.id)||'demo';}catch(e){return 'demo';}}
 function rascChave(t){return RASC_PREFIXO+rascOrg()+':'+rascUsuario()+':'+t;}
@@ -15776,6 +16033,7 @@ function rascEstado(t){try{
   if(t==='transf'){if(!estTransfDraft)return null;if(document.getElementById('tr_linhas'))estTransfLer();
     if(!(estTransfDraft.itens||[]).some(x=>rascPreenchido(x.q)||rascPreenchido(x.insumoId)||rascPreenchido(x.nome)))return null;return JSON.parse(JSON.stringify(estTransfDraft));}
   if(t==='prod'){if(!estProdDraft||!document.getElementById('pr_qtd'))return null;return JSON.parse(JSON.stringify(estProdDraft));}
+  if(t==='op'){if(!opRasc||!(opRasc.itens||[]).length)return null;return JSON.parse(JSON.stringify(opRasc));}
   if(t==='cont'){if(!estContDraft||!Object.values(estContDraft.vals||{}).some(rascPreenchido))return null;return Object.assign(JSON.parse(JSON.stringify(estContDraft)),{_filtro:estContFiltro});}
   if(t==='venda'){if(!estVendaDraft||!Object.values(estVendaDraft.itens||{}).some(rascPreenchido))return null;return JSON.parse(JSON.stringify(estVendaDraft));}
 }catch(e){}return null;}
@@ -15784,6 +16042,7 @@ function rascResumo(t,v){try{
     return [ls.length+(ls.length===1?' item':' itens'),f?esc(f):'',nf?'NF '+esc(nf):''].filter(Boolean).join(' · ');}
   if(t==='mov'||t==='transf'){const n=(v.itens||[]).filter(x=>rascPreenchido(x.q)).length;return n+(n===1?' produto':' produtos');}
   if(t==='prod'){const s=DB.insumos[v.subId];return s?esc(s.nome):'';}
+  if(t==='op'){const n=(v.itens||[]).length;return n+(n===1?' preparado':' preparados');}
   if(t==='cont'){const n=Object.values(v.vals||{}).filter(rascPreenchido).length;return n+(n===1?' produto contado':' produtos contados');}
   if(t==='venda'){const n=Object.values(v.itens||{}).filter(rascPreenchido).length;return n+(n===1?' prato':' pratos');}
 }catch(e){}return '';}
@@ -15806,6 +16065,7 @@ function rascContinuar(t){const r=rascLer(t);if(!r)return toast('O rascunho não
   else if(t==='mov'){if(current!=='estoque')go('estoque');closeModal();estMovDraft=v;estMovModal(v.tipo||'saida','',true);}
   else if(t==='transf'){if(current!=='estoque')go('estoque');closeModal();estTransfDraft=v;estTransfModal();}
   else if(t==='prod'){if(current!=='estoque')go('estoque');closeModal();estProdDraft=v;estProducaoModal(v.subId);}
+  else if(t==='op'){closeModal();estoqueTab='producao';prodAba='ordens';if(current!=='estoque')go('estoque');else viewEstoque();opRasc=Object.assign(v,{_novo:true});opEditar(v.id);}
   else if(t==='cont'){closeModal();estContFiltro=v._filtro||estContFiltro;delete v._filtro;estContDraft=v;estoqueTab='contar';go('estoque');estContagemNova();}
   else if(t==='venda'){closeModal();estVendaDraft=v;estoqueTab='vendas';go('estoque');}
   RASC_ULT[t]='';document.querySelectorAll('[id="rascBar_'+t+'"]').forEach(b=>b.remove());toast('Rascunho recuperado');}
