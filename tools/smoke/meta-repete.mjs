@@ -88,7 +88,7 @@ for (const larg of [1280, 390]) {
   checa(!NOMES_VELHOS.test(txt), `${T} Dashboard ainda mostra nome antigo de meta: ${(txt.match(NOMES_VELHOS) || [])[0]}`);
   checa(!(await latRol(pag)), `${T} Dashboard com rolagem lateral`);
   await pag.locator("#view .dsh-pe-card").screenshot({ path: join(PRINTS, `meta-repete-dash-${larg}.png`) });
-  if (larg === 390) await pag.screenshot({ path: join(PRINTS, `meta-repete-dash-tela-${larg}.png`) });
+  await pag.screenshot({ path: join(PRINTS, `meta-repete-dash-tela-${larg}.png`) });
 
   // B. idempotente: abrir de novo o Dashboard e Parâmetros não muda nada
   const antes = await pag.evaluate(() => JSON.stringify(DB.fin.metasFat));
@@ -125,6 +125,7 @@ for (const larg of [1280, 390]) {
     const e = await mesCru(pag, ym);
     checa(e && !e.repetida && +e.realista === 123456 && +e.minimo === +a.minimo && +e.desafiador === +a.desafiador, `${T} editar não tirou a marca ou mexeu nas outras: ${JSON.stringify(e)}`);
     checa(await pag.locator("#view .prm-panel .meta-repetida").count() === 0, `${T} marca continua na tela depois de editar`);
+    await linhaMes(pag, mes).scrollIntoViewIfNeeded(); await pag.screenshot({ path: join(PRINTS, `meta-repete-param-editado-${larg}.png`) });
     await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(200);
     checa(!(await dashTxt(pag)).includes("repetida de"), `${T} Dashboard com a marca depois de editar`);
     checa(JSON.stringify(await mesCru(pag, ym)) === JSON.stringify(e), `${T} mês editado mudou ao abrir o Dashboard`);
