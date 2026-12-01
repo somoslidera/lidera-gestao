@@ -344,6 +344,21 @@
     reqHoje('mock-req-1','producao','solicitada',[{insumoId:C('tomate'),qtd:6},{insumoId:C('cebola'),qtd:3},{insumoId:C('frango'),qtd:8},{insumoId:C('creme'),qtd:2}],{enviadaEm:emISO(HOJE,'07:45'),obs:'Para o almoço'});
     reqHoje('mock-req-2','bar','pronta',[{insumoId:C('laranja'),qtd:10},{insumoId:C('limao'),qtd:2},{insumoId:C('acucar'),qtd:2}],{enviadaEm:emISO(HOJE,'07:50'),separandoEm:emISO(HOJE,'08:05'),prontaEm:emISO(HOJE,'08:25'),separadoPor:'Colaborador 7',por:'Colaborador 6'});
     reqHoje('mock-req-3','producao','aberta',[{insumoId:C('feijao'),qtd:5},{insumoId:C('linguica'),qtd:3}],{obs:'Rascunho para amanhã'});
+    /* ordens de produção (#126) em vários status: Estoque › Produção abre com cartões e o "Produção e porcionamento" mostra
+       só os preparados com ordem aberta (o molho fica só com uma ordem cancelada, para o "Mostrar todos" trazer mais um).
+       Só o registro da ordem: nada passa pelo livro aqui (as produções ligadas são as que o histórico acima já gravou). */
+    try{var ultProd=function(k){var s=K[k];if(!s)return null;return DB.producoes.filter(function(p){return p.subId===s.id;}).sort(function(x,y){return (y.data||'').localeCompare(x.data||'');})[0]||null;};
+      var opIt=function(k,porcoes,prod){var s=K[k];if(!s)return null;var pz=prepPorcao(s);var q=pz?r3(porcoes*pz.base/(TO_BASE[s.uni]||1)):r3(porcoes);
+        return {subId:s.id,qtdUni:prod?r3(Math.max(q,+prod.qtd||0)):q,produzido:prod?r3(+prod.qtd||0):0,producoes:prod?[prod.id]:[]};};
+      var opNova=function(id,data,status,itens,extra){var o=Object.assign({id:id,data:data,para:'producao',status:status,itens:itens.filter(Boolean),obs:'',criadoEm:emISO(data,'07:10'),por:'Colaborador 2',reqId:''},extra||{});
+        DB.ordensProducao.push(o);return o;};
+      DB.ordensProducao=[];
+      var pE=ultProd('estrog'),pF=ultProd('feijoada');
+      if(pE)opNova('mock-op-1',pE.data,'concluida',[opIt('estrog',0,pE)],{obs:'Reposição da semana',concluidaEm:emISO(pE.data,'15:00')});
+      opNova('mock-op-2',diasSoma(HOJE,-5),'cancelada',[opIt('molho',30)],{obs:'Evento adiado'});
+      if(pF){var itF=opIt('feijoada',Math.ceil((+pF.qtd||0)/0.4)+20,pF);opNova('mock-op-3',diasSoma(HOJE,-1),'producao',[itF,opIt('estrog',25)],{obs:'Feijoada de sábado'});}
+      opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',40)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
+      opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});}catch(e){}
 
     /* ---------- equipe com acesso ---------- */
     var subDe=function(N){return Object.fromEntries(ESTOQUE_SUBS.map(function(a){return [a[0],N&&N.sub?!!N.sub[a[0]]:true];}));};
