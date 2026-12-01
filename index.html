@@ -151,6 +151,8 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
   .thf-solto{overflow-x:clip!important;overflow-y:visible!important}
   .thf-corta{overflow:clip!important}.thf-bfc{display:flow-root}
   .thf-rola{scroll-timeline:--thfs block}
+  /* com border-collapse:collapse o Chrome pinta o fundo das células do thead deslocado fora da camada dele (as linhas vazam por cima) */
+  table.thf-larga{border-collapse:separate;border-spacing:0}
   table.thf-larga>thead{position:relative;top:0;will-change:transform}
   table.thf-larga.thf-anim>thead{animation:thf-desce linear both;animation-timeline:--thfs;animation-range:var(--thf-a,0px) var(--thf-b,1px)}
 }

@@ -67,8 +67,10 @@ const MEDE = (raizSel) => {
   // a primeira tabela comprida (mais alta que a área visível), na ordem da tela; senão, a maior
   const t = ts.find((x) => x.offsetHeight > innerHeight) || ts.sort((a, b) => b.offsetHeight - a.offsetHeight)[0];
   if (!t) return null;
-  let r = t.parentElement;
-  while (r && r !== document.body) { const cs = getComputedStyle(r); if (/(auto|scroll)/.test(cs.overflowY) && r.scrollHeight > r.clientHeight + 2) break; r = r.parentElement; }
+  // quem rola a página: o #view (ou a janela, o painel); o invólucro que só rola de lado não conta
+  let r = t.closest(".modal-body,#adminScreen,#consScreen,#view");
+  if (r && getComputedStyle(r).overflowY === "visible") r = null;
+  if (!r) r = document.body;
   const vis = r && r !== document.body ? r.getBoundingClientRect() : { top: 0 };
   const h = t.tHead.getBoundingClientRect(), tb = t.getBoundingClientRect();
   const ths = [...t.tHead.rows[t.tHead.rows.length - 1].cells];
@@ -82,7 +84,7 @@ const MEDE = (raizSel) => {
     cabPorCima: !!(el && t.tHead.contains(el)), noPonto: el ? el.tagName + "." + String(el.className).slice(0, 40) : "nada",
     preso: t.classList.contains("thf-preso"), larga: t.classList.contains("thf-larga"), desalinhadas,
     fundo: getComputedStyle(ths[0]).backgroundColor, card, rola: r && r !== document.body ? (r.id || r.className) : "página",
-    fimPagina: r && r !== document.body ? r.scrollTop >= r.scrollHeight - r.clientHeight - 1 : false,
+    fimPagina: r !== document.body ? r.scrollTop >= r.scrollHeight - r.clientHeight - 1 : innerHeight + scrollY >= document.documentElement.scrollHeight - 1,
   };
 };
 const opaco = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return false; const p = m[1].split(",").map((x) => parseFloat(x)); return p.length < 4 || p[3] >= 0.99; };

@@ -126,7 +126,7 @@ const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Fun
 // mais larga que a tela, o thead desce com a rolagem (animação ligada à rolagem). Na comparação com a main, esses efeitos são
 // desfeitos na página daqui (um <style> não entra no retrato); todo o resto continua tendo de bater.
 const neutro125 = (pag) => pag.evaluate(() => { if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
-  st.textContent = "@media screen and (min-width:641px){#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}}"; document.head.appendChild(st); });
+  st.textContent = "@media screen and (min-width:641px){#view table.thf-larga{border-collapse:collapse!important}#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}}"; document.head.appendChild(st); });
 let comparacoes = 0, numsTrocados = 0;
 // uma combinação (largura × modo): devolve as falhas e quantos números trocaram de fonte
 async function compararModo(largura, modo) {
