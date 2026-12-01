@@ -119,6 +119,10 @@
     var cmvCat=DB.categorias&&DB.categorias.CMV;
     if(cmvCat){['Destilados','Vinhos','Gelo','Cafés e chás','Padaria','Doces e sobremesas','Frutas','Massas frescas','Pescados congelados','Conservas','Descartáveis de cozinha','Sucos e polpas'].forEach(function(s){if(cmvCat.subs.indexOf(s)<0)cmvCat.subs.push(s);});
       ['Destilados','Vinhos','Gelo','Cafés e chás'].forEach(function(s){catSetoresMap()[catSetorKey('CMV',s)]=['bar'];});}
+    /* mais 3 setores, como nos restaurantes de verdade (a matriz de Categorias com 5 colunas). Sem saldo próprio.
+       A Confeitaria só recebe subcategorias novas, sem produto; Cozinha quente e Salão ficam sem vínculo (veem o que não é de outro setor). */
+    f.armazens.push({id:'cozinha-quente',nome:'Cozinha quente'},{id:'confeitaria',nome:'Confeitaria'},{id:'salao',nome:'Salão'});
+    if(cmvCat)['Doces e sobremesas','Padaria','Massas frescas'].forEach(function(s){catSetoresMap()[catSetorKey('CMV',s)]=['confeitaria'];});
     ['Bebidas Exemplo','Frigorífico Demo','Padaria Exemplo','Café Demo','Congelados Exemplo','Descartáveis Demo','Limpeza Exemplo','Gás Demo','Vinhos Exemplo','Gelo Demo','Polpas Exemplo','Massas Demo','Conservas Exemplo'].forEach(function(n,k){
       f.fornecedores.push({id:'forn-x'+(k+1),nome:n,contato:'',condN:k%3===0?2:0,condIv:k%3===0?'30':undefined});});
 
