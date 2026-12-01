@@ -820,8 +820,9 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .fx-left{width:38%;border-right:1px solid var(--line);display:flex;flex-direction:column;background:#FAFBFC}
 body.dark .fx-left{background:#121B30}
 .fx-right{width:62%;display:flex;flex-direction:column;min-width:0}
-.fx-left-body{padding:22px 20px;overflow-y:auto;flex:1;max-height:78vh;display:flex;flex-direction:column}
-.fx-right-body{padding:6px 26px 22px;overflow-y:auto;flex:1;max-height:68vh}
+.fx-left-body{padding:22px 20px;overflow-y:auto;flex:1;max-height:min(78vh,calc(100dvh - 80px));display:flex;flex-direction:column}
+/* o corpo da direita encolhe com a janela para o resumo e os botões (.fx-fim) ficarem sempre à vista (#60) */
+.fx-right-body{padding:6px 26px 22px;overflow-y:auto;flex:1;max-height:min(68vh,calc(100dvh - 300px))}
 .fx-head{padding:22px 26px 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .fx-head h3{font-size:20px;font-weight:700;font-family:'Fraunces',serif;line-height:1.15}
 .fx-head .x{width:34px;height:34px;border-radius:8px;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -829,6 +830,15 @@ body.dark .fx-left{background:#121B30}
 body.dark .fx-head .x:hover{background:#222F4E}
 .fx-foot{padding:14px 26px;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;background:#FAFBFC;border-radius:0 0 16px 0}
 body.dark .fx-foot{background:#121B30}
+/* resumo fixo da edição (#60): CMV % e margens sempre à vista, junto dos botões */
+.fx-fim{background:#FAFBFC;border-radius:0 0 16px 0}
+body.dark .fx-fim{background:#121B30}
+.fx-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;padding:10px 26px 0;border-top:1px solid var(--line)}
+.fx-resumo:empty{display:none}
+.fx-resumo+.fx-foot{border-top:0}
+.fx-rs{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px}
+.fx-rs .l{font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-rs .v{font-size:15px;font-weight:700;line-height:1.25;font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fx-sublabel{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--soft);font-weight:700}
 .ins-results{margin:6px 0 4px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
 .ins-results div{padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -857,7 +867,23 @@ body.dark .ins-rm{background:rgba(210,72,63,.16)}
 .mc-line{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:11px;font-size:13px}
 .mc-line .mc-v{font-weight:700}
 .fx-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:760px){.ficha-split{flex-direction:column}.fx-left,.fx-right{width:100%}.fx-left{border-right:0;border-bottom:1px solid var(--line)}.fx-g2{grid-template-columns:1fr}}
+@media(max-width:760px){.ficha-split{flex-direction:column}.fx-left,.fx-right{width:100%}.fx-left{border-right:0;border-bottom:1px solid var(--line)}.fx-g2{grid-template-columns:1fr}
+  /* tela estreita: a janela inteira rola num lugar só e o resumo + botões grudam embaixo (antes os botões ficavam cortados fora da folha) */
+  .modal.fichamodal{display:flex;flex-direction:column;max-height:calc(100dvh - 48px)}
+  .modal.fichamodal .ficha-split{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .modal.fichamodal .fx-left-body,.modal.fichamodal .fx-right-body{max-height:none;overflow:visible}
+  .modal.fichamodal .fx-fim{position:sticky;bottom:0;z-index:3;border-radius:0;box-shadow:0 -6px 14px rgba(16,32,63,.08)}
+  .modal.fichamodal .fx-resumo{padding:8px 16px 0;gap:6px}
+  .modal.fichamodal .fx-rs{padding:4px 8px}
+  .modal.fichamodal .fx-foot{padding:10px 16px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px}}
+@media(max-width:640px){.modal.fichamodal{max-height:96dvh}
+  /* botões numa linha só: Imprimir vira só o ícone e o botão principal fica com o resto */
+  .modal.fichamodal .fx-foot{flex-wrap:nowrap;gap:6px}
+  .modal.fichamodal .fx-foot>div[style*="flex:1"]{display:none}
+  .modal.fichamodal .fx-foot .btn{min-height:44px;padding:8px 12px;font-size:14px;flex:0 0 auto}
+  .modal.fichamodal .fx-foot .btn:first-child{padding:8px 6px 8px 0}
+  .modal.fichamodal .fx-foot .btn-gold{flex:1 1 auto;min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .modal.fichamodal .fx-foot .fx-bt{display:none}}
 
 /* ===== Impressão da ficha técnica ===== */
 @media print{
@@ -4727,7 +4753,13 @@ function novoPreparado(){editPreparado();}
 function prepTab(t){$('#ptab_c').classList.toggle('on',t==='c');$('#ptab_o').classList.toggle('on',t==='o');$('#ptab_custos').style.display=t==='c'?'block':'none';$('#ptab_op').style.display=t==='o'?'block':'none';const lc=$('#fx_left_custos'),lo=$('#fx_left_op');if(lc)lc.style.display=t==='c'?'flex':'none';if(lo)lo.style.display=t==='o'?'block':'none';}
 function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
   let por='';if(pb>0){const nome=((($('#pp_porcao_nome')||{}).value||'')+'').trim()||'porção';const n=rend*(TO_BASE[uni]||1)/pb;const custoPor=total/(rend*(TO_BASE[uni]||1)||1)*pb;por=` · <b>${fmtN(n,1).replace(/,0$/,'')} ${prepPlural(nome,n)}</b> de ${estQ(pb,bSym(uni))}: <b style="color:var(--navy)">${fmtBRL(custoPor)}</b> cada`;}
-  el.innerHTML=`Custo da receita: <b>${fmtBRL(total)}</b> · Custo por ${uSym(uni)}: <b style="color:var(--navy)">${fmtBRLp(total/(rend||1))}</b>${por}`;}
+  el.innerHTML=`Custo da receita: <b>${fmtBRL(total)}</b> · Custo por ${uSym(uni)}: <b style="color:var(--navy)">${fmtBRLp(total/(rend||1))}</b>${por}`;
+  const rs=[{k:'receita',l:'Custo da receita',v:fmtBRL(total)},{k:'uni',l:'Custo por '+uSym(uni),v:fmtBRLp(total/(rend||1))}];
+  if(pb>0){const nome=((($('#pp_porcao_nome')||{}).value||'')+'').trim()||'porção';rs.push({k:'porcao',l:'Custo por '+nome,v:fmtBRL(total/(rend*(TO_BASE[uni]||1)||1)*pb)});}
+  fxResumo(rs);}
+// resumo fixo da edição de ficha e preparado (#60): só troca o texto dos cartões, nunca os campos
+function fxResumo(itens){const el=$('#f_resumo');if(!el)return;
+  el.innerHTML=itens.map(x=>`<div class="fx-rs" data-k="${esc(x.k)}" title="${esc(x.t||x.l)}"><div class="l">${esc(x.l)}</div><div class="v"${x.c?` style="color:${x.c}"`:''}>${esc(x.v)}</div></div>`).join('');}
 function editPreparado(id){
   const p=id?DB.insumos[id]:{nome:'',cat:'',tipo:'preparado',uni:'g',rendimento:'',comps:[],fornecedor:'',tempoPreparo:'',utensilios:'',modoPreparo:[],foto:''};
   editingInsId=id||null; draftComps=JSON.parse(JSON.stringify(p.comps||[])); fichaEditIdx=-1;
@@ -4781,12 +4813,14 @@ function editPreparado(id){
           <div id="modoList"></div>
         </div>
       </div>
+      <div class="fx-fim"><div class="fx-resumo" id="f_resumo"></div>
       <div class="fx-foot">
         <button class="btn btn-ghost" onclick="closeModal()" style="color:var(--gold);border:0;background:transparent;padding-left:0">Cancelar</button>
         <div style="flex:1"></div>
-        <button class="btn btn-ghost" onclick="imprimirPreparado('${id||''}')">🖨️ Imprimir</button>
+        <button class="btn btn-ghost" onclick="imprimirPreparado('${id||''}')" aria-label="Imprimir" title="Imprimir">🖨️<span class="fx-bt"> Imprimir</span></button>
         ${id?`<button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="delInsumo('${id}')">Excluir</button>`:''}
         <button class="btn btn-gold" onclick="savePreparado('${id||''}')">${id?'Atualizar Preparado':'Criar Preparado'}</button>
+      </div>
       </div>
     </div>
   </div>`,true);
@@ -5046,12 +5080,14 @@ function editFicha(id){
           <div id="modoList"></div>
         </div>
       </div>
+      <div class="fx-fim"><div class="fx-resumo" id="f_resumo"></div>
       <div class="fx-foot">
         <button class="btn btn-ghost" onclick="closeModal()" style="color:var(--gold);border:0;background:transparent;padding-left:0">Cancelar</button>
         <div style="flex:1"></div>
-        <button class="btn btn-ghost" onclick="imprimirFicha()">🖨️ Imprimir</button>
+        <button class="btn btn-ghost" onclick="imprimirFicha()" aria-label="Imprimir" title="Imprimir">🖨️<span class="fx-bt"> Imprimir</span></button>
         ${id?`<button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="delFicha('${id}')">Excluir</button>`:''}
         <button class="btn btn-gold" onclick="saveFicha('${id||''}')">${id?'Atualizar Ficha':'Criar Ficha'}</button>
+      </div>
       </div>
     </div>
   </div>`,true);
@@ -5183,6 +5219,9 @@ function recalcFicha(){
   linhasCanal.forEach(x=>{const el=$('#f_cmvC_'+x.c.id);if(!el)return;
     el.innerHTML=x.preco?`<span style="color:${cc(x.cmv)}">${fmtPct(x.cmv)}</span>`:'—';});
   const mcIfEl=$('#f_mcIf');if(mcIfEl)mcIfEl.innerHTML=precoIf?`<span style="color:${cc(cmvIf)}">${fmtPct(cmvIf)}</span>`:'—';
+  fxResumo([{k:'cmv',l:'CMV',t:'CMV no balcão: custo sobre o preço de balcão',v:preco?fmtPct(cmv):'—',c:preco?cc(cmv):''},
+    {k:'mcb',l:'MC balcão',t:'Margem de contribuição no balcão',v:fmtBRL(mcB),c:mcB<0?'var(--red)':'var(--green)'}]
+    .concat(linhasCanal.map(x=>({k:'mc_'+x.c.id,l:'MC '+x.c.nome,t:'Margem de contribuição no '+x.c.nome+' (após comissão de '+fmtPct(x.taxa)+')',v:fmtBRL(x.mc),c:x.mc<0?'var(--red)':'var(--green)'}))));
   const box=$('#f_calc');if(!box)return;
   box.innerHTML=`<div class="calc-box" style="margin-top:14px">
     <div class="line"><span>Custo insumos + embalagem (CMV R$)</span><b>${fmtBRL(custo)}</b></div>
