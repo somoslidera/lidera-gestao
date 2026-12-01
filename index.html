@@ -971,6 +971,21 @@ body.dark .fcard-acts .edit{color:#9DB4E8}
 .cat-row.cat-pad{background:var(--amber-bg);border-color:var(--gold-soft)}
 .cat-row.cat-pad>span{color:var(--gold);font-weight:600}
 .cat-badge{font-size:9.5px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-left:6px}
+/* #134: busca + filtro da lista e etiquetas de setor com checkbox (marcado = caixa com ✓, não só a cor) */
+.cat-ferr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.cat-ferr .cat-busca{flex:1 1 180px;width:0;min-width:0}
+.cat-ferr .pill-filter button{padding:6px 11px;font-size:12.5px}
+.cat-ferr .pill-filter button b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:700;margin-left:3px}
+.cat-conta{font-size:11.5px;color:var(--soft);margin:0 0 8px;font-variant-numeric:tabular-nums}
+.cat-vazio{font-size:13px;color:var(--soft);padding:8px 0}
+.cat-chks{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.cat-chk{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 10px 3px 7px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;line-height:1.2}
+.cat-chk:hover{border-color:var(--navy);color:var(--navy)}
+.cat-chk.on{border-color:var(--navy);background:var(--blue-bg);color:var(--navy)}
+.cat-chk-box{flex:0 0 auto;width:15px;height:15px;border:1.5px solid currentColor;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1}
+.cat-chk.on .cat-chk-box::after{content:'✓'}
+.cat-chk:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+@media(max-width:640px){.cat-ferr .cat-busca{flex:1 1 100%}.cat-ferr .pill-filter{width:100%}.cat-ferr .pill-filter button{flex:1 1 0;min-height:38px}.cat-chk{min-height:38px;padding:6px 12px 6px 9px;font-size:13px}.cat-chk-box{width:17px;height:17px;font-size:12px}}
 
 /* tabelas e modais: toques finos */
 thead th{letter-spacing:.7px}
@@ -4272,12 +4287,13 @@ function gerenciarCategorias(t){catTab=t||catTab||'insumo';dbCats();DB.fin=DB.fi
     const fs=DB.fin.fornecedores;const docsNota=fornDocsDasNotas();
     body=`<div style="display:flex;gap:8px;margin-bottom:6px"><input class="input" id="cat_new" placeholder="Novo fornecedor..." onkeydown="if(event.key==='Enter')addCatItem()"><button class="btn btn-primary" style="padding:0 18px" onclick="addCatItem()">${icoPlus}</button></div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:13px">Os fornecedores ficam disponíveis ao cadastrar um insumo. A <b>condição de pagamento</b> é aplicada sozinha nos lançamentos desse fornecedor (ex.: 3x a cada 30 dias). O <b>CNPJ</b> aparece na janela do boleto, para filtrar no DDA do banco; em cinza, o que veio das notas da Sefaz.</div>
-    <div class="cat-scroll">${fs.length?fs.map(f=>`<div class="cat-row" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 150px;min-width:0">${esc(f.nome||'(sem nome)')}</span>
+    ${fs.length?catFerrHTML('fornecedor',fs.length,null):''}
+    <div class="cat-scroll" id="catLista">${fs.length?fs.map(f=>`<div class="cat-row" data-n="${esc(f.nome||'')}" data-busca="${esc(String(f.cnpj||'')+' '+docFmt(f.cnpj||''))}" style="flex-wrap:wrap;gap:8px"><span style="flex:1 1 150px;min-width:0">${esc(f.nome||'(sem nome)')}</span>
       <input class="input" style="flex:0 1 178px;min-width:140px;padding:5px 8px;font-size:12.5px" inputmode="text" autocomplete="off" spellcheck="false" placeholder="${esc(docFmt(docsNota[(f.nome||'').trim().toLowerCase()]||'')||'CNPJ ou CPF')}" value="${esc(docFmt(f.cnpj||''))}" onchange="fornCnpjCampo('${f.id}',this)" aria-label="CNPJ de ${esc(f.nome||'')}">
       <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--soft)">Pagamento
         <select class="input" style="width:96px;padding:5px 7px" onchange="fornCondSet('${f.id}','condN',this.value)"><option value="">à vista</option>${Array.from({length:12},(_,k)=>k+1).map(n=>`<option value="${n}" ${(+f.condN||0)===n?'selected':''}>${n}x</option>`).join('')}</select>
         <select class="input" style="width:100px;padding:5px 7px" ${+f.condN>0?'':'disabled'} onchange="fornCondSet('${f.id}','condIv',this.value)">${[['30','30 dias'],['M','mensal'],['15','15 dias'],['7','7 dias'],['14','14 dias'],['21','21 dias'],['28','28 dias'],['45','45 dias'],['60','60 dias']].map(([v,l])=>`<option value="${v}" ${(f.condIv||'30')===v?'selected':''}>${l}</option>`).join('')}</select></span>
-      <button class="mini-del" onclick="delForn('${f.id}')">${icoX}</button></div>`).join(''):'<div style="font-size:13px;color:var(--soft);padding:8px 0">Nenhum fornecedor cadastrado.</div>'}</div>`;
+      <button class="mini-del" onclick="delForn('${f.id}')">${icoX}</button></div>`).join(''):'<div style="font-size:13px;color:var(--soft);padding:8px 0">Nenhum fornecedor cadastrado.</div>'}<div class="cat-vazio" id="catVazio" style="display:none">Nenhum fornecedor encontrado.</div></div>`;
   }else if(catTab==='insumo'){
     const grupos=ordPt(Object.keys(DB.categorias||{}));
     if(!grupos.includes(catGrupoIns))catGrupoIns=grupos.includes('CMV')?'CMV':(grupos[0]||'');
@@ -4285,9 +4301,10 @@ function gerenciarCategorias(t){catTab=t||catTab||'insumo';dbCats();DB.fin=DB.fi
     body=`<div class="field" style="margin-bottom:8px"><label>Categoria</label><select class="input" onchange="catGrupoIns=this.value;gerenciarCategorias('insumo')">${grupos.map(g=>`<option ${g===catGrupoIns?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
     <div style="display:flex;gap:8px;margin-bottom:6px"><input class="input" id="cat_new" placeholder="Nova subcategoria em ${esc(catGrupoIns)}..." onkeydown="if(event.key==='Enter')addCatItem()"><button class="btn btn-primary" style="padding:0 18px" onclick="addCatItem()">${icoPlus}</button></div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:13px">São as mesmas categorias e subcategorias dos <b>Lançamentos Financeiros</b>. O que você mudar aqui vale para os dois lugares.</div>
-    ${setoresSemPrincipal().length?`<div style="font-size:12px;color:var(--muted);margin:-6px 0 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b>Setores:</b> clique nos setores em que cada subcategoria fica disponível para requisição, contagem e posição. Um setor com alguma subcategoria marcada passa a ver <b>só</b> o que está marcado para ele (mais as exceções por produto). Setor sem nada marcado vê tudo o que não foi dado a outro setor. O principal sempre vê tudo.<br><b>Entra em:</b> onde a compra dessa subcategoria dá entrada (padrão: ${esc(estArmNome(estCfg().armEntrada))}).</div>`:''}
-    <div class="cat-scroll">${subs.length?subs.map(x=>{const g=esc(catGrupoIns).replace(/'/g,'&#39;'),sx=esc(x).replace(/'/g,'&#39;');const lig=catSetoresDe(catGrupoIns,x);const nP=nProdutosDaSub(catGrupoIns,x);const ent=catEntradaDe(catGrupoIns,x);
-      return `<div class="cat-row" style="flex-wrap:wrap;gap:6px"><span style="flex:1 1 140px">${esc(x)}${nP?` <span class="gp-mini">${nP} produto${nP>1?'s':''}</span>`:''}</span>${setoresSemPrincipal().length?`<span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">${setoresSemPrincipal().map(a=>`<button type="button" class="tag ${lig.includes(a.id)?'tag-navy':'tag-gray'}" style="cursor:pointer;border:0;font-size:10.5px;padding:2px 8px" title="${lig.includes(a.id)?'Disponível em '+esc(a.nome)+' (clique para tirar)':'Clique para liberar em '+esc(a.nome)}" onclick="catSetorToggle('${g}','${sx}','${esc(a.id)}');gerenciarCategorias('insumo')">${esc(a.nome)}</button>`).join('')}${lig.length?'':'<span class="gp-mini" style="align-self:center">todos</span>'}<select class="input" style="padding:2px 6px;font-size:11px;height:auto;min-height:0;width:auto;max-width:150px;${ent?'color:var(--navy);font-weight:600':''}" title="Estoque de entrada: onde a compra desta subcategoria dá entrada" onchange="catEntradaSet('${g}','${sx}',this.value);gerenciarCategorias('insumo')"><option value="">entra no ${esc(estArmNome(estCfg().armEntrada))}</option>${setoresSemPrincipal().map(a=>`<option value="${esc(a.id)}" ${ent===a.id?'selected':''}>entra em ${esc(a.nome)}</option>`).join('')}</select></span>`:''}<button class="mini-del" onclick="delSubIns('${g}','${sx}')">${icoX}</button></div>`;}).join(''):'<div style="font-size:13px;color:var(--soft);padding:8px 0">Nenhuma subcategoria nesta categoria.</div>'}</div>`;
+    ${setoresSemPrincipal().length?`<div style="font-size:12px;color:var(--muted);margin:-6px 0 10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px"><b>Setores:</b> marque os setores em que cada subcategoria fica disponível para requisição, contagem e posição. Um setor com alguma subcategoria marcada passa a ver <b>só</b> o que está marcado para ele (mais as exceções por produto). Setor sem nada marcado vê tudo o que não foi dado a outro setor. O principal sempre vê tudo.<br><b>Entra em:</b> onde a compra dessa subcategoria dá entrada (padrão: ${esc(estArmNome(estCfg().armEntrada))}).</div>`:''}
+    ${subs.length?catFerrHTML('insumo',subs.length,setoresSemPrincipal().length?subs.filter(x=>catSetoresDe(catGrupoIns,x).length).length:null):''}
+    <div class="cat-scroll" id="catLista">${subs.length?subs.map(x=>{const g=esc(catGrupoIns).replace(/'/g,'&#39;'),sx=esc(x).replace(/'/g,'&#39;');const lig=catSetoresDe(catGrupoIns,x);const nP=nProdutosDaSub(catGrupoIns,x);const ent=catEntradaDe(catGrupoIns,x);
+      return `<div class="cat-row" data-n="${esc(x)}" data-g="${esc(catGrupoIns)}" data-s="${esc(x)}" data-marc="${lig.length?1:0}" style="flex-wrap:wrap;gap:6px"><span style="flex:1 1 90px;min-width:0">${esc(x)}${nP?` <span class="gp-mini">${nP} produto${nP>1?'s':''}</span>`:''}</span>${setoresSemPrincipal().length?`<span class="cat-chks" role="group" aria-label="Setores de ${esc(x)}">${setoresSemPrincipal().map(a=>catChkHTML(a,lig.includes(a.id))).join('')}<span class="gp-mini cat-todos" style="align-self:center;${lig.length?'display:none':''}" title="Sem setor marcado: aparece em todos os setores que não têm subcategoria própria">todos</span><select class="input" style="padding:2px 6px;font-size:11px;height:auto;min-height:0;width:auto;max-width:150px;${ent?'color:var(--navy);font-weight:600':''}" title="Estoque de entrada: onde a compra desta subcategoria dá entrada" onchange="catEntradaSet('${g}','${sx}',this.value);gerenciarCategorias('insumo')"><option value="">entra no ${esc(estArmNome(estCfg().armEntrada))}</option>${setoresSemPrincipal().map(a=>`<option value="${esc(a.id)}" ${ent===a.id?'selected':''}>entra em ${esc(a.nome)}</option>`).join('')}</select></span>`:''}<button class="mini-del" onclick="delSubIns('${g}','${sx}')">${icoX}</button></div>`;}).join(''):'<div style="font-size:13px;color:var(--soft);padding:8px 0">Nenhuma subcategoria nesta categoria.</div>'}<div class="cat-vazio" id="catVazio" style="display:none">Nenhuma subcategoria encontrada.</div></div>`;
   }else{
     const list=catList(catTab);
     body=`<div style="display:flex;gap:8px;margin-bottom:6px"><input class="input" id="cat_new" placeholder="Nova categoria de ${catTab==='prato'?'prato':'insumo'}..." onkeydown="if(event.key==='Enter')addCatItem()"><button class="btn btn-primary" style="padding:0 18px" onclick="addCatItem()">${icoPlus}</button></div>
@@ -4301,8 +4318,27 @@ function gerenciarCategorias(t){catTab=t||catTab||'insumo';dbCats();DB.fin=DB.fi
     ${body}
   </div>
   <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal()">Concluir</button></div>`);
+  catFiltrar();
   setTimeout(()=>{const el=$('#cat_new');if(el)el.focus();},30);
 }
+/* #134: busca e filtro "Só marcadas / Todas" na lista de subcategorias e busca na de fornecedores; etiquetas de setor com checkbox.
+   Só muda a tela: o que é gravado continua igual (DB.fin.catSetores[grupo|sub] = ids dos setores, via catSetorToggle).
+   A busca e o filtro ficam guardados enquanto a janela é redesenhada (incluir, apagar, trocar condição ou categoria). */
+const CATF={insumo:{q:'',so:false},fornecedor:{q:'',so:false}};
+function catFerrHTML(tab,total,nMarc){const f=CATF[tab];const fem=tab==='insumo';
+  return `<div class="cat-ferr"><input class="input cat-busca" id="catBusca" type="search" autocomplete="off" value="${esc(f.q)}" placeholder="🔎 ${fem?'Buscar subcategoria…':'Buscar fornecedor ou CNPJ…'}" aria-label="${fem?'Buscar subcategoria':'Buscar fornecedor'}" oninput="CATF['${tab}'].q=this.value;catFiltrar()">${nMarc!=null?`<div class="pill-filter" id="catFiltro" role="group" aria-label="Mostrar"><button type="button" data-so="0" class="${f.so?'':'on'}" aria-pressed="${!f.so}" onclick="catSoMarc(false)">Todas<b id="catNTodas">${total}</b></button><button type="button" data-so="1" class="${f.so?'on':''}" aria-pressed="${!!f.so}" onclick="catSoMarc(true)">Só marcadas<b id="catNMarc">${nMarc}</b></button></div>`:''}</div><div class="cat-conta" id="catConta"></div>`;}
+function catChkHTML(a,on){return `<button type="button" class="cat-chk${on?' on':''}" role="checkbox" aria-checked="${on?'true':'false'}" data-a="${esc(a.id)}" title="${on?'Disponível em '+esc(a.nome)+' (toque para tirar)':'Toque para liberar em '+esc(a.nome)}" onclick="catChkToggle(this)"><span class="cat-chk-box" aria-hidden="true"></span>${esc(a.nome)}</button>`;}
+function catChkToggle(btn){const row=btn.closest('.cat-row');if(!row)return;const g=row.dataset.g,s=row.dataset.s;
+  catSetorToggle(g,s,btn.dataset.a);const lig=catSetoresDe(g,s);
+  row.querySelectorAll('.cat-chk').forEach(b=>{const on=lig.includes(b.dataset.a);const nome=(b.textContent||'').trim();b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');b.title=on?'Disponível em '+nome+' (toque para tirar)':'Toque para liberar em '+nome;});
+  row.dataset.marc=lig.length?'1':'0';const t=row.querySelector('.cat-todos');if(t)t.style.display=lig.length?'none':'';
+  const nm=$('#catNMarc');if(nm)nm.textContent=document.querySelectorAll('#catLista>.cat-row[data-marc="1"]').length;}   // a linha não some na hora (só ao filtrar de novo), para a lista não pular
+function catSoMarc(v){CATF[catTab].so=!!v;document.querySelectorAll('#catFiltro button').forEach(b=>{const on=(b.dataset.so==='1')===!!v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});catFiltrar();}
+function catFiltrar(){const box=$('#catLista');if(!box)return;const f=CATF[catTab]||{q:'',so:false};const q=lmNorm((f.q||'').trim());const so=!!f.so&&!!$('#catFiltro');
+  const rows=[...box.querySelectorAll(':scope>.cat-row')];let vis=0;
+  rows.forEach(r=>{const ok=(!q||lmNorm((r.dataset.n||r.textContent)+' '+(r.dataset.busca||'')).includes(q))&&(!so||r.dataset.marc==='1');r.style.display=ok?'':'none';if(ok)vis++;});
+  const vz=$('#catVazio');if(vz){vz.style.display=(rows.length&&!vis)?'':'none';vz.textContent=(so&&!q)?'Nenhuma subcategoria marcada em algum setor.':catTab==='insumo'?'Nenhuma subcategoria encontrada.':'Nenhum fornecedor encontrado.';}
+  const c=$('#catConta');if(c)c.textContent=(q||so)?'Mostrando '+vis+' de '+rows.length:'';}
 function addCatItem(){const el=$('#cat_new');if(!el)return;const v=el.value.trim();if(!v)return;
   if(catTab==='fornecedor'){DB.fin.fornecedores=DB.fin.fornecedores||[];if(DB.fin.fornecedores.some(f=>(f.nome||'').toLowerCase()===v.toLowerCase()))return toast('Fornecedor já existe');DB.fin.fornecedores.push({id:uid(),nome:v,contato:''});}
   else if(catTab==='insumo'){const g=DB.categorias[catGrupoIns];if(!g)return;if(g.subs.some(x=>x.toLowerCase()===v.toLowerCase()))return toast('Essa subcategoria já existe');g.subs.push(v);}

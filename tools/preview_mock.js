@@ -114,6 +114,13 @@
     f.armazens=[{id:EST_ARM_PRINCIPAL,nome:'Estoque principal'},{id:'producao',nome:'Produção',producao:true},{id:'bar',nome:'Bar'}];
     catEntradaMap()[catSetorKey('CMV','Bebidas')]='bar';
     catSetoresMap()[catSetorKey('CMV','Bebidas')]=['bar'];
+    /* #134: lista longa em Produtos → ≡ Categorias e em Fornecedores e condições, para a busca e o filtro "Só marcadas" terem o que mostrar.
+       Subcategorias novas sem produto; as do Bar só se somam a Bebidas (o Bar já era configurado), então nenhum setor passa a ver outra coisa. */
+    var cmvCat=DB.categorias&&DB.categorias.CMV;
+    if(cmvCat){['Destilados','Vinhos','Gelo','Cafés e chás','Padaria','Doces e sobremesas','Frutas','Massas frescas','Pescados congelados','Conservas','Descartáveis de cozinha','Sucos e polpas'].forEach(function(s){if(cmvCat.subs.indexOf(s)<0)cmvCat.subs.push(s);});
+      ['Destilados','Vinhos','Gelo','Cafés e chás'].forEach(function(s){catSetoresMap()[catSetorKey('CMV',s)]=['bar'];});}
+    ['Bebidas Exemplo','Frigorífico Demo','Padaria Exemplo','Café Demo','Congelados Exemplo','Descartáveis Demo','Limpeza Exemplo','Gás Demo','Vinhos Exemplo','Gelo Demo','Polpas Exemplo','Massas Demo','Conservas Exemplo'].forEach(function(n,k){
+      f.fornecedores.push({id:'forn-x'+(k+1),nome:n,contato:'',condN:k%3===0?2:0,condIv:k%3===0?'30':undefined});});
 
     /* ---------- produtos ---------- */
     var K={};
