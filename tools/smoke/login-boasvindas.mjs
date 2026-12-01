@@ -2,10 +2,11 @@
 // Login: no computador (1280 px) a arte (LOGIN_ARTE) fica à esquerda e o formulário à direita, lado a lado e sem rolagem
 // lateral; em 390 px só o formulário, numa coluna, sem rolagem lateral e com o botão Entrar de pelo menos 44 px. No código,
 // o fluxo de autenticação (entrar, criar conta, esqueci, nova senha, boot com o link #access_token) é igual ao da main e
-// a arte tem um único ponto de troca. Boas-vindas: com ?boasvindas=1 (a mesma regra do login) abrem uma vez com
-// Passo 1 de 3 (Produtos → Fichas e CMV → Financeiro); Próximo, Voltar e Começar andam e Começar abre a 1ª etapa;
+// a arte tem um único ponto de troca. Boas-vindas, só em conta nova (contaNova: sem lançamentos, fichas nem movimentos de
+// estoque): conta antiga (demo) com ?boasvindas=1 não vê e nada é gravado, nem para um membro da Equipe; conta nova
+// (?contanova=1: conta recém-criada, a mesma regra do login) abre uma vez com Passo 1 de 3 (Produtos → Fichas e CMV → Financeiro); Próximo, Voltar e Começar andam e Começar abre a 1ª etapa;
 // recarregar não abre de novo; Pular fecha e também não volta; sem o parâmetro nada abre; perfil sem acesso a uma área
-// não vê o passo dela; normData não estraga a marca. 1280 e 390 px (com toque), claro e escuro.
+// não vê o passo dela; a conta deixa de ser nova com o 1º lançamento; normData não estraga a marca. 1280 e 390 px (com toque), claro e escuro.
 //
 //   python3 ../preview_build.py && node login-boasvindas.mjs
 import { chromium } from "playwright";
@@ -108,9 +109,23 @@ async function rodar(largura, modo) {
     checa(!erros.length, `${rot} login: erro de JavaScript: ${erros.join(" | ")}`);
     await ctx.close();
   }
-  // ---------- boas-vindas: abre 1x, navega e não volta ----------
+  // ---------- conta antiga (demo com dados): não vê, nem o membro da Equipe, e nada é gravado ----------
   {
-    const { ctx, pag, erros, toque } = await abrir(largura, modo, "/?demo=base&boasvindas=1");
+    const { ctx, pag, erros } = await abrir(largura, modo, "/?demo=base&boasvindas=1");
+    await pag.waitForTimeout(2500);
+    checa(!(await bvAberto(pag)), `${rot} conta antiga: as boas-vindas abriram numa conta que já usa o Flow`);
+    const ant = await pag.evaluate(() => { const r = { nova: contaNova(), dono: flowSim.boasVindasLogin() };
+      flowSim.aplicar({ nivel: "estoquista", setores: [EST_ARM_PRINCIPAL] }); r.membro = flowSim.boasVindasLogin();
+      r.marca = JSON.stringify(DB.boasVindas || {}); r.ls = Object.keys(localStorage).filter((k) => k.startsWith("flow_boasvindas:")); return r; });
+    checa(ant.nova === false && ant.dono === false && ant.membro === false && !(await bvAberto(pag)), `${rot} conta antiga: dono ou membro novo veriam as boas-vindas (${JSON.stringify(ant)})`);
+    checa(ant.marca === "{}" && !ant.ls.length, `${rot} conta antiga: gravou marca de boas-vindas sem mostrar (${JSON.stringify(ant)})`);
+    await pag.evaluate(() => flowSim.dono()).catch(() => {});
+    checa(!erros.length, `${rot} conta antiga: erro de JavaScript: ${erros.join(" | ")}`);
+    await ctx.close();
+  }
+  // ---------- conta nova: abre 1x, navega e não volta ----------
+  {
+    const { ctx, pag, erros, toque } = await abrir(largura, modo, "/?contanova=1");
     await pag.waitForSelector("#bvPassos", { timeout: 6000 }).catch(() => {});
     let e = await bvEstado(pag);
     checa(e && e.passo === 1 && e.dots === 3 && e.n === "Passo 1 de 3" && e.etapa === "produtos", `${rot} boas-vindas: não abriram no passo 1 de 3 (${JSON.stringify(e)})`);
@@ -146,7 +161,7 @@ async function rodar(largura, modo) {
   }
   // ---------- Pular fecha e também não volta ----------
   {
-    const { ctx, pag, erros } = await abrir(largura, modo, "/?demo=base&boasvindas=1");
+    const { ctx, pag, erros } = await abrir(largura, modo, "/?contanova=1");
     await pag.waitForSelector("#bvPassos", { timeout: 6000 }).catch(() => {});
     checa(await bvAberto(pag), `${rot} pular: as boas-vindas não abriram`);
     await pag.click('[data-bv="pular"]');
@@ -164,6 +179,9 @@ async function rodar(largura, modo) {
         prim: (document.querySelector(".bv-foot .btn-primary") || {}).dataset?.bv, esperado: ETAPAS_INICIO.filter((x) => MEMBRO_PERMS.includes(x.rota)).length }; });
     checa(est.ok && est.esperado === 1 && est.n === "Passo 1 de 1" && est.etapa === "produtos" && est.prim === "comecar", `${rot} estoquista: deveria ver só o passo de Produtos (${JSON.stringify(est)})`);
     checa(!(await lateral(pag)), `${rot} estoquista: rolagem lateral`);
+    // com o 1º lançamento a conta deixa de ser nova
+    const virou = await pag.evaluate(() => { closeModal(); const a = contaNova(); DB.lancamentos = [{ id: "t-bv", data: hojeISO(), valor: 1, grupo: "Receita" }]; const b = contaNova(); DB.lancamentos = []; return { a, b }; });
+    checa(virou.a === true && virou.b === false, `${rot} conta nova: não deixou de ser nova com um lançamento (${JSON.stringify(virou)})`);
     await pag.evaluate(() => { closeModal(); flowSim.dono(); }).catch(() => {});
     checa(!erros.length, `${rot} pular: erro de JavaScript: ${erros.join(" | ")}`);
     await ctx.close();

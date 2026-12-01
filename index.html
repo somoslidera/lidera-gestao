@@ -13316,7 +13316,8 @@ setTimeout(novChecar,7000);setInterval(novChecar,30000);
    Os 3 passos são as primeiras etapas da liberação gradual de módulos (#20, item 10): Produtos → Fichas (CMV) → Financeiro.
    Por enquanto eles só mostram o caminho: nenhum módulo é bloqueado ou liberado aqui. Liberar por etapa é decisão comercial
    e depende de um controle que só a Lidera grava, fora do dados; quando existir, ele lê esta mesma lista (ETAPAS_INICIO).
-   Abre sozinho UMA vez por pessoa, na entrada como cliente (dono ou membro da Equipe); nunca no painel Lidera/consultor.
+   Abre sozinho UMA vez por pessoa, na entrada como cliente (dono ou membro da Equipe), SÓ EM CONTA NOVA (contaNova);
+   nunca no painel Lidera/consultor. Conta que já usa o Flow não vê, nem o membro novo da Equipe dela.
    "Já vista" fica no dados da organização (DB.boasVindas[<id do login>] = data, vale em qualquer aparelho) e no aparelho
    (flow_boasvindas:<id>). Marca ao abrir: Pular, X, Esc ou voltar não fazem abrir de novo. Passo de área que a pessoa
    não acessa não aparece; sem nenhum passo, nada abre. */
@@ -13340,10 +13341,15 @@ function bvVista(p){if(!p)return true;try{if(localStorage.getItem(bvChave(p)))re
 function bvMarcar(p){if(!p)return;try{localStorage.setItem(bvChave(p),hojeISO());}catch(e){}
   if(!DB.boasVindas||typeof DB.boasVindas!=='object'||Array.isArray(DB.boasVindas))DB.boasVindas={};
   if(DB.boasVindas[p])return;DB.boasVindas[p]=hojeISO();try{save();}catch(e){}}
+/* Conta nova = a organização ainda não tem dado de operação: nenhum lançamento, nenhuma ficha técnica e nenhum movimento
+   no livro do estoque. Produtos cadastrados (ex.: importados pela Lidera na implantação) não contam. A regra lê só o dados
+   (não depende do relógio do aparelho nem da data do deploy) e não grava nada: conta antiga simplesmente não vê. */
+function contaNova(){const vazio=x=>!x||(Array.isArray(x)?!x.length:(typeof x==='object'?!Object.keys(x).length:false));
+  return vazio(DB.lancamentos)&&vazio(DB.fichas)&&vazio(DB.estoqueMov);}
 function bvEtapas(){return ETAPAS_INICIO.filter(e=>rotaPodeTela(e.rota));}
 /* depois do login como cliente. Outra janela aberta (ex.: "Alterações não enviadas") tem prioridade: aí fica para a próxima entrada. */
 function boasVindasAuto(pessoa){try{
-  if(ADMIN_MODE||!pessoa||bvVista(pessoa)||!bvEtapas().length)return false;
+  if(ADMIN_MODE||!pessoa||!contaNova()||bvVista(pessoa)||!bvEtapas().length)return false;
   if(document.querySelector('#modalRoot .modal')||document.getElementById('uxConfirm'))return false;
   bvMarcar(pessoa);boasVindasAbrir();return true;}catch(e){return false;}}
 function boasVindasAbrir(){BV_ETAPAS=bvEtapas();if(!BV_ETAPAS.length)return;BV_I=0;bvRender();
