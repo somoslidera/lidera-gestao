@@ -958,12 +958,11 @@ body.dark .fc-ph{background:linear-gradient(135deg,hsl(var(--h) 34% 24%),hsl(cal
 .fc-corpo{padding:10px 12px 10px;display:flex;flex-direction:column;flex:1;min-width:0}
 .fc2 .fcard-nm{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .fc2 .fcard-sub{margin-top:2px;font-size:11.5px}
-.fc-num{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;margin-top:auto;padding-top:9px}
-.fc-pill{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.fc-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;margin-top:auto;padding-top:9px}
+.fc-cel b.fc-pill{align-self:flex-start;font-size:12px;padding:1px 7px;border-radius:999px;margin-top:1px}
 .fc-cel{min-width:0;display:flex;flex-direction:column;line-height:1.15}
 .fc-cel small{font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fc-cel b{font-size:13px;font-weight:700;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.fc-num .fc-cel:first-child{grid-column:auto}
+.fc-cel b{font-size:13px;font-weight:700;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.1px}
 .fc-acts{display:flex;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
 .fc-acts .fc-edit{flex:1;justify-content:center}
 .fc-acts .fc-mais{width:38px;padding:0;justify-content:center;font-size:18px;line-height:1}
@@ -4727,7 +4726,7 @@ function fcHue(cat){const s=lmNorm(cat||'—');let h=0;for(let k=0;k<s.length;k+
 function fcFotoOk(u){u=(u||'')+'';return /^data:image\//i.test(u)||/^https?:\/\//i.test(u)?u:'';}
 function fcFotoHTML(foto,cat,selos,acao){const u=fcFotoOk(foto);
   return `<div class="fc-foto${u?'':' fc-ph'}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
-function fcNumHTML(cels){return `<div class="fc-num">${cels.map(c=>c.pill!=null?`<span class="fc-pill ${c.cls||''}" title="${esc(c.t||'')}">${c.pill}</span>`:`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l}</small><b${c.c?` style="color:${c.c}"`:''}>${c.v}</b></span>`).join('')}</div>`;}
+function fcNumHTML(cels){return `<div class="fc-num">${cels.map(c=>c.pill!=null?`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l||'CMV'}</small><b class="fc-pill ${c.cls||''}">${c.pill}</b></span>`:`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l}</small><b${c.c?` style="color:${c.c}"`:''}>${c.v}</b></span>`).join('')}</div>`;}
 function fcActsHTML(editar,itens){return `<div class="fc-acts no-print"><button class="btn btn-ghost btn-sm fc-edit" onclick="${editar}">Editar</button>`
   +`<div class="dd fc-dd"><button class="btn btn-ghost btn-sm fc-mais" aria-label="Mais ações" title="Mais ações" onclick="event.stopPropagation();ddToggle(this)">⋯</button><div class="dd-menu" onclick="ddFechar()">${itens.map(x=>`<button class="btn btn-ghost${x.perigo?' fc-del':''}" data-acao="${x.k}" onclick="${x.on}"${x.t?` title="${esc(x.t)}"`:''}>${x.ic||''} ${x.l}</button>`).join('')}</div></div></div>`;}
 function fichaImprimirCard(id){if(!DB.fichas[id])return;draftFichaId=id;imprimirFicha();}
@@ -4740,7 +4739,7 @@ function fichaCard(f,fixosPct){
   const selos=fRev(f)?`<span class="fcard-badge tag-navy" title="${f.revDose?'Dose de produto de revenda: baixa só os ml da dose':'Produto de revenda: ficha espelho mantida pelo cadastro do produto'}">${f.revDose?'Dose':'Revenda'}</span>`+(!f.revDose&&revendaSemConteudo(DB.insumos[f.insumoId])?`<span class="fcard-badge tag-red" title="Falta dizer quanto tem cada unidade no cadastro do produto (Como você compra)">sem conteúdo</span>`:''):'';
   const sub=`${esc(f.cat||'—')}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}`;
   const num=fcNumHTML([
-    preco>0?{pill:'CMV '+fmtPct(cmv),cls:cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red',t:'CMV no balcão'}:{pill:'sem preço',cls:'tag-amber',t:'Sem preço de venda no balcão'},
+    preco>0?{pill:fmtPct(cmv),cls:cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red',t:'CMV no balcão'}:{pill:'sem preço',cls:'tag-amber',t:'Sem preço de venda no balcão'},
     {l:'Venda',v:preco>0?fmtBRL(preco):'—',t:'Preço de venda no balcão'},
     {l:'MC',v:preco>0?fmtBRL(mc):'—',c:preco>0?(mc<0?'var(--red)':'var(--green)'):'',t:'Margem de contribuição no balcão'}]);
   return `<div class="fcard fc2" data-nome="${esc(f.nome)}" data-id="${esc(f.id)}">
@@ -4765,7 +4764,7 @@ function preparadoCard(p){
   const custoTotal=custoInsumoBase(p)*((p.rendimento||1)*(TO_BASE[p.uni]||1)), custoUnit=custoInsumoBase(p);
   const pz=prepPorcao(p);
   const num=fcNumHTML([{l:'Receita',v:fmtBRL(custoTotal),t:'Custo da receita inteira'},
-    pz?{l:'Por '+esc(pz.nome),v:fmtBRL(prepCustoPorcao(p)),c:'var(--navy)',t:'Custo por '+pz.nome+' de '+estQ(pz.base,bSym(p.uni))}:{l:'Por '+bSym(p.uni),v:fmtBRL(custoUnit),t:'Custo por '+bSym(p.uni)},
+    pz?{l:esc(pz.nome),v:fmtBRL(prepCustoPorcao(p)),c:'var(--navy)',t:'Custo por '+pz.nome+' de '+estQ(pz.base,bSym(p.uni))}:{l:'Por '+bSym(p.uni),v:fmtBRL(custoUnit),t:'Custo por '+bSym(p.uni)},
     {l:'Rende',v:estQ(p.rendimento,uSym(p.uni)),t:pz?'Rende '+prepPorcaoTxt(p,p.rendimento||1):'Rendimento da receita'}]);
   return `<div class="fcard fc2" data-nome="${esc(p.nome)}" data-id="${esc(p.id)}" data-tipo="preparado">
     ${fcFotoHTML(p.foto,p.cat,`<span class="fcard-badge tag-navy">Preparado</span>`,`editPreparado('${p.id}')`)}
