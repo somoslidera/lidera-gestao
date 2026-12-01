@@ -8,6 +8,9 @@
 //   - fundo opaco e a sombra só depois de rolar;
 // Telas obrigatórias (têm de ter tabela comprida no restaurante fictício): Posição, Movimentações, Produtos, Lançamentos realizados
 // (cabeçalho de 2 linhas, com filtros), Fluxo de Caixa, Histórico de compras e Folha. As outras entram se tiverem tabela comprida.
+// Listas que não são <table> com <thead>: grade de <div> com linha de títulos .mob-head (Contas a Pagar, Contas a Receber,
+// Custos Fixos, Buffet do dia) e tabela sem <thead> com 1ª linha de títulos (DRE): a linha de títulos fica presa (com a barra de
+// filtros, se houver). Em janela com rolagem própria (detalhe da contagem física), o thead fica no topo da janela.
 // Também: na barra presa, "Só CMV" filtra a Posição, o seletor Categoria abre por cima da tabela e a busca de Produtos filtra,
 // com a barra e o thead no lugar; Posição ordena clicando no cabeçalho grudado; tabela dentro de tabela não gruda; impressão com thead comum;
 // claro, escuro e Noite de gala; Painel Lidera de mentira; em 390 px nada muda (table.tc sem cabeçalho, nada sticky,
@@ -231,6 +234,62 @@ for (const largura of [1280, 1728, 1024]) {
   await ctx.close();
 }
 
+// Listas em grade (.mob-head) e linha de títulos sem <thead> (DRE)
+for (const largura of [1280, 1728]) {
+  const { ctx, pag, erros } = await abrir(largura);
+  for (const [h, sel, nome] of [["#/financeiro/contas-a-pagar", ".comp-row.mob-head", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", ".comp-row.mob-head", "Financeiro › Contas a Receber"], ["#/financeiro/custos-fixos", ".comp-row.mob-head", "Financeiro › Custos Fixos"], ["#/buffet", ".bd-head.mob-head", "Buffet do dia"]]) {
+    await tela(pag, h);
+    const ok0 = await pag.evaluate((sel) => { const c = document.querySelector("#view " + sel); return c ? { marcada: c.classList.contains("thf-cab"), pos: getComputedStyle(c).position, altura: c.parentElement.offsetHeight, vista: document.getElementById("view").clientHeight } : null; }, sel);
+    checa(ok0 && ok0.marcada && ok0.pos === "sticky", `${largura} ${nome}: linha de títulos não ficou fixa (${JSON.stringify(ok0)})`);
+    if (!ok0) continue;
+    if (ok0.altura < ok0.vista) { nota(nome, `linha de títulos fixa (lista cabe na tela, ${ok0.altura} px)`); continue; }
+    const p = await pag.evaluate(() => { const v = document.getElementById("view").getBoundingClientRect(); return { x: v.left + 10, y: v.top + 300 }; });
+    await pag.mouse.move(p.x, p.y);
+    let m = null;
+    for (let i = 0; i < 60; i++) {
+      await pag.mouse.wheel(0, 120); await pag.waitForTimeout(30);
+      m = await pag.evaluate((sel) => { const v = document.getElementById("view"), c = document.querySelector("#view " + sel), pa = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
+        const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(c)).map((b) => b.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+        const e = document.elementFromPoint(r.left + 30, r.top + r.height / 2), n = c.nextElementSibling;
+        return { visTop: Math.round(v.getBoundingClientRect().top), cabTop: Math.round(r.top), paiTop: Math.round(pa.top), barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barras: barras.length, porCima: !!(e && c.contains(e)), preso: c.classList.contains("thf-preso"), fim: v.scrollTop >= v.scrollHeight - v.clientHeight - 1, nTop: n ? Math.round(n.getBoundingClientRect().top) : 0 }; }, sel);
+      if (m.nTop < m.cabTop - 150 || m.fim) break;   // as linhas já passaram 150 px por baixo da linha de títulos
+    }
+    await pag.waitForTimeout(250);
+    const rot = `${largura} ${nome}`;
+    const alvo = m.barras ? m.barraFim : m.visTop;
+    checa(Math.abs(m.cabTop - alvo) <= 2, `${rot}: linha de títulos fora do lugar (títulos ${m.cabTop}, esperado ${alvo}${m.barras ? " (abaixo da barra)" : ""})`);
+    if (m.barras) checa(Math.abs(m.barraTop - m.visTop) <= 2, `${rot}: barra de filtros fora do topo (${m.barraTop}/${m.visTop})`);
+    checa(m.porCima, `${rot}: linha de títulos coberta pelas linhas`);
+    checa(m.preso, `${rot}: sem a sombra com a linha de títulos presa`);
+    nota(nome, (m.barras ? "barra de filtros + " : "") + "linha de títulos fixa (lista em grade)");
+    if (largura === 1280 && /Receber/.test(nome)) await pag.screenshot({ path: join(PRINTS, "thead-fixo-contas-a-receber-1280.png") });
+  }
+  // DRE: tabela sem <thead>, 1ª linha de títulos presa
+  await tela(pag, "#/financeiro/dre");
+  const dre = await pag.evaluate(() => { const r = document.querySelector("#view table.dre-table tr.thf-cab-linha"); return r ? getComputedStyle(r.cells[1]).position : null; });
+  checa(dre === "sticky", `${largura} DRE: a linha de títulos (R$, % receita) não ficou fixa (${dre})`);
+  nota("Financeiro › DRE", "linha de títulos fixa (tabela sem <thead>)");
+  // janela com rolagem própria: detalhe da contagem física
+  await tela(pag, "#/estoque/posicao");
+  await pag.evaluate(() => { const c = estContagens().slice(-1)[0]; if (c) estContagemVer(c.id); });
+  await pag.waitForTimeout(800);
+  const mj = await pag.evaluate(() => { const b = document.querySelector("#modalRoot .modal .modal-body"), t = b && [...b.querySelectorAll("table")].find((x) => x.tHead && x.offsetHeight > b.clientHeight); if (!t) return null; const r = b.getBoundingClientRect(); return { x: r.left + 40, y: r.top + 120 }; });
+  checa(!!mj, `${largura} contagem física (janela): sem tabela comprida na janela`);
+  if (mj) {
+    await pag.mouse.move(mj.x, mj.y);
+    for (let i = 0; i < 4; i++) { await pag.mouse.wheel(0, 120); await pag.waitForTimeout(40); }
+    await pag.waitForTimeout(300);
+    const r = await pag.evaluate(() => { const b = document.querySelector("#modalRoot .modal .modal-body"), t = [...b.querySelectorAll("table")].find((x) => x.tHead && x.offsetHeight > b.clientHeight), h = t.tHead.getBoundingClientRect(), e = document.elementFromPoint(h.left + 30, h.top + 8);
+      return { rolou: b.scrollTop, cab: Math.round(h.top), topo: Math.round(b.getBoundingClientRect().top), tab: Math.round(t.getBoundingClientRect().top), porCima: !!(e && t.tHead.contains(e)) }; });
+    checa(r.rolou > 100 && r.tab < r.topo && Math.abs(r.cab - r.topo) <= 2 && r.porCima, `${largura} contagem física (janela): cabeçalho não ficou no topo da janela ${JSON.stringify(r)}`);
+    nota("Janela › detalhe da contagem física", "títulos fixos no topo da janela");
+    if (largura === 1280) await pag.screenshot({ path: join(PRINTS, "thead-fixo-janela-contagem-1280.png") });
+    await pag.evaluate(() => { if (typeof closeModal === "function") closeModal(); });
+  }
+  checa(!erros.length, `${largura} listas: erro de JavaScript: ${erros[0]}`);
+  await ctx.close();
+}
+
 // Painel Lidera (clientes fictícios do botão Simular): a tela do painel rola e as tabelas dele seguem a regra
 {
   const { ctx, pag, erros } = await abrir(1280);
@@ -262,19 +321,21 @@ for (const [tema, escuro] of [["", false], ["", true], ["gala", false], ["gala",
 // 390 px: nada muda
 {
   const { ctx, pag, erros, banco } = await abrir(390);
-  for (const [h, nome, , js] of TELAS.filter((x) => x[2])) {
+  for (const [h, nome, , js] of [...TELAS.filter((x) => x[2]), ["#/financeiro/contas-a-receber", "Financeiro › Contas a Receber"], ["#/financeiro/dre", "Financeiro › DRE"]]) {
     await tela(pag, h, js);
     const m = await pag.evaluate(() => ({
       sticky: [...document.querySelectorAll("#view table")].filter((t) => t.tHead && (getComputedStyle(t.tHead).position === "sticky" || getComputedStyle(t.tHead).animationName !== "none")).length,
       tcCab: [...document.querySelectorAll("#view table.tc")].filter((t) => t.tHead && getComputedStyle(t.tHead).display !== "none").length,
       sx: [...document.querySelectorAll("#view .scroll-x")].filter((e) => getComputedStyle(e).overflowX !== "auto").length,
       barra: [...document.querySelectorAll("#view *")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky" && !e.closest("table") && !e.matches(".ec-falta-cab,.prm-nav,.gp-side .card")).length,
+      cabTr: [...document.querySelectorAll("#view tr.thf-cab-linha>*")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky").length,
       lateral: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }));
     checa(!m.sticky, `390 ${nome}: ${m.sticky} cabeçalho(s) fixo(s) no celular`);
     checa(!m.tcCab, `390 ${nome}: table.tc com cabeçalho à vista`);
     checa(!m.sx, `390 ${nome}: .scroll-x sem overflow-x auto`);
     checa(!m.barra, `390 ${nome}: ${m.barra} barra(s) presa(s) no celular`);
+    checa(!m.cabTr, `390 ${nome}: linha de títulos presa no celular`);
     checa(!m.lateral, `390 ${nome}: rolagem lateral`);
     if (/Posição/.test(nome)) await pag.screenshot({ path: join(PRINTS, "thead-fixo-posicao-390.png") });
   }

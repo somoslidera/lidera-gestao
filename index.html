@@ -151,6 +151,13 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
   .thf-solto{overflow-x:clip!important;overflow-y:visible!important}
   .thf-corta{overflow:clip!important}.thf-bfc{display:flow-root}
   .thf-rola{scroll-timeline:--thfs block}
+  /* tabela sem <thead> com 1ª linha de títulos (DRE) e lista em grade com .mob-head (Contas a Pagar…) */
+  :where(#view,.modal,#adminScreen,#consScreen,#formAdminScreen) tr.thf-cab-linha>*{position:sticky;top:var(--thf-top,0px);z-index:3;background:var(--card)}
+  table.thf-preso tr.thf-cab-linha>*{box-shadow:inset 0 -1px 0 var(--line),0 6px 8px -6px rgba(16,32,63,.22)}
+  .thf-cab{position:sticky;top:var(--thf-top,0px);z-index:3;background-color:var(--thf-fundo,var(--card))}
+  .thf-cab.thf-preso{box-shadow:0 6px 8px -6px rgba(16,32,63,.22)}
+  body.dark table.thf-preso tr.thf-cab-linha>*{box-shadow:inset 0 -1px 0 var(--line),0 6px 8px -6px rgba(0,0,0,.6)}
+  body.dark .thf-cab.thf-preso{box-shadow:0 6px 8px -6px rgba(0,0,0,.6)}
   /* barra de filtros presa (só a partir de 768 px: thfBarras não marca abaixo disso) */
   .thf-barra{position:sticky;z-index:4;background-color:var(--thf-fundo,var(--bg))}
   .thf-barra.thf-barra-estreita{box-shadow:var(--thf-lados,none)}
@@ -10890,8 +10897,16 @@ function uxAgendar(){if(!_uxRaf)_uxRaf=requestAnimationFrame(uxAplicar);}
 let _thfRaf=0,_thfSomRaf=0;
 const THF_ANIM=(()=>{try{return CSS.supports('animation-timeline','--x')&&CSS.supports('animation-range','10px 20px');}catch(e){return false;}})();
 const THF_RAIZ='#view,.modal,#adminScreen,#consScreen,#formAdminScreen';
+/* Toda lista com linha de títulos de coluna: <table> com <thead>; <table> sem <thead> cuja 1ª linha é de títulos (só <th>, ou em
+   maiúsculas, como no DRE: vira tr.thf-cab-linha); e lista em grade de <div> com a linha de títulos .mob-head (Contas a Pagar e a
+   Receber, Custos Fixos, Buffet do dia…), que fica presa dentro do bloco dela (thf-cab). Documento editável e folha de impressão, não. */
+function thfCab(t){if(t.tagName!=='TABLE')return t;if(t.tHead)return t.tHead;
+  const r=t.rows[0];if(!r||t.rows.length<3)return null;
+  const so_th=r.cells.length&&[...r.cells].every(c=>c.tagName==='TH'),maiusc=getComputedStyle(r).textTransform==='uppercase'||(r.cells[1]&&getComputedStyle(r.cells[1]).textTransform==='uppercase');
+  if(!so_th&&!maiusc)return null;if(!r.classList.contains('thf-cab-linha'))r.classList.add('thf-cab-linha');return r;}
 function thfTabelas(){const out=[];document.querySelectorAll(THF_RAIZ).forEach(r=>{if(r.parentElement&&r.parentElement.closest(THF_RAIZ))return;
-  r.querySelectorAll('table').forEach(t=>{if(t.tHead&&t.dataset.thf!=='nao'&&!t.parentElement.closest('table')&&t.offsetParent)out.push(t);});});return out;}
+  r.querySelectorAll('table').forEach(t=>{if(t.dataset.thf!=='nao'&&!t.parentElement.closest('table')&&t.offsetParent&&!t.closest('[contenteditable],.jd-body,#printArea,.print-only')&&thfCab(t))out.push(t);});
+  r.querySelectorAll('.mob-head').forEach(h=>{if(h.offsetParent&&h.nextElementSibling&&!h.closest('table'))out.push(h);});});return out;}
 function thfOv(el){if(!el.dataset.thfOv){const cs=getComputedStyle(el);el.dataset.thfOv=[cs.overflowX,cs.overflowY,cs.maxHeight==='none'?'':'mh',/fixed|absolute/.test(cs.position)?'fx':''].join('/');}return el.dataset.thfOv.split('/');}
 /* quem rola de verdade na vertical: os conhecidos, quem tem altura máxima ou é fixo, ou quem já tem conteúdo passando da altura */
 function thfEhRolador(el,[ox,oy,mh,fx]){if(!/(auto|scroll)/.test(oy))return false;
@@ -10907,29 +10922,29 @@ const THF_CAMPOS='input:not([type=hidden]),select,textarea,.msel';
 /* tem cara de barra de filtros: campo, seletor ou um grupo de 2+ botões (chips Todos/Só CMV, Dia/Semana/Mês); um botão sozinho ("Abrir produto") não */
 function thfTemCampos(s){return s.matches(THF_CAMPOS)||!!s.querySelector(THF_CAMPOS)||s.querySelectorAll('button').length>=2;}
 let _thfRO=null;
-function thfBarras(t,raiz){if(innerWidth<768||t.tHead.querySelector('input,select,textarea,.msel'))return [];
+function thfBarras(t,raiz){if(innerWidth<768||thfCab(t).querySelector('input,select,textarea,.msel'))return [];
   const out=[];let el=t;
   while(el&&el!==raiz&&el.parentElement){let s=el.previousElementSibling;
     for(;s;s=s.previousElementSibling){
       const cs=getComputedStyle(s);if(cs.display==='none'||cs.position==='absolute'||cs.position==='fixed'||s.classList.contains('print-only'))continue;
       const h=s.offsetHeight,campos=thfTemCampos(s);
-      if(s.matches('.tabs,.kpi-grid,.pill-filter.tabs')||s.querySelector('.kpi-grid,table'))return out;
+      if(s.matches('.tabs,.kpi-grid,.pill-filter.tabs,.card')||s.querySelector('.kpi-grid,table,.card,.btn-primary'))return out;   /* abas, KPIs, cartões e blocos com ação principal (status, formulários, notas a definir) não são barra */
       if(!campos){if(h<=60&&!out.length)continue;if(h<=60&&out.length===1)continue;return out;}
       if(!out.length){if(h>160)return out;out.push(s);continue;}
       if(h<=60)out.push(s);return out;}
     if(out.length)return out;
     el=el.parentElement;}
   return out;}
-function thfFundo(el){for(let a=el.parentElement;a;a=a.parentElement){const c=getComputedStyle(a).backgroundColor,m=/rgba?\(([^)]+)\)/.exec(c);if(m){const p=m[1].split(',').map(parseFloat);if(p.length<4||p[3]>=0.99)return c;}}return getComputedStyle(document.body).backgroundColor;}
+function thfFundo(el){for(let a=el;a;a=a.parentElement){const c=getComputedStyle(a).backgroundColor,m=/rgba?\(([^)]+)\)/.exec(c);if(m){const p=m[1].split(',').map(parseFloat);if(p.length<4||p[3]>=0.99)return c;}}return getComputedStyle(document.body).backgroundColor;}
 function thfAjusta(){_thfRaf=0;if(innerWidth<=640)return;
   const presas=new Set();
-  thfTabelas().forEach(t=>{let el=t.parentElement,rol=null,larga=false;
+  thfTabelas().forEach(t=>{let el=t.parentElement,rol=null,larga=false;const tab=t.tagName==='TABLE'&&!!t.tHead;
     while(el&&el!==document.body&&el!==document.documentElement){
       const ov=thfOv(el),[ox,oy]=ov;
       if(ox==='visible'&&oy==='visible'){el=el.parentElement;continue;}
       if(thfEhRolador(el,ov)){rol=el;break;}
       if(/(auto|scroll)/.test(ox)){                                     /* invólucro que rola de lado */
-        if(!larga&&t.offsetWidth>(el.classList.contains('thf-solto')?el.clientWidth:el.clientWidth)+1){larga=true;el.classList.remove('thf-solto');}
+        if(!larga&&t.offsetWidth>el.clientWidth+1){if(!tab)return;larga=true;el.classList.remove('thf-solto');}   /* larga sem <thead> (ou grade): fica como está */
         else if(!larga)el.classList.add('thf-solto');
       }else if(!larga&&!el.classList.contains('thf-corta')){el.classList.add('thf-corta');if(getComputedStyle(el).display==='block')el.classList.add('thf-bfc');}
       el=el.parentElement;}
@@ -10939,17 +10954,19 @@ function thfAjusta(){_thfRaf=0;if(innerWidth<=640)return;
     /* barra de filtros: de cima para baixo, cada uma no topo + a altura das de cima; o thead abaixo de todas */
     let alt=0;thfBarras(t,rol||document.body).reverse().forEach(b=>{presas.add(b);
       if(!b.classList.contains('thf-barra')){b.classList.add('thf-barra');try{if(window.ResizeObserver){_thfRO=_thfRO||new ResizeObserver(thfAgendar);_thfRO.observe(b);}}catch(e){}}
-      const f=thfFundo(b);if(b.style.getPropertyValue('--thf-fundo')!==f)b.style.setProperty('--thf-fundo',f);
+      /* fundo: o da própria barra, se ela tem; senão o de quem está atrás dela. As laterais estendidas usam sempre o de trás */
+      const fp=thfFundo(b.parentElement),f=thfFundo(b)===fp?fp:thfFundo(b);if(b.style.getPropertyValue('--thf-fundo')!==f)b.style.setProperty('--thf-fundo',f);
       const tp=(topo+alt)+'px';if(b.style.top!==tp)b.style.top=tp;alt+=b.offsetHeight;
       /* barra mais estreita que o cartão (a busca da Folha): o fundo dela se estende até as bordas de dentro do cartão, para as linhas não aparecerem do lado */
       const pa=b.parentElement,pr=pa.getBoundingClientRect(),br=b.getBoundingClientRect(),x0=pr.left+pa.clientLeft,esq=Math.max(0,Math.round(br.left-x0)),dir=Math.max(0,Math.round(x0+pa.clientWidth-br.right));
       /* cópias do fundo da barra deslocadas para os lados por box-shadow (não corta nada: o seletor que abre da barra continua por cima) */
-      const sombras=[],w=Math.max(8,br.width/2);if(esq>2||dir>2){[[-1,esq],[1,dir]].forEach(([sn,ext])=>{for(let x=Math.min(w,ext);ext>0;x=Math.min(x+w,ext)){sombras.push(`${sn*x}px 0 0 0 ${f}`);if(x>=ext)break;}});}
+      const sombras=[],w=Math.max(8,br.width/2);if(esq>2||dir>2){[[-1,esq],[1,dir]].forEach(([sn,ext])=>{for(let x=Math.min(w,ext);ext>0;x=Math.min(x+w,ext)){sombras.push(`${sn*x}px 0 0 0 ${fp}`);if(x>=ext)break;}});}
       const bs=sombras.join(',');if(b.style.getPropertyValue('--thf-lados')!==bs){if(bs)b.style.setProperty('--thf-lados',bs);else b.style.removeProperty('--thf-lados');}
       b.classList.toggle('thf-barra-estreita',!!bs);});
     t._thfBarra=alt;
     if(t.style.getPropertyValue('--thf-top')!==(topo+alt)+'px')t.style.setProperty('--thf-top',(topo+alt)+'px');
     t._thfRol=rol;
+    if(t.tagName!=='TABLE'){if(!t.classList.contains('thf-cab'))t.classList.add('thf-cab');const f=thfFundo(t.parentElement);if(t.style.getPropertyValue('--thf-fundo')!==f)t.style.setProperty('--thf-fundo',f);return;}
     if(larga!==t.classList.contains('thf-larga')){t.classList.toggle('thf-larga',larga);t.classList.toggle('thf-anim',larga&&THF_ANIM);if(!larga)t.tHead.style.transform='';}
   });
   document.querySelectorAll('.thf-barra').forEach(b=>{if(!presas.has(b)){b.classList.remove('thf-barra','thf-barra-estreita');b.style.top='';b.style.removeProperty('--thf-lados');b.style.removeProperty('--thf-fundo');try{_thfRO&&_thfRO.unobserve(b);}catch(e){}}});
@@ -10959,10 +10976,11 @@ function thfFaixa(t){const rol=t._thfRol,rt=rol?rol.getBoundingClientRect().top:
   const a=Math.round(t.getBoundingClientRect().top-rt+st-(t._thfBarra||0)),d=Math.max(0,Math.round(t.offsetHeight-t.tHead.offsetHeight));return {a,d,st};}
 function thfSombra(){_thfSomRaf=0;if(innerWidth<=640){document.querySelectorAll('table.thf-preso').forEach(t=>t.classList.remove('thf-preso'));return;}
   thfTabelas().forEach(t=>{
+    if(t.tagName!=='TABLE'){const n=t.nextElementSibling,preso=!!n&&n.getBoundingClientRect().top<t.getBoundingClientRect().bottom-1;if(preso!==t.classList.contains('thf-preso'))t.classList.toggle('thf-preso',preso);return;}
     if(t.classList.contains('thf-larga')){const {a,d,st}=thfFaixa(t);
       if(THF_ANIM){const v=[a+'px',(a+Math.max(d,1))+'px',d+'px'];['--thf-a','--thf-b','--thf-d'].forEach((k,i)=>{if(t.style.getPropertyValue(k)!==v[i])t.style.setProperty(k,v[i]);});}
       else{const y=Math.min(d,Math.max(0,st-a));t.tHead.style.transform=y?`translateY(${y}px)`:'';}}
-    const preso=t.tHead.getBoundingClientRect().top-t.getBoundingClientRect().top>1;if(preso!==t.classList.contains('thf-preso'))t.classList.toggle('thf-preso',preso);});}
+    const preso=thfCab(t).getBoundingClientRect().top-t.getBoundingClientRect().top>1;if(preso!==t.classList.contains('thf-preso'))t.classList.toggle('thf-preso',preso);});}
 function thfAgendar(){if(!_thfRaf)_thfRaf=requestAnimationFrame(thfAjusta);}
 document.addEventListener('scroll',()=>{if(!_thfSomRaf)_thfSomRaf=requestAnimationFrame(thfSombra);},true);
 window.addEventListener('resize',thfAgendar);
