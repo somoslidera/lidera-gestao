@@ -3431,7 +3431,8 @@ function rotaNavAtualiza(){navSubAtualiza();try{
    sozinha e quem não pode abrir a aba não vê o subitem. A Folha é subitem do Financeiro (e continua como item em RH).
    Aberto/fechado: por aparelho (flow_menu_abertos). Subitens ocultos: por usuário e aparelho (flow_menu_ocultos_<id>), nunca no banco.
    Os itens de primeiro nível são obrigatórios: não somem nem podem ser ocultados (cadeado no modo de edição).
-   Menu escondido no computador: body.side-off, por aparelho (flow_menu_escondido), botão #sideBtn no topo e Ctrl/Cmd+B. */
+   Menu escondido no computador: body.side-off, por aparelho (flow_menu_escondido), botão #sideBtn no topo e Ctrl/Cmd+B.
+   Contadores (#135): cada número fica no subitem a que pertence; o item de 1º nível mostra no máximo um ponto discreto. */
 const NAV_SUB={
   financeiro:()=>[...finTabsPermitidas(finTabsLista()).map(([k,l])=>({id:'financeiro:'+k,nome:l,ir:()=>{finTab=k;go('financeiro');},on:()=>current==='financeiro'&&finTab===k})),
     ...(rotaPodeTela('folha')?[{id:'financeiro:folha',nome:ROUTES.folha.title,ir:()=>go('folha'),on:()=>current==='folha'}]:[])],
