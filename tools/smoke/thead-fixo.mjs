@@ -1,5 +1,7 @@
-// Teste do cabeçalho fixo das tabelas (#125). Em 1280 px (e 1024 px), rolando com a roda do mouse por cima da tabela:
+// Teste do cabeçalho fixo das tabelas (#125). Em 1280, 1440 e 1024 px, rolando com a roda do mouse por cima da tabela
+// (rolagem de verdade: mede o getBoundingClientRect do thead contra o topo de quem rola):
 //   - Posição (larga: rola dentro do próprio quadro, com a barra lateral à vista), Movimentações, Produtos, Fluxo de Caixa,
+//     Lançamentos realizados (cabeçalho de 2 linhas, com os filtros),
 //     Requisições, Histórico de compras e Folha: o <thead> fica no topo da área visível, por cima das linhas, com fundo opaco,
 //     alinhado coluna a coluna com as linhas, e ganha a sombra (thf-preso) só depois de rolar;
 //   - Posição: clicar num cabeçalho com ele grudado ordena (seta muda) e a rolagem fica onde estava;
@@ -48,9 +50,10 @@ async function abrir(largura, opts = {}) {
   await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });
   return { ctx, pag, erros, banco };
 }
-async function tela(pag, hash) {
+async function tela(pag, hash, js) {
   await pag.evaluate((h) => { location.hash = h; }, hash);
   await pag.waitForTimeout(700);
+  if (js) { await pag.evaluate(js); await pag.waitForTimeout(500); }
   await pag.evaluate(() => { document.getElementById("view").scrollTop = 0; document.scrollingElement.scrollTop = 0; document.querySelectorAll("#view .thf-alto").forEach((e) => { e.scrollTop = 0; }); });
   await pag.waitForTimeout(150);
 }
@@ -102,16 +105,16 @@ async function rolaPorCima(pag) {
 
 const TELAS = [
   ["#/estoque/posicao", "posição"], ["#/estoque/movimentacoes", "movimentações"], ["#/produtos", "produtos"],
-  ["#/financeiro/fluxo-de-caixa", "fluxo de caixa"], ["#/estoque/requisicoes", "requisições"], ["#/estoque/historico-de-compras", "histórico de compras"], ["#/folha", "folha"],
+  ["#/financeiro/fluxo-de-caixa", "fluxo de caixa"], ["#/financeiro/lancamentos", "lançamentos realizados (cabeçalho de 2 linhas, com filtros)", "lancAba='feitos';viewFinanceiro()"], ["#/estoque/requisicoes", "requisições"], ["#/estoque/historico-de-compras", "histórico de compras"], ["#/folha", "folha"],
 ];
 
-for (const largura of [1280, 1024]) {
+for (const largura of [1280, 1440, 1024]) {
   const { ctx, pag, erros, banco } = await abrir(largura);
-  for (const [h, nome] of TELAS) {
-    await tela(pag, h);
+  for (const [h, nome, js] of TELAS) {
+    await tela(pag, h, js);
     const antes = await pag.evaluate(MEDE);
     if (!antes) { checa(false, `${largura} ${nome}: sem tabela`); continue; }
-    if (antes.alturaTab < 700) continue;                       // tabela curta: nada a rolar
+    if (antes.alturaTab < 700) { checa(!/lançamentos/.test(nome), `${largura} ${nome}: tabela curta (${antes.alturaTab} px), o teste não rolou`); continue; }
     checa(!antes.preso, `${largura} ${nome}: sombra antes de rolar`);
     await rolaPorCima(pag);
     const m = await pag.evaluate(MEDE);
@@ -192,8 +195,8 @@ for (const [tema, escuro] of [["", false], ["", true], ["gala", false], ["gala",
 // 390 px: nada muda
 {
   const { ctx, pag, erros, banco } = await abrir(390);
-  for (const [h, nome] of TELAS) {
-    await tela(pag, h);
+  for (const [h, nome, js] of TELAS) {
+    await tela(pag, h, js);
     const m = await pag.evaluate(() => ({
       sticky: [...document.querySelectorAll("#view table")].filter((t) => t.tHead && getComputedStyle(t.tHead).position === "sticky").length,
       tcCab: [...document.querySelectorAll("#view table.tc")].filter((t) => t.tHead && getComputedStyle(t.tHead).display !== "none").length,
@@ -213,4 +216,4 @@ for (const [tema, escuro] of [["", false], ["", true], ["gala", false], ["gala",
 
 await nav.close(); srv.close();
 if (falhas.length) { console.log("FALHOU:\n- " + falhas.join("\n- ")); process.exit(1); }
-console.log("ok: cabeçalho fixo nas tabelas (1280, 1024, temas, impressão e 390 px)");
+console.log("ok: cabeçalho fixo nas tabelas (1280, 1440, 1024, temas, impressão e 390 px)");
