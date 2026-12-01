@@ -30,6 +30,10 @@ const srv = createServer(async (req, res) => {
 await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
 const falhas = [];
+// --hoje=AAAA-MM-DD fixa a data do navegador (relógio do Playwright), para conferir a virada do mês (#106):
+//   node mock.mjs --hoje=2026-12-01   (dia 1º)    node mock.mjs --hoje=2026-12-15   (meio do mês)
+const HOJE_FIXO = (process.argv.find((a) => a.startsWith("--hoje=")) || "").slice(7) || null;
+if (HOJE_FIXO) console.log("mock: data do navegador fixada em " + HOJE_FIXO);
 const nav = await chromium.launch();
 await mkdir(PRINTS, { recursive: true });
 function checa(cond, msg) { if (!cond) falhas.push(msg); }
@@ -83,6 +87,7 @@ const TELAS = [
 
 async function rodar(largura) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
+  if (HOJE_FIXO) await ctx.clock.setFixedTime(new Date(HOJE_FIXO + "T10:00:00"));
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));

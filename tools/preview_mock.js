@@ -295,7 +295,7 @@
       /* produção, vendas, perdas (só no período do livro) */
       if(noLivro){['feijoada','molho','estrog'].forEach(function(k){produzir(d,k);});
         if(w===3||w===0||d===HOJE)baixar(d);
-        if(gpDias(INI,d)%9===4)desperdicio(d);}
+        if(gpDias(INI,d)%9===4||d===HOJE||(d===diasSoma(HOJE,-1)&&ymDe(d)===YM))desperdicio(d);}   // hoje e ontem (se for do mesmo mês) sempre têm desperdício: a tela é do mês atual e não pode abrir vazia no dia 1º (#106)
       /* despesas variáveis */
       var dia=+d.slice(8,10);
       if(dia===20)despesa(d,'Impostos','Simples Nacional','DAS Simples Nacional',(receitaMes[ymSoma(ym,-1)]||RECEITA_DIA*30)*0.062,'Boleto');
