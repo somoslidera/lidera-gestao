@@ -134,6 +134,20 @@ tbody tr:hover{background:#FAFBFC}
 .scroll-x tbody td .icon-btn{width:30px;height:30px}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 th.num{text-align:right}td.num{font-family:var(--font-num)}
+/* cabeçalho fixo ao rolar (#125): o <thead> de toda tabela da tela (#view) e das janelas gruda no topo de quem rola
+   (no computador o #view; até 900 px a página). Só tela a partir de 641 px: no celular a table.tc vira cartões e a impressão não muda.
+   O .scroll-x (overflow-x:auto) prenderia o cabeçalho nele mesmo: thfAjusta() o solta (thf-solto) quando a tabela cabe na largura
+   e, quando ela é mais larga que a tela, dá ao invólucro a altura da área visível (thf-alto), para o cabeçalho grudar ali dentro.
+   Tabela dentro de tabela (detalhe do Fluxo por Semana/Mês) e data-thf="nao" ficam como estavam. */
+@media screen and (min-width:641px){
+  :where(#view,.modal) table>thead{position:sticky;top:0;z-index:3}
+  :where(#view,.modal) table table>thead,:where(#view,.modal) table[data-thf="nao"]>thead{position:static}
+  :where(#view,.modal) table>thead>tr>th{background:var(--card)}
+  table.thf-preso>thead>tr:last-child>th{box-shadow:inset 0 -1px 0 var(--line),0 6px 8px -6px rgba(16,32,63,.22)}
+  body.dark table.thf-preso>thead>tr:last-child>th{box-shadow:inset 0 -1px 0 var(--line),0 6px 8px -6px rgba(0,0,0,.6)}
+  .thf-solto{overflow-x:clip!important;overflow-y:visible!important}
+  .thf-alto{overflow:auto!important;max-height:var(--thf-alt,70vh)}
+}
 .tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600}
 .tag-green{background:var(--green-bg);color:var(--green)}.tag-red{background:var(--red-bg);color:var(--red)}
 .tag-amber{background:var(--amber-bg);color:var(--amber)}.tag-navy{background:var(--blue-bg);color:var(--navy)}
