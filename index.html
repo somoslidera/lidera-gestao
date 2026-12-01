@@ -943,6 +943,50 @@ body.dark .fcard-acts .edit{color:#9DB4E8}
 .frow{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
 .frow .l{color:var(--muted)}
 .frow.div{border-top:1px solid var(--line);margin-top:6px;padding-top:9px}
+/* grade compacta de fichas (#58): 4 colunas no computador (3 em tela média), 1 no celular (cartão deitado) */
+.fgrid.fgrid2{grid-template-columns:repeat(auto-fill,minmax(max(214px,calc((100% - 42px)/4)),1fr));gap:14px}
+.fcard.fc2{padding:0;display:flex;flex-direction:column;min-width:0;border-radius:14px}
+.fcard.fc2:hover{transform:none}
+.fc-foto{position:relative;height:104px;border-radius:13px 13px 0 0;overflow:hidden;cursor:pointer;flex-shrink:0;background:var(--bg)}
+.fc-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.fc-ph{background:linear-gradient(135deg,hsl(var(--h) 62% 90%),hsl(calc(var(--h) + 24) 58% 82%));color:hsl(var(--h) 48% 32%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+body.dark .fc-ph{background:linear-gradient(135deg,hsl(var(--h) 34% 24%),hsl(calc(var(--h) + 24) 32% 18%));color:hsl(var(--h) 60% 80%)}
+.fc-ph-ic svg{width:28px;height:28px;opacity:.8}
+.fc-ph-cat{font-size:11px;font-weight:600;letter-spacing:.3px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
+.fc-selos{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+.fc-selos .fcard-badge{margin:0;font-size:11px;padding:2px 8px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.fc-corpo{padding:10px 12px 10px;display:flex;flex-direction:column;flex:1;min-width:0}
+.fc2 .fcard-nm{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.fc2 .fcard-sub{margin-top:2px;font-size:11.5px}
+.fc-num{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;margin-top:auto;padding-top:9px}
+.fc-pill{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.fc-cel{min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.fc-cel small{font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.4px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-cel b{font-size:13px;font-weight:700;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.fc-num .fc-cel:first-child{grid-column:auto}
+.fc-acts{display:flex;align-items:center;gap:6px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+.fc-acts .fc-edit{flex:1;justify-content:center}
+.fc-acts .fc-mais{width:38px;padding:0;justify-content:center;font-size:18px;line-height:1}
+.fc-dd .dd-menu{min-width:190px;bottom:calc(100% + 6px);top:auto}
+.fc-dd .dd-menu svg{width:15px;height:15px}
+.fc-dd .dd-menu .fc-del{color:var(--red)}
+.fcard.fc-nova{border:2px dashed var(--line);background:transparent;align-items:center;justify-content:center;gap:8px;min-height:120px;color:var(--navy);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.fcard.fc-nova:hover{border-color:var(--gold);color:var(--gold);box-shadow:none}
+body.dark .fcard.fc-nova{color:#9DB4E8}
+.fc-nova-ic{width:38px;height:38px;border-radius:50%;background:var(--amber-bg);color:var(--gold);display:flex;align-items:center;justify-content:center}
+.fc-nova-ic svg{width:20px;height:20px}
+@media(max-width:640px){
+  .fgrid.fgrid2{grid-template-columns:1fr;gap:10px}
+  .fcard.fc2{flex-direction:row}
+  .fc2 .fc-foto{width:96px;height:auto;min-height:128px;border-radius:13px 0 0 13px}
+  .fc2 .fc-ph-cat{display:none}
+  .fc2 .fc-selos{left:5px;top:5px;right:5px}
+  .fc2 .fc-selos .fcard-badge{font-size:10px;padding:2px 6px}
+  .fc-acts .fc-edit,.fc-acts .fc-mais{min-height:40px}
+  .fc-acts .fc-mais{width:44px}
+  .fcard.fc-nova{flex-direction:row;min-height:56px}
+  .fc-dd .dd-menu{top:auto;bottom:12px}
+}
 
 /* ficha modular */
 .mod-cost{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
@@ -4614,7 +4658,7 @@ function viewFichas(){
   <div class="section-head">${mselHTML('fichaCatDd',{rot:'Mostrar',todos:'Todas',sel:fichaFiltro==='Todas'?'':fichaFiltro,nTodos:fichas.length+preparados.length+modulares.length,cb:'fichaCatSet',buscaPh:'Buscar categoria…',
       ops:cats.filter(c=>c!=='Todas').map(c=>({k:c,n:c==='Preparado'?preparados.length:c==='Modular'?modulares.length:c==='Produtos finais'?fichas.filter(f=>fRev(f)).length:c==='Sem estoque de saída'?semArm:c==='Com pendência'?pendRec.size:fichas.filter(f=>f.cat===c).length,cor:(c==='Sem estoque de saída'||c==='Com pendência')?'var(--red)':''}))})}
     <input class="input" id="fichaBusca" value="${esc(buscaFicha)}" style="max-width:260px" placeholder="🔎 Buscar ficha por nome..." oninput="buscaFicha=this.value;filtrarCards(this,'#fgrid')"></div>
-  ${temAlgo?`<div class="fgrid" id="fgrid">${cards}</div>`:emptyState('Nenhuma ficha técnica','Monte seus pratos a partir dos insumos.','editFicha()')}`;
+  ${temAlgo?`<div class="fgrid fgrid2" id="fgrid">${fichaNovaCard(fichaFiltro)}${cards}</div>`:emptyState('Nenhuma ficha técnica','Monte seus pratos a partir dos insumos.','editFicha()')}`;
   if(buscaFicha){const _e=$('#fichaBusca');if(_e)filtrarCards(_e,'#fgrid');}
 }
 /* marcar em lote quais preparados são subproduto (estoque próprio). Começa com todos marcados: o dono desmarca o que é feito na hora.
@@ -4674,25 +4718,39 @@ function fichasArmLoteModal(){const arms=setoresSemPrincipal();if(!arms.length)r
 function fichasArmLoteVisiveis(){return Object.values(DB.fichas).filter(f=>(!_flCat||f.cat===_flCat)&&(!_flQ||lmNorm(f.nome).includes(lmNorm(_flQ))));}
 function fichasArmLoteMarcar(){const v=fichasArmLoteVisiveis().map(f=>f.id);if(!v.length)return;const todas=v.every(id=>_flSel.has(id));v.forEach(id=>todas?_flSel.delete(id):_flSel.add(id));fichasArmLoteModal();}
 function fichasArmLoteAplicar(){const arm=(($('#fl_arm')||{}).value)||'';if(!arm||!estArm(arm))return toast('Escolha o estoque');if(!_flSel.size)return toast('Marque ao menos uma ficha');let n=0;_flSel.forEach(id=>{const f=DB.fichas[id];if(f){f.armVenda=arm;n++;}});_flSel=new Set();save();toast(n+' ficha(s) agora saem de '+estArmNome(arm));fichasArmLoteModal();if(typeof viewFichas==='function'&&document.querySelector('#fgrid'))viewFichas();}
+/* ===== Grade de fichas (#58): cartão compacto com foto (ou placeholder pela categoria), nome e categoria, uma linha de
+   números (CMV % · Venda · MC, os mesmos de antes: balcão) e Editar + menu ⋯. Os selos (Revenda, Preparado…) ficam sobre a
+   foto, então nunca espremem o nome (critério da #83 para as fichas). Produtos, Embalagem e Rendimento ficam na edição. */
+const FC_HUES=[18,140,205,275,42,335,172,226,96,8];
+function fcHue(cat){const s=lmNorm(cat||'—');let h=0;for(let k=0;k<s.length;k++)h=(h*31+s.charCodeAt(k))>>>0;return FC_HUES[h%FC_HUES.length];}
+/* foto: só imagem em data: ou http(s) entra no src (a foto é gravada pela própria edição da ficha, em data:image) */
+function fcFotoOk(u){u=(u||'')+'';return /^data:image\//i.test(u)||/^https?:\/\//i.test(u)?u:'';}
+function fcFotoHTML(foto,cat,selos,acao){const u=fcFotoOk(foto);
+  return `<div class="fc-foto${u?'':' fc-ph'}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
+function fcNumHTML(cels){return `<div class="fc-num">${cels.map(c=>c.pill!=null?`<span class="fc-pill ${c.cls||''}" title="${esc(c.t||'')}">${c.pill}</span>`:`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l}</small><b${c.c?` style="color:${c.c}"`:''}>${c.v}</b></span>`).join('')}</div>`;}
+function fcActsHTML(editar,itens){return `<div class="fc-acts no-print"><button class="btn btn-ghost btn-sm fc-edit" onclick="${editar}">Editar</button>`
+  +`<div class="dd fc-dd"><button class="btn btn-ghost btn-sm fc-mais" aria-label="Mais ações" title="Mais ações" onclick="event.stopPropagation();ddToggle(this)">⋯</button><div class="dd-menu" onclick="ddFechar()">${itens.map(x=>`<button class="btn btn-ghost${x.perigo?' fc-del':''}" data-acao="${x.k}" onclick="${x.on}"${x.t?` title="${esc(x.t)}"`:''}>${x.ic||''} ${x.l}</button>`).join('')}</div></div></div>`;}
+function fichaImprimirCard(id){if(!DB.fichas[id])return;draftFichaId=id;imprimirFicha();}
+function fichaNovaCard(filtro){const [on,l]=filtro==='Preparado'?['novoPreparado()','Novo preparado']:filtro==='Modular'?['editModular()','Nova ficha modular']:['editFicha()','Nova ficha'];
+  return `<button type="button" class="fcard fc2 fc-nova no-print" onclick="${on}"><span class="fc-nova-ic">${icoPlus}</span><span>${l}</span></button>`;}
 function fichaCard(f,fixosPct){
   const m=metricasFicha(f);
-  const insumos=custoFicha(f)/(f.porcoes||1), emb=f.custoEmbalagem||0, custo=insumos+emb;
-  const preco=m.balcao.preco, cmv=m.balcao.cmv;
-  const peso=pesoFichaKg(f)*1000;
-  const rend=(f.rendGramas>0)?`${nNum(f.rendGramas)} ${uSym(f.rendUni||'g')}`:(peso>0?`${fmtN(peso)}gr`:`${fmtN(f.porcoes||1)} porç${(f.porcoes||1)>1?'ões':'ão'}`);
-  const cmvCls=cmvClasse(cmv);const badge=(fRev(f)?`<span class="fcard-badge tag-navy" title="${f.revDose?'Dose de produto de revenda: baixa só os ml da dose':'Produto de revenda: ficha espelho mantida pelo cadastro do produto'}" style="margin-right:4px">${f.revDose?'Dose':'Revenda'}</span>`+(!f.revDose&&revendaSemConteudo(DB.insumos[f.insumoId])?`<span class="fcard-badge tag-red" title="Falta dizer quanto tem cada unidade no cadastro do produto (Como você compra)" style="margin-right:4px">sem conteúdo</span>`:''):'')+(preco>0?`<span class="fcard-badge ${cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red'}">CMV ${fmtPct(cmv)}</span>`:`<span class="fcard-badge tag-amber">sem preço</span>`);
-  return `<div class="fcard" data-nome="${esc(f.nome)}">
-    <div class="fcard-top"><div class="fcard-ic">${icoFicha}</div>
-      <div style="min-width:0"><div class="fcard-nm">${esc(f.nome)}</div><div class="fcard-sub">${esc(f.cat||'—')}${f.criada?' · criada '+f.criada:''}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}</div></div>${badge}</div>
-    <div class="fcard-acts"><span>${(f.comps||[]).length} insumos</span>
-      <button class="fc-del" onclick="delFicha('${f.id}')">${icoTrash} Excluir</button>
-      <button onclick="duplicarFicha('${f.id}')">${icoCopy} Duplicar</button>
-      <a class="edit" onclick="editFicha('${f.id}')">Editar ↗</a></div>
-    <div class="frow"><span class="l">Produtos</span><b>${fmtBRL(insumos)}</b></div>
-    <div class="frow"><span class="l">Embalagem</span><b>${fmtBRL(emb)}</b></div>
-    <div class="frow div"><span class="l">Rendimento</span><b>${rend}</b></div>
-    <div class="frow"><span class="l">Custo</span><b>${fmtBRL(custo)}</b></div>
-    <div class="frow"><span class="l">Valor de Venda</span><b>${preco>0?fmtBRL(preco):'—'}</b></div>
+  const preco=m.balcao.preco, cmv=m.balcao.cmv, mc=m.balcao.mc;
+  const cmvCls=cmvClasse(cmv);
+  const selos=fRev(f)?`<span class="fcard-badge tag-navy" title="${f.revDose?'Dose de produto de revenda: baixa só os ml da dose':'Produto de revenda: ficha espelho mantida pelo cadastro do produto'}">${f.revDose?'Dose':'Revenda'}</span>`+(!f.revDose&&revendaSemConteudo(DB.insumos[f.insumoId])?`<span class="fcard-badge tag-red" title="Falta dizer quanto tem cada unidade no cadastro do produto (Como você compra)">sem conteúdo</span>`:''):'';
+  const sub=`${esc(f.cat||'—')}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}`;
+  const num=fcNumHTML([
+    preco>0?{pill:'CMV '+fmtPct(cmv),cls:cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red',t:'CMV no balcão'}:{pill:'sem preço',cls:'tag-amber',t:'Sem preço de venda no balcão'},
+    {l:'Venda',v:preco>0?fmtBRL(preco):'—',t:'Preço de venda no balcão'},
+    {l:'MC',v:preco>0?fmtBRL(mc):'—',c:preco>0?(mc<0?'var(--red)':'var(--green)'):'',t:'Margem de contribuição no balcão'}]);
+  return `<div class="fcard fc2" data-nome="${esc(f.nome)}" data-id="${esc(f.id)}">
+    ${fcFotoHTML(f.foto,f.cat,selos,`editFicha('${f.id}')`)}
+    <div class="fc-corpo"><div class="fcard-nm" title="${esc(f.nome)}">${esc(f.nome)}</div><div class="fcard-sub">${sub}</div>
+    ${num}
+    ${fcActsHTML(`editFicha('${f.id}')`,[
+      {k:'duplicar',l:'Duplicar',ic:icoCopy,on:`duplicarFicha('${f.id}')`},
+      {k:'imprimir',l:'Imprimir',ic:'🖨️',on:`fichaImprimirCard('${f.id}')`,t:'Ficha técnica para deixar na cozinha'},
+      {k:'excluir',l:'Excluir',ic:icoTrash,on:`delFicha('${f.id}')`,perigo:true}])}</div>
   </div>`;
 }
 /* ===== PORÇÃO do preparado (09/11/2026, pedido da Mania Caseira): quanto é uma porção (na unidade-base g/ml/un) e como se chama
@@ -4705,20 +4763,19 @@ function prepPorcaoTxt(p,qtdUni){const n=prepPorcoesDe(p,qtdUni);if(n==null)retu
 function prepCustoPorcao(p){const pz=prepPorcao(p);return pz?custoInsumoBase(p)*pz.base:null;}
 function preparadoCard(p){
   const custoTotal=custoInsumoBase(p)*((p.rendimento||1)*(TO_BASE[p.uni]||1)), custoUnit=custoInsumoBase(p);
-  return `<div class="fcard" data-nome="${esc(p.nome)}">
-    <div class="fcard-top"><div class="fcard-ic" style="background:rgba(29,53,115,.12);color:var(--navy)">${icoFicha}</div>
-      <div style="min-width:0"><div class="fcard-nm">${esc(p.nome)}</div><div class="fcard-sub">Preparado · ${esc(p.cat||'—')}${recPendTxt(p)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(p)+'</span>':''}</div></div>
-      <span class="fcard-badge tag-navy">Preparado</span></div>
-    <div class="fcard-acts"><span>${(p.comps||[]).length} ingredientes</span>
-      <button class="fc-del" onclick="delInsumo('${p.id}')">${icoTrash} Excluir</button>
-      <button onclick="duplicarPreparado('${p.id}')">${icoCopy} Duplicar</button>${prepPorcao(p)?`<button onclick="prepNovoTamanho('${p.id}')" title="Mesmo preparado com outra porção, como item separado no estoque">${icoCopy} Outro tamanho</button>`:''}
-      <button onclick="imprimirPreparado('${p.id}')" title="Ficha do preparado para deixar na cozinha">🖨️ Imprimir</button>
-      <a class="edit" onclick="editPreparado('${p.id}')">Editar ↗</a></div>
-    <div class="frow"><span class="l">Custo da receita</span><b>${fmtBRL(custoTotal)}</b></div>
-    <div class="frow div"><span class="l">Rendimento</span><b>${estQ(p.rendimento,uSym(p.uni))}${prepPorcao(p)?` <span style="color:var(--muted);font-weight:500">= ${prepPorcaoTxt(p,p.rendimento||1)}</span>`:''}</b></div>
-    <div class="frow"><span class="l">Custo por ${bSym(p.uni)}</span><b>${fmtBRL(custoUnit)}</b></div>
-    ${prepPorcao(p)?`<div class="frow"><span class="l">Custo por ${esc(prepPorcao(p).nome)} <span class="gp-mini">${estQ(prepPorcao(p).base,bSym(p.uni))}</span></span><b style="color:var(--navy)">${fmtBRL(prepCustoPorcao(p))}</b></div>`:''}
-    <div style="font-size:11.5px;color:var(--soft);margin-top:8px">Usado como ingrediente nas fichas.</div>
+  const pz=prepPorcao(p);
+  const num=fcNumHTML([{l:'Receita',v:fmtBRL(custoTotal),t:'Custo da receita inteira'},
+    pz?{l:'Por '+esc(pz.nome),v:fmtBRL(prepCustoPorcao(p)),c:'var(--navy)',t:'Custo por '+pz.nome+' de '+estQ(pz.base,bSym(p.uni))}:{l:'Por '+bSym(p.uni),v:fmtBRL(custoUnit),t:'Custo por '+bSym(p.uni)},
+    {l:'Rende',v:estQ(p.rendimento,uSym(p.uni)),t:pz?'Rende '+prepPorcaoTxt(p,p.rendimento||1):'Rendimento da receita'}]);
+  return `<div class="fcard fc2" data-nome="${esc(p.nome)}" data-id="${esc(p.id)}" data-tipo="preparado">
+    ${fcFotoHTML(p.foto,p.cat,`<span class="fcard-badge tag-navy">Preparado</span>`,`editPreparado('${p.id}')`)}
+    <div class="fc-corpo"><div class="fcard-nm" title="${esc(p.nome)}">${esc(p.nome)}</div><div class="fcard-sub">${esc(p.cat||'—')}${recPendTxt(p)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(p)+'</span>':''}</div>
+    ${num}
+    ${fcActsHTML(`editPreparado('${p.id}')`,[
+      {k:'duplicar',l:'Duplicar',ic:icoCopy,on:`duplicarPreparado('${p.id}')`}]
+      .concat(pz?[{k:'tamanho',l:'Outro tamanho',ic:icoCopy,on:`prepNovoTamanho('${p.id}')`,t:'Mesmo preparado com outra porção, como item separado no estoque'}]:[])
+      .concat([{k:'imprimir',l:'Imprimir',ic:'🖨️',on:`imprimirPreparado('${p.id}')`,t:'Ficha do preparado para deixar na cozinha'},
+      {k:'excluir',l:'Excluir',ic:icoTrash,on:`delInsumo('${p.id}')`,perigo:true}]))}</div>
   </div>`;
 }
 function duplicarFicha(id){const f=DB.fichas[id];if(!f)return;const c=JSON.parse(JSON.stringify(f));c.id=uid();c.nome=f.nome+' (cópia)';c.criada=hoje();delete c.revenda;delete c.revDose;delete c.nomeAuto;delete c.insumoId;DB.fichas[c.id]=c;save();viewFichas();toast('Ficha duplicada');}
@@ -4882,17 +4939,14 @@ function saveModular(){const m=draftMod;if(!(m.nome||'').trim())return toast('In
 function modularFichaCard(m){
   const pad=custoModular(m,'padrao'),mn=custoModular(m,'min'),mx=custoModular(m,'max');
   const nOpc=(m.modulos||[]).reduce((s,mod)=>s+(mod.opcoes||[]).length,0);
-  return `<div class="fcard" data-nome="${esc(m.nome)}">
-    <div class="fcard-top"><div class="fcard-ic">${icoFicha}</div>
-      <div style="min-width:0"><div class="fcard-nm">${esc(m.nome)}</div><div class="fcard-sub">${esc(m.cat||'—')}${m.criada?' · criada '+m.criada:''}</div></div>
-      <span class="fcard-badge" style="background:var(--amber-bg);color:var(--gold)">Modular</span></div>
-    <div class="fcard-acts"><span>${(m.modulos||[]).length} módulos · ${nOpc} opções</span>
-      <button onclick="delModular('${m.id}')">${icoTrash} Excluir</button>
-      <button onclick="duplicarModular('${m.id}')">${icoCopy} Duplicar</button>
-      <a class="edit" onclick="editModular('${m.id}')">Editar ↗</a></div>
-    <div class="frow"><span class="l">Preço base</span><b>${fmtBRL(m.precoBase||0)}</b></div>
-    <div class="frow div"><span class="l">Custo padrão</span><b style="color:var(--gold)">${fmtBRL(pad)}</b></div>
-    <div class="frow"><span class="l">Custo mín → máx</span><b><span style="color:var(--green)">${fmtBRL(mn)}</span> → <span style="color:var(--red)">${fmtBRL(mx)}</span></b></div>
+  const num=fcNumHTML([{l:'Preço base',v:fmtBRL(m.precoBase||0)},{l:'Custo padrão',v:fmtBRL(pad),c:'var(--gold)',t:'Custo de '+fmtBRL(mn)+' a '+fmtBRL(mx)+' conforme as opções'},
+    {l:'Opções',v:`${(m.modulos||[]).length} · ${nOpc}`,t:(m.modulos||[]).length+' módulos · '+nOpc+' opções'}]);
+  return `<div class="fcard fc2" data-nome="${esc(m.nome)}" data-id="${esc(m.id)}" data-tipo="modular">
+    ${fcFotoHTML('',m.cat,`<span class="fcard-badge" style="background:var(--amber-bg);color:var(--gold)">Modular</span>`,`editModular('${m.id}')`)}
+    <div class="fc-corpo"><div class="fcard-nm" title="${esc(m.nome)}">${esc(m.nome)}</div><div class="fcard-sub">${esc(m.cat||'—')}</div>
+    ${num}
+    ${fcActsHTML(`editModular('${m.id}')`,[{k:'duplicar',l:'Duplicar',ic:icoCopy,on:`duplicarModular('${m.id}')`},
+      {k:'excluir',l:'Excluir',ic:icoTrash,on:`delModular('${m.id}')`,perigo:true}])}</div>
   </div>`;
 }
 function duplicarModular(id){const m=DB.modulares[id];if(!m)return;const c=JSON.parse(JSON.stringify(m));c.id=uid();c.nome=m.nome+' (cópia)';c.criada=hoje();DB.modulares[c.id]=c;save();viewFichas();toast('Ficha modular duplicada');}
