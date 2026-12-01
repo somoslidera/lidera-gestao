@@ -121,6 +121,12 @@ async function retrato(pag) {
   }, [PROPS, NUM_SEL, elsDe.toString()]);
 }
 const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Function("return (" + fn + ")()")(); idx.forEach((i) => { if (els[i]) els[i].style.visibility = "hidden"; }); }, [idx, elsDe.toString()]);
+// Cabeçalho fixo das tabelas (#125, conferido em thead-fixo.mjs): o thead ficou sticky (o navegador o desenha numa camada
+// própria, e o texto muda de suavização), o th ganhou o fundo do cartão (antes transparente, sobre o mesmo cartão) e a tabela
+// mais larga que a tela rola num quadro com altura própria. Na comparação com a main, esses efeitos são desfeitos na página
+// daqui (um <style> não entra no retrato); todo o resto continua tendo de bater.
+const neutro125 = (pag) => pag.evaluate(() => { if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
+  st.textContent = "@media screen and (min-width:641px){#view table>thead{position:static!important}#view table>thead>tr>th{background-color:transparent!important}.thf-alto{max-height:none!important}}"; document.head.appendChild(st); });
 let comparacoes = 0, numsTrocados = 0;
 // uma combinação (largura × modo): devolve as falhas e quantos números trocaram de fonte
 async function compararModo(largura, modo) {
@@ -129,7 +135,7 @@ async function compararModo(largura, modo) {
   const a = await abrir(atual.url, largura, modo, "");
   const b = await abrir(base.url, largura, modo, "");
   for (const tela of TELAS) {
-    await irPara(a.pag, tela); await irPara(b.pag, tela);
+    await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);
     const nome = `desligado ${largura} ${modo} ${tela}`;
     checa(ra.tema === null, `${nome}: body ganhou data-tema="${ra.tema}"`);
