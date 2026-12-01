@@ -6344,7 +6344,26 @@ function metasAno(ano){DB.fin=DB.fin||{};if(!DB.fin.metasFat||typeof DB.fin.meta
 function metaRefLancada(ym){const p=ym.split('-');const ymAnt=(+p[0]-1)+'-'+p[1];return lancMes(ymAnt).filter(l=>grupoTipo(l.grupo)==='receita').reduce((s,l)=>s+(+l.valor||0),0);}
 function metasDoMes(ym){const ano=ym.slice(0,4);const cfg=metasAno(ano);const m=cfg.meses[ym]||{};const refL=metaRefLancada(ym);const refManual=m.ref!=null&&m.ref!==''&&+m.ref>0;const ref=refManual?+m.ref:refL;
   const minimo=+m.minimo||0;const realista=+m.realista||0;const desafiador=+m.desafiador||0;
-  return {ym,ref,refManual,refLancada:refL,minimo,realista,desafiador,tem:!!(minimo||realista||desafiador)};}
+  return {ym,ref,refManual,refLancada:refL,minimo,realista,desafiador,tem:!!(minimo||realista||desafiador),repetidaDe:metaRepetidaDe(m)};}
+/* ===== META REPETIDA (#136) =====
+   O mês de hoje sem meta recebe as três metas do mês anterior, gravadas, com a marca de origem m.repetida={de:'AAAA-MM',min,rea,des}.
+   Quando grava: só quando alguém que edita metas (Financeiro completo) abre o Dashboard ou Parâmetros › Metas de faturamento.
+   Não fica no normData de propósito: o normData roda ao abrir o app e gravaria no banco de todos os clientes sem ninguém ver.
+   Regras: só o mês de hoje; só se o anterior tem meta (nunca inventa); nunca sobrescreve: campo digitado ou apagado à mão
+   (valor '' gravado) conta como decisão e o mês não é preenchido. Idempotente: depois de copiar, o mês deixa de estar vazio.
+   A marca só vale enquanto os valores forem os copiados: editar apaga a marca, e uma aba antiga que edite sem apagá-la também a derruba. */
+function ymAnterior(ym){const [y,m]=ym.split('-').map(Number);return m===1?(y-1)+'-12':y+'-'+String(m-1).padStart(2,'0');}
+function ymCurto(ym){return MESES_CURTOS[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);}
+function metaRepetidaDe(m){const r=m&&m.repetida;if(!r||typeof r!=='object'||!/^\d{4}-\d{2}$/.test(r.de||''))return '';
+  return ((+m.minimo||0)===(+r.min||0)&&(+m.realista||0)===(+r.rea||0)&&(+m.desafiador||0)===(+r.des||0))?r.de:'';}
+function podeMetas(){return podeArea('financeiro')&&!finSoLanc();}
+function metaMesCru(ym){const mf=(DB.fin&&DB.fin.metasFat)||{};const a=mf[ym.slice(0,4)];return (a&&a.meses&&a.meses[ym])||null;}
+function metasRepetirMesAtual(){if(!podeMetas())return false;const ym=hojeISO().slice(0,7);
+  const m=metaMesCru(ym);if(m&&['minimo','realista','desafiador'].some(k=>m[k]!=null))return false;   // já tem meta (ou alguém apagou à mão): não mexe
+  const ant=ymAnterior(ym);const a=metaMesCru(ant);if(!a)return false;
+  const v=k=>(+a[k]>0)?+a[k]:'';const min=v('minimo'),rea=v('realista'),des=v('desafiador');if(!(min||rea||des))return false;   // mês anterior sem meta: não inventa
+  const cfg=metasAno(ym.slice(0,4));cfg.meses[ym]=Object.assign(cfg.meses[ym]||{},{minimo:min,realista:rea,desafiador:des,repetida:{de:ant,min:+min||0,rea:+rea||0,des:+des||0}});
+  return true;}
 function diasTrabEntre(de,ate){if(!de||!ate||ate<de)return 0;const ds=diasTrabalho();let n=0;const a=new Date(de+'T12:00:00'),b=new Date(ate+'T12:00:00');for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(ds.includes(d.getDay())&&!feriadoFechado(d.toISOString().slice(0,10)))n++;}return n;}
 function diasTrabMes(ym){const [y,m]=ym.split('-').map(Number);const ld=new Date(y,m,0).getDate();return diasTrabEntre(ym+'-01',ym+'-'+String(ld).padStart(2,'0'));}
 /* metas somadas num período (mês atual, últimos 3, ano…) */
