@@ -86,6 +86,9 @@ const AJUDA = `window.__ot={
   lateral(){return document.documentElement.scrollWidth>document.documentElement.clientWidth+1;}
 };`;
 
+// Com o cabeçalho fixo (#138), o th de outra tabela (ou o botão Simular) pode ficar por cima do ponto do clique
+// quando o Playwright rola só o necessário. Centraliza o th antes de clicar, como a pessoa faz ao ver a tabela.
+async function clicaTh(pag) { await pag.locator('[data-teste="th"]').evaluate((e) => e.scrollIntoView({ block: "center" })); await pag.waitForTimeout(80); await pag.click('[data-teste="th"]'); }
 async function abrirTela(pag, js) { await pag.evaluate(js); await pag.waitForTimeout(1100); }
 async function marcarTh(pag, hs, lab, i = 0) {
   return pag.evaluate(([hs, lab, i]) => { document.querySelectorAll("[data-teste]").forEach((e) => e.removeAttribute("data-teste"));
@@ -136,7 +139,7 @@ async function rodar(largura) {
           const clic = await marcarTh(pag, hs, lab);
           checa(clic, `${tag}: cabeçalho ${lab} não é clicável`);
           if (!clic) break;
-          await pag.click('[data-teste="th"]');
+          await clicaTh(pag);
         }
         await pag.waitForTimeout(250);
         const r = await pag.evaluate(([hs, lab, tipo, d]) => { const ts = __ot.tabelas(hs); const prob = ts.map((t) => __ot.confere(t, lab, tipo, d)).filter((x) => x && !/nenhuma comparação/.test(x));
@@ -167,7 +170,7 @@ async function rodar(largura) {
   checa(lc >= 0, `${largura}px lista-compras: nenhum fornecedor com 3 itens para testar a edição`);
   if (lc >= 0) {
     if (mob) { await pag.evaluate((i) => { const t = __ot.tabelas(["Qtd a pedir"])[i]; t.querySelector(".ord-th[data-ordc]"); }, lc); }
-    await marcarTh(pag, ["Qtd a pedir"], "Qtd a pedir", lc); await pag.click('[data-teste="th"]'); await pag.waitForTimeout(250);
+    await marcarTh(pag, ["Qtd a pedir"], "Qtd a pedir", lc); await clicaTh(pag); await pag.waitForTimeout(250);
     const antes = await pag.evaluate((i) => { const t = __ot.tabelas(["Qtd a pedir"])[i]; const tr = t.tBodies[0].rows[0]; tr.querySelector("input").setAttribute("data-teste", "qtd"); return { ids: __ot.ids(t), n: tr.getAttribute("data-n") }; }, lc);
     await pag.click('[data-teste="qtd"]'); await pag.fill('[data-teste="qtd"]', "9999"); await pag.waitForTimeout(500);
     const durante = await pag.evaluate((i) => __ot.ids(__ot.tabelas(["Qtd a pedir"])[i]), lc);
@@ -203,7 +206,7 @@ async function rodar(largura) {
   if (mob && !gpTem) notas.push(`${largura}px gestão de projetos: no celular a carteira aparece em cartões (sem tabela)`);
   const gp = gpTem ? await marcarTh(pag, ["Cliente", "Situação", "Etapa atual"], "Cliente") : !mob;
   if (gpTem || !mob) checa(gp, `${largura}px gestão de projetos: cabeçalho Cliente não é clicável`);
-  if (gp && gpTem) { await pag.click('[data-teste="th"]'); await pag.waitForTimeout(250); await pag.click('[data-teste="th"]'); await pag.waitForTimeout(250);
+  if (gp && gpTem) { await clicaTh(pag); await pag.waitForTimeout(250); await clicaTh(pag); await pag.waitForTimeout(250);
     const r = await pag.evaluate(() => __ot.confere(__ot.tabelas(["Cliente", "Situação", "Etapa atual"])[0], "Cliente", "t", -1)); checa(!r, `${largura}px gestão de projetos: ${r}`);
     if (!mob) await pag.screenshot({ path: join(PRINTS, `ordenar-gestao-${largura}.png`) }); }
 
