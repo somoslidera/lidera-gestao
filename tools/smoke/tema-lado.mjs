@@ -16,6 +16,12 @@ const PRINTS = join(AQUI, "prints");
 const tema = process.argv[2] || "gala";
 const TELAS = ["dashboard", "posicao", "contar", "contar-janela"];
 const falhas = [];
+// Com TEMAS_OPCIONAIS=false no index.html (desligado até o lançamento, #167) nenhuma direção liga: não há o que comparar.
+// O tema desligado (escolha salva ignorada, Aparência sem a escolha) é conferido em tema.mjs.
+if (/const TEMAS_OPCIONAIS\s*=\s*false/.test(await readFile(join(SITE, "index.html"), "utf8"))) {
+  console.log("tema-lado: pulado (temas opcionais desligados até o lançamento, #167; ver tema.mjs)");
+  process.exit(0);
+}
 
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css" };
 const srv = createServer(async (req, res) => {

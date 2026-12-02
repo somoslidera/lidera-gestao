@@ -107,6 +107,31 @@ async function rodar(largura) {
   e = await est();
   checa(e.v && pag.url().startsWith(BASE), `${L}: ‹ até o começo deveria parar no app ${pag.url()} ${JSON.stringify(e)}`);
 
+  // #66: 1ª tela do Flow com uma janela aberta e fechada no X (a entrada da janela fica no histórico).
+  // ‹ não pode ficar ativo (voltaria à mesma tela) e o voltar do navegador não pode pular para fora do app.
+  const p2 = await ctx.newPage();
+  p2.on("pageerror", (e) => erros.push(String(e)));
+  await p2.goto("about:blank");   // página anterior, como quem abre o link vindo de outro site
+  await p2.goto(BASE + "/?demo=base#/estoque/posicao", { waitUntil: "load" });
+  await p2.waitForTimeout(2500);
+  const e2 = () => p2.evaluate(() => typeof current === "undefined" ? { fora: location.href } : ({ c: current, et: estoqueTab, h: location.hash, v: document.getElementById("rnVoltar").disabled }));
+  let f = await e2();
+  checa(f.c === "estoque" && f.et === "contagem" && f.v, `${L} #66: abrir pelo endereço da Posição ${JSON.stringify(f)}`);
+  await p2.locator("#topActions button, #view button", { hasText: "Movimentação" }).first().click(); await p2.waitForTimeout(400);
+  checa(await p2.locator("#modalRoot .modal").count() === 1, `${L} #66: a janela de Movimentação não abriu`);
+  await p2.locator("#modalRoot .modal-head .x").click(); await p2.waitForTimeout(400);
+  await p2.locator("#view .pill-filter.tabs button", { hasText: "Posição" }).first().click(); await p2.waitForTimeout(400);   // redesenha a tela (e as setas)
+  f = await e2();
+  checa(f.c === "estoque" && f.v, `${L} #66: depois de fechar a janela na 1ª tela, ‹ deveria ficar inativo ${JSON.stringify(f)}`);
+  await p2.evaluate(() => rotaSeta(-1)); await p2.waitForTimeout(800);
+  f = await e2();
+  checa(f.c === "estoque" && p2.url().startsWith(BASE), `${L} #66: ‹ na 1ª tela saiu do app ${p2.url()} ${JSON.stringify(f)}`);
+  await p2.evaluate(() => history.back()); await p2.waitForTimeout(800);
+  f = await e2();
+  checa(f.c === "estoque" && f.h === "#/estoque/posicao" && f.v && p2.url().startsWith(BASE), `${L} #66: voltar do navegador depois da janela fechada saiu do app ${p2.url()} ${JSON.stringify(f)}`);
+  if (largura < 600) await p2.screenshot({ path: join(PRINTS, `rotas-setas-66-${largura}.png`) });
+  await p2.close();
+
   checa(!erros.length, `${L}: erro de JS: ${erros.join(" | ")}`);
   await ctx.close();
 }

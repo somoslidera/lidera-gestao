@@ -125,7 +125,7 @@ async function rodar(largura) {
   let lista = await pag.evaluate(() => {
     const b = document.querySelector("#estSug"), i = document.querySelector("#op_add");
     if (!b) return null; const rb = b.getBoundingClientRect(), ri = i.getBoundingClientRect();
-    return { n: b.querySelectorAll(".est-sug-i").length, itens: [...b.querySelectorAll(".est-sug-i")].map((x) => x.textContent), dy: rb.top >= ri.bottom ? rb.top - ri.bottom : ri.top - rb.bottom, dx: rb.left - ri.left, ordem: estOrdens()[0].itens.length };
+    return { n: b.querySelectorAll(".est-sug-i").length, itens: [...b.querySelectorAll(".est-sug-i")].map((x) => x.textContent), dy: rb.top >= ri.bottom ? rb.top - ri.bottom : ri.top - rb.bottom, dx: rb.left - ri.left, ordem: opAchar(opSel).itens.length };
   });
   checa(lista && lista.n > 0, `${largura} ordem: a lista não abriu ao digitar`);
   if (lista) {
@@ -136,7 +136,7 @@ async function rodar(largura) {
   await pag.screenshot({ path: join(PRINTS, `ordem-lista-${largura}.png`) });
   await pag.locator("#estSug .est-sug-i").first().click();
   const esc1 = lista && lista.itens[0];
-  let ord = await pag.evaluate(() => ({ itens: estOrdens()[0].itens.map((it) => DB.insumos[it.subId].nome), campo: document.querySelector("#op_add").value, foco: document.activeElement && document.activeElement.id }));
+  let ord = await pag.evaluate(() => ({ itens: opAchar(opSel).itens.map((it) => DB.insumos[it.subId].nome), campo: document.querySelector("#op_add").value, foco: document.activeElement && document.activeElement.id }));
   checa(ord.itens.length === 1 && ord.itens[0] === esc1, `${largura} ordem: escolher na lista incluiu ${JSON.stringify(ord.itens)}`);
   checa(ord.campo === "", `${largura} ordem: o campo ficou com "${ord.campo}"`);
   await pag.locator("#op_add").click();
@@ -144,7 +144,7 @@ async function rodar(largura) {
   checa(!lista.includes(esc1), `${largura} ordem: a lista oferece de novo o que já está na ordem`);
   const outro = nomes.find((n) => n !== esc1);
   await pag.locator("#op_add").fill(outro); await pag.locator("#op_add").press("Enter");
-  ord = await pag.evaluate(() => estOrdens()[0].itens.map((it) => DB.insumos[it.subId].nome));
+  ord = await pag.evaluate(() => opAchar(opSel).itens.map((it) => DB.insumos[it.subId].nome));
   checa(ord.length === 2 && ord[1] === outro, `${largura} ordem: nome completo + Enter incluiu ${JSON.stringify(ord)}`);
 
   // Registrar produção: campo Subproduto

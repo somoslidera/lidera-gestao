@@ -37,7 +37,7 @@ async function rodar(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("dialog", (d) => { dialogos.push(d.message()); d.dismiss(); });
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   const ontem = await pag.evaluate(() => diasSoma(hojeISO(), -1));
   await pag.evaluate(() => { go("financeiro"); finTab = "pagar"; viewFinanceiro(); });
   const c0 = await pag.evaluate(() => {

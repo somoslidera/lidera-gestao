@@ -42,7 +42,7 @@ async function abrir(caminho, largura, nome, checar) {
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + caminho, { waitUntil: "load" });
+  await pag.goto(BASE + caminho, { waitUntil: "load" });   // demo: mock (caminho é / ou /pdv/, que força a demo do PDV)
   await pag.waitForTimeout(2500);
   if (banco.length) falhas.push(`${nome}: ${banco.length} requisição(ões) ao Supabase, ex.: ${banco[0]}`);
   if (erros.length) falhas.push(`${nome}: erro de JavaScript: ${erros[0]}`);

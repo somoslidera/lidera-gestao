@@ -1,0 +1,61 @@
+# Roda os smokes do preview (tools/smoke) em todo PR para a main (#65).
+# Sem banco e sem segredo: tudo roda contra o _site/ montado pelo tools/preview_build.py.
+# Falhou um smoke = check vermelho no PR. A saída de cada smoke fica no artefato "smokes-logs".
+name: Smokes do preview
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smokes-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smokes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # o tema.mjs compara com o merge-base da origin/main: precisa do histórico
+          fetch-depth: 0
+
+      - name: Garantir origin/main
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tools/smoke/package-lock.json
+
+      - name: Playwright (versão do package.json) e Chromium
+        working-directory: tools/smoke
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Rodar os smokes (decide pelo código de saída)
+        env:
+          TZ: America/Sao_Paulo
+        run: node tools/smoke/rodar.mjs
+
+      - name: Guardar saída e prints
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smokes-logs
+          path: |
+            tools/smoke/logs/
+            tools/smoke/prints/
+          retention-days: 14
+          if-no-files-found: ignore

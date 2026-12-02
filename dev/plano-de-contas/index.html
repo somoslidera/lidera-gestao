@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Flow: plano de contas</title>
+<meta name="description" content="Plano de contas padrão do Flow: como é hoje (ponto A) e como vai ficar (ponto B) no DRE e no lançamento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fff; --alt:#f5f5f7; --tile:#f5f5f7; --tile-on-alt:#fff;
+  --ink:#1d1d1f; --ink2:#6e6e73; --line:rgba(0,0,0,.1);
+  --blue:#1D3573; --link:#1D3573; --gold:#A48A57;
+  --ok:#1d8a4c; --and:#b25e00; --map:#1D3573; --nao:#c8102e;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Helvetica Neue",system-ui,sans-serif;
+  --ease:cubic-bezier(.28,.11,.32,1);
+  --max:1024px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000; --alt:#000; --tile:#1d1d1f; --tile-on-alt:#1d1d1f; --ink:#f5f5f7; --ink2:#a1a1a6; --line:rgba(255,255,255,.14);
+    --blue:#8fa8ea; --link:#8fa8ea; --gold:#cdb27c; --ok:#4cc47f; --and:#ffa538; --map:#8fa8ea; --nao:#ff6b7f;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.47;letter-spacing:-.022em;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+p{margin:0}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:6px}
+.go::after{content:" ›"}
+.go{white-space:nowrap;font-weight:400}
+.priv{overflow-wrap:anywhere;white-space:normal}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+section{padding:120px 0;scroll-margin-top:48px}
+section.alt{background:var(--alt)}
+section.alt .tile{background:var(--tile-on-alt)}
+.num{font-variant-numeric:tabular-nums}
+.eyebrow{font-size:17px;font-weight:600;color:var(--blue);margin:0 0 10px;letter-spacing:-.01em}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.025em;line-height:1.05;text-align:center}
+h1{font-size:clamp(48px,8.4vw,96px)}
+h2{font-size:clamp(36px,5.6vw,80px)}
+h3{margin:0;font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.head{text-align:center;max-width:820px;margin:0 auto}
+.head .sub{font-size:clamp(19px,2vw,21px);color:var(--ink2);margin-top:18px;line-height:1.4}
+.grad{background:linear-gradient(90deg,var(--blue) 10%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.08em}
+.tile{background:var(--tile);border-radius:28px;padding:34px 32px;min-width:0}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:10;height:48px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.nav{background:rgba(22,22,23,.72)}}
+@media (prefers-reduced-transparency:reduce){.nav{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.nav .wrap{display:flex;align-items:center;gap:24px;height:48px}
+.nav .nome{font-size:17px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.nav .nome:hover{text-decoration:none}
+.nav ul{list-style:none;margin:0 0 0 auto;padding:0;display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.nav ul::-webkit-scrollbar{display:none}
+.nav li a{font-size:12px;color:var(--ink);opacity:.8;white-space:nowrap}
+.nav li a:hover{opacity:1;text-decoration:none}
+
+/* hero */
+.hero{padding:120px 0 120px;text-align:center}
+.hero .sub{font-size:clamp(19px,2.2vw,24px);color:var(--ink2);max-width:640px;margin:22px auto 0;line-height:1.35;letter-spacing:-.02em}
+.ctas{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 34px;margin-top:30px;font-size:19px}
+
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:64px}
+.big{font-size:clamp(72px,9vw,120px);font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.mid{font-size:clamp(56px,6vw,80px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.cap{font-size:19px;color:var(--ink2);margin-top:12px;line-height:1.3}
+.cap .go{font-size:17px}
+.n1{grid-column:span 4}.n2{grid-column:span 2}.n3{grid-column:span 2}.n4{grid-column:span 4}
+.n1 .big{color:var(--blue)}
+.tile .pre{font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:14px;letter-spacing:-.01em}
+
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:64px}
+.tres .k{font-size:48px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--blue);margin-bottom:18px;font-variant-numeric:tabular-nums}
+.tres p{color:var(--ink2);margin-top:8px}
+
+/* A e B */
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:64px}
+.ab .tile .pre{color:var(--blue)}
+.ab h3{font-size:28px;letter-spacing:-.025em}
+.ab ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:var(--ink2)}
+.ab li::before{content:"–  ";color:var(--ink2)}
+.ab .b li::before{content:"✓  ";color:var(--blue)}
+
+/* linha do tempo */
+.tlbox{margin-top:16px;padding:34px 0 26px}
+.tlbox .pre{padding:0 32px}
+.tl{list-style:none;margin:0;padding:8px 32px 10px;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 32px;scrollbar-width:thin;overscroll-behavior-x:contain}
+.tl li{flex:0 0 212px;scroll-snap-align:start;padding-right:22px}
+.tl .d{font-size:34px;font-weight:700;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+.tl .ln{position:relative;height:22px;margin:14px 0 14px}
+.tl .ln::before{content:"";position:absolute;left:0;right:-22px;top:10px;height:2px;background:var(--line)}
+.tl li.feito .ln::before{background:var(--blue)}
+.tl .ln i{position:absolute;left:0;top:4px;width:14px;height:14px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink2)}
+.tl li.feito .ln i{background:var(--blue);box-shadow:none}
+.tl li.hoje .ln i{background:var(--gold);box-shadow:0 0 0 5px rgba(164,138,87,.25)}
+.tl li.hoje .d{color:var(--gold)}
+.tl li.meta .d{color:var(--blue)}
+.tl li.meta .ln i{box-shadow:inset 0 0 0 3px var(--blue)}
+.tl b{display:block;font-size:17px;font-weight:600;line-height:1.25}
+.tl p{font-size:14px;color:var(--ink2);margin-top:6px;line-height:1.35}
+.tl .refs{margin-top:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:2px 12px}
+
+/* o que mudou */
+.forte{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:64px}
+.forte p{color:var(--ink2);font-size:15px;margin-top:6px}
+.chg{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.chg .tile{display:flex;flex-direction:column;gap:8px}
+.chg p{color:var(--ink2);font-size:15px}
+.chg .refs{font-size:15px;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:auto;padding-top:6px}
+.nota{max-width:760px;margin:56px auto 0;text-align:center;font-size:21px;line-height:1.4;color:var(--ink2)}
+.nota b{color:var(--ink);font-weight:600}
+.tot{text-align:center;margin-top:120px}
+.tot .cap{margin-top:8px}
+.areas{max-width:820px;margin:40px auto 0;border-top:1px solid var(--line)}
+.area{border-bottom:1px solid var(--line)}
+.area summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:56px 1fr 20px;align-items:center;gap:14px;padding:20px 4px}
+.area summary::-webkit-details-marker{display:none}
+.an{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--blue);font-variant-numeric:tabular-nums;text-align:right}
+.at{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.chev{font-size:24px;color:var(--ink2);line-height:1;transition:transform .35s var(--ease);justify-self:center}
+.area[open] .chev{transform:rotate(90deg)}
+.prl{list-style:none;margin:0;padding:0 4px 18px 74px;display:grid;gap:10px}
+.prl li{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:15px;line-height:1.4}
+.prl li span{color:var(--ink2);min-width:0;overflow-wrap:anywhere}
+
+/* status */
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;letter-spacing:-.005em;white-space:nowrap}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st.feito{color:var(--ok)} .st.and{color:var(--and)} .st.map{color:var(--map)} .st.nao{color:var(--nao)}
+.stleg{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;margin-top:26px}
+
+/* gargalos */
+.gb{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:56px}
+.gb .tile{display:flex;flex-direction:column;gap:10px}
+.g3{grid-column:span 3}.g2{grid-column:span 2}
+.gid{display:flex;align-items:baseline;gap:12px}
+.gid .gn{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.gc .gid .gn{font-size:clamp(56px,6vw,80px)}
+.gtall{grid-row:span 2;justify-content:flex-start}
+.gtall .gid .gn{font-size:clamp(72px,9vw,120px)}
+.gtall h3{font-size:32px;letter-spacing:-.03em;margin-top:8px}
+.gid .tag{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.gid .tag.v{color:var(--nao)}
+.gb h3{font-size:21px}
+.gc h3{font-size:24px}
+.gb p{color:var(--ink2);font-size:15px}
+.gl{list-style:none;margin:14px 0 6px;padding:0;display:grid;gap:0}
+.gl li{font-size:17px;padding:14px 0;border-top:1px solid var(--line)}
+.gtall .gid .tag{align-self:flex-end;margin-bottom:14px}
+.gb .refs{font-size:15px;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:auto;padding-top:4px}
+
+/* oportunidades */
+.op{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:64px}
+.op p{color:var(--ink2);font-size:15px;margin-top:8px}
+.op .refs{font-size:15px;margin-top:10px;display:flex;flex-wrap:wrap;gap:2px 14px}
+
+/* pronto para vender */
+.ck{list-style:none;margin:64px auto 0;padding:8px 32px;max-width:820px}
+.ck li{display:grid;grid-template-columns:1fr auto;gap:4px 20px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+.ck li:last-child{border-bottom:0}
+.ck h3{font-size:19px}
+.ck .refs{grid-column:1/-1;font-size:15px;display:flex;flex-wrap:wrap;gap:2px 14px}
+.depois{text-align:center;color:var(--ink2);margin:28px auto 0;max-width:760px;font-size:15px}
+.depois .go{font-size:15px}
+
+/* keynote: como trabalhamos */
+.kn{background:#000;color:#f5f5f7}
+.kn .eyebrow{color:#8fa8ea}
+.kn .head .sub{color:#a1a1a6}
+.kn a{color:#8fa8ea}
+.kn .tile{background:#1d1d1f}
+.passos{list-style:none;margin:72px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.passos .pn{font-size:clamp(56px,6vw,80px);font-weight:700;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#f5f5f7,#6e6e73);-webkit-background-clip:text;background-clip:text;color:transparent}
+.passos .quem{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#a1a1a6;margin:18px 0 6px}
+.passos .ia .quem{color:#cdb27c}
+.passos h3{font-size:19px}
+.passos p{color:#a1a1a6;font-size:15px;margin-top:6px}
+.tipos-h{text-align:center;font-size:clamp(28px,3.4vw,40px);font-weight:700;letter-spacing:-.025em;line-height:1.1;margin:120px 0 0}
+.tipos-sub{text-align:center;color:#a1a1a6;margin-top:14px;font-size:17px;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px}
+.tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+.tipos .lt{font-size:48px;font-weight:700;letter-spacing:-.04em;line-height:1;color:#f5f5f7}
+.tipos h3{margin-top:14px;font-size:19px}
+.tipos p{color:#a1a1a6;font-size:15px;margin-top:6px}
+.tipos .pz{font-size:13px;font-weight:600;color:#cdb27c;margin-top:10px}
+.tres-p{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:120px;text-align:center}
+.tres-p b{display:block;font-size:clamp(28px,3.4vw,40px);font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.tres-p span{display:block;color:#a1a1a6;margin-top:10px;font-size:17px}
+
+/* decisões */
+.dec{list-style:none;margin:64px auto 0;padding:0;max-width:900px;display:grid;grid-template-columns:repeat(2,1fr);gap:0 56px}
+.dec li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:24px 0;border-top:1px solid var(--line)}
+.dec .dn{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--blue);font-variant-numeric:tabular-nums}
+.dec h3{font-size:19px}
+.dec p{color:var(--ink2);font-size:15px;margin-top:4px}
+
+footer{background:var(--alt);padding:28px 0 48px;font-size:12px;color:var(--ink2);line-height:1.6}
+footer .wrap>p{padding:10px 0;border-bottom:1px solid var(--line)}
+footer .wrap>p:last-child{border-bottom:0}
+footer a{font-size:12px}
+@media (prefers-color-scheme:dark){footer{background:#1d1d1f}}
+
+/* movimento: opacidade + 24 px, curva Apple, escalonado nos blocos */
+.js .rv{opacity:0;transform:translateY(24px);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:var(--dl,0s)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .js .rv{opacity:1;transform:none;transition:none}
+  .chev{transition:none}
+}
+
+@media (max-width:900px){
+  .passos{grid-template-columns:repeat(2,1fr)}
+  .tipos,.op{grid-template-columns:repeat(2,1fr)}
+  .forte{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:734px){
+  body{font-size:17px}
+  section{padding:80px 0}
+  .hero{padding:88px 0 88px}
+  .wrap{padding:0 16px}
+  .nav .wrap{gap:16px}
+  .nav ul{gap:18px}
+  .tile{padding:28px 24px;border-radius:24px}
+  .bento,.gb{grid-template-columns:repeat(2,1fr);gap:12px;margin-top:44px}
+  .n1,.n4{grid-column:span 2}.n2,.n3{grid-column:span 1}
+  .n2 .big,.n3 .big{font-size:72px}
+  .g3,.g2{grid-column:span 2}
+  .gtall{grid-row:auto}
+  .gtall h3{font-size:26px}
+  .tres,.ab,.chg,.op,.tipos,.passos,.tres-p,.forte{grid-template-columns:1fr;gap:12px;margin-top:44px}
+  .tres-p{gap:40px;margin-top:88px}
+  .tipos-h{margin-top:88px}
+  .tl li{flex-basis:184px}
+  .tlbox .pre,.tl{padding-left:24px;padding-right:24px}
+  .tl{scroll-padding:0 24px}
+  .ck{padding:4px 24px;margin-top:44px}
+  .ck li{grid-template-columns:1fr}
+  .dec{grid-template-columns:1fr;margin-top:44px}
+  .tot{margin-top:88px}
+  .area summary{grid-template-columns:40px 1fr 18px;gap:12px}
+  .an{font-size:24px}
+  .prl{padding-left:0}
+  .prl li{grid-template-columns:1fr;gap:2px}
+  .nota{font-size:19px;margin-top:40px}
+}
+
+/* ===== plano de contas: extras ===== */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);white-space:nowrap}
+section.alt .chip{background:var(--alt)}
+.chip.x{color:var(--nao);box-shadow:inset 0 0 0 1px currentColor}
+.chip.ok,section.alt .chip.ok{color:#fff;background:var(--blue);box-shadow:none}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.vs .pre{color:var(--ink2)}
+.vs .b .pre{color:var(--blue)}
+.vs p.l{color:var(--ink2);font-size:15px;margin-top:14px}
+.seta{font-size:15px;color:var(--ink2);margin-top:14px}
+/* DRE mock */
+.dre{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px;font-variant-numeric:tabular-nums}
+.dre td{padding:9px 0;border-top:1px solid var(--line);vertical-align:baseline}
+.dre td.v{text-align:right;white-space:nowrap;padding-left:12px}
+.dre td.p{text-align:right;white-space:nowrap;width:64px;color:var(--ink2)}
+.dre tr.g td{font-weight:600}
+.dre tr.s td:first-child{padding-left:18px;color:var(--ink2)}
+.dre tr.bad td:first-child{color:var(--nao)}
+.dre tr.res td{font-weight:700;font-size:17px;border-top:2px solid var(--ink)}
+.dre tr.nop td{color:var(--ink2);font-style:italic}
+.dre .ref{white-space:nowrap;font-size:12px;font-weight:600;color:var(--ok);margin-left:6px}
+.dre .ref.w{color:var(--and)}
+/* formulário mock */
+.fone{max-width:390px;margin:64px auto 0;background:var(--tile);border-radius:36px;padding:26px 20px 24px;box-shadow:0 30px 60px -30px rgba(0,0,0,.25)}
+section.alt .fone{background:var(--tile-on-alt)}
+.fone h4{margin:0 0 14px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.aviso{background:rgba(178,94,0,.1);color:var(--ink);border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.4}
+.aviso b{color:var(--and)}
+.aviso ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.aviso li{display:flex;justify-content:space-between;gap:10px}
+.aviso li a{white-space:nowrap;font-weight:600}
+.campo{margin-top:14px}
+.campo label{display:block;font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.campo .in{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
+section.alt .campo .in{background:var(--alt)}
+.sug{margin-top:8px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sug .chip.ok{font-size:13px}
+.dica{font-size:13px;color:var(--ink2);margin-top:6px}
+.alerta-nome{margin-top:8px;font-size:14px;background:rgba(29,53,115,.08);border-radius:12px;padding:10px 12px}
+.btnf{margin-top:18px;background:var(--blue);color:#fff;text-align:center;border-radius:14px;padding:14px;font-weight:600}
+.legenda3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:64px}
+.legenda3 p{color:var(--ink2);font-size:15px;margin-top:8px}
+.legenda3 .k{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--blue);margin-bottom:14px}
+/* plano: acordeão */
+.area .ac{font-size:12px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-left:8px}
+.area .novo{font-size:12px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.04em;margin-left:8px}
+.subs{padding:0 4px 22px 74px}
+.subs .chips{margin-top:0}
+.subs p{font-size:14px;color:var(--ink2);margin-top:10px}
+.camadas{list-style:none;margin:64px auto 0;padding:0;max-width:820px;display:grid;gap:12px}
+.camadas li{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center}
+.camadas .cn{font-size:40px;font-weight:700;letter-spacing:-.04em;color:var(--blue);text-align:right;font-variant-numeric:tabular-nums}
+.camadas p{color:var(--ink2);font-size:15px;margin-top:4px}
+.camadas .q{font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap}
+@media (max-width:734px){
+  .vs,.legenda3{grid-template-columns:1fr;gap:12px}
+  .subs{padding-left:0}
+  .camadas li{grid-template-columns:48px 1fr}
+  .camadas .q{grid-column:2}
+  .camadas .cn{font-size:32px}
+  .fone{margin-top:44px}
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+
+<nav class="nav" aria-label="Seções">
+  <div class="wrap">
+    <a class="nome" href="#topo">Flow · Plano de contas</a>
+    <ul>
+      <li><a href="#numeros">Hoje</a></li>
+      <li><a href="#ab">A e B</a></li>
+      <li><a href="#dre">DRE</a></li>
+      <li><a href="#lancar">Ao lançar</a></li>
+      <li><a href="#plano">O plano</a></li>
+      <li><a href="#fases">Fases</a></li>
+      <li><a href="#decisoes">Decisões</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="topo">
+  <div class="wrap">
+    <p class="eyebrow rv">Flow by Lidera · Financeiro</p>
+    <h1 class="rv">Um plano de contas.<br><span class="grad">Um DRE só.</span></h1>
+    <p class="sub rv">Todos os restaurantes falando a mesma língua. O Flow sugere a categoria e avisa antes de duplicar.</p>
+    <p class="ctas rv"><a href="#ab">Ver o antes e depois ›</a><a href="#lancar">Ver como fica ao lançar ›</a></p>
+  </div>
+</header>
+
+<section class="alt" id="numeros">
+  <div class="wrap">
+    <div class="head rv"><h2>Como está hoje.</h2><p class="sub">Lido no banco em 02/12, só em totais, sem abrir dado de nenhum restaurante.</p></div>
+    <div class="bento">
+      <div class="tile n1 rv"><div class="big">1 em 5</div><p class="cap">lançamentos está fora do plano padrão. São 20,5% de 48 mil.</p></div>
+      <div class="tile n2 rv"><div class="big">97</div><p class="cap">nomes diferentes para dizer “receita”.</p></div>
+      <div class="tile n3 rv"><div class="big">16</div><p class="cap">lugares diferentes onde o combustível foi parar.</p></div>
+      <div class="tile n4 rv"><div class="big">79,5%</div><p class="cap">já cai certo. Onde o plano tem a casa óbvia, a pessoa acerta: energia, internet e gás passam de 74%.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="resumo">
+  <div class="wrap">
+    <div class="head rv"><h2>O plano não está errado.<br>Falta casa e falta régua.</h2></div>
+    <div class="tres">
+      <div class="tile rv"><div class="k">1</div><h3>Categoria é só um nome.</h3><p>“Luz” e “Energia Elétrica” viram duas categorias. Renomear ou digitar diferente cria outra.</p></div>
+      <div class="tile rv"><div class="k">2</div><h3>Receita no eixo errado.</h3><p>Separada por PIX e cartão, que já é o campo forma de pagamento. Ninguém vê salão × delivery × iFood.</p></div>
+      <div class="tile rv"><div class="k">3</div><h3>Sem casa, espalha.</h3><p>Combustível, motoboy e maquininha não têm lugar. Retirada de sócio e investimento entram como despesa da operação.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="ab">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">O mesmo gasto, antes e depois</p><h2>Ponto A. Ponto B.</h2></div>
+    <div class="ab">
+      <div class="tile a rv"><p class="pre">Ponto A · hoje</p><h3>Cada restaurante com o seu plano.</h3>
+        <ul><li>Categoria guardada pelo nome digitado</li><li>Receita separada por forma de pagamento</li><li>Subcategoria livre, sem ligação com o padrão</li><li>Sócio e investimento dentro do resultado</li><li>O Flow não sugere nem avisa nada</li></ul></div>
+      <div class="tile b rv"><p class="pre">Ponto B · plano v3</p><h3>Um padrão, do jeito de cada um.</h3>
+        <ul><li>Cada categoria com código fixo, centro PLL e sinônimos</li><li>Receita por canal. Pagamento fica na forma</li><li>Sub própria pode, mas sempre ligada a uma do padrão</li><li>Bloco Não operacional, abaixo do resultado</li><li>Sugere a categoria e avisa pendência e duplicidade</li></ul></div>
+    </div>
+
+    <div class="vs">
+      <div class="tile rv"><p class="pre">Hoje · a conta de luz</p><h3>Cai em 5 lugares.</h3>
+        <div class="chips"><span class="chip">Utilidades › Energia Elétrica</span><span class="chip x">Despesas Gerais › Manutenção Geral</span><span class="chip x">Despesas Gerais › Investimentos</span><span class="chip x">Despesas Prediais › ENERGIA ELÉTRICA</span><span class="chip x">Mão-de-Obra › Despesas Pessoais</span></div></div>
+      <div class="tile b rv"><p class="pre">Ponto B</p><h3>Cai em 1. Pelo nome que a pessoa usar.</h3>
+        <div class="chips"><span class="chip">luz</span><span class="chip">CEEE</span><span class="chip">RGE</span><span class="chip">Cemig</span><span class="chip">energia</span></div>
+        <p class="seta">↓ sinônimos levam ao mesmo lugar</p>
+        <div class="chips"><span class="chip ok">Utilidades › Energia Elétrica</span></div></div>
+      <div class="tile rv"><p class="pre">Hoje · a receita</p><h3>PIX de 5 jeitos.</h3>
+        <div class="chips"><span class="chip x">PIX</span><span class="chip x">Pix</span><span class="chip x">Chave Pix</span><span class="chip x">PIX CHAVE</span><span class="chip x">Pix na Maquina</span><span class="chip x">Visa Crédito</span><span class="chip x">Cartão de débito</span><span class="chip x">Venda do Dia</span><span class="chip x">Venda Do Dia</span></div>
+        <p class="l">E o dono não sabe quanto veio do salão e quanto veio do delivery.</p></div>
+      <div class="tile b rv"><p class="pre">Ponto B</p><h3>Receita por canal.</h3>
+        <div class="chips"><span class="chip ok">Salão</span><span class="chip ok">Balcão / Retirada</span><span class="chip ok">Delivery Próprio</span><span class="chip ok">iFood</span><span class="chip ok">Outros Apps</span><span class="chip ok">Eventos e Encomendas</span><span class="chip ok">Convênios e Fiado</span></div>
+        <p class="l">PIX, cartão e dinheiro continuam no campo <b>forma de pagamento</b>, que já existe. Os dois cruzam no relatório.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="dre">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">Restaurante Demo · mês fictício · faturamento R$ 100 mil</p><h2>O mesmo mês.<br>Dois DREs.</h2></div>
+    <div class="vs" style="margin-top:64px">
+      <div class="tile rv"><p class="pre">Ponto A · como sai hoje</p>
+        <table class="dre">
+          <tr class="g"><td>Receita</td><td class="v">100.000</td><td class="p"></td></tr>
+          <tr class="s bad"><td>PIX · Pix · Chave Pix</td><td class="v">44.000</td><td class="p"></td></tr>
+          <tr class="s"><td>Cartão de Crédito</td><td class="v">28.000</td><td class="p"></td></tr>
+          <tr class="s"><td>Ifood · Dinheiro · Venda do Dia</td><td class="v">28.000</td><td class="p"></td></tr>
+          <tr class="g"><td>CMV</td><td class="v">31.500</td><td class="p">31,5%</td></tr>
+          <tr class="s bad"><td>Mercado · Açougue · (sem subcategoria)</td><td class="v">9.800</td><td class="p"></td></tr>
+          <tr class="g"><td>Mão-de-Obra</td><td class="v">22.300</td><td class="p">22,3%</td></tr>
+          <tr class="s bad"><td>Free (Diária), com motoboy dentro</td><td class="v">3.100</td><td class="p"></td></tr>
+          <tr class="g"><td>Despesas Gerais</td><td class="v">10.200</td><td class="p">10,2%</td></tr>
+          <tr class="s bad"><td>Despesas Diversas (combustível, gasto pessoal…)</td><td class="v">6.200</td><td class="p"></td></tr>
+          <tr class="s bad"><td>Investimentos (forno novo)</td><td class="v">4.000</td><td class="p"></td></tr>
+          <tr class="g"><td>Demais grupos</td><td class="v">24.200</td><td class="p"></td></tr>
+          <tr class="res"><td>Resultado</td><td class="v">11.800</td><td class="p">11,8%</td></tr>
+        </table>
+        <p class="l" style="color:var(--ink2);font-size:15px;margin-top:14px">O lucro parece baixo, mas tem forno e retirada do sócio dentro. A pergunta “de onde vem a venda?” fica sem resposta.</p></div>
+      <div class="tile b rv"><p class="pre">Ponto B · régua PLL, plano v3</p>
+        <table class="dre">
+          <tr class="g"><td>Receita</td><td class="v">100.000</td><td class="p"></td></tr>
+          <tr class="s"><td>Salão · Balcão</td><td class="v">64.000</td><td class="p">64%</td></tr>
+          <tr class="s"><td>Delivery Próprio</td><td class="v">18.000</td><td class="p">18%</td></tr>
+          <tr class="s"><td>iFood · Outros Apps</td><td class="v">18.000</td><td class="p">18%</td></tr>
+          <tr class="g"><td>CMV <span class="ref w">≤ 30%</span></td><td class="v">31.500</td><td class="p">31,5%</td></tr>
+          <tr class="g"><td>CMO <span class="ref">≤ 25%</span></td><td class="v">22.300</td><td class="p">22,3%</td></tr>
+          <tr class="g"><td>Fixas e operacionais <span class="ref">≤ 15%</span></td><td class="v">13.900</td><td class="p">13,9%</td></tr>
+          <tr class="g"><td>Impostos <span class="ref">≤ 8%</span></td><td class="v">6.000</td><td class="p">6,0%</td></tr>
+          <tr class="g"><td>Taxas, comissão de apps, maquininha <span class="ref w">≤ 3%</span></td><td class="v">3.400</td><td class="p">3,4%</td></tr>
+          <tr class="g"><td>Marketing <span class="ref">2 a 5%</span></td><td class="v">2.500</td><td class="p">2,5%</td></tr>
+          <tr class="g"><td>Manutenção <span class="ref">1 a 2%</span></td><td class="v">1.600</td><td class="p">1,6%</td></tr>
+          <tr class="res"><td>Resultado operacional</td><td class="v">18.800</td><td class="p">18,8%</td></tr>
+          <tr class="nop"><td>Não operacional · retirada de sócios</td><td class="v">−3.000</td><td class="p"></td></tr>
+          <tr class="nop"><td>Não operacional · investimento (forno)</td><td class="v">−4.000</td><td class="p"></td></tr>
+          <tr class="g"><td>Sobra no caixa</td><td class="v">11.800</td><td class="p"></td></tr>
+        </table>
+        <p class="l" style="color:var(--ink2);font-size:15px;margin-top:14px">A operação dá 18,8%. O dono vê que o CMV e as taxas passaram da régua e sabe de onde vem cada real.</p></div>
+    </div>
+    <p class="nota rv">Os 7 centros da régua PLL continuam os mesmos. Muda o que entra em cada um: <b>por código, não por adivinhação do nome</b>.</p>
+  </div>
+</section>
+
+<section class="alt" id="lancar">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">Ponto B · no celular</p><h2>Antes de lançar,<br>o Flow avisa.</h2><p class="sub">Avisa e não bloqueia. A pessoa sempre pode seguir.</p></div>
+    <div class="fone rv" aria-label="Exemplo da tela Nova despesa">
+      <h4>Nova despesa</h4>
+      <div class="aviso"><b>2 pendências podem ser este lançamento</b>
+        <ul><li><span>NF-e da distribuidora de energia, R$ 1.240, ainda não lançada</span><a href="#lancar">Usar nota</a></li>
+        <li><span>Conta a pagar “Energia · dezembro”, vence dia 15</span><a href="#lancar">Dar baixa</a></li></ul></div>
+      <div class="campo"><label>Descrição</label><div class="in">Luz CEEE dezembro</div>
+        <div class="sug">Sugerido: <span class="chip ok">Utilidades › Energia Elétrica</span><a href="#lancar">Usar</a></div>
+        <p class="dica">Veio do fornecedor: as 11 últimas contas dele foram para esta categoria.</p></div>
+      <div class="campo"><label>Subcategoria nova</label><div class="in">Luz</div>
+        <div class="alerta-nome">Já existe <b>Energia Elétrica</b>. Usar a existente?</div></div>
+      <div class="btnf">Lançar</div>
+    </div>
+    <div class="legenda3">
+      <div class="tile rv"><div class="k">1</div><h3>Sugere a categoria.</h3><p>Primeiro pelo fornecedor, depois pelo insumo, depois pelos sinônimos e, por fim, pelo histórico do próprio restaurante.</p></div>
+      <div class="tile rv"><div class="k">2</div><h3>Segura o nome parecido.</h3><p>“Luz”, “Gasolina” ou “Pix” viram a categoria que já existe. Sub nova só entra ligada a uma do padrão.</p></div>
+      <div class="tile rv"><div class="k">3</div><h3>Mostra o que está pendente.</h3><p>NF-e não lançada, conta em aberto, custo fixo do mês, extrato sem conciliar e lançamento repetido.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="plano">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">Plano de contas v3</p><h2>Três camadas.<br>Nenhuma a mais.</h2><p class="sub">Evolui o plano atual: os 13 grupos ficam e entram 2.</p></div>
+    <ol class="camadas">
+      <li class="rv"><span class="cn">15</span><div><h3>Grupos</h3><p>A linha do DRE e o centro da régua PLL.</p></div><span class="q">Flow define</span></li>
+      <li class="rv"><span class="cn">91</span><div><h3>Subcategorias padrão</h3><p>Cada uma com código, uma linha de ajuda (“entra / não entra”) e sinônimos.</p></div><span class="q">Lidera define</span></li>
+      <li class="rv"><span class="cn">∞</span><div><h3>Subcategorias do restaurante</h3><p>Do jeito que o dono fala, sempre ligadas a uma padrão. O DRE soma no padrão.</p></div><span class="q">Cliente cria</span></li>
+    </ol>
+    <p class="nota rv">A descrição do lançamento continua livre. <b>Quem padroniza é a categoria e o fornecedor.</b> O que se repete todo mês vira modelo, lançado com um toque.</p>
+
+    <div class="areas rv">
+      <details class="area"><summary><span class="an">8</span><span class="at">Receita <span class="ac">por canal</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Salão</span><span class="chip">Balcão / Retirada</span><span class="chip">Delivery Próprio</span><span class="chip">iFood</span><span class="chip">Outros Apps</span><span class="chip">Eventos e Encomendas</span><span class="chip">Convênios e Fiado</span><span class="chip">Outras Receitas</span></div><p>99Food, Keeta e Rappi vão para Outros Apps. PIX, cartão e dinheiro ficam na forma de pagamento.</p></div></details>
+      <details class="area"><summary><span class="an">18</span><span class="at">CMV <span class="ac">centro CMV</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Proteína - Bovina</span><span class="chip">Proteína - Aves</span><span class="chip">Proteína - Suína</span><span class="chip">Proteína - Frutos do Mar</span><span class="chip">Hortifruti</span><span class="chip">Laticínios e Frios</span><span class="chip">Mercearia</span><span class="chip">Grãos</span><span class="chip">Padaria e Massas</span><span class="chip">Congelados</span><span class="chip">Molhos</span><span class="chip">Temperos</span><span class="chip">Óleos</span><span class="chip">Doces e Sobremesas</span><span class="chip">Bebidas</span><span class="chip">Gelo e Carvão</span><span class="chip">Embalagens</span><span class="chip">A classificar (NF-e)</span></div><p>Mercado → Mercearia · Açougue → Proteína · Ceasa e Sacolão → Hortifruti · Frios e Laticínios → Laticínios e Frios. “A classificar” é fila, não categoria.</p></div></details>
+      <details class="area"><summary><span class="an">6</span><span class="at">Mão-de-Obra <span class="ac">CMO</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Salários</span><span class="chip">Pró-labore</span><span class="chip">Extras e Diárias</span><span class="chip">Comissões</span><span class="chip">Vale / Adiantamento</span><span class="chip">Taxa de Serviço (repasse)</span></div></div></details>
+      <details class="area"><summary><span class="an">6</span><span class="at">Encargos Sociais <span class="ac">CMO</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">INSS</span><span class="chip">FGTS</span><span class="chip">Férias + 1/3</span><span class="chip">13º Salário</span><span class="chip">Rescisões</span><span class="chip">Acordos Trabalhistas</span></div></div></details>
+      <details class="area"><summary><span class="an">5</span><span class="at">Benefícios <span class="ac">CMO</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Vale-Transporte</span><span class="chip">Refeição de Funcionários</span><span class="chip">Plano de Saúde</span><span class="chip">Saúde Ocupacional</span><span class="chip">Outros Benefícios</span></div></div></details>
+      <details class="area"><summary><span class="an">5</span><span class="at">Impostos <span class="ac">Impostos</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Simples Nacional (DAS)</span><span class="chip">ICMS / SEFAZ</span><span class="chip">Impostos Federais (DARF)</span><span class="chip">Taxas e Alvarás</span><span class="chip">Outros Impostos</span></div></div></details>
+      <details class="area"><summary><span class="an">5</span><span class="at">Despesas Prediais <span class="ac">Fixas</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Aluguel</span><span class="chip">Condomínio</span><span class="chip">IPTU</span><span class="chip">Seguro</span><span class="chip">Estacionamento</span></div></div></details>
+      <details class="area"><summary><span class="an">4</span><span class="at">Utilidades <span class="ac">Fixas</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Energia Elétrica</span><span class="chip">Água / Esgoto</span><span class="chip">Gás</span><span class="chip">Telefonia / Internet</span></div><p>Sinônimos: luz, CEEE, RGE, Cemig · Corsan, Sabesp, DMAE · botijão, GLP · Vivo, Claro, TIM.</p></div></details>
+      <details class="area"><summary><span class="an">8</span><span class="at">Terceiros <span class="ac">Fixas</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Contabilidade</span><span class="chip">Limpeza e Dedetização</span><span class="chip">Motoboy / Entregas</span><span class="chip">Sistemas e Software</span><span class="chip">Segurança</span><span class="chip">Música e Entretenimento</span><span class="chip">Consultorias</span><span class="chip">Fretes</span></div></div></details>
+      <details class="area"><summary><span class="an">4</span><span class="at">Publicidade <span class="ac">Marketing</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Mídia Paga e Marketing Digital</span><span class="chip">Agência / Freelancer</span><span class="chip">Brindes e Material Gráfico</span><span class="chip">Patrocínios</span></div></div></details>
+      <details class="area"><summary><span class="an">4</span><span class="at">Materiais <span class="ac">Fixas</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Material de Limpeza</span><span class="chip">Material de Escritório</span><span class="chip">Utensílios de Cozinha</span><span class="chip">Material de Salão</span></div></div></details>
+      <details class="area"><summary><span class="an">3</span><span class="at">Manutenção <span class="novo">novo</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Manutenção Predial</span><span class="chip">Manutenção de Equipamentos</span><span class="chip">Manutenção Geral</span></div><p>Câmara fria, refrigeração e conserto deixam de se espalhar por 9 lugares.</p></div></details>
+      <details class="area"><summary><span class="an">4</span><span class="at">Despesas Gerais <span class="ac">Fixas</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Combustível e Veículos</span><span class="chip">Associações e Sindicatos</span><span class="chip">Treinamentos</span><span class="chip">Despesas Diversas</span></div><p>Se Despesas Diversas passar de 3% da despesa, o Flow avisa.</p></div></details>
+      <details class="area"><summary><span class="an">6</span><span class="at">Despesas Financeiras <span class="ac">Taxas</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Taxas de Cartão e PIX</span><span class="chip">Comissão de Apps</span><span class="chip">Aluguel de Maquininha</span><span class="chip">Tarifas Bancárias</span><span class="chip">Juros e Multas</span><span class="chip">Royalties / Franquia</span></div></div></details>
+      <details class="area"><summary><span class="an">5</span><span class="at">Não Operacional <span class="novo">novo · fora do DRE</span></span><span class="chev">›</span></summary><div class="subs"><div class="chips"><span class="chip">Retirada de Sócios</span><span class="chip">Investimentos</span><span class="chip">Empréstimos (amortização)</span><span class="chip">Transferências entre Contas</span><span class="chip">Aporte de Sócios</span></div><p>Aparece no fluxo de caixa e abaixo do resultado, nunca na régua PLL.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="fases">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">Sem reescrever nenhum lançamento</p><h2>Cinco passos.<br>Cada um, um PR.</h2><p class="sub">O dado do cliente só muda com o OK dele. O histórico já aparece arrumado no DRE, porque o Flow liga cada nome antigo ao padrão.</p></div>
+    <div class="tile tlbox rv">
+      <p class="pre">Fases · arraste para o lado</p>
+      <ol class="tl">
+        <li class="feito"><div class="d">02/12</div><div class="ln"><i></i></div><b>Estudo</b><p>48 mil lançamentos lidos em totais. Proposta v3.</p></li>
+        <li class="hoje"><div class="d">Agora</div><div class="ln"><i></i></div><b>Lidera valida</b><p>As 5 decisões abaixo.</p></li>
+        <li><div class="d">F0</div><div class="ln"><i></i></div><b>Bug da sub cruzada</b><p>Trocar o grupo hoje mantém a sub antiga.</p></li>
+        <li class="meta"><div class="d">F1</div><div class="ln"><i></i></div><b>Plano v3</b><p>Código, centro, sinônimos. DRE por código.</p></li>
+        <li><div class="d">F2</div><div class="ln"><i></i></div><b>Sugestão</b><p>Categoria sugerida e nome parecido barrado.</p></li>
+        <li><div class="d">F3</div><div class="ln"><i></i></div><b>Pendências</b><p>Aviso de nota, conta, extrato e repetido.</p></li>
+        <li class="meta"><div class="d">F4</div><div class="ln"><i></i></div><b>Arrumar categorias</b><p>O dono aceita em lote. Painel do consultor.</p></li>
+      </ol>
+    </div>
+    <div class="tres-p" style="color:var(--ink)">
+      <div class="rv"><b>20,5% → 5%</b><span style="color:var(--ink2)">lançamentos fora do padrão, 60 dias depois da F2.</span></div>
+      <div class="rv"><b>≥ 70%</b><span style="color:var(--ink2)">das sugestões aceitas sem troca.</span></div>
+      <div class="rv"><b>1 DRE</b><span style="color:var(--ink2)">comparável entre todos os restaurantes.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="decisoes">
+  <div class="wrap">
+    <div class="head rv"><p class="eyebrow">Com a Lidera</p><h2>Cinco decisões.</h2><p class="sub">O que destrava a F1.</p></div>
+    <ol class="dec">
+      <li class="rv"><span class="dn">1</span><div><h3>Os canais de receita.</h3><p>Salão, Balcão, Delivery próprio, iFood, Outros apps, Eventos, Convênios. Marmita vira canal próprio?</p></div></li>
+      <li class="rv"><span class="dn">2</span><div><h3>Embalagem no CMV.</h3><p>Fica no CMV, como na régua PLL de hoje, ou vira custo de delivery?</p></div></li>
+      <li class="rv"><span class="dn">3</span><div><h3>Motoboy.</h3><p>Custo de entrega em Terceiros, como propomos, ou mão de obra?</p></div></li>
+      <li class="rv"><span class="dn">4</span><div><h3>Retirada de sócio fora do DRE.</h3><p>Muda o “lucro” que alguns donos enxergam hoje. Precisa de conversa com eles.</p></div></li>
+      <li class="rv"><span class="dn">5</span><div><h3>Um contador valida.</h3><p>O DRE é gerencial, mas deve exportar para o contador sem retrabalho.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Base: leitura só em totais do banco do Flow em 02/12/2026 (48.064 lançamentos, sem dados de restaurante identificáveis). O DRE do exemplo é fictício.</p>
+    <p>Referências do setor: guias da Saipos, Sebrae, Ledware e Conta Azul sobre plano de contas para restaurante. Não existe plano oficial da Abrasel.</p>
+    <p>Adventure Labs com Claude Code · 02/12/2026 · <a href="../diagnostico/">Diagnóstico do Flow ›</a></p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  document.querySelectorAll('.bento,.tres,.ab,.vs,.legenda3,.dec,.tres-p,.camadas').forEach(function(g){
+    Array.prototype.forEach.call(g.querySelectorAll(':scope > .rv'),function(el,i){el.style.setProperty('--dl',(Math.min(i,6)*0.07)+'s')});
+  });
+  var els=document.querySelectorAll('.rv');
+  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{rootMargin:'0px 0px -6% 0px',threshold:0.04});
+  els.forEach(function(e){io.observe(e)});
+})();
+</script>
+</body>
+</html>

@@ -39,7 +39,7 @@ async function rodar(largura, altura) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.waitForTimeout(2500);
 
   // produto comum (não preparado), com o Crítico ligado para o bloco mostrar os 3 campos

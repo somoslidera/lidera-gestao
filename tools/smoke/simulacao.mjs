@@ -56,12 +56,14 @@ async function rodar(largura) {
   await pag.goto(BASE + "/?demo=base", { waitUntil: "load" });   // demo simples (sem tools/preview_mock.js)
   await pag.waitForTimeout(2500);
 
-  // botão existe, diz "Simular" e não cobre a faixa PREVIEW
+  // botão existe, diz "Simular" e fica dentro da faixa PREVIEW, à direita, sem cobrir o texto dela (#84)
   const btn = pag.locator("#fsimBtn");
   checa(await btn.count() === 1, `${largura}: botão Simular não existe`);
   checa((await btn.innerText()).trim() === "Simular", `${largura}: botão deveria dizer "Simular"`);
   const [bb, fb] = await Promise.all([btn.boundingBox(), pag.locator("#flowPreviewFaixa").boundingBox()]);
-  checa(bb && fb && bb.y + bb.height <= fb.y, `${largura}: botão Simular cobre a faixa PREVIEW`);
+  const fimTexto = await pag.evaluate(() => { const f = document.getElementById("flowPreviewFaixa"); return f.getBoundingClientRect().right - parseFloat(getComputedStyle(f).paddingRight); });
+  checa(bb && fb && bb.y >= fb.y - 0.5 && bb.y + bb.height <= fb.y + fb.height + 0.5 && bb.x + bb.width <= fb.x + fb.width + 0.5, `${largura}: botão Simular fora da faixa PREVIEW`);
+  checa(bb && fimTexto <= bb.x + 0.5, `${largura}: o texto da faixa PREVIEW passa por baixo do botão Simular`);
   const todasRotas = await rotasVisiveis(pag);
 
   // abre o painel, roda o cenário de setores pelo botão

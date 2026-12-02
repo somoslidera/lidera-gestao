@@ -45,7 +45,7 @@ async function rodar(largura) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.waitForTimeout(900);
   // um produto de nome único (nenhum outro começa com ele) e um começo de nome que só ele tem
   const alvo = await pag.evaluate(() => {

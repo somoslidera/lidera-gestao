@@ -96,7 +96,7 @@ async function rodar(w, h, modo) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB && document.querySelector(".topbar"));
   await pag.waitForTimeout(600);
   const rot = `${w}x${h} ${modo}`;
