@@ -78,6 +78,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - **Chave é `id`, nunca nome.** Meios de pagamento, canais, armazéns e categorias têm `id` fixo; o nome é só rótulo e pode ser renomeado.
 - **Confirmação:** use `uxConfirma({titulo,texto,sim,nao,perigo},cb)`, não `confirm()`. Ação que apaga sempre pergunta.
 - **Filtros:** filtro com muitas opções usa `mselHTML(id,cfg)` (busca, contagem, folha de baixo no celular); lista longa ganha `buscaLista`.
+- **Aba, subaba, filtro e indicadores (#150, #51):** aba que troca de tela usa `abasHTML(itens,ativo,acao)` (fileira com linha de base, a ativa como orelha; rola de lado, nunca quebra linha); visão dentro da tela usa `subabasHTML(...)` (segmentado, como Lançamentos e Produção); filtro continua chip (`.pill-filter`). Os cartões de KPI do topo, com os chips de status logo abaixo, vão numa seção própria (`kpiSecHTML(corpo)` → `.kpi-sec`), separada da tabela. `tools/smoke/abas-kpis.mjs` confere.
 - **Ação principal** da tela fica em `#topActions` (`btn-primary`); Imprimir é secundário (`btn-ghost`). Barra com mais de 3 ações usa `ddMais`.
 - **Redesenho:** não redesenhe a tela inteira a cada tecla (perde o foco). Atualize só os totais, como em `bdRefresh`.
 - **Erros de tela** vão para `app_erros` (`errRegistrar`), que o admin vê.
