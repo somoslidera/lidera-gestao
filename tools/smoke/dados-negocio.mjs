@@ -43,7 +43,7 @@ async function abrir(largura, url) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + (url || "/"), { waitUntil: "load" });
+  await pag.goto(BASE + (url || "/"), { waitUntil: "load" });   // demo: mock por padrão; quem chama passa ?vazio=1 quando quer a base vazia
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB);
   await pag.waitForTimeout(2500);
   return { ctx, pag, erros, banco };
