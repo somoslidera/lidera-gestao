@@ -7982,7 +7982,7 @@ function fluxoGrpToggle(btn){const tr=btn.closest('tr'),det=tr&&tr.nextElementSi
 /* visão em planilha (#145): colunas = períodos do "Ver por", linhas = saldo inicial, entradas e saídas por categoria e
    subcategoria, saldo do período e acumulado. Usa os MESMOS movs/accs da lista (liqDe, fora do caixa já tirado): é só outra
    leitura dos números. Só no computador (no celular fica a lista); a escolha fica no aparelho (flow_fluxo_modo).
-   Cabeçalho e coluna de nomes fixos com position:sticky dentro da própria caixa com rolagem (.fxp-box). */
+   Cabeçalho e coluna de nomes fixos com position:sticky dentro da própria caixa com rolagem (.fxp-box); data-thf="nao" deixa a tabela fora de qualquer cabeçalho fixo global. */
 const FLUXO_MODOS=[['lista','Lista'],['planilha','Planilha']];
 const FLUXO_PL_ABERTOS=new Set();
 function fluxoModo(){if(ehMobile())return 'lista';let v='';try{v=localStorage.getItem('flow_fluxo_modo')||'';}catch(e){}return v==='planilha'?'planilha':'lista';}
@@ -8019,7 +8019,7 @@ function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1});
   L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1});
   const num=(v,ln)=>{if(ln.sinal)return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtN(v,2)}</span>`;return v?fmtN(v,2):'<span class="fxp-zero">—</span>';};
-  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-fxp-visao="${visao}"><thead><tr><th class="fxp-nm">Valores em R$</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
+  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"><thead><tr><th class="fxp-nm">Valores em R$</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
     <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
       const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
       return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
