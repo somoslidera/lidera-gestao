@@ -276,12 +276,24 @@
     '#fsimPainel .fs-ck label{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;cursor:pointer}',
     '#fsimPainel .fs-ck input{width:16px;height:16px;margin-top:1px;accent-color:#1D3573;flex:none}',
     '#fsimPainel .fs-ag{font-size:12px;color:#5b6478;margin-top:8px}',
+    /* #84: o botão fica DENTRO da faixa PREVIEW (embaixo, largura toda), e a tela ganha um espaço no fim do mesmo
+       tamanho; assim ele nunca fica por cima de Abrir/Excluir da última linha. Tudo sob html.fsim-faixa, que o tema.mjs tira
+       para comparar com a main. */
+    'html.fsim-faixa #flowPreviewFaixa{box-sizing:border-box;height:var(--fsim-h);line-height:var(--fsim-h);padding:0 var(--fsim-pr,96px) 0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}',
+    'html.fsim-faixa #fsimBtn{z-index:100000;bottom:4px;right:6px;height:calc(var(--fsim-h) - 8px);padding:0 12px;max-width:min(60vw,320px);opacity:1;box-shadow:none}',
+    'html.fsim-faixa{--fsim-h:34px}',
+    'html.fsim-faixa .content::after{content:"";display:block;height:calc(var(--fsim-h) + 8px)}',
+    '@media(max-width:640px){html.fsim-faixa{--fsim-h:40px}html.fsim-faixa .modal-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom) + var(--fsim-h))}}',
     '@media(max-width:640px){#fsimBtn{bottom:46px;right:8px}#fsimPainel{top:auto;left:0;width:auto;max-height:88vh;border-radius:16px 16px 0 0}#fsimPainel .fs-ck{grid-template-columns:1fr}#fsimPainel .fs-c{padding-bottom:64px}#fsimPainel select{font-size:16px}}'
   ].join('\n');
   document.head.appendChild(css);
 
   var btn=document.createElement('button');btn.id='fsimBtn';btn.type='button';btn.onclick=abrir;document.body.appendChild(btn);
-  function selo(){var st=lerEstado();btn.classList.toggle('on',!!st);btn.textContent=st?'Simulando: '+rotulo(st):'Simular';btn.title=st?'Você está vendo o Flow como '+rotulo(st)+'. Clique para trocar ou voltar a dono.':'Simular outro perfil de usuário ou outro cenário de dados (só neste preview)';}
+  if(document.getElementById('flowPreviewFaixa'))document.documentElement.classList.add('fsim-faixa');
+  /* o texto da faixa para antes do botão (que muda de largura com "Simulando: …") */
+  function faixaAjusta(){var f=document.getElementById('flowPreviewFaixa');if(f)document.documentElement.style.setProperty('--fsim-pr',(btn.offsetWidth+16)+'px');}
+  function selo(){var st=lerEstado();btn.classList.toggle('on',!!st);btn.textContent=st?'Simulando: '+rotulo(st):'Simular';btn.title=st?'Você está vendo o Flow como '+rotulo(st)+'. Clique para trocar ou voltar a dono.':'Simular outro perfil de usuário ou outro cenário de dados (só neste preview)';faixaAjusta();}
+  window.addEventListener('resize',faixaAjusta);
 
   var rasc=null;   // escolha no painel antes de aplicar
   function abrir(){var st=lerEstado();rasc=st?JSON.parse(JSON.stringify(st)):{nivel:'dono',setores:[]};renderPainel(true);}
