@@ -129,7 +129,35 @@
      no cabeçalho e no Cadastro do cliente. Enviar, trocar e remover logo funcionam; recarregar a página volta ao app. */
   function svgLogo(fundo,letra,cor,forma){var f=forma==='c'?'<circle cx="32" cy="32" r="30" fill="'+fundo+'"/>':'<rect width="64" height="64" rx="12" fill="'+fundo+'"/>';
     return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+f+'<text x="32" y="42" font-family="Georgia,serif" font-size="30" font-weight="700" fill="'+cor+'" text-anchor="middle">'+letra+'</text></svg>');}
-  function painelLidera(){
+  function usoMock(orgs){   // determinístico: semente fixa, datas relativas a hoje
+    var s=82;function rnd(){s=(s*1103515245+12345)%2147483648;return s/2147483648;}
+    var D=86400000,hoje=new Date();hoje.setHours(0,0,0,0);
+    var telas=['dashboard','dashboard','financeiro/lancamentos','financeiro/lancamentos','financeiro/dre','financeiro/contas-a-pagar','financeiro/fluxo-de-caixa',
+      'estoque/posicao','estoque/posicao','estoque/contar','estoque/lista-de-compras','estoque/baixa-por-vendas','estoque/movimentacoes','fichas-tecnicas','produtos','buffet','folha','cmv'];
+    var acoes=['salvar_lancamento','contagem','baixa_vendas','leitura_ia'];
+    var aparelhos=['celular · Safari','computador · Chrome','celular · Chrome','tablet · Safari'];
+    var nomesBase=['Sócio','Colaborador','Gerente Demo'];
+    /* [prob. de uso por dia nos dias 0–29, prob. nos dias 30–59] para cada usuário do restaurante */
+    var perfis=[[[.85,.8],[.6,.6],[.45,.5]],[[.2,.85],[.05,.7],[0,.6]],[[.75,.15],[.6,.1]],[[0,.55],[0,.3]],[],[[.5,.5]]];
+    var linhas=[],nomes={};
+    orgs.forEach(function(o,oi){(perfis[oi]||[]).forEach(function(pu,ui){
+      var uid='00000000-0000-4000-9000-'+('000000000000'+(oi+1)+'0'+(ui+1)).slice(-12);
+      nomes[uid]=ui===0?'Sócio '+(oi+1):ui===1?'Colaborador '+(oi+1):'Gerente Demo '+(oi+1);
+      var ap=aparelhos[(oi+ui)%aparelhos.length];
+      for(var d=59;d>=0;d--){if(rnd()>=(d<31?pu[0]:pu[1]))continue;   // 31: o dia 30 cai metade na janela dos últimos 30 dias
+        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay();if(wd===1&&rnd()<.6)continue;   // segunda mais fraca
+        var n=3+Math.floor(rnd()*6);
+        var h0=ui===0?(rnd()<.5?9:20):ui===1?(rnd()<.6?14:10):(rnd()<.5?11:16);
+        for(var k=0;k<n;k++){var h=Math.min(23,h0+Math.floor(rnd()*3)),m=Math.floor(rnd()*60);var t=dia.getTime()+h*3600000+m*60000;if(t>Date.now())t=Date.now()-(n-k)*60000;
+          linhas.push({org_id:o.id,user_id:uid,tela:telas[Math.floor(rnd()*telas.length)],acao:'abrir',dispositivo:(ui===0&&rnd()<.2)?'computador · Chrome':ap,criado_em:new Date(t).toISOString()});
+          if(rnd()<.12)linhas.push({org_id:o.id,user_id:uid,tela:'financeiro/lancamentos',acao:acoes[Math.floor(rnd()*acoes.length)],dispositivo:ap,criado_em:new Date(t+30000).toISOString()});}}});});
+    linhas.sort(function(a,b){return a.criado_em<b.criado_em?1:-1;});
+    return {linhas:linhas,nomes:nomes};}
+  /* no preview o Sair abre a tela de login (#100); para sair do painel de mentira, um botão que recarrega o app de demonstração */
+  function voltarAppBtn(){var b=document.querySelector('#adminScreen .admin-wrap button[onclick="logout()"]');if(!b||document.getElementById('fsimVoltarApp'))return;
+    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.textContent='← App de demonstração';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);}
+  function painelLidera(modo){
+    var alvo=(typeof modo==='string')?modo:'clientes';   // 'uso' abre direto na aba 📈 Uso (#82)
     fechar();
     var hoje=new Date().toISOString();
     var base=[['Restaurante Demo Brasa',svgLogo('#1a120d','B','#e0702a','c'),'brasa'],['Pizzaria Exemplo',svgLogo('#7a141b','P','#f2d38a'),'rubi'],
@@ -158,16 +186,34 @@
     var copia=function(v){return JSON.parse(JSON.stringify(v));};
     window.dnAdminLer=function(id){var x=acha(id);return Promise.resolve(copia((x&&x.dados)||{}));};
     window.dnAdminGravar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d))x.dados=d;return Promise.resolve(copia(x.dados));};
+    /* Uso do Flow (#82): 60 dias de acessos fictícios por restaurante, para o modo "📈 Uso" não abrir vazio.
+       Um de cada tendência: estável (Brasa), esfriando (Pizzaria), subindo (Cantina), parado (Hamburgueria), sem uso (Buffet), estável (Sushi). */
+    var USO_MOCK=usoMock(ORGS);
+    window.usoCarregar=function(desde){var d=Date.parse(desde)||0;return Promise.resolve({ok:true,linhas:USO_MOCK.linhas.filter(function(l){return Date.parse(l.criado_em)>=d;})});};
+    window.usoNomes=function(){return Promise.resolve(USO_MOCK.nomes);};
+    /* "Abrir app" de um cliente fictício: entra no app de demonstração como a Lidera entra num cliente (faixa dourada com
+       "← Voltar ao painel", o mesmo bannerCloud/voltarAdmin do app). Os dados continuam os da demonstração deste navegador. */
+    window.abrirCliente=function(id){var x=acha(id);if(!x)return toast('Erro ao abrir');try{ORG={id:x.id,nome:x.nome};ADMIN_MODE=true;MEMBRO_PERMS=null;}catch(e){}
+      hideAdmin();bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+    if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     try{IS_SUPER=true;}catch(e){}
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
-      try{adminModo='clientes';}catch(e){}
+      try{adminModo=alvo;adminSel=null;}catch(e){}
       try{renderAdmin();}catch(e){try{renderAdminList();renderAdminMain();}catch(e2){}}
-      toast('Painel Lidera de mentira: 6 restaurantes fictícios. Recarregue a página para voltar ao app.');});
+      voltarAppBtn();
+      toast('Painel Lidera de mentira: 6 restaurantes fictícios. "← App de demonstração" (no topo) volta ao app.');});
   }
 
   /* telas de senha (#100): no preview não há banco, então o login nunca aparece sozinho. Abre a tela por cima do app. */
   function telaLogin(){showLogin(false);}
   function telaNovaSenhaSim(){telaNovaSenha();}
+  /* boas-vindas em 3 passos (#61): sem banco não há login, então o preview usa uma "pessoa" fixa por perfil simulado.
+     ?boasvindas=1 roda a mesma regra do login sobre os dados abertos (na demonstração, que já tem dados, NÃO abre: conta antiga).
+     ?contanova=1 abre, na primeira visita, uma conta recém-criada (o DB padrão vazio, como a Lidera cria) e roda a mesma regra:
+     abre uma vez; recarregar não abre de novo. O botão do painel abre sempre. */
+  function pessoaPreview(){var st=lerEstado();return 'preview-'+(st?st.nivel:'dono');}
+  function boasVindasLogin(){return boasVindasAuto(pessoaPreview());}
+  function boasVindasSim(){fechar();boasVindasAbrir();}
   /* Sair e entrar de novo no preview: sem banco, o logout do app só recarregaria a página e o login nunca apareceria.
      Aqui o Sair abre a tela de login de verdade, e Entrar / Criar conta / Salvar nova senha / Enviar link, com os campos
      válidos, devolvem à demonstração (o caminho de erro continua sendo o do app). Nada vai para servidor nenhum. */
@@ -182,7 +228,7 @@
   function zerarDemo(){
     fechar();
     uxConfirma({titulo:'Zerar e recarregar a demonstração?',texto:'Apaga o que você fez neste preview (só neste navegador) e abre o restaurante de demonstração do zero.',sim:'Zerar',nao:'Cancelar',perigo:true},function(){
-      try{localStorage.removeItem(STORE_KEY);localStorage.removeItem('flow_preview_demo_v2');}catch(e){}
+      try{localStorage.removeItem(STORE_KEY);localStorage.removeItem('flow_preview_demo_v2');localStorage.removeItem('flow_preview_contanova');}catch(e){}
       gravarEstado(null);location.reload();
     });
   }
@@ -265,6 +311,8 @@
       '<div class="fs-t">Permissões</div><div class="fs-ck" id="fsimSubs">'+ESTOQUE_SUBS.map(function(a){return '<label><input type="checkbox" data-sub="'+a[0]+'"'+(!rasc.sub||rasc.sub[a[0]]?' checked':'')+'> '+h(a[1])+'</label>';}).join('')+'</div>':'';
     p.innerHTML='<div class="fs-h"><b>Simular</b><button type="button" class="fs-x" aria-label="Fechar" id="fsimFechar">×</button></div><div class="fs-c">'+
       '<div class="fs-aviso">Nada aqui vai para o banco: tudo fica neste navegador.</div>'+
+      '<button type="button" class="fs-btn pri" id="fsimUso" style="margin:0 0 6px">📈 Painel Lidera › Uso dos clientes</button>'+
+      '<div class="fs-d" style="margin-top:0">Abre o painel da Lidera (clientes fictícios) direto na aba Uso. Link direto: <b>?painel=uso</b></div>'+
       '<div class="fs-d">Agora: <b>'+h(rotulo(st))+'</b></div>'+
       '<div class="fs-t">Perfil de quem está logado</div><select id="fsimNivel">'+opts+'</select>'+
       '<div class="fs-d">'+(nv==='dono'?'Dono do restaurante: vê tudo.':h(N?N.desc:''))+'</div>'+setoresHTML+persHTML+
@@ -278,6 +326,8 @@
       '<div class="fs-t">Telas de senha</div>'+
       '<button type="button" class="fs-btn" id="fsimLogin">Tela de login<div class="fs-d" style="margin:2px 0 0">Entrar e Criar conta, com o olho para mostrar a senha. Sem banco, Entrar não entra de verdade. Recarregue a página para voltar ao app</div></button>'+
       '<button type="button" class="fs-btn" id="fsimNovaSenha">Definir nova senha<div class="fs-d" style="margin:2px 0 0">A tela que abre pelo link do e-mail, com os dois campos de senha. Recarregue a página para voltar ao app</div></button>'+
+      '<div class="fs-t">Primeiro acesso</div>'+
+      '<button type="button" class="fs-btn" id="fsimBoasVindas">Boas-vindas em 3 passos<div class="fs-d" style="margin:2px 0 0">A janela que abre sozinha uma vez por pessoa depois do login, só em conta nova. Aqui abre sempre; para ver a regra de verdade, use o endereço com ?contanova=1 (conta recém-criada: abre uma vez)</div></button>'+
       '<button type="button" class="fs-btn" id="fsimZerar">Zerar e recarregar demonstração</button>'+
       '<label class="fs-btn" style="display:block">Abrir um arquivo .json exportado<div class="fs-d" style="margin:2px 0 0">Só lê o arquivo escolhido, neste navegador. Nada é enviado. Nunca coloque esse arquivo no repositório.</div><input type="file" accept=".json,application/json" id="fsimArq" style="display:none"></label>'+
       '</div>';
@@ -300,8 +350,10 @@
     q('fsimPacotes').onclick=cenarioPacotes;
     q('fsimReceita8').onclick=cenarioReceita8;
     q('fsimLidera').onclick=painelLidera;
+    q('fsimUso').onclick=function(){painelLidera('uso');};
     q('fsimLogin').onclick=function(){fechar();telaLogin();};
     q('fsimNovaSenha').onclick=function(){fechar();telaNovaSenhaSim();};
+    q('fsimBoasVindas').onclick=boasVindasSim;
     q('fsimZerar').onclick=zerarDemo;
     q('fsimArq').onchange=function(){carregarArquivo(this);};
   }
@@ -312,7 +364,7 @@
   }
 
   /* API para o teste automatizado (tools/smoke/simulacao.mjs) e para quem preferir o console */
-  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,estado:lerEstado,abrir:abrir};
+  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,boasVindas:boasVindasSim,boasVindasLogin:boasVindasLogin,estado:lerEstado,abrir:abrir};
 
   // recarregou com uma simulação ligada: entra de novo como o membro de teste
   var st0=lerEstado();
@@ -320,4 +372,13 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
+  /* link direto: ?painel=uso (ou ?painel=clientes) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
+  (function(){var m=/[?&]painel=(uso|clientes|1)(?:&|$)/.exec(location.search);if(!m)return;
+    try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
+    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':'clientes');},300);})();
+  // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
+  var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
+  if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}
+  // ?boasvindas=1 ou ?contanova=1: como se a pessoa tivesse acabado de entrar (só em conta nova; abre uma vez; recarregar não abre de novo)
+  if(CONTA_NOVA||/[?&]boasvindas=1(&|$)/.test(location.search))setTimeout(boasVindasLogin,800);
 })();

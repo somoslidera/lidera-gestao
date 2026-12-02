@@ -108,6 +108,30 @@ const NUM_SEL = '.kpi .k-val,.dsh-kpi-val,.dsh-pe-n,.dsh-pe-comp b,.be-num,.calc
 const PROPS = ["color", "background-color", "background-image", "font-family", "font-size", "font-weight", "letter-spacing", "text-transform", "line-height", "padding", "margin", "border-top", "border-bottom", "border-left", "border-right", "border-radius", "box-shadow", "width", "height", "display", "opacity", "backdrop-filter", "font-variant-numeric"];
 const LIVRES = ["font-family", "font-variant-numeric", "width", "height"].map((p) => PROPS.indexOf(p));
 const SERIFA = /fraunces|georgia|times|(^|,)\s*serif\s*$/i;
+// Ruído de medição (#65): sob carga, a mesma página mede larguras e alturas com diferença de 1/64 px (0,015625).
+// Só em width e height, aceita até 0,05 px; cor, fonte, espaçamento e todo o resto continuam exigindo igualdade.
+const TOL_PX = 0.05;
+const MEDIDAS = ["width", "height"].map((p) => PROPS.indexOf(p));
+const pertoPx = (a, b) => { const m = /^(-?[\d.]+)px$/, x = m.exec(a), y = m.exec(b); return !!(x && y) && Math.abs(+x[1] - +y[1]) <= TOL_PX; };
+// No print, o mesmo ruído desloca o antisserrilhado de algumas letras. Aceita até PIX_TOL pixels diferentes
+// (canal com diferença acima de 24 de 255); uma mudança de verdade (cor, borda, bloco que mudou de lugar) passa disso.
+const PIX_TOL = 40;
+async function difPixels(pa, pb) {
+  if (pa.equals(pb)) return 0;
+  const pg = await nav.newPage();
+  try {
+    return await pg.evaluate(async ([a, b]) => {
+      const img = async (s) => { const i = new Image(); i.src = "data:image/png;base64," + s; await i.decode(); return i; };
+      const [ia, ib] = [await img(a), await img(b)];
+      if (ia.width !== ib.width || ia.height !== ib.height) return Infinity;
+      const dados = (i) => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; };
+      const da = dados(ia), db = dados(ib);
+      let n = 0;
+      for (let k = 0; k < da.length; k += 4) if (Math.abs(da[k] - db[k]) > 24 || Math.abs(da[k + 1] - db[k + 1]) > 24 || Math.abs(da[k + 2] - db[k + 2]) > 24) n++;
+      return n;
+    }, [pa.toString("base64"), pb.toString("base64")]);
+  } finally { await pg.close(); }
+}
 const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel"));
 async function retrato(pag) {
   return pag.evaluate(([props, sel, fn]) => {
@@ -122,6 +146,17 @@ async function retrato(pag) {
   }, [PROPS, NUM_SEL, elsDe.toString()]);
 }
 const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Function("return (" + fn + ")()")(); idx.forEach((i) => { if (els[i]) els[i].style.visibility = "hidden"; }); }, [idx, elsDe.toString()]);
+// Cabeçalho fixo das tabelas (#125, conferido em thead-fixo.mjs): o thead ficou sticky (o navegador o desenha numa camada
+// própria, e o texto muda de suavização), o th ganhou o fundo do cartão (antes transparente, sobre o mesmo cartão) e, na tabela
+// mais larga que a tela, o thead desce com a rolagem (animação ligada à rolagem); a barra de filtros logo acima da tabela também
+// ficou presa (thf-barra), assim como a linha de títulos sem <thead> (thf-cab-linha) e a das listas em grade (thf-cab).
+// Na comparação com a main, esses efeitos são
+// desfeitos na página daqui (um <style> não entra no retrato); todo o resto continua tendo de bater.
+const neutro125 = (pag) => pag.evaluate(() => {
+  // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
+  document.querySelectorAll(".thf-barra").forEach((e) => { e.classList.remove("thf-barra", "thf-barra-estreita"); e.style.top = ""; e.style.removeProperty("--thf-lados"); e.style.removeProperty("--thf-fundo"); });
+  if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
+  st.textContent = "@media screen and (min-width:641px){#view table.thf-larga{border-collapse:collapse!important}#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}#view tr.thf-cab-linha>*{position:static!important;background-color:transparent!important;box-shadow:none!important}#view .thf-cab{position:static!important;background-color:transparent!important;box-shadow:none!important}}"; document.head.appendChild(st); });
 let comparacoes = 0, numsTrocados = 0;
 // uma combinação (largura × modo): devolve as falhas e quantos números trocaram de fonte
 async function compararModo(largura, modo) {
@@ -130,7 +165,7 @@ async function compararModo(largura, modo) {
   const a = await abrir(atual.url, largura, modo, "");
   const b = await abrir(base.url, largura, modo, "");
   for (const tela of TELAS) {
-    await irPara(a.pag, tela); await irPara(b.pag, tela);
+    await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);
     const nome = `desligado ${largura} ${modo} ${tela}`;
     checa(ra.tema === null, `${nome}: body ganhou data-tema="${ra.tema}"`);
@@ -144,6 +179,7 @@ async function compararModo(largura, modo) {
       l.forEach((v, j) => {
         if (v === m[j]) return;
         if (ehNum.has(k) && LIVRES.includes(j - 1)) return;
+        if (MEDIDAS.includes(j - 1) && pertoPx(v, m[j])) return;
         difs.push(`elemento ${k} ${l[0]}${ehNum.has(k) ? " (número)" : ""}: ${PROPS[j - 1] || "tag"} aqui "${v}", na main "${m[j]}"`);
       });
     });
@@ -158,7 +194,8 @@ async function compararModo(largura, modo) {
     if (tela === "dashboard" && largura === 1280 && modo === "light") { await a.pag.screenshot({ path: join(PRINTS, "fonte-atual-dashboard-depois.png") }); await b.pag.screenshot({ path: join(PRINTS, "fonte-atual-dashboard-antes.png") }); }
     await esconder(a.pag, ra.num); await esconder(b.pag, ra.num);
     const pa = await a.pag.screenshot(), pb = await b.pag.screenshot();
-    checa(pa.equals(pb), `${nome}: fora dos números, o print difere da main`);
+    const npx = await difPixels(pa, pb);
+    checa(npx <= PIX_TOL, `${nome}: fora dos números, o print difere da main (${npx === Infinity ? "tamanho diferente" : npx + " pixels; tolerância " + PIX_TOL})`);
   }
   checa(!a.erros.length, `desligado ${largura} ${modo}: erro de JavaScript: ${a.erros.join(" | ")}`);
   await a.ctx.close(); await b.ctx.close();
