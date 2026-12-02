@@ -37,7 +37,7 @@ async function rodar(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/", { waitUntil: "load" });   // preview com o restaurante fictício (tem logo)
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, tem logo)
   await pag.waitForTimeout(3000);
 
   // iniciais

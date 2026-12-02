@@ -3,5 +3,6 @@ _site/
 # smoke (Playwright)
 tools/smoke/node_modules/
 tools/smoke/prints/
+tools/smoke/logs/
 __pycache__/
 .DS_Store

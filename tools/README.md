@@ -66,12 +66,29 @@ O Flow não tem homologação: o `index.html` do repo fala com o banco de **prod
 python3 tools/preview_build.py          # monta _site/
 python3 tools/serve.py                  # abre em http://localhost:4179
 # smoke (1ª vez: cd tools/smoke && npm ci && npx playwright install chromium)
+node tools/smoke/rodar.mjs              # TODOS os smokes: monta o _site/, roda e decide pelo código de saída (veja abaixo)
+node tools/smoke/rodar.mjs mock posicao # só esses
 node tools/smoke/req-setor.mjs          # requisição por setor: chefe só pede para o próprio setor (pela tela e pelas funções), em 1280 e 390 px
 cd tools/smoke && npm run smoke         # prints em tools/smoke/prints/
 node lc-derivado.mjs                     # Lista de compras: quanto do bruto vai para cada preparado, em 1280 e 390 px
 ```
 
 Para abrir o preview com a base vazia: `?vazio=1`. Com só a demo simples (sem o restaurante fictício completo): `?demo=base`. O parâmetro vale na primeira visita: para trocar, limpe os dados do site no navegador (ou use uma aba anônima).
+
+## Rodar todos os smokes e o check do PR (`smoke/rodar.mjs`)
+
+`node tools/smoke/rodar.mjs` é o jeito de rodar a suíte inteira, aqui e no GitHub. Ele:
+
+1. Confere que **todo `pag.goto` de um smoke diz qual demo abre**: o endereço tem `?demo=base` ou `?vazio=1`, ou a linha leva o comentário `// demo: <qual e por quê>` (ex.: `// demo: mock (restaurante fictício, padrão do preview)` ou `// demo: mesma sessão`). Quando o padrão do preview mudou para o restaurante fictício (#56), cinco smokes que abriam `/` sem dizer a demo passaram a carregar outros dados e quebraram. Goto sem isso faz o runner falhar.
+2. Monta o `_site/` (`preview_build.py`; pule com `--sem-build`).
+3. Roda cada `*.mjs` desta pasta (menos `_*.mjs` e o próprio `rodar.mjs`) e **decide pelo código de saída** de cada um, nunca pelo texto da saída. Smoke que passa do tempo-limite (`--tempo=600`, em segundos) conta como falha.
+4. Imprime uma linha por smoke e, no fim, `smokes=N falharam=M -> lista`. Sai com código 1 se algo falhou. A saída completa de cada smoke fica em `tools/smoke/logs/<nome>.log` (fora do git).
+
+Opções: nomes soltos rodam só esses (`node tools/smoke/rodar.mjs mock tema`), `--pular=tema,kpi` tira alguns e `--paralelo=2` roda dois ao mesmo tempo (mais rápido, mas sob carga alguns smokes ficam lentos e podem dar falso vermelho; o padrão é 1).
+
+**No GitHub:** `.github/workflows/smokes.yml` roda `rodar.mjs` em todo PR para a `main`, com Playwright na versão do `package.json` e o fuso de São Paulo. Falhou um smoke = check vermelho "Smokes do preview" no PR. A saída e os prints ficam no artefato `smokes-logs` da execução. O check não substitui a homologação no link de preview.
+
+**`tema.mjs` e o ruído de medição:** sob carga, a mesma página mede larguras e alturas com diferença de 1/64 de pixel. Na comparação "tema desligado = `main`", `width` e `height` aceitam até 0,05 px de diferença e o print aceita até 40 pixels diferentes (antisserrilhado de letras); cor, fonte, espaçamento e o resto continuam exigindo igualdade.
 
 ## Dados fictícios do preview (`preview_mock.js`)
 
