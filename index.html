@@ -256,6 +256,9 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
 .chart .col .b{width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#2a4488,#1D3573)}
 .chart .col .cl{font-size:11px;color:var(--muted);font-weight:500;text-align:center}
 .chart .col .cv{font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums}
+.chart-rola{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.chart-rola-dica{font-size:12px;color:var(--soft);margin-top:6px}
+@media(max-width:640px){.dash-grid.cmv-grid{grid-template-columns:minmax(0,1fr)!important}.dash-grid.cmv-grid>*{min-width:0}.chart-rola .chart{gap:4px;min-width:min-content}.chart-rola .chart .col{flex:1 0 30px;min-width:30px}.chart-rola .chart .col .cl,.chart-rola .chart .col .cv{font-size:10px;white-space:nowrap}}
 
 .alert{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:10px;margin-bottom:9px;font-size:13px}
 .alert svg{width:17px;height:17px;flex-shrink:0;margin-top:1px}
@@ -11592,10 +11595,10 @@ function viewCMV(){
   ${cmvCalcCardHTML(filt)}
   ${cmvCmpCardHTML()}
 
-  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px" class="dash-grid">
+  <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:20px" class="dash-grid cmv-grid">
     <div class="card card-pad">
       <div class="section-head"><div><div class="ttl">Evolução do CMV</div><div class="desc">Últimas contagens · meta ≤ ${fmtPct(DB.cmvAlvo)}</div></div></div>
-      ${chrono.length?`<div class="chart">${chrono.map(r=>`<div class="col"><div class="cv">${fmtN(r.pct,0)}%</div><div class="bw"><div class="b" style="height:${Math.max(4,r.pct/maxP*100)}%;background:linear-gradient(180deg,${cmvClsCor(r.cls)},${cmvClsCor(r.cls)})"></div></div><div class="cl">${fmtDataBR(r.data).slice(0,5)}</div></div>`).join('')}</div>`:`<div style="font-size:13px;color:var(--soft);padding:20px 0">Sem contagens para exibir.</div>`}
+      ${chrono.length?`<div class="chart-rola" id="cmvChartRola"><div class="chart">${chrono.map(r=>`<div class="col"><div class="cv">${fmtN(r.pct,0)}%</div><div class="bw"><div class="b" style="height:${Math.max(4,r.pct/maxP*100)}%;background:linear-gradient(180deg,${cmvClsCor(r.cls)},${cmvClsCor(r.cls)})"></div></div><div class="cl">${fmtDataBR(r.data).slice(0,5)}</div></div>`).join('')}</div></div><div class="chart-rola-dica" id="cmvChartDica" hidden>← deslize para ver as contagens anteriores</div>`:`<div style="font-size:13px;color:var(--soft);padding:20px 0">Sem contagens para exibir.</div>`}
     </div>
     <div class="card card-pad">
       <div class="section-head"><div><div class="ttl">Classificação</div></div></div>
@@ -11625,7 +11628,12 @@ function viewCMV(){
       <thead><tr><th>Mês</th><th class="num">Estoque inicial</th><th class="num">Compras</th><th class="num">Estoque final</th><th class="num">Vendas</th><th class="num">CMV</th></tr></thead>
       <tbody>${meses.map(m=>`<tr><td><b>${m.label}</b> <span style="color:var(--soft);font-size:12px">(${m.n})</span></td><td class="num">${fmtBRL(m.ei)}</td><td class="num">${fmtBRL(m.co)}</td><td class="num">${fmtBRL(m.ef)}</td><td class="num">${fmtBRL(m.ve)}</td><td class="num"><span class="tag ${cmvCls(m.cls)}">${fmtPct(m.pct)}</span></td></tr>`).join('')}</tbody>
     </table></div></div>`:''}`;
+  cmvChartAjusta();
 }
+/* #77: no celular, o gráfico de até 12 contagens rola só dentro dele (as mais novas à direita, já à vista) e avisa que há mais */
+function cmvChartAjusta(){const r=document.getElementById('cmvChartRola'),d=document.getElementById('cmvChartDica');if(!r)return;
+  const sobra=r.scrollWidth>r.clientWidth+1;if(sobra)r.scrollLeft=r.scrollWidth;if(d)d.hidden=!sobra;}
+window.addEventListener('resize',()=>{if(current==='cmv')cmvChartAjusta();});
 let cmvManual={compras:false,vendas:false};
 function editCmvReg(id,prefill){if(!pode('cmv'))return toast('Seu acesso não permite registrar CMV');
   _cmvZeraEstoque=!!(prefill&&prefill._est);
