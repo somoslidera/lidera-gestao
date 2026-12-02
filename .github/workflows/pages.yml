@@ -32,6 +32,7 @@ jobs:
           cp index.html versao.json CNAME _publicar/
           cp -R pdv _publicar/pdv
           if [ -d assets ]; then cp -R assets _publicar/assets; fi
+          if [ -d relatorio ]; then cp -R relatorio _publicar/relatorio; fi
           touch _publicar/.nojekyll
           find _publicar -type f | sort
 
