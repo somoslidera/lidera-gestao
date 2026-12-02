@@ -111,7 +111,12 @@ async function rodar(largura) {
     const sobra = await pag.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     checa(sobra <= 1, `${largura}: a Lista de Compras rola na horizontal (${sobra}px)`);
     const alt = await pag.evaluate(() => { const h = (el) => el ? Math.round(el.getBoundingClientRect().height) : 0;
-      return { crit: h(document.querySelector("#view .est-crit-bt")), viz: h([...document.querySelectorAll("#view .pill-filter button")].find((b) => !b.classList.contains("est-crit-bt"))) }; });
+      // vizinhos = os chips da mesma barra do Crítico (Só sugeridos, Por fornecedor…). Antes do #150 o 1º ".pill-filter button" da
+      // tela era a aba do módulo (pílula de 38 px); com as abas novas (44 px de toque, outro componente) ela não é mais vizinha.
+      const c = document.querySelector("#view .est-crit-bt"), barra = c && c.closest(".pill-filter") && c.closest(".pill-filter").parentElement;
+      const viz = barra ? [...barra.querySelectorAll(".pill-filter:not(.tabs):not(.subabas) button")].filter((b) => !b.classList.contains("est-crit-bt") && b.offsetParent) : [];
+      return { crit: h(c), viz: viz.length ? Math.max(...viz.map(h)) : 0, nViz: viz.length }; });
+    checa(alt.nViz > 0, `${largura}: sem chips vizinhos do botão Crítico na barra da Lista de Compras`);
     checa(alt.crit >= 36 && alt.crit >= alt.viz, `${largura}: botão Crítico mais baixo que os vizinhos (${alt.crit} px × ${alt.viz} px)`);
   }
   checa(!erros.length, `${largura}: erro de JS: ${erros.join(" | ")}`);

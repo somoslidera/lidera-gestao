@@ -118,7 +118,7 @@ async function rodar(largura, modo, tema) {
   pag.on("dialog", (d) => d.accept());
   const L = `${largura}${modo === "dark" ? " escuro" : ""}${tema ? " " + tema : ""}`;
   const espera = (ms = 300) => pag.waitForTimeout(ms);
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof DB === "object" && DB._previewMock, null, { timeout: 15000 }).catch(() => {});
   await espera(1500);
   if (tema) { await pag.evaluate((t) => { localStorage.setItem("flow_tema", t); }, tema); await pag.reload({ waitUntil: "load" }); await espera(1200); }
@@ -126,7 +126,7 @@ async function rodar(largura, modo, tema) {
   let lancSub = null;
   const telas = tema ? TELAS.filter(([r]) => ["estoque/posicao", "financeiro/lancamentos", "estoque/producao"].includes(r)) : TELAS;
   for (const [rota, o] of telas) {
-    await pag.goto(BASE + "/#/" + rota, { waitUntil: "load" }); await espera(900);
+    await pag.goto(BASE + "/#/" + rota, { waitUntil: "load" }); await espera(900);   // demo: mock (padrão do preview)
     const m = await pag.evaluate(medir);
     const R = `${L} #/${rota}`;
     conferidas.push(R);
@@ -185,7 +185,7 @@ async function rodar(largura, modo, tema) {
 
   if (!tema && modo === "light") {
     // impressão: a seção perde fundo e borda
-    await pag.goto(BASE + "/#/estoque/posicao", { waitUntil: "load" }); await espera(800);
+    await pag.goto(BASE + "/#/estoque/posicao", { waitUntil: "load" }); await espera(800);   // demo: mock (padrão do preview)
     await pag.emulateMedia({ media: "print" });
     const pr = await pag.evaluate(() => { const s = document.querySelector("#view .kpi-sec"); const c = s && getComputedStyle(s); return c && { fundo: c.backgroundColor, borda: c.borderTopWidth }; });
     checa(pr && /rgba\(0, 0, 0, 0\)|transparent/.test(pr.fundo) && parseFloat(pr.borda) === 0, `${L}: na impressão a seção de indicadores mantém fundo/borda ${JSON.stringify(pr)}`);
@@ -194,16 +194,16 @@ async function rodar(largura, modo, tema) {
     await pag.locator("#view .pill-filter.tabs button", { hasText: "Movimentações" }).first().click(); await espera(700);
     let e = await pag.evaluate(() => ({ h: location.hash, on: (document.querySelector("#view .pill-filter.tabs button.on") || {}).textContent }));
     checa(e.h === "#/estoque/movimentacoes" && /Movimenta/.test(e.on || ""), `${L}: clique em Movimentações abriu ${e.h} (${e.on})`);
-    await pag.goto(BASE + "/#/financeiro/visao-geral", { waitUntil: "load" }); await espera(700);
+    await pag.goto(BASE + "/#/financeiro/visao-geral", { waitUntil: "load" }); await espera(700);   // demo: mock (padrão do preview)
     await pag.locator("#view .pill-filter.tabs button", { hasText: "Fluxo de Caixa" }).first().click(); await espera(800);
     e = await pag.evaluate(() => ({ h: location.hash, on: (document.querySelector("#view .pill-filter.tabs button.on") || {}).textContent }));
     checa(e.h === "#/financeiro/fluxo-de-caixa" && /Fluxo/.test(e.on || ""), `${L}: clique em Fluxo de Caixa abriu ${e.h} (${e.on})`);
     // trocar de subaba pelo clique
-    await pag.goto(BASE + "/#/estoque/producao", { waitUntil: "load" }); await espera(800);
+    await pag.goto(BASE + "/#/estoque/producao", { waitUntil: "load" }); await espera(800);   // demo: mock (padrão do preview)
     await pag.locator('#view .pill-filter.subabas button[data-aba="registradas"]').click(); await espera(600);
     e = await pag.evaluate(() => { const b = document.querySelector("#view .pill-filter.subabas button.on"); return { h: location.hash, on: b && b.dataset.aba, aria: b && b.getAttribute("aria-selected"), abaOn: (document.querySelector("#view .pill-filter.tabs button.on") || {}).textContent }; });
     checa(e.on === "registradas" && e.aria === "true" && /Produção/.test(e.abaOn || ""), `${L}: subaba Produções registradas ${JSON.stringify(e)}`);
-    await pag.goto(BASE + "/#/financeiro/lancamentos", { waitUntil: "load" }); await espera(800);
+    await pag.goto(BASE + "/#/financeiro/lancamentos", { waitUntil: "load" }); await espera(800);   // demo: mock (padrão do preview)
     await pag.locator("#view .pill-filter.subabas button", { hasText: "Lançamentos Realizados" }).click(); await espera(800);
     e = await pag.evaluate(() => { const b = document.querySelector("#view .pill-filter.subabas button.on"); return { on: b && b.textContent.trim(), aria: b && b.getAttribute("aria-selected"), tabela: !!document.querySelector("#view table") }; });
     checa(/Realizados/.test(e.on || "") && e.aria === "true" && e.tabela, `${L}: subaba Lançamentos Realizados ${JSON.stringify(e)}`);

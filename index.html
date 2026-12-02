@@ -681,6 +681,9 @@ body.dark .pill-filter.subabas button.on{color:#fff}
 .kpi-sec+.card,.kpi-sec+.section-head{margin-top:0}
 @media(max-width:640px){.kpi-sec{padding:10px 10px 12px;border-radius:14px;margin-bottom:18px}.kpi-sec-cab{margin-bottom:8px}}
 @media print{.kpi-sec{background:none;border:0;padding:0;border-radius:0}}
+/* computador estreito com o menu aberto (até 1180 px): a seção come ~30 px da largura e 5 cartões lado a lado não cabem valor
+   na casa dos milhões (kpi.mjs, com a fonte de reserva do CI). A grade de 5 passa para 3 colunas (3 + 2); o celular segue com 2 e 1. */
+@media(min-width:861px) and (max-width:1180px){body:not(.side-off) .kpi-sec>.kpi-grid.kpi5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 body.dark .dash-pill{background:#121B30}
 body.dark tbody tr:hover{background:#1B2640}
 body.dark .dre-table .grp td{background:#121B30}
