@@ -16,6 +16,23 @@ Abra o Claude Code numa pasta fora do Drive (por exemplo, `~/Code`) e cole:
 
 Depois disso, abra o Claude sempre dentro de `~/Code/lidera-gestao`.
 
+## Primeiro: que tipo de pedido é este?
+
+Todo pedido, de cliente, da equipe ou nosso, começa como uma **issue** no GitHub: a tela, o que acontece hoje e o que deveria acontecer. Depois, ache o tipo na tabela. O tipo decide quanto cuidado o pedido precisa antes de ir para o ar.
+
+| Tipo | Exemplo | Caminho | Prazo |
+|---|---|---|---|
+| **A. Quebrou no ar** | tela trava, valor errado, cliente parado | Achar a causa antes de mexer → teste automático que mostra o erro → correção mínima → PR → preview rápido → Merge. Se piorar, **Revert** (veja abaixo). | horas |
+| **B. Ajuste pequeno** | texto, botão, cor, ícone, uma tela, sem mexer em dado | O passo a passo abaixo: branch → PR → preview → Merge. | mesmo dia |
+| **C. Melhoria média** | regra nova dentro de um módulo (ex.: um cálculo do Estoque) | Issue bem descrita (etiqueta `ready-for-agent`) → o Claude escreve primeiro o teste automático e depois a mudança → PR com a etiqueta `homologar` → **quem pediu testa** no preview e comenta "homologado" → Merge. | 1 a 3 dias |
+| **D. Funcionalidade grande** | várias telas, muda como o dado é salvo, muda permissões | Conversa de decisão antes de codar (perguntas e respostas registradas) → protótipo no preview, se a tela ainda estiver incerta → especificação → vários tickets pequenos → um PR por ticket, cada um homologado. | semanas |
+| **E. Visual, tema ou pedido de um cliente** | cores, layout, "o restaurante X quer…" | **Nunca uma versão do código só para um cliente:** vira parâmetro, tema ou permissão que liga e desliga. Depois segue o caminho B, C ou D, conforme o tamanho. | conforme o tamanho |
+| **F. Banco, Edge Function, senha ou segurança** | tabela nova, chave, integração, falha de segurança | **Só com a Adventure** (veja "O que fica com a Adventure"). Segurança nunca vai em issue nem em PR. | com janela combinada |
+
+Na dúvida entre dois tipos, escolha o mais cuidadoso. Se mexe em dinheiro, em dado de cliente ou em permissão, é no mínimo **C**.
+
+> Este roteiro faz parte do EPIC #167 (Flow pronto para o lançamento). A pista rápida da branch `homolog` (link fixo de teste para vários ajustes pequenos juntos) está em decisão lá. Enquanto isso, o ajuste pequeno segue o passo a passo abaixo.
+
 ## Toda vez que quiser mudar algo
 
 **1. Peça ao Claude.** Diga a tela, o que acontece hoje e o que você quer. Modelo para colar:
