@@ -48,7 +48,7 @@ async function rodar(largura) {
   pag.on("dialog", (d) => d.accept());
 
   // 1) nota de troca pelo endereço do preview
-  await pag.goto(BASE + "/?nota=troca", { waitUntil: "load" });
+  await pag.goto(BASE + "/?nota=troca", { waitUntil: "load" });   // demo: mock (padrão do preview)
   const abriu = await pag.waitForSelector(".lm-emb-sel", { timeout: 15000 }).then(() => true).catch(() => false);
   if (!checa(abriu, `${L}: ?nota=troca não abriu a nota com o seletor de embalagem`)) { await ctx.close(); return; }
   await pag.waitForTimeout(300);

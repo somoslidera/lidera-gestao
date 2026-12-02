@@ -57,7 +57,7 @@ async function rodar(largura, altura, celular) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForTimeout(2500);
   await pag.evaluate(() => go("insumos"));   // a 1ª visita monta o restaurante fictício e abre o Dashboard
   await pag.waitForTimeout(400);

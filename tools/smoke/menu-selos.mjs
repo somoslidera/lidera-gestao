@@ -66,7 +66,7 @@ async function abrir(largura) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });   // restaurante fictício completo (tools/preview_mock.js)
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview): restaurante fictício completo (tools/preview_mock.js)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB && DB._previewMock);
   await pag.waitForTimeout(1500);
   await pag.evaluate(() => { go("financeiro"); });

@@ -59,7 +59,7 @@ async function abrir(ctx) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB && DB._previewMock);
   await pag.evaluate(() => go("dashboard"));
   await pag.waitForTimeout(500);

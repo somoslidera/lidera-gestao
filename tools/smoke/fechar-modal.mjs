@@ -37,7 +37,7 @@ async function rodar(largura) {
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("dialog", (d) => d.accept());
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForTimeout(900);
 
   // cenário: [abrir modal, como fechar]

@@ -39,7 +39,7 @@ async function rodar(largura) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load", timeout: 120000 });   // restaurante fictício completo
+  await pag.goto(BASE + "/", { waitUntil: "load", timeout: 120000 });   // demo: mock (padrão do preview): restaurante fictício completo
   await pag.waitForTimeout(3000);
 
   const ids = await pag.evaluate(() => {

@@ -55,7 +55,7 @@ async function abrir(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForTimeout(2500);
   return { ctx, pag, erros, banco };
 }
@@ -245,7 +245,7 @@ async function caminho(largura) {
   await pag.click("#fsimVoltarApp"); await pag.waitForTimeout(2500);
   checa(await pag.evaluate(() => { const a = document.getElementById("adminScreen"); return (!a || a.style.display === "none") && !!document.querySelector("#view").children.length; }), `${largura}: "← App de demonstração" não voltou ao app`);
   // link direto
-  await pag.goto(BASE + "/?painel=uso", { waitUntil: "load" }); await pag.waitForTimeout(2500);
+  await pag.goto(BASE + "/?painel=uso", { waitUntil: "load" }); await pag.waitForTimeout(2500);   // demo: mock (padrão do preview)
   checa(await usoAberto(), `${largura}: ?painel=uso não abriu o painel Uso`);
   checa(!/painel=/.test(pag.url()), `${largura}: ?painel ficou no endereço (${pag.url()})`);
   checa(!erros.length, `${largura}: erro de JavaScript: ${erros[0]}`);

@@ -63,7 +63,7 @@ async function abrir(largura, modo, url) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + url, { waitUntil: "load" });
+  await pag.goto(BASE + url, { waitUntil: "load" });   // demo: a de cada chamada (?demo=base ou ?contanova=1)
   await pag.waitForFunction(() => typeof go === "function" && typeof flowSim === "object" && typeof DB === "object" && DB && typeof current !== "undefined" && current);
   return { ctx, pag, erros, toque };
 }
