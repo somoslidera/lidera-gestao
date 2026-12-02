@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#1D3573" />
 <title>Flow · by Lidera</title>
+<!-- App instalado no celular (#62): manifest, ícones e meta tags do iPhone -->
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+<meta name="application-name" content="Flow" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Flow" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -2170,6 +2180,44 @@ body[data-tema=marinho]{--font-num:'Geist','Manrope',Inter,system-ui,sans-serif}
   .sidebar{transition:margin-left .2s ease,visibility 0s}
   body.side-off .sidebar{margin-left:-248px;visibility:hidden;transition:margin-left .2s ease,visibility 0s .2s}
 }
+/* ===== Celular instalado como app (#62): safe areas (notch, Dynamic Island, barra de gestos) =====
+   O viewport-fit=cover deixa a página ocupar a tela inteira; estas regras afastam o conteúdo das bordas.
+   No computador e no navegador comum os env() valem 0 e nada muda.
+   No iPhone instalado a barra de status é translúcida (black-translucent, ícones brancos): a faixa
+   body::before pinta o espaço dela com o azul do Flow para os ícones ficarem legíveis. */
+:root{--sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px)}
+body{padding:var(--sa-t) var(--sa-r) 0 var(--sa-l)}
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--sa-t);background:#1D3573;z-index:2147483000;pointer-events:none}
+body.dark::before{background:#0E1626}
+.side-foot{padding-bottom:calc(14px + var(--sa-b))}
+@media(min-width:901px){
+  .sidebar,.main{height:calc(100vh - var(--sa-t))}
+  .content{padding-bottom:calc(28px + var(--sa-b))}
+}
+@media(max-width:900px){
+  .sidebar{padding-top:var(--sa-t);padding-left:var(--sa-l)}
+  .content{padding-bottom:calc(16px + var(--sa-b))}
+}
+@media(max-width:640px){
+  .content{padding-bottom:calc(12px + var(--sa-b))}
+}
+@media print{
+  body{padding:0!important}
+  body::before{display:none!important}
+}
+/* onboarding de instalação (#62) */
+.pwa-onb .pwa-topo{display:flex;gap:12px;align-items:center;margin-bottom:14px;font-size:14px;line-height:1.45;color:var(--ink)}
+.pwa-onb .pwa-topo img{border-radius:13px;flex:0 0 auto;box-shadow:var(--shadow)}
+.pwa-onb .pwa-txt{font-size:14px;line-height:1.5;margin-bottom:12px}
+.pwa-onb .pwa-ou{font-size:12.5px;color:var(--muted);text-align:center;margin:2px 0 8px}
+.pwa-passos{list-style:none;display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.pwa-passos li{display:flex;gap:12px;align-items:flex-start;background:var(--blue-bg);border-radius:12px;padding:12px;font-size:14px;line-height:1.55}
+.pwa-passos .pwa-n{flex:0 0 26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.pwa-chip{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 7px;margin:0 1px;color:var(--navy);white-space:nowrap}
+.pwa-chip b{font-weight:600;color:var(--ink)}
+body.dark .pwa-chip{color:#9fb4e8}
+.side-pwa{display:none!important}
+@media(max-width:640px){html:not(.pwa) .side-pwa{display:block!important;margin-top:8px}}
 @media(max-width:900px){
   .side-btn{display:none!important}
   .nav a .nav-chev{position:relative;width:28px;height:28px;margin-right:-8px}
@@ -13976,6 +14024,74 @@ function datasAnoCorrigir(){if(!podeFinNota())return toast('Sem permissão para 
   save();closeModal();viewFinanceiro();toast(n+' lançamento'+(n===1?' corrigido':'s corrigidos')+' para '+anoN,5000);}
 /* versão nova publicada: avisa quem ficou com a aba aberta (12/11: aba antiga quase estragou as fichas de dose).
    SÓ em atualização maior: VER_MAIOR sobe junto com o arquivo versao.json do site. Ajuste pequeno não mexe em nenhum dos dois e ninguém é avisado. */
+/* ===== App instalado no celular (#62) =====
+   PWA_INSTALADO: aberto pelo ícone da tela inicial (Android: display-mode standalone; iPhone: navigator.standalone).
+   Marca <html class="pwa">. O service worker (sw.js) só existe para o app ser instalável e mostrar "Sem internet";
+   ele não guarda a página em cache. O onboarding de instalação (abaixo) aparece no 1º acesso pelo celular, uma vez por aparelho. */
+const PWA_INSTALADO=(()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}catch(e){return false;}})();
+document.documentElement.classList.toggle('pwa',PWA_INSTALADO);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.)/.test(location.hostname)))
+  addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});});
+let PWA_PROMPT=null;   // Android/Chrome: o pedido de instalação fica guardado para o botão "Instalar"
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();PWA_PROMPT=e;});
+addEventListener('appinstalled',()=>{PWA_PROMPT=null;pwaDicaFechar();});
+// No app instalado não há barra do navegador: link para outro site sem target abriria por cima do Flow. Abre fora.
+if(PWA_INSTALADO)document.addEventListener('click',e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||a.target)return;
+  try{const u=new URL(a.href,location.href);if(/^https?:$/.test(u.protocol)&&u.origin!==location.origin){a.target='_blank';a.rel='noopener';}}catch(_){}},true);
+/* Onboarding de instalação (#62): no 1º acesso pelo celular (por aparelho), uma folha mostra o passo a passo de
+   "adicionar à tela inicial" para o aparelho e o navegador da pessoa. Não aparece no app já instalado nem no computador.
+   Reabre pelo rodapé do menu ("Instalar o app no celular"). */
+function pwaPlataforma(){const ua=navigator.userAgent||'';
+  const ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(ios){if(/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|LinkedInApp|TikTok/.test(ua))return 'ios-app';   // navegador de dentro de outro app: não instala
+    if(/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua))return 'ios-outro';return 'ios-safari';}
+  if(/Android/.test(ua)){if(/Instagram|FBAN|FBAV|FB_IAB|; wv\)/.test(ua))return 'and-app';if(/SamsungBrowser/.test(ua))return 'and-samsung';return 'and';}
+  return 'outro';}
+function pwaDicaVista(){try{return localStorage.getItem('flow_pwa_dica')==='1';}catch(e){return true;}}   // sem armazenamento, não insiste
+function pwaDicaMarcar(){try{localStorage.setItem('flow_pwa_dica','1');}catch(e){}}
+function pwaDicaFechar(){if(document.getElementById('pwaAviso'))closeModal();}
+async function pwaInstalar(){const p=PWA_PROMPT;if(!p)return;PWA_PROMPT=null;try{p.prompt();const r=await p.userChoice;if(r&&r.outcome==='accepted')pwaDicaFechar();}catch(e){}}
+async function pwaCopiarEndereco(){const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);toast('Endereço copiado: cole no Safari');}catch(e){toast('Abra no Safari: '+u,6000);}}
+const PWA_ICO={
+  share:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>',
+  mais:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  ham:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>'};
+function pwaPassos(p){const I=PWA_ICO,ch=(i,t)=>`<span class="pwa-chip">${i}${t?`<b>${t}</b>`:''}</span>`;
+  if(p==='ios-safari')return [`Toque em ${ch(I.share,'Compartilhar')} na barra do Safari (no iPhone fica embaixo; no iPad, no alto).`,
+    `Role a lista e toque em ${ch(I.mais,'Adicionar à Tela de Início')}.`,`Toque em <b>Adicionar</b>, no canto de cima. Pronto: abra o Flow pelo ícone novo.`];
+  if(p==='ios-outro')return [`Toque em ${ch(I.share,'Compartilhar')}, ao lado do endereço do site (no alto).`,
+    `Toque em ${ch(I.mais,'Adicionar à Tela de Início')} (se não aparecer, toque em <b>Mais</b> no fim da lista).`,`Toque em <b>Adicionar</b>. Pronto: abra o Flow pelo ícone novo.`];
+  if(p==='and-samsung')return [`Toque no menu ${ch(I.ham,'')} na barra de baixo.`,`Toque em <b>Adicionar página a</b> e depois em <b>Tela inicial</b>.`,`Confirme em <b>Adicionar</b>. Pronto: abra o Flow pelo ícone novo.`];
+  if(p==='and')return [`Toque no menu ${ch(I.menu,'')} no canto de cima do Chrome.`,`Toque em <b>Instalar app</b> (em alguns aparelhos: <b>Adicionar à tela inicial</b>).`,`Confirme em <b>Instalar</b>. Pronto: abra o Flow pelo ícone novo.`];
+  return null;}
+function pwaOnboarding(forcar){try{
+  if(PWA_INSTALADO||document.getElementById('pwaAviso'))return;
+  if(!forcar){if(pwaDicaVista()||!ehMobile()||rotaModalAberto())return;
+    try{if(!matchMedia('(pointer: coarse)').matches)return;}catch(e){return;}   // só em tela de toque (celular de verdade), não no computador com a janela estreita
+    if(document.getElementById('novAviso')||document.getElementById('verAviso')||document.getElementById('bvPassos'))return;
+    if(!((CLOUD&&ORG&&ORG.id&&PERFIL)||!sb)||ADMIN_MODE)return;}                    // só com o app na tela (no preview, modo local)
+  const p=pwaPlataforma(),passos=pwaPassos(p),site=esc(location.host+location.pathname.replace(/\/$/,''));
+  let corpo;
+  if(p==='ios-app'||p==='and-app')corpo=`<p class="pwa-txt">Você abriu o Flow por dentro de outro aplicativo, e daqui não dá para instalar. Abra no ${p==='ios-app'?'<b>Safari</b>':'<b>Chrome</b>'}:</p>
+    <ol class="pwa-passos"><li><span class="pwa-n">1</span><div>Toque em ${PWA_ICO.menu.replace('width="20" height="20"','width="16" height="16"')} ou em <b>…</b> no canto da tela e escolha <b>Abrir no navegador</b>, ou copie o endereço <b>${site}</b>.</div></li>
+    <li><span class="pwa-n">2</span><div>No ${p==='ios-app'?'Safari':'Chrome'}, toque em <b>Instalar o app no celular</b>, no rodapé do menu do Flow.</div></li></ol>
+    <button class="btn btn-ghost" style="width:100%" onclick="pwaCopiarEndereco()">Copiar o endereço</button>`;
+  else if(!passos)corpo=`<p class="pwa-txt">Abra <b>${site}</b> no navegador do celular e toque em <b>Instalar o app no celular</b>, no rodapé do menu.</p>`;
+  else corpo=`${(p==='and'&&PWA_PROMPT)?`<button class="btn btn-primary" style="width:100%;min-height:46px;font-size:15px;margin-bottom:6px;justify-content:center" onclick="pwaInstalar()">Instalar agora</button><p class="pwa-ou">ou pelo menu do Chrome:</p>`:''}
+    <ol class="pwa-passos">${passos.map((t,i)=>`<li><span class="pwa-n">${i+1}</span><div>${t}</div></li>`).join('')}</ol>`;
+  modal(`<div id="pwaAviso" class="pwa-onb"><div class="modal-head"><h3>Use o Flow como aplicativo</h3><button class="x" onclick="pwaDicaFechar()" aria-label="Fechar">${icoX}</button></div>
+    <div class="modal-body"><div class="pwa-topo"><img src="icons/icon-192.png" alt="" width="56" height="56"><div>Com o ícone na tela inicial, o Flow abre direto, <b>em tela cheia</b> e sem a barra do navegador. Leva menos de 1 minuto.</div></div>
+    ${corpo}</div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="pwaDicaFechar()">Agora não</button><button class="btn btn-primary" onclick="pwaDicaFechar()">${PWA_ICO.ok.replace('width="20" height="20"','width="16" height="16"')} Entendi</button></div></div>`);
+  pwaDicaMarcar();   // conta como vista ao aparecer: fechar por fora ou pelo voltar não faz ela voltar
+}catch(e){}}
+// botão para reabrir, no rodapé do menu: só em celular com tela de toque e fora do app instalado (no computador o menu não muda)
+(function(){try{if(PWA_INSTALADO||!matchMedia('(pointer: coarse)').matches)return;const ref=document.getElementById('btnTrocarUnidade');if(!ref)return;
+  const b=document.createElement('button');b.type='button';b.className='side-edit side-pwa';b.title='Ver como pôr o ícone do Flow na tela inicial';
+  b.textContent='📲 Instalar o app no celular';b.onclick=()=>{toggleSidebar(false);pwaOnboarding(true);};ref.parentNode.insertBefore(b,ref);}catch(e){}})();
+setTimeout(()=>pwaOnboarding(false),4000);setInterval(()=>pwaOnboarding(false),30000);
 const VER_MAIOR='2026-12-01';
 let VER_ETAG=null;
 async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname)))return;
@@ -14004,7 +14120,7 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
 function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);const el=document.getElementById('novAviso');if(el)el.remove();if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
-function novChecar(){try{if(document.getElementById('novAviso')||document.getElementById('verAviso')||document.getElementById('bvPassos'))return;if(!(CLOUD&&ORG&&ORG.id&&PERFIL)||ADMIN_MODE)return;
+function novChecar(){try{if(document.getElementById('novAviso')||document.getElementById('verAviso')||document.getElementById('bvPassos')||document.getElementById('pwaAviso'))return;if(!(CLOUD&&ORG&&ORG.id&&PERFIL)||ADMIN_MODE)return;
   const hoje=hojeISO();const n=NOVIDADES.find(x=>hoje<=x.ate&&!novVista(x)&&x.pode());if(!n)return;
   const d=document.createElement('div');d.id='novAviso';d.setAttribute('role','status');
   d.style.cssText='position:fixed;left:50%;bottom:'+(ehMobile()?'calc(78px + env(safe-area-inset-bottom, 0px))':'18px')+';transform:translateX(-50%);z-index:1290;background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.45;box-shadow:0 8px 28px rgba(0,0,0,.28);width:min(460px,calc(100vw - 24px))';
