@@ -59,7 +59,7 @@ async function rodar(largura) {
   const ux = () => pag.evaluate(() => { const c = document.getElementById("uxConfirm"); return c ? c.innerText : null; });
   const registrar = () => pag.locator(".modal-foot .btn-primary", { hasText: "Registrar produção" }).click();
 
-  await pag.goto(BASE + "/#/estoque/producao/ordens", { waitUntil: "load" });
+  await pag.goto(BASE + "/#/estoque/producao/ordens", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof DB === "object" && DB.producoes && DB.producoes.length > 0 && estOrdens().some((o) => o.id === "mock-op-4"), null, { timeout: 30000 });
   await espera(600);
   const estId = await pag.evaluate(() => estOrdens().find((o) => o.id === "mock-op-4").itens[0].subId);

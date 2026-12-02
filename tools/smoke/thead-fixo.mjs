@@ -52,7 +52,7 @@ async function abrir(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/");
+  await pag.goto(BASE + "/");   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => document.querySelector("#view") && document.querySelector("#view").children.length, null, { timeout: 30000 });
   await pag.waitForTimeout(1500);
   await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });

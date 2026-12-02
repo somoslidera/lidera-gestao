@@ -45,7 +45,7 @@ async function abrir(largura, altura) {
   const erros = [];
   pag.on("pageerror", (e) => erros.push(e.message));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) erros.push("chamada ao banco: " + r.url()); });
-  await pag.goto(BASE + "/#/fichas-tecnicas");
+  await pag.goto(BASE + "/#/fichas-tecnicas");   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof DB !== "undefined" && Object.keys(DB.fichas || {}).length > 5 && typeof go === "function", null, { timeout: 20000 });
   await pag.waitForTimeout(400);
   await pag.evaluate(() => { go("fichas"); document.documentElement.style.scrollBehavior = "auto"; window.print = () => {};

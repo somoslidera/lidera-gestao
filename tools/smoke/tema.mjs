@@ -155,7 +155,8 @@ const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Fun
 // mais larga que a tela, o thead desce com a rolagem (animação ligada à rolagem); a barra de filtros logo acima da tabela também
 // ficou presa (thf-barra), assim como a linha de títulos sem <thead> (thf-cab-linha) e a das listas em grade (thf-cab).
 // Na comparação com a main, esses efeitos são
-// desfeitos na página daqui (um <style> não entra no retrato); todo o resto continua tendo de bater.
+// desfeitos nas DUAS páginas (um <style> não entra no retrato); todo o resto continua tendo de bater. Desde que o #138 entrou,
+// a main de comparação também tem o cabeçalho fixo: desfazer só aqui fazia a Posição diferir da própria main (#164).
 const neutro125 = (pag) => pag.evaluate(() => {
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
   document.querySelectorAll(".thf-barra").forEach((e) => { e.classList.remove("thf-barra", "thf-barra-estreita"); e.style.top = ""; e.style.removeProperty("--thf-lados"); e.style.removeProperty("--thf-fundo"); });
@@ -169,7 +170,7 @@ async function compararModo(largura, modo) {
   const a = await abrir(atual.url, largura, modo, "");
   const b = await abrir(base.url, largura, modo, "");
   for (const tela of TELAS) {
-    await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await a.pag.waitForTimeout(100);
+    await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);
     const nome = `desligado ${largura} ${modo} ${tela}`;
     checa(ra.tema === null, `${nome}: body ganhou data-tema="${ra.tema}"`);

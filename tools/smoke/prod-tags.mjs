@@ -57,7 +57,7 @@ async function rodar(largura, altura, celular) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForTimeout(2500);
   await pag.evaluate(() => go("insumos"));   // a 1ª visita monta o restaurante fictício e abre o Dashboard
   await pag.waitForTimeout(400);
@@ -163,22 +163,31 @@ async function rodar(largura, altura, celular) {
   if (!celular) {
     const col = (s) => pag.evaluate((s) => { const b = [...document.querySelectorAll(".cat-mat thead .cm-col")].find((x) => x.dataset.nome === s); b.click(); }, s);
     const nCol = (s) => pag.evaluate((s) => { const b = [...document.querySelectorAll(".cat-mat thead .cm-col")].find((x) => x.dataset.nome === s); return +b.querySelector(".cm-n").textContent; }, s);
+    // o preview já liga as subcategorias de comida à Produção (#130, #142): Salão SOMA ao que já está marcado e não tira nada
+    const PROT = ["Proteína - Aves", "Proteína - Bovina", "Proteína - Frutos do Mar", "Proteína - Suína"];
+    const setoresDe = (subs) => pag.evaluate((subs) => subs.map((s) => (DB.fin.catSetores || {})["CMV|" + s] || []), subs);
+    const antesSal = await setoresDe(PROT);
+    const graosAntes = await gravado(pag, "Grãos");
+    checa(antesSal.every((l) => !l.includes("salao")), `${tag}: Salão já vinha marcado nas proteínas (${JSON.stringify(antesSal)})`);
     await col("Salão");
-    const sal = await pag.evaluate(() => ["Proteína - Aves", "Proteína - Bovina", "Proteína - Frutos do Mar", "Proteína - Suína"].map((s) => (DB.fin.catSetores || {})["CMV|" + s]));
-    checa(sal.every((l) => JSON.stringify(l) === '["salao"]'), `${tag}: marcar a coluna Salão gravou ${JSON.stringify(sal)}`);
+    const sal = await setoresDe(PROT);
+    const esperadoSal = antesSal.map((l) => l.concat(["salao"]));
+    checa(JSON.stringify(sal) === JSON.stringify(esperadoSal), `${tag}: marcar a coluna Salão gravou ${JSON.stringify(sal)} (esperado ${JSON.stringify(esperadoSal)})`);
     checa(await nCol("Salão") === 4, `${tag}: contagem da coluna Salão ${await nCol("Salão")} (esperado 4)`);
     const outras = await gravado(pag, "Grãos");
-    checa(outras === undefined, `${tag}: marcar a coluna mexeu em subcategoria fora da busca (Grãos = ${JSON.stringify(outras)})`);
+    checa(JSON.stringify(outras) === JSON.stringify(graosAntes), `${tag}: marcar a coluna mexeu em subcategoria fora da busca (Grãos ${JSON.stringify(graosAntes)} → ${JSON.stringify(outras)})`);
     await col("Salão");
     await pag.waitForTimeout(200);
     const conf = await pag.evaluate(() => { const d = document.getElementById("uxConfirm"); return d ? d.textContent : ""; });
     checa(/Desmarcar Salão em 4/.test(conf), `${tag}: desmarcar a coluna inteira devia pedir confirmação ("${conf.slice(0, 80)}")`);
-    const ainda = await gravado(pag, "Proteína - Aves");
-    checa(JSON.stringify(ainda) === '["salao"]', `${tag}: desmarcou antes de confirmar (${JSON.stringify(ainda)})`);
+    const ainda = await setoresDe(PROT);
+    checa(JSON.stringify(ainda) === JSON.stringify(esperadoSal), `${tag}: desmarcou antes de confirmar (${JSON.stringify(ainda)})`);
     await pag.evaluate(() => document.querySelector('#uxConfirm [data-a="1"]').click());
     await pag.waitForTimeout(150);
-    const sal2 = await pag.evaluate(() => ["Proteína - Aves", "Proteína - Suína"].map((s) => (DB.fin.catSetores || {})["CMV|" + s]));
-    checa(sal2.every((l) => l === undefined), `${tag}: confirmar não desmarcou a coluna (${JSON.stringify(sal2)})`);
+    // confirmar tira só o Salão: cada subcategoria volta ao que tinha antes (sem chave quando não tinha setor)
+    const sal2 = await pag.evaluate((subs) => subs.map((s) => (DB.fin.catSetores || {})["CMV|" + s]), PROT);
+    const esperado2 = antesSal.map((l) => (l.length ? l : undefined));
+    checa(JSON.stringify(sal2) === JSON.stringify(esperado2), `${tag}: confirmar não desmarcou a coluna (${JSON.stringify(sal2)}, esperado ${JSON.stringify(esperado2)})`);
     checa(await nCol("Salão") === 0, `${tag}: contagem da coluna Salão não voltou a 0`);
   }
   await pag.fill("#catBusca", "zzz-nada");
@@ -214,13 +223,13 @@ async function rodar(largura, altura, celular) {
   const salvoKey = t2.salvo && t2.salvo.fin && t2.salvo.fin.catSetores ? t2.salvo.fin.catSetores["CMV|Vinhos"] : null;
   checa(JSON.stringify(salvoKey) === '["bar"]', `${tag}: não ficou salvo no aparelho (${JSON.stringify(salvoKey)})`);
 
-  // a janela redesenhada mantém busca e filtro
-  await pag.fill("#catBusca", "vin");
+  // a janela redesenhada mantém busca e filtro ("vinh": "vin" também acha "Proteína - Bo-vin-a", marcada na Produção desde o #142)
+  await pag.fill("#catBusca", "vinh");
   await pag.evaluate(() => gerenciarCategorias("insumo"));
   await pag.waitForTimeout(150);
   const r1 = await pag.evaluate(() => ({ q: document.getElementById("catBusca").value, so: document.querySelector("#catFiltro button.on").textContent }));
   const l4 = await visiveis(pag);
-  checa(r1.q === "vin" && /Só marcadas/.test(r1.so) && JSON.stringify(l4) === '["Vinhos"]', `${tag}: ao redesenhar perdeu busca/filtro (${JSON.stringify(r1)}, ${JSON.stringify(l4)})`);
+  checa(r1.q === "vinh" && /Só marcadas/.test(r1.so) && JSON.stringify(l4) === '["Vinhos"]', `${tag}: ao redesenhar perdeu busca/filtro (${JSON.stringify(r1)}, ${JSON.stringify(l4)})`);
   await pag.fill("#catBusca", "");
   await pag.evaluate(() => catSoMarc(false));
 
