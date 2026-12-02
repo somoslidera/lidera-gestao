@@ -55,6 +55,14 @@ async function rodar(largura) {
   pag.on("dialog", (d) => d.dismiss());
   await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await espera(pag, 3000);
+  // cenário do teste: desde o #112 o restaurante fictício produz com folga e só os porcionados sem produção ficam abaixo do
+  // mínimo (3). Para a tabela ter linhas variadas, os porcionados com saldo ganham um Mínimo acima do saldo (só o parâmetro,
+  // pelo campo do cadastro; o saldo e o livro não mudam) e ficam abaixo do mínimo como num dia de muito movimento.
+  await pag.evaluate(() => {
+    Object.values(DB.insumos).filter((i) => i.tipo === "preparado" && i.estocavel && +i.porcaoBase > 0 && (+i.estoqueAtual || 0) >= (+i.estoqueMin || 0))
+      .forEach((i) => { i.estoqueMin = Math.round(((+i.estoqueAtual || 0) * 1.5 + 1) * 1000) / 1000; });
+    save();
+  });
   await abrirLista(pag);
 
   // ---- porcionados abaixo do mínimo: tabela, uma linha por produto ----
