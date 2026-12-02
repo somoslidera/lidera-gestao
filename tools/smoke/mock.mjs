@@ -94,7 +94,7 @@ async function rodar(largura) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co|preview-sem-banco\.invalid/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.waitForTimeout(2000);
   const L = `${largura}px`;
 
@@ -116,7 +116,7 @@ async function rodar(largura) {
   checa(!livro.neg.length, `${L}: saldo negativo: ${livro.neg.join(', ')}`);
 
   for (const [h, nome, minNum, extra, antes] of TELAS) {
-    await pag.goto(BASE + "/" + h, { waitUntil: "load" });
+    await pag.goto(BASE + "/" + h, { waitUntil: "load" });   // demo: mock (mesma sessão do 1º goto)
     await pag.waitForTimeout(700);
     if (antes) { await pag.evaluate(antes); await pag.waitForTimeout(300); }
     const r = await pag.evaluate((extra) => {
@@ -144,7 +144,7 @@ async function variantes() {
     const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } });
     const pag = await ctx.newPage(); const erros = [];
     pag.on("pageerror", (e) => erros.push(String(e)));
-    await pag.goto(BASE + "/" + q, { waitUntil: "load" }); await pag.waitForTimeout(1500);
+    await pag.goto(BASE + "/" + q, { waitUntil: "load" }); await pag.waitForTimeout(1500);   // demo: q é ?demo=base ou ?vazio=1
     const x = await pag.evaluate(() => ({ mock: !!DB._previewMock, nome: DB.conta && DB.conta.restaurante, ins: Object.keys(DB.insumos || {}).length }));
     checa(conf(x), `${q}: não abriu como esperado ${JSON.stringify(x)}`);
     checa(!erros.length, `${q}: erro de JavaScript: ${erros[0]}`);
