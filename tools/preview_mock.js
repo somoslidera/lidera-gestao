@@ -349,6 +349,13 @@
         var ef=valorEstoque();DB.cmvRegistros.push({id:'mock-cmv-'+ym,data:d,ei:eiMes[ym],compras:r2(compras),ef:ef,vendas:r2(receitaMes[ym])});eiMes[ymSoma(ym,1)]=ef;}
     }
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
+    /* #151: o mês de hoje também tem as duas contagens do CMV real (a inicial é a de fim do mês passado, a final é a de hoje),
+       para o card CMV do Dashboard (Mês atual) mostrar o Real com as datas. Sem sorteio: não muda o resto do restaurante. */
+    (function(){var co=DB.lancamentos.filter(function(l){return l.grupo==='CMV'&&ymDe(l.data)===YM&&l.data<=HOJE;}).reduce(function(s,l){return s+(+l.valor||0);},0);
+      if(!DB.cmvRegistros.some(function(r){return r.data===HOJE;}))DB.cmvRegistros.push({id:'mock-cmv-'+YM,data:HOJE,de:YM+'-01',ei:eiMes[YM],compras:r2(co),ef:valorEstoque(),vendas:r2(receitaMes[YM])});})();
+    /* #151: caso SEM a contagem de fechamento: o 1º mês do histórico ficou "em andamento" (só o estoque inicial).
+       No Dashboard, Selecionar período… nesse mês mostra "falta a contagem de fechamento"; no Controle de CMV, o aviso âmbar. */
+    DB.cmvRegistros.forEach(function(r){if(r.id==='mock-cmv-'+YM0){r.de=YM0+'-01';r.ef=0;r.compras=0;r.vendas=0;}});
 
     /* ---------- metas de faturamento ---------- */
     /* o mês de hoje fica SEM meta: ao abrir o Dashboard (ou Parâmetros › Metas) o Flow repete a do mês anterior com a marca "repetida de" (#136) */
