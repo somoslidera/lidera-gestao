@@ -4019,9 +4019,10 @@ const TEMAS={
   gala:{nome:'Noite de gala',ideia:'Salão à noite e carta de vinhos: azul-meia-noite, um fio de latão, títulos de carta e números retos, fáceis de ler.',fonte:'Geist:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,500'},
   linho:{nome:'Linho',ideia:'Claro e quente como toalha de linho: menu lateral claro, cantos macios e mais respiro.',fonte:'Figtree:wght@400;500;600;700;800'},
   marinho:{nome:'Marinho moderno',ideia:'O azul vira fundo: faixa marinho no topo da tela, cartões que flutuam sobre ela, letras modernas.',fonte:'Manrope:wght@500;600;700;800&family=Geist:wght@500;600;700;800'}};
-function temaAtual(){try{const t=localStorage.getItem('flow_tema')||'';return TEMAS[t]?t:'';}catch(e){return '';}}
+const TEMAS_OPCIONAIS=false;   // desligado até o lançamento (#167/#45): sem escolha em Aparência e o 'flow_tema' salvo é ignorado (não apagado). Religar = true.
+function temaAtual(){if(!TEMAS_OPCIONAIS)return '';try{const t=localStorage.getItem('flow_tema')||'';return TEMAS[t]?t:'';}catch(e){return '';}}
 function temaFonte(t){if(!TEMAS[t]||document.getElementById('temaFonte_'+t))return;const l=document.createElement('link');l.id='temaFonte_'+t;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+TEMAS[t].fonte+'&display=swap';l.onload=()=>{try{document.fonts.ready.then(()=>kpiFit(document.getElementById('view')));}catch(e){}};document.head.appendChild(l);}
-function aplicarTema(t,salvar){if(!TEMAS[t])t='';
+function aplicarTema(t,salvar){if(!TEMAS_OPCIONAIS)return;if(!TEMAS[t])t='';
   if(t){temaFonte(t);document.body.setAttribute('data-tema',t);}else if(document.body.hasAttribute('data-tema'))document.body.removeAttribute('data-tema');
   if(salvar){try{if(t)localStorage.setItem('flow_tema',t);else localStorage.removeItem('flow_tema');}catch(e){}}
   if(t||salvar){try{kpiFit(document.getElementById('view'));document.fonts.ready.then(()=>kpiFit(document.getElementById('view')));}catch(e){}}}
@@ -10167,7 +10168,7 @@ function viewConta(){
     else body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Segurança</div><div class="desc" style="margin-bottom:16px">Senha e autenticação</div>
       <div class="alert alert-amber">${icoWarn}<div>Esta cópia está rodando <b>localmente</b>, sem login. A troca de senha está disponível na versão online em <b>flow.somoslidera.com.br</b>.</div></div></div>`;
   }
-  else if(contaTab==='aparencia')body=marcaContaHtml()+temaCardHtml();
+  else if(contaTab==='aparencia')body=marcaContaHtml()+(TEMAS_OPCIONAIS?temaCardHtml():'');
   else if(contaTab==='plano')body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Plano e cobrança</div><div class="desc" style="margin-bottom:16px">Seu plano atual</div>
     <div style="display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:16px 18px">
       <div><div style="font-weight:700;font-family:'Fraunces',serif;font-size:15px">Lidera Gestão · Programa Lucro e Liberdade</div><div style="font-size:12.5px;color:var(--muted);margin-top:2px">Acesso completo a todos os módulos · sem mensalidade</div></div>

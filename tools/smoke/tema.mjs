@@ -13,6 +13,9 @@
 //     nova com algarismos tabulares e sem corte (valor na casa dos milhões), contraste mínimo do texto
 //     (4,5:1; 3:1 para texto grande), medido nos pixels do print.
 //  3. O seletor em Configurações liga, troca e desliga o tema, e a escolha fica no aparelho após recarregar.
+//  Com a constante TEMAS_OPCIONAIS=false do index.html (desligado até o lançamento, #167): as partes 2 e 3 viram
+//  "o 'flow_tema' salvo é ignorado (sem data-tema, sem fonte extra, chave preservada) e Aparência não mostra a
+//  escolha, com o claro/escuro da lua funcionando"; a parte 4 confere só a aparência Atual.
 // Prints de cada direção × tela × claro/escuro em prints/tema-*.png.
 //
 //   python3 ../preview_build.py && node tema.mjs
@@ -63,6 +66,7 @@ const tar = execFileSync("git", ["-C", RAIZ, "archive", ref, "index.html", "pdv"
 execFileSync("tar", ["-x", "-C", TMP], { input: tar });
 execFileSync("python3", [join(TMP, "tools/preview_build.py"), "--out", join(TMP, "_site")], { stdio: "ignore" });
 const atual = await servir(SITE);
+const LIGADOS = !/const TEMAS_OPCIONAIS\s*=\s*false/.test(await readFile(join(SITE, "index.html"), "utf8"));
 const base = await servir(join(TMP, "_site"));
 
 const nav = await chromium.launch();
@@ -292,8 +296,27 @@ async function kpi(pag, nome, tema) {
   if (!r.carregada) avisos.push(`${nome}: a fonte ${r.fam} não carregou (sem internet?); medido com a fonte reserva`);
   checa(r.cortados === 0, `${nome}: ${r.cortados} valor(es) de KPI cortado(s) com valor longo`);
 }
-let medidos = 0, telasLigadas = 0;
-for (const tema of TEMAS) for (const modo of MODOS) for (const largura of LARGURAS) {
+let medidos = 0, telasLigadas = 0, ignorados = 0;
+if (!LIGADOS) for (const tema of TEMAS) for (const modo of MODOS) for (const largura of LARGURAS) {
+  // desligado até o lançamento (#167): quem já tinha escolhido volta ao padrão, sem perder a escolha salva
+  const { ctx, pag, erros } = await abrir(atual.url, largura, modo, tema);
+  for (const tela of TELAS) {
+    await irPara(pag, tela);
+    const nome = `${tema} salvo (desligado) ${modo} ${largura} ${tela}`;
+    const est = await pag.evaluate(() => ({ tema: document.body.getAttribute("data-tema"), dark: document.body.classList.contains("dark"),
+      fontes: document.querySelectorAll('link[id^="temaFonte"]').length, salvo: localStorage.getItem("flow_tema"),
+      lateral: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+    checa(est.tema === null, `${nome}: body ganhou data-tema="${est.tema}" com o tema desligado`);
+    checa(est.fontes === 0, `${nome}: carregou fonte do tema desligado`);
+    checa(est.salvo === tema, `${nome}: a escolha salva sumiu do aparelho (${est.salvo})`);
+    checa(est.dark === (modo === "dark"), `${nome}: modo claro/escuro trocado`);
+    checa(est.lateral <= 0, `${nome}: rolagem lateral de ${est.lateral}px`);
+    ignorados++;
+  }
+  checa(!erros.length, `${tema} salvo (desligado) ${modo} ${largura}: erro de JavaScript: ${erros.join(" | ")}`);
+  await ctx.close();
+}
+if (LIGADOS) for (const tema of TEMAS) for (const modo of MODOS) for (const largura of LARGURAS) {
   const { ctx, pag, erros } = await abrir(atual.url, largura, modo, tema);
   for (const tela of [...TELAS, "contar-janela"]) {
     await irPara(pag, tela);
@@ -313,7 +336,25 @@ for (const tema of TEMAS) for (const modo of MODOS) for (const largura of LARGUR
 }
 
 // ---------- 3. o seletor em Configurações ----------
-for (const largura of LARGURAS) {
+if (!LIGADOS) for (const largura of LARGURAS) {
+  // desligado: Aparência sem a escolha de tema; o claro/escuro (botão da lua) continua e funciona
+  const { ctx, pag, erros } = await abrir(atual.url, largura, "light", "gala");
+  await pag.evaluate(() => { go("conta"); contaTab = "aparencia"; viewConta(); });
+  await pag.waitForTimeout(300);
+  checa(await pag.locator(".tm-op, .tm-grid").count() === 0, `aparência ${largura}: ainda mostra a escolha de tema`);
+  checa(await pag.locator("#view .ttl", { hasText: "Cores do restaurante" }).count() === 1, `aparência ${largura}: sumiu o cartão Cores do restaurante`);
+  checa(await pag.evaluate(() => !document.body.hasAttribute("data-tema")), `aparência ${largura}: body com data-tema`);
+  await pag.evaluate(() => toggleTheme());
+  checa(await pag.evaluate(() => document.body.classList.contains("dark") && localStorage.getItem("flow_theme") === "dark"), `aparência ${largura}: o botão da lua não ligou o escuro`);
+  await pag.evaluate(() => toggleTheme());
+  checa(await pag.evaluate(() => !document.body.classList.contains("dark")), `aparência ${largura}: o botão da lua não voltou ao claro`);
+  await pag.screenshot({ path: join(PRINTS, `tema-aparencia-desligado-${largura}.png`) });
+  const lat = await pag.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  checa(lat <= 0, `aparência ${largura}: rolagem lateral de ${lat}px`);
+  checa(!erros.length, `aparência ${largura}: erro de JavaScript: ${erros.join(" | ")}`);
+  await ctx.close();
+}
+if (LIGADOS) for (const largura of LARGURAS) {
   const { ctx, pag, erros } = await abrir(atual.url, largura, "light", "");
   await pag.evaluate(() => { go("conta"); contaTab = "aparencia"; viewConta(); });
   await pag.waitForTimeout(300);
@@ -345,7 +386,7 @@ const TELAS_FONTE = [["dashboard", () => go("dashboard")], ["financeiro", () => 
   ["lista-de-compras", () => { estoqueTab = "compras"; go("estoque"); }], ["cmv", () => go("cmv")], ["folha", () => go("folha")], ["engenharia", () => go("engenharia")],
   ["desperdicio", () => go("desperdicio")], ["buffet", () => go("buffet")], ["fichas", () => go("fichas")]];
 let numsFonte = 0;
-for (const tema of ["", ...TEMAS]) for (const largura of LARGURAS) {
+for (const tema of LIGADOS ? ["", ...TEMAS] : [""]) for (const largura of LARGURAS) {
   const { ctx, pag, erros } = await abrir(atual.url, largura, "light", tema);
   for (const [tela, ir] of TELAS_FONTE) {
     await pag.evaluate("(" + ir.toString() + ")()");
@@ -391,4 +432,4 @@ await nav.close(); atual.srv.close(); base.srv.close();
 await rm(TMP, { recursive: true, force: true });
 avisos.forEach((a) => console.log("aviso: " + a));
 if (falhas.length) { console.log(`tema: FALHOU (${falhas.length})\n - ` + falhas.join("\n - ")); process.exit(1); }
-console.log(`tema: ok (desligado = main em ${comparacoes} telas, menos a fonte de ${numsTrocados} números; fonte dos números conferida em ${numsFonte} elementos nas 4 aparências; ${telasLigadas} telas com tema, ${medidos} textos com contraste medido; prints em ${PRINTS})`);
+console.log(`tema: ok (desligado = main em ${comparacoes} telas, menos a fonte de ${numsTrocados} números; fonte dos números conferida em ${numsFonte} elementos nas ${LIGADOS ? 4 : 1} aparência(s); ${LIGADOS ? "" : `temas DESLIGADOS (#167): escolha salva ignorada em ${ignorados} telas; `}${telasLigadas} telas com tema, ${medidos} textos com contraste medido; prints em ${PRINTS})`);
