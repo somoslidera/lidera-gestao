@@ -426,6 +426,34 @@ table.fx-tab tr.fx-grp>td{vertical-align:middle}
 .fx-per .fx-n{font-size:11px;color:var(--soft);font-weight:400;margin-top:1px}
 .fx-det>td{background:var(--bg)}
 table.fx-sub{width:100%}
+/* Fluxo em planilha (#145): sticky próprio, dentro da caixa com rolagem nos dois sentidos (não depende de cabeçalho fixo global) */
+.fxp-rot{margin-left:10px}
+.fxp-box{overflow:auto;max-height:calc(100vh - 230px);min-height:240px;border:1px solid var(--line);border-radius:10px;position:relative}
+table.fxp-tab{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0}
+table.fxp-tab th,table.fxp-tab td{white-space:nowrap;background:var(--card);border-bottom:1px solid var(--line);padding:6px 12px;font-size:13px}
+table.fxp-tab thead th{position:sticky;top:0;z-index:2;font-size:11px;line-height:1.25;vertical-align:bottom;border-bottom:1px solid var(--navy)}
+table.fxp-tab .fxp-nm{position:sticky;left:0;z-index:1;min-width:230px;max-width:300px;overflow:hidden;text-overflow:ellipsis;text-align:left;box-shadow:1px 0 0 var(--line)}
+table.fxp-tab thead th.fxp-nm{z-index:3}
+table.fxp-tab tbody tr:hover>td{background:var(--bg)}
+table.fxp-tab .fxp-sem{display:block;font-size:10px;font-weight:500;color:var(--soft);text-transform:none}
+table.fxp-tab .fxp-totc{border-left:1px solid var(--line);font-weight:700}
+table.fxp-tab .fxp-zero{color:var(--soft)}
+table.fxp-tab tr.fxp-tipo>td{font-weight:700;padding-top:12px}
+table.fxp-tab tr.fxp-ent>td.fxp-nm{color:var(--green)}table.fxp-tab tr.fxp-sai>td.fxp-nm{color:var(--red)}
+table.fxp-tab tr.fxp-grp>td.fxp-nm{padding-left:14px}
+table.fxp-tab tr.fxp-grp .fx-tg{width:24px;height:24px;margin-right:6px}
+table.fxp-tab tr.fxp-sub>td{font-size:12px;color:var(--muted)}
+table.fxp-tab tr.fxp-sub>td.fxp-nm{padding-left:48px}
+table.fxp-tab tr.fxp-sub:not(.on){display:none}
+table.fxp-tab tr.fxp-saldo>td{font-weight:700}
+table.fxp-tab tr.fxp-sep>td{border-top:2px solid var(--line)}
+table.fxp-tab tr.fxp-fim>td{border-bottom:0}
+@media print{
+  #printArea .rel-body .fxp-pr table.fxp-tab{margin-bottom:12px;width:100%!important;break-inside:avoid;page-break-inside:avoid}
+  #printArea .rel-body table.fxp-tab th,#printArea .rel-body table.fxp-tab td{position:static;white-space:nowrap;box-shadow:none}
+  #printArea .rel-body table.fxp-tab .fxp-nm{max-width:none;min-width:0;width:22%;white-space:normal}
+  #printArea .rel-body table.fxp-tab tr.fxp-sub>td.fxp-nm{padding-left:16px}
+}
 @media(max-width:640px){.fx-tg{width:40px;height:40px;font-size:14px}.fx-bar .pill-filter button{min-height:38px}.fx-det>td>div{padding-top:4px}}
 .legend{display:flex;flex-direction:column;gap:9px}
 .legend .li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
@@ -8026,6 +8054,53 @@ function fluxoGrupo(iso,visao){if(visao==='mes'){const ym=iso.slice(0,7),n=mesNo
 function fluxoGrpToggle(btn){const tr=btn.closest('tr'),det=tr&&tr.nextElementSibling;if(!det)return;const on=!det.classList.contains('on');
   det.classList.toggle('on',on);btn.setAttribute('aria-expanded',on?'true':'false');
   const k=tr.getAttribute('data-fxg');if(on)FLUXO_ABERTOS.add(k);else FLUXO_ABERTOS.delete(k);}
+/* visão em planilha (#145): colunas = períodos do "Ver por", linhas = saldo inicial, entradas e saídas por categoria e
+   subcategoria, saldo do período e acumulado. Usa os MESMOS movs/accs da lista (liqDe, fora do caixa já tirado): é só outra
+   leitura dos números. Só no computador (no celular fica a lista); a escolha fica no aparelho (flow_fluxo_modo).
+   Cabeçalho e coluna de nomes fixos com position:sticky dentro da própria caixa com rolagem (.fxp-box); data-thf="nao" deixa a tabela fora de qualquer cabeçalho fixo global. */
+const FLUXO_MODOS=[['lista','Lista'],['planilha','Planilha']];
+const FLUXO_PL_ABERTOS=new Set();
+function fluxoModo(){if(ehMobile())return 'lista';let v='';try{v=localStorage.getItem('flow_fluxo_modo')||'';}catch(e){}return v==='planilha'?'planilha':'lista';}
+function fluxoSetModo(v){if(!FLUXO_MODOS.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_modo',v);}catch(e){}viewFinanceiro();}
+function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');const on=!FLUXO_PL_ABERTOS.has(k);if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
+  document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(tr=>{if(tr.getAttribute('data-k')===k)tr.classList.toggle('on',on);});
+  document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});}
+const FXP_POR_FOLHA=8;   // na impressão, a planilha sai em blocos de 8 períodos, cada um repetindo a coluna de nomes
+function fluxoPlanilhaHTML(movs,accs,acc0,visao){
+  if(!movs.length)return `<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`;
+  const cols=[],porK={},arv={ent:{},sai:{}};
+  movs.forEach((x,i)=>{
+    let g;if(visao==='dia'){const dd=fmtDataBR(x.data);g={k:'d'+x.data,cab:`<span class="fxp-sem">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(x.data+'T12:00:00').getDay()]}</span>${dd.slice(0,5)}`,tit:dd};}
+    else if(visao==='semana'){const ini=fluxoSemIni(x.data),fim=diasSoma(ini,6);g={k:'s'+ini,cab:`${fmtDataBR(ini).slice(0,5)}<br>a ${fmtDataBR(fim).slice(0,5)}`,tit:fmtDataBR(ini)+' a '+fmtDataBR(fim)};}
+    else{const fg=fluxoGrupo(x.data,visao);g={k:fg.k,cab:esc(fg.rot),tit:fg.rot};}
+    let c=porK[g.k];if(!c){c=porK[g.k]={k:g.k,cab:g.cab,tit:g.tit,ini:i?accs[i-1]:acc0,ent:0,sai:0,acc:0,n:0};cols.push(c);}
+    const rec=grupoTipo(x.lanc.grupo)==='receita';if(rec)c.ent+=x.valor;else c.sai+=x.valor;c.acc=accs[i];c.n++;
+    const t=rec?'ent':'sai',gn=x.lanc.grupo||'(sem categoria)',sn=x.lanc.sub||'(sem subcategoria)';
+    const G=arv[t][gn]||(arv[t][gn]={v:{},subs:{}});G.v[g.k]=(G.v[g.k]||0)+x.valor;
+    const S=G.subs[sn]||(G.subs[sn]={});S[g.k]=(S[g.k]||0)+x.valor;});
+  const r2=v=>+(+v||0).toFixed(2);
+  const soma=o=>r2(cols.reduce((s,c)=>s+(o[c.k]||0),0));
+  const mapa=f=>Object.fromEntries(cols.map(c=>[c.k,r2(f(c))]));
+  // linhas: l = papel (para o smoke), v = valor por coluna, tot = coluna Total, k = categoria recolhível, pai = categoria da subcategoria
+  const L=[];
+  const vIni=mapa(c=>c.ini),vEnt=mapa(c=>c.ent),vSai=mapa(c=>c.sai),vSal=mapa(c=>c.ent-c.sai),vAcc=mapa(c=>c.acc);
+  L.push({l:'ini',nome:'Saldo inicial',v:vIni,tot:vIni[cols[0].k],cls:'fxp-saldo',sinal:1});
+  for(const [t,rot] of [['ent','Entradas'],['sai','Saídas']]){
+    const vt=t==='ent'?vEnt:vSai;
+    L.push({l:t,nome:rot,v:vt,tot:soma(vt),cls:'fxp-tipo fxp-'+t});
+    ordPt(Object.keys(arv[t])).forEach(gn=>{const G=arv[t][gn],k=t+'|'+gn;
+      L.push({l:t+'-g',nome:gn,v:mapa(c=>G.v[c.k]||0),tot:soma(G.v),cls:'fxp-grp',k});
+      ordPt(Object.keys(G.subs)).forEach(sn=>L.push({l:t+'-s',nome:sn,v:mapa(c=>G.subs[sn][c.k]||0),tot:soma(G.subs[sn]),cls:'fxp-sub',pai:k}));});}
+  L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1});
+  L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1});
+  const num=(v,ln)=>{if(ln.sinal)return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtN(v,2)}</span>`;return v?fmtN(v,2):'<span class="fxp-zero">—</span>';};
+  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"><thead><tr><th class="fxp-nm">Valores em R$</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
+    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
+      const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
+      return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
+  const blocos=[];for(let i=0;i<cols.length;i+=FXP_POR_FOLHA)blocos.push(cols.slice(i,i+FXP_POR_FOLHA));
+  return `<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
+    <div class="print-only fxp-pr">${blocos.map((b,i)=>tabela(b,i===blocos.length-1,false)).join('')}</div>`;}
 function finFluxo(){
   const hoje=hojeISO();const rng=finRangeAtivo();const ate=rng?finAte:diasSoma(hoje,fluxoJanela);
   const abertura=saldoContas();
@@ -8037,7 +8112,7 @@ function finFluxo(){
     .sort((a,b)=>(a.data||'').localeCompare(b.data||'')
       || ((grupoTipo(b.lanc.grupo)==='receita')-(grupoTipo(a.lanc.grupo)==='receita')));  // entradas antes das saídas no mesmo dia
   // acumulado parte do saldo real na véspera do primeiro movimento
-  let acc=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;
+  const acc0=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;let acc=acc0;
   let menor={v:acc,d:movs.length?movs[0].data:hoje};
   // saldo acumulado depois de cada movimento: o mesmo nas três visões
   const accs=movs.map(x=>{const rec=grupoTipo(x.lanc.grupo)==='receita';acc=+(acc+(rec?x.valor:-x.valor)).toFixed(2);if(acc<menor.v)menor={v:acc,d:x.data};return acc;});
@@ -8109,15 +8184,16 @@ function finFluxo(){
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
   const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês'}[visao];
-  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div></div>
-    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}</div>`;
+  const modo=fluxoModo();
+  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
+    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}</div>`;
   const vencidas=movs.filter(x=>!x.pago&&x.data<hoje);
   const futuros=movs.filter(x=>!x.pago);
   const aReceber=futuros.filter(x=>grupoTipo(x.lanc.grupo)==='receita').reduce((s,x)=>s+x.valor,0);
   const aPagar=futuros.filter(x=>grupoTipo(x.lanc.grupo)!=='receita').reduce((s,x)=>s+x.valor,0);
   const saldoFim=+(saldoHoje+aReceber-aPagar).toFixed(2);
   const furou=menor.v<0;
-  return `<div class="card card-pad" style="max-width:1100px">
+  return `<div class="card card-pad" style="max-width:${modo==='planilha'?'none':'1100px'}">
     <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${rng?'':`<select class="input" style="max-width:180px" onchange="fluxoSetJanela(this.value)">${[[30,'Próximos 30 dias'],[60,'Próximos 60 dias'],[90,'Próximos 90 dias']].map(([v,l])=>`<option value="${v}" ${fluxoJanela===v?'selected':''}>${l}</option>`).join('')}</select>`}${finPeriodoHTML('fluxo')}</div></div>
     ${!abertura?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>Sem <b>saldo inicial</b> o acumulado não representa o seu caixa real. Informe o saldo das contas em <b>Financeiro › Contas Bancárias</b>.</div></div>`:''}
@@ -8131,7 +8207,8 @@ function finFluxo(){
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
     ${barra}
-    ${visao!=='dia'
+    ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
+    :visao!=='dia'
       ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${visao==='mes'?'Mês':'Semana'}</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo do período</th><th class="num">Saldo acumulado</th></tr></thead>
     <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
     :ehMobile()
@@ -13706,7 +13783,7 @@ function imprimirTela(){const view=document.getElementById('view');if(!view)retu
   // linha de filtros de uma tabela (só selects/inputs, sem texto) some
   clone.querySelectorAll('tr').forEach(tr=>{const cells=[...tr.children];if(!cells.length)return;const vazio=td=>![...td.children].some(c=>!/^(SELECT|INPUT)$/.test(c.tagName))&&![...td.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());const soFiltro=cells.some(td=>td.querySelector('select,input'))&&cells.every(vazio);if(soFiltro)tr.remove();});
   clone.querySelectorAll('a').forEach(a=>{const sp=document.createElement('span');sp.innerHTML=a.innerHTML;a.replaceWith(sp);});
-  let maxCols=0;clone.querySelectorAll('table').forEach(t=>{const tr=t.querySelector('tr');if(tr)maxCols=Math.max(maxCols,tr.children.length);});const paisagem=maxCols>=8;
+  let maxCols=0;clone.querySelectorAll('table').forEach(t=>{const tr=t.querySelector('tr');if(tr)maxCols=Math.max(maxCols,tr.children.length);});const paisagem=maxCols>=8||!!clone.querySelector('.fxp-pr');   // a planilha do Fluxo (#145) sai sempre em paisagem
   clone.querySelectorAll('input,select,textarea').forEach(el=>{let t='';const tp=(el.type||'').toLowerCase();
     if(tp==='checkbox'||tp==='radio')t=el.checked?'✓':'☐';
     else if(el.tagName==='SELECT'){const o=el.options[el.selectedIndex];t=o?o.textContent.trim():'';}
