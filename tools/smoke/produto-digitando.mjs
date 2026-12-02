@@ -47,14 +47,17 @@ async function rodar(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.waitForTimeout(900);
-  // um produto de nome único (nenhum outro começa com ele) e um começo de nome que só ele tem
+  // um produto de nome único (nenhum outro começa com ele) e um começo de nome que só ele tem. "Único" entre TODOS os produtos
+  // que o campo oferece na saída e na transferência, preparados estocáveis incluídos (estProdPorNome sem soPrimarios): desde o
+  // #148 o preview tem "Arroz branco (base)", e "Ar" deixou de ser só do "Arroz tipo 1".
   const alvo = await pag.evaluate(() => {
-    const L = Object.values(DB.insumos).filter(estEstocavel).filter((i) => i.tipo !== "preparado");
+    const T = Object.values(DB.insumos).filter(estEstocavel);
+    const L = T.filter((i) => i.tipo !== "preparado");
     const nn = (s) => lmNorm(s);
     for (const i of L) {
       const n = nn(i.nome);
-      if (L.filter((o) => nn(o.nome).startsWith(n)).length !== 1) continue;
-      for (let k = 2; k < n.length; k++) { const pre = i.nome.slice(0, k); if (L.filter((o) => nn(o.nome).startsWith(nn(pre))).length === 1 && L.filter((o) => nn(o.nome).startsWith(nn(i.nome.slice(0, 1)))).length > 1 && i.nome.length >= 6) return { nome: i.nome, id: i.id, pre, meio: i.nome.slice(2, 5) }; }
+      if (T.filter((o) => nn(o.nome).startsWith(n)).length !== 1) continue;
+      for (let k = 2; k < n.length; k++) { const pre = i.nome.slice(0, k); if (T.filter((o) => nn(o.nome).startsWith(nn(pre))).length === 1 && T.filter((o) => nn(o.nome).startsWith(nn(i.nome.slice(0, 1)))).length > 1 && i.nome.length >= 6) return { nome: i.nome, id: i.id, pre, meio: i.nome.slice(2, 5) }; }
     }
     return null;
   });
