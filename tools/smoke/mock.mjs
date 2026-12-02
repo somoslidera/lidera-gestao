@@ -1,7 +1,9 @@
 // Teste do restaurante fictício do preview (tools/preview_mock.js): ao abrir o preview PADRÃO (sem ?demo=base),
 // nenhuma tela principal abre vazia ou só com zeros, não há erro de JavaScript, nenhuma chamada ao banco,
 // nenhuma rolagem lateral em 390 px e os saldos do estoque batem com o livro (DB.estoqueMov).
-// Também confere que ?demo=base continua abrindo a demo simples e ?vazio=1 a base vazia.
+// Também confere que ?demo=base continua abrindo a demo simples e ?vazio=1 a base vazia, e, com a data do navegador
+// fixada em 9 dias (dia 1º, meio do mês, virada do ano, segunda e terça), que há desperdício no mês, nenhum saldo
+// negativo e o CMV do mês passado fica entre 27% e 36% (#106). --hoje=AAAA-MM-DD roda tudo numa data só.
 // Roda contra o _site/ (sem banco), em 1280 e 390 px:
 //
 //   python3 ../preview_build.py && node mock.mjs
@@ -30,6 +32,10 @@ const srv = createServer(async (req, res) => {
 await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
 const falhas = [];
+// --hoje=AAAA-MM-DD fixa a data do navegador (relógio do Playwright), para conferir a virada do mês (#106):
+//   node mock.mjs --hoje=2026-12-01   (dia 1º)    node mock.mjs --hoje=2026-12-15   (meio do mês)
+const HOJE_FIXO = (process.argv.find((a) => a.startsWith("--hoje=")) || "").slice(7) || null;
+if (HOJE_FIXO) console.log("mock: data do navegador fixada em " + HOJE_FIXO);
 const nav = await chromium.launch();
 await mkdir(PRINTS, { recursive: true });
 function checa(cond, msg) { if (!cond) falhas.push(msg); }
@@ -83,6 +89,7 @@ const TELAS = [
 
 async function rodar(largura) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
+  if (HOJE_FIXO) await ctx.clock.setFixedTime(new Date(HOJE_FIXO + "T10:00:00"));
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
@@ -147,8 +154,40 @@ async function variantes() {
 
 await rodar(1280);
 await rodar(390);
+
+// virada do mês (#106): o restaurante fictício é montado a partir da data de hoje. Em datas fixas (dia 1º, meio do mês,
+// virada do ano, segunda e terça, que ficam entre as baixas de venda de domingo e quarta), confere o que dependia da data:
+// desperdício no mês atual, nenhum saldo negativo e o CMV lançado do mês passado entre 27% e 36%.
+if (!HOJE_FIXO) {
+  const DATAS = ["2026-12-01", "2026-12-15", "2027-01-01", "2027-02-01", "2027-03-01", "2027-03-15", "2026-11-30", "2026-12-08", "2027-06-01"];
+  for (const h of DATAS) {
+    const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.clock.setFixedTime(new Date(h + "T10:00:00"));
+    const pag = await ctx.newPage(); const erros = [];
+    pag.on("pageerror", (e) => erros.push(String(e)));
+    await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício montado na data fixada)
+    await pag.waitForFunction(() => typeof DB === "object" && DB && DB._previewMock, null, { timeout: 30000 }).catch(() => {});
+    const r = await pag.evaluate(() => {
+      if (!DB._previewMock) return { semMock: true };
+      const ym = hojeISO().slice(0, 7); const p = ym.split("-"); const a = new Date(+p[0], +p[1] - 2, 1);
+      const ymA = a.getFullYear() + "-" + String(a.getMonth() + 1).padStart(2, "0");
+      const ls = (DB.lancamentos || []).filter((l) => l.data.slice(0, 7) === ymA);
+      const soma = (g) => ls.filter((l) => l.grupo === g).reduce((s, l) => s + l.valor, 0);
+      return { hoje: hojeISO(), desp: (DB.desperdicios || []).filter((d) => d.data.slice(0, 7) === ym).length,
+        neg: estNegativos().map((x) => x.ins.nome + "@" + x.arm), cmv: soma("CMV") / soma("Receita") * 100 };
+    });
+    const L = `hoje=${h}`;
+    checa(!r.semMock && r.hoje === h, `${L}: o restaurante fictício não montou na data fixada ${JSON.stringify(r)}`);
+    if (r.semMock) { await ctx.close(); continue; }
+    checa(r.desp >= 1, `${L}: nenhum desperdício no mês atual (a tela abre vazia)`);
+    checa(!r.neg.length, `${L}: saldo negativo: ${r.neg.join(", ")}`);
+    checa(r.cmv >= 27 && r.cmv <= 36, `${L}: CMV lançado do mês passado fora de 27–36%: ${r.cmv.toFixed(1)}`);
+    checa(!erros.length, `${L}: erro de JS: ${erros.join(" | ")}`);
+    await ctx.close();
+  }
+}
 await variantes();
 await nav.close();
 srv.close();
 if (falhas.length) { console.error("mock: FALHOU\n - " + falhas.join("\n - ")); process.exit(1); }
-console.log(`mock: ok (restaurante fictício completo em ${TELAS.length} telas, 1280 e 390 px; livro do estoque confere; prints em ${PRINTS})`);
+console.log(`mock: ok (restaurante fictício completo em ${TELAS.length} telas, 1280 e 390 px; livro do estoque confere${HOJE_FIXO ? "" : "; virada do mês em 9 datas"}; prints em ${PRINTS})`);
