@@ -1,6 +1,6 @@
 # 0001 · Código do Flow em `src/`, com o `index.html` montado
 
-- **Status:** Proposta (falta o OK da Lidera, dona do código)
+- **Status:** Aprovada em 03/12/2026 pelo Founder da Adventure, corresponsável pelo sistema (D3). Dia do corte: até 09/12/2026, ou antes se #200 e #201 ficarem prontos.
 - **Data:** 03/12/2026
 - **Quem decidiu:** Founder da Adventure, em entrevista (`/grill-with-docs`). Registro interno: D26 no `lidera-interno`.
 - **EPIC:** #167, entrega 2 (esta é a conversa de decisão que ela pedia).
