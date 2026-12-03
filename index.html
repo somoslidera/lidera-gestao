@@ -10332,7 +10332,7 @@ function integPaginaHTML(){
         <div class="desc">${pode?'Sistemas que conversam com o Flow e se este restaurante está conectado a cada um. "Configurar" abre Financeiro › Parâmetros.':'Sistemas que conversam com o Flow. Quem cuida do Financeiro do restaurante liga e desliga cada um.'}</div></div></div>
       ${pode?`<div class="ig-legenda"><span class="ig-st ig-on">${ICO_CORRENTE}Conectado</span><span class="ig-st ig-nao">${ICO_CORRENTE_ABERTA}Não conectado</span></div>`:''}
       ${integGruposHTML('integ')}</div>`;
-  return `<div style="margin-bottom:14px">${sub}</div>${corpo}`;}
+  return sub+corpo;}   // a subaba é filha direta da tela, para ficar presa ao rolar (abas fixas)
 function viewConta(){
   DB.conta=DB.conta||{};const c=DB.conta;
   const tabs=[['conta','Conta'],['negocio','Dados do negócio'],['integ','Integrações e MCP'],['seg','Segurança'],['plano','Plano e cobrança'],['priv','Privacidade'],['aparencia','Aparência'],['menu','Menu lateral']];
@@ -10377,7 +10377,7 @@ function viewConta(){
       <button class="btn btn-ghost" onclick="comecarVazio()">Começar do zero</button>
       <button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="if(confirm('Restaurar os dados de exemplo? Seus dados atuais serão substituídos.')){localStorage.removeItem(STORE_KEY);location.reload();}">${icoTrash} Restaurar exemplo</button>
     </div></div>`;
-  $('#view').innerHTML=`<div class="pill-filter" style="margin-bottom:18px">${tabs.map(([k,l])=>`<button class="${contaTab===k?'on':''}" onclick="contaTab='${k}';viewConta()">${l}</button>`).join('')}</div>${body}`;
+  $('#view').innerHTML=abasHTML(tabs,contaTab,k=>`contaTab='${k}';viewConta()`,{cls:'no-print',rot:'Abas de Configurações'})+body;
 }
 
 /* ===================== MAPA DO BUFFET (nativo · usa nossas fichas) ===================== */
