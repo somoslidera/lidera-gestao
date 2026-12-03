@@ -81,6 +81,30 @@ node lc-derivado.mjs                     # Lista de compras: quanto do bruto vai
 
 Para abrir o preview com a base vazia: `?vazio=1`. Com só a demo simples (sem o restaurante fictício completo): `?demo=base`. O parâmetro vale na primeira visita: para trocar, limpe os dados do site no navegador (ou use uma aba anônima).
 
+## Cortar e montar o `index.html` (`cortar.py`, `montar.py`, #200)
+
+Primeira etapa da decisão 0001 (`docs/decisoes/0001-codigo-em-src-montado.md`, PR #198): o código vai morar em `src/` e o `index.html` passa a ser montado. **Por enquanto o `src/` não é commitado** (está no `.gitignore`): você continua editando o `index.html`, e só a ferramenta e a prova de ida e volta estão na `main`.
+
+```bash
+python3 tools/cortar.py              # index.html -> src/ (refaz o src/; recusa se ele tiver mudança que o index.html não tem, --forcar descarta)
+python3 tools/montar.py              # src/ -> index.html, na ordem de src/index.parts
+python3 tools/cortar.py --conferir   # corta numa pasta temporária, monta e exige o mesmo arquivo (sha256)
+python3 tools/test_cortar.py         # testes do corte e da montagem
+```
+
+**Cortar** divide o `index.html` sem mudar nenhum byte, sempre em linhas inteiras:
+
+- `head.html` (até o `<style>`), `css/` (o CSS, nos banners `/* ===== … */`), `body.html` (de `</style>` até o `<script>` do app) e `fim.html` (de `</script>` ao fim).
+- `js/<módulo>/`: o JS, cortado nos banners `/* ===== … */` que começam na coluna 0. O módulo (`nucleo`, `inicio`, `financeiro`, `compras-estoque`, `cardapio-producao`, `relatorios`, `equipe`, `consultoria`, `addons`, `configuracoes`) sai do título do banner, pela tabela `MODULOS` do `cortar.py`. Seções vizinhas do mesmo módulo dividem o arquivo enquanto ele tem menos de 300 linhas.
+- `dados/`: textos fixos enormes (`const NOME=` com linhas de milhares de caracteres, como `CARGO_DEFAULTS` e `POP_DEFAULTS`), da linha do `const` até a linha que termina em `;`.
+- `index.parts`: a ordem da montagem.
+
+Nenhum arquivo passa de 1.000 linhas (fora `dados/`, e só como aviso: o check não fica vermelho por tamanho): seção maior é cortada no banner interno mais próximo (`// ===== … =====` indentado). **Banner novo** que a tabela não conhece não quebra o corte: a seção vai para o módulo da anterior e sai um `AVISO` com o título. Para escolher o módulo, acrescente o começo do título em `MODULOS`.
+
+**Montar** junta os arquivos de `src/index.parts` na ordem, sem acrescentar nem tirar nenhum caractere. Falha se faltar um arquivo da lista, se a lista apontar para fora de `src/` ou se houver arquivo em `src/` que a lista não cita (o código dele sumiria do app; arquivos ocultos e de editor são ignorados).
+
+**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, corta o `index.html` da branch, monta de novo e compara com `cmp`. Diferença de um byte = check vermelho.
+
 ## Rodar todos os smokes e o check do PR (`smoke/rodar.mjs`)
 
 `node tools/smoke/rodar.mjs` é o jeito de rodar a suíte inteira, aqui e no GitHub. Ele:
