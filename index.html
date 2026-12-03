@@ -7442,7 +7442,7 @@ function lmAgrupar(rows){const map=new Map();
     g.vun=q>0?(g._tot/q):g._tot;g.vunStr=fmtUnitInput(g.vun);delete g._tot;return g;});}
 function subOptions(grupo,sel){const subs=ordPt((DB.categorias[grupo]||{subs:[]}).subs);return `<option value="">—</option>`+subs.map(s=>`<option ${s===sel?'selected':''}>${esc(s)}</option>`).join('');}
 let lmPagtoModo='agora', lmObs='', lmNfe=null;   // lmNfe = {chave,cnpj,forn,nNF} quando o rascunho veio da caixa de entrada da Sefaz
-function lancarModal(manterRascunho){if(!manterRascunho){lmEdit=null;lmObs='';lmNfe=null;lmPagtoModo=podeFinPagto()?'agora':'depois';lmTipoNota='compra';lmTrocaSaida=true;lmTipoDet=null;}if(!manterRascunho||!lancDraft.length)lancDraft=[lmBlank()];
+function lancarModal(manterRascunho){if(!manterRascunho){lmParcPerguntou=false;lmEdit=null;lmObs='';lmNfe=null;lmPagtoModo=podeFinPagto()?'agora':'depois';lmTipoNota='compra';lmTrocaSaida=true;lmTipoDet=null;}if(!manterRascunho||!lancDraft.length)lancDraft=[lmBlank()];
   const fornList=((DB.fin&&DB.fin.fornecedores)||[]).map(f=>`<option value="${esc(f.nome)}"></option>`).join('');
   const temIA=(typeof CLOUD!=='undefined'&&CLOUD&&sb);
   const svgCam=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
@@ -8148,12 +8148,33 @@ function lmSemVinculoAviso(){const sv=lmSemVinculo();if(!sv.length)return false;
     ()=>lancarModalSalvar(true),
     ()=>{const el=$('#lm_rows');const row=el&&el.children[sv[0].i];if(row&&row.scrollIntoView)row.scrollIntoView({block:'center',behavior:'smooth'});});
   return true;}
+/* cliente esquece de marcar que a nota é parcelada: antes de lançar uma nota de despesa sem parcelas, pergunta.
+   "Parcelar" abre o parcelamento da nota inteira e volta para a nota (o rascunho continua); "Ignorar" segue à vista.
+   Não pergunta na edição, em bonificação/troca, receita, permuta, pagamento pago na hora (dinheiro, PIX, débito),
+   quando o fornecedor tem condição padrão (ela é aplicada sozinha) nem quando o pagamento fica para o financeiro. */
+let lmParcPerguntou=false;
+function lmParcAviso(){if(lmParcPerguntou||lmEdit||lmGratis())return false;const rows=lmNotaRows();if(!rows.length)return false;
+  if(rows.some(r=>grupoTipo(r.grupo)==='receita'||ehPermutaForma(r.forma)))return false;
+  if(lancDraft.some(r=>(r.parcelasLista||[]).length))return false;
+  if(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()))return false;
+  if(fornCond(rows[0].fornecedor))return false;
+  if(rows.every(r=>/dinheiro|pix|d[eé]bito/i.test(r.forma||'')))return false;
+  const total=+rows.reduce((s,r)=>s+lmTotalLinha(r),0).toFixed(2);const ref=rows[0];
+  uxConfirma({aviso:true,semFundo:true,titulo:'Essa nota é parcelada?',
+    texto:`Valor da nota: <b>${fmtBRL(total)}</b>${ref.nf?' · NF '+esc(ref.nf):''}${ref.fornecedor?' · '+esc(ref.fornecedor):''}.<br>Sem parcelas, ela entra no caixa de uma vez, à vista. Se foi a prazo (boleto, 30/60/90…), defina as parcelas antes de lançar.`,
+    sim:'Parcelar',nao:'Ignorar'},
+    ()=>{lmParcPerguntou=true;lmNotaParcelar();},
+    ()=>{lmParcPerguntou=true;lancarModalSalvar('parcOk');});
+  return true;}
 function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   // validações primeiro; o aviso de item sem vínculo vem por último. "Lançar sem vínculo" volta aqui com true e não repete
   // as validações: elas já passaram nesta mesma tentativa e a nota não pode ser editada com o aviso aberto.
+  // "Ignorar" no aviso de parcelas volta com 'parcOk': as validações já passaram e só falta o aviso de sem vínculo.
   if(semVinculoOk!==true){
-    if(!lmDatasConferir())return;
-    if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
+    if(semVinculoOk!=='parcOk'){
+      if(!lmDatasConferir())return;
+      if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
+      if(lmParcAviso())return;}
     if(lmSemVinculoAviso())return;}
   if(lmEdit)return lancarModalSalvarEdicao();
   if(!lmGratis())lmNotaAutoCond(true); // condição padrão do fornecedor, se a nota ficou sem parcelas
@@ -14386,7 +14407,7 @@ async function afterAuth(){
   PERFIL=perfil||{papel:'cliente',org_id:null};
   if(PERFIL.papel==='admin'||PERFIL.papel==='consultor'){IS_SUPER=(PERFIL.papel==='admin');MY_UID=uid;MY_LIMITE=(PERFIL.limite_clientes!=null?PERFIL.limite_clientes:5);MEMBRO_PERMS=null;
     // recarregar a página com um cliente aberto volta para o mesmo cliente e a mesma tela (por aba do navegador), não para o painel
-    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);if(!voltaOrg)adminModo='inicio';await showAdmin();
+    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);await showAdmin();
     if(voltaOrg){ROTA_PEND={alvo:voltaAlvo};await abrirCliente(voltaOrg);}}
   else{await entrarClienteRouter(uid,PERFIL.org_id,email);}
 }
@@ -15648,7 +15669,8 @@ const GP_DIAS_ATENCAO=15, GP_DIAS_CRITICO=30;
 const GP_AGUARDA='Aguardando plano de guerra';   // Onboarding terminou e o PDF do Plano de Guerra ainda não foi importado
 function gpFaseParaTarefa(i){return (i.etapa&&i.etapa!=='Sem plano'&&i.etapa!=='Concluído'&&i.etapa!==GP_AGUARDA)?i.etapa:'Outras';}
 const GP_TIPOS_REUNIAO=['Acompanhamento','Onboarding','Diagnóstico','Apresentação do Plano de Guerra','Entrega de etapa','Treinamento','Extra'];
-let adminModo=(function(){try{return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'gestao';}})();
+/* o painel abre no Início; só com um cliente aberto (F5) volta à última tela. Decidido aqui, fora do afterAuth (fluxo de autenticação intocado) */
+let adminModo=(function(){try{if(!sessionStorage.getItem('flow_adm_org'))return 'inicio';return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'inicio';}})();
 const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',tq:'',tst:'abertas',tgrp:'prazo',tplano:false,pp:25};
 let GP=Object.assign({},GP_DEF,(function(){try{return JSON.parse(localStorage.getItem('flow_gp')||'{}');}catch(e){return {};}})());
 function gpPersist(){try{localStorage.setItem('flow_gp',JSON.stringify(GP));}catch(e){}}

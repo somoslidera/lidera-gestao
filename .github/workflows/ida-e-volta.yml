@@ -1,0 +1,40 @@
+# Corta o index.html da branch em src/ e monta de novo (#200, decisão 0001 do PR #198).
+# Exige o mesmo arquivo, byte a byte. Check rápido, separado dos smokes; sem dependência nova.
+name: Ida e volta do src/
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ida-e-volta-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ida-e-volta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Testes do corte e da montagem
+        run: python3 tools/test_cortar.py
+
+      - name: Cortar o index.html em src/
+        run: python3 tools/cortar.py --saida "$RUNNER_TEMP/src"
+
+      - name: Montar de novo
+        run: python3 tools/montar.py --src "$RUNNER_TEMP/src" --saida "$RUNNER_TEMP/index.html"
+
+      - name: Comparar byte a byte
+        run: |
+          sha256sum index.html "$RUNNER_TEMP/index.html"
+          if ! cmp index.html "$RUNNER_TEMP/index.html"; then
+            echo "::error::A ida e volta não devolveu o mesmo index.html. Rode localmente: python3 tools/cortar.py --conferir"
+            exit 1
+          fi
+          echo "Idêntico byte a byte."
