@@ -126,7 +126,20 @@ A recomendação é manter o PWA atual (JS puro + Supabase + IndexedDB) e acopla
 
 ## 4b. Os PDVs que os clientes do Flow já usam
 
-Levantado no código do Flow (Parâmetros › Estoque e PDV), não no banco. A contagem de restaurantes por PDV depende de uma consulta em produção (veja o apêndice). Detalhes comerciais vêm dos sites oficiais, acessados em 03/12/2026 [coletado].
+Sistemas levantados no código do Flow (Parâmetros › Estoque e PDV); contagem lida no banco em 03/12/2026 com a consulta do apêndice. Detalhes comerciais vêm dos sites oficiais, acessados em 03/12/2026 [coletado].
+
+**Quantos restaurantes usam cada um (03/12/2026, 65 organizações) [verificado]**
+
+| PDV no Flow | Organizações |
+|---|---|
+| Nenhum informado | 58 (89%) |
+| Suitable | 3 |
+| Takeat | 2 |
+| Cardápio Web | 1 |
+| ERP MPi | 1 |
+| InstaDelivery | 0 |
+
+Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são as integrações automáticas já conectadas, e nenhuma organização digitou um PDV à mão (Saipos, Consumer, Vuca etc.). As 58 sem nome usam planilha, lançam vendas à mão ou não usam o módulo; o número inclui organizações de teste e demonstração, que a consulta não separa.
 
 | Sistema | Como entra no Flow | O que é | Preço | NFC-e | API própria | Tem DRE próprio? |
 |---|---|---|---|---|---|---|
@@ -139,6 +152,7 @@ Levantado no código do Flow (Parâmetros › Estoque e PDV), não no banco. A c
 | Saipos, Consumer | Planilha (citados no campo "Nome do PDV") | Ver seção 1 | 240,79 · 59,90+ | Inclusa | Não divulgada | Parcial |
 
 **O que isso muda**
+- **A maior fatia da base não tem PDV ligado ao Flow.** São 58 de 65 organizações: é ali que o Flow PDV entra sem disputar com ninguém.
 - **A camada de conectores já existe.** São 5 integrações automáticas, mais a API do Flow, a planilha e a caixa de entrada de NF-e.
 - **Takeat, Vuca e MPi têm DRE próprio** e concorrem com o Flow no financeiro. O que segura o cliente no Flow é a consultoria e o PLL.
 - **A Suitable é aliada natural:** já integra com ERPs financeiros externos. É candidata a parceria formal.
@@ -146,7 +160,7 @@ Levantado no código do Flow (Parâmetros › Estoque e PDV), não no banco. A c
 - **O Flow já guarda o certificado A1** de cada restaurante (caixa de NF-e). A NFC-e do Flow PDV pode reaproveitar o mesmo cadastro.
 
 **Para quem o Flow PDV serve [proposta]**
-- Cliente só com planilha (Saipos, Consumer, Vuca ou sem sistema): alvo nº 1.
+- Cliente sem PDV ligado ao Flow (58 de 65 organizações hoje: planilha, lançamento manual ou nenhum sistema): alvo nº 1.
 - Cliente InstaDelivery ou Cardápio Web: usa o Flow PDV no salão, e o delivery continua pela integração (com o fim da trava de uma integração só).
 - Cliente Takeat ou Suitable: já tem PDV completo e integrado, então não é alvo de troca no curto prazo.
 
@@ -170,7 +184,7 @@ Levantado no código do Flow (Parâmetros › Estoque e PDV), não no banco. A c
 4. Open Delivery / iFood direto no Flow.
 
 **Perguntas em aberto**
-- Quantos restaurantes usam cada PDV (consulta do apêndice).
+- Qual PDV as 58 organizações sem integração usam fora do Flow (o campo livre ficou vazio em todas): perguntar no onboarding ou na consultoria.
 - Reclamações reais dos donos sobre os PDVs atuais: a pesquisa não trouxe nada verificado. A melhor fonte é entrevistar 5 clientes.
 - Stone, PagBank, Getnet e Rede têm deep link sem WebView? Só Cielo e Mercado Pago foram verificados.
 - Web Serial e Web Bluetooth no Android, para balança e impressora.
@@ -209,4 +223,4 @@ group by 1
 order by 2 desc;
 ```
 
-As integrações automáticas guardam a configuração nas tabelas das Edge Functions `*-sync`, que ainda não estão no repo (#9). A contagem por integração entra quando essas funções forem versionadas.
+Resultado de 03/12/2026 na seção 4b. As integrações automáticas guardam a configuração nas tabelas das Edge Functions `*-sync`, que ainda não estão no repo (#9). A contagem por integração entra quando essas funções forem versionadas.
