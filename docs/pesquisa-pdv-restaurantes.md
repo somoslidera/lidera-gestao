@@ -6,6 +6,9 @@
 - Duas passadas de pesquisa com agentes. Foram ~200 agentes e 41 fontes. As 45 afirmações principais foram checadas por 3 votos independentes, e uma afirmação só caía se 2 dos 3 votos a refutassem.
 - Uma coleta de preços nas páginas oficiais dos fornecedores.
 - A leitura do código do Flow e do Flow PDV em produção (`main` `3ca8557`).
+- Um aprofundamento no mesmo dia (seção 6): fiscal de SP, RJ, MG, ES, PR e SC, cobrança na maquininha pela nuvem, hardware no Android e reclamações dos donos. Os pontos críticos foram relidos na fonte oficial.
+
+**Escopo geográfico:** o Flow atende o Brasil todo, com foco em Sudeste e Sul.
 
 **Legenda de confiança:**
 - **[verificado]**: passou pela checagem de 3 votos.
@@ -17,12 +20,13 @@
 
 ---
 
-## Resumo: as cinco conclusões
+## Resumo: as seis conclusões
 
 1. **O PDV de salão já existe.** O Flow PDV tem caixa, mesas, comandas, KDS, balança por Web Serial, modo offline e envio ao Flow. "Ter o nosso o quanto antes" depende da camada fiscal e de pagamento, não de reescrever o PDV.
 2. **No RS, a nota e o pagamento andam juntos.** A NFC-e (modelo 65) é obrigatória, e desde 01/2024 cada pagamento eletrônico precisa sair vinculado à nota (`tpIntegra=1`, `cAut`). A SEFAZ-RS autua desde 01/2026, com multa de **R$8.497,92 por equipamento por mês**. [verificado]
 3. **A parte fiscal se compra pronta.** A Focus NFe Retail custa R$62,90/mês por CNPJ (500 NFC-e), chamada por uma Edge Function. [verificado]
-4. **O cartão é o gargalo técnico.** Cielo Smart e Mercado Pago Point proíbem WebView, então não dá para cobrar cartão direto do PWA no terminal. O Pix dinâmico funciona, porque o `endToEndId` vai no `cAut`. [verificado]
+4. **O cartão é o gargalo técnico, mas tem atalho.** Cielo Smart e Mercado Pago Point proíbem WebView, então o PWA não roda dentro da maquininha. Só que a Cielo tem integração remota: o backend cria o pedido, a maquininha o busca e a API devolve autorização, NSU e bandeira. Isso evita a ponte Android (seção 6). O Pix dinâmico funciona, porque o `endToEndId` vai no `cAut`. [verificado]
+6. **SC exige PDV credenciado.** Lá a NFC-e só pode sair de um PAF-NFC-e de desenvolvedora credenciada na SEF/SC, e usar a Focus ou a NFE.io não dispensa isso. Vender o Flow PDV em SC exige credenciar a Lidera antes (seção 6). [verificado]
 5. **O diferencial é o lucro, não o caixa.** 58% dos restaurantes não lucraram em jul/2026 (Abrasel). Ligar a venda à ficha técnica e ao DRE acompanhado pela consultoria é o espaço do Flow. [verificado (dado) / proposta (posicionamento)]
 
 ---
@@ -95,9 +99,9 @@ A recomendação é manter o PWA atual (JS puro + Supabase + IndexedDB) e acopla
 |---|---|---|
 | Emissão NFC-e | Edge Function → Focus NFe. Certificado A1 e CSC cadastrados por CNPJ no provedor; o XML e a DANFE voltam para o Supabase. A venda fica "pendente de nota" na fila offline até a emissão. | verificado (preço) · proposta (arquitetura) |
 | Pix integrado | Cobrança Pix dinâmica via API de PSP, webhook de confirmação numa Edge Function e `endToEndId` gravado no `cAut`. Atende o RS **sem maquininha**. | verificado (regra) · proposta (stack) |
-| Cartão integrado | Ponte Android nativa mínima (TWA ou Capacitor) que recebe a venda do PWA e chama o terminal por deep link (Cielo `lio://payment`) ou SDK (Mercado Pago), devolvendo autorização e credenciadora. Começar com uma adquirente. A alternativa é TEF em desktop (SiTef/PayGo) com PinPad. | verificado (proibição de WebView) · proposta (ponte) |
+| Cartão integrado | **Primeiro:** integração remota da Cielo (Edge Function cria o pedido, a maquininha busca, webhook devolve autorização/NSU/bandeira), sem app nativo (seção 6). **Se não der:** ponte Android nativa mínima (TWA ou Capacitor) que recebe a venda do PWA e chama o terminal por deep link (Cielo `lio://payment`) ou SDK (Mercado Pago), devolvendo autorização e credenciadora. Começar com uma adquirente. A alternativa é TEF em desktop (SiTef/PayGo) com PinPad. | verificado (proibição de WebView) · proposta (ponte) |
 | Impressão | Trocar `window.print` por ESC/POS via WebUSB no Chrome desktop. Em Android e iOS, usar a impressora do Smart POS ou um agente local. | verificado (WebUSB Chrome 61+; no Windows exige WinUSB) |
-| Balança | Já existe via Web Serial (Chrome 89+ desktop). O suporte no Android segue em aberto. | verificado |
+| Balança | Já existe via Web Serial (Chrome 89+ desktop). No Android: só balança Bluetooth (Chrome 138+); USB-serial depende do Android 17 (seção 6). | verificado |
 | Delivery | Conector **Open Delivery** (Abrasel, v1.7.1, Apache 2.0): polling `/v1/events:polling` por cron ou webhook com HMAC. Cobre Keeta e 99Food. O **iFood** usa API própria: polling ≥30 s, ack de todo evento e confirmação em até 8 min. | verificado |
 
 **Ponto de atenção:** WebUSB e Web Serial não existem no Safari/iOS nem no Firefox. Para o caixa, o Flow PDV precisa de Chrome em PC/Android ou de um Smart POS. Isso deve estar escrito no material de venda.
@@ -174,7 +178,7 @@ Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são
 |---|---|
 | 0 · pré-requisito | Fontes do Flow PDV versionadas no repo (#9). |
 | 1 · MVP vendável | NFC-e (Focus NFe via Edge Function) + Pix dinâmico integrado. Atende o RS para quem aceita Pix e dinheiro. Cartão numa maquininha não conectada só é legal fora do RS ou se a loja não aceitar cartão. Piloto com 1–2 restaurantes. |
-| 2 · cartão + margem | Ponte Android com uma adquirente; impressão ESC/POS; envio ao Flow por venda (baixa de estoque, CMV e DRE do dia em tempo real). |
+| 2 · cartão + margem | Cartão pela integração remota da Cielo (ponte Android só se precisar); impressão ESC/POS; envio ao Flow por venda (baixa de estoque, CMV e DRE do dia em tempo real). |
 | 3 · canais | Open Delivery (Keeta, 99Food), depois homologação no iFood. |
 
 **Próximos conectores (já existem 5) [proposta]**
@@ -183,12 +187,14 @@ Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são
 3. Saipos e Consumer: layout de planilha reconhecido automaticamente ou o XML das NFC-e emitidas.
 4. Open Delivery / iFood direto no Flow.
 
-**Perguntas em aberto**
+**Perguntas em aberto** (as respostas do aprofundamento estão na seção 6)
 - Qual PDV as 58 organizações sem integração usam fora do Flow (o campo livre ficou vazio em todas): perguntar no onboarding ou na consultoria.
-- Reclamações reais dos donos sobre os PDVs atuais: a pesquisa não trouxe nada verificado. A melhor fonte é entrevistar 5 clientes.
-- Stone, PagBank, Getnet e Rede têm deep link sem WebView? Só Cielo e Mercado Pago foram verificados.
-- Web Serial e Web Bluetooth no Android, para balança e impressora.
-- Regras fiscais fora do RS não foram checadas.
+- Validar as dores com 5 clientes, usando o roteiro da seção 6.4.
+- Mercado Pago Point: o `GET /v1/payments/{id}` traz código de autorização? Só um teste real responde.
+- Cielo: a integração remota segue no portal novo (docs.cielo.com.br) e vale para toda Cielo Smart? Confirmar com a Cielo.
+- SC: cronograma do Anexo I do Ato DIAT 54/2026 e custo de credenciar a Lidera como desenvolvedora de PAF-NFC-e.
+- RJ, ES e PR: as fontes oficiais não abriram ou eram antigas. Confirmar antes de vender nesses estados.
+- Prova de bancada: 1 tablet Android, 1 impressora USB e 1 balança Toledo Bluetooth.
 
 **Refutado na checagem (não usar):**
 - "NFC-e obrigatória em todos os estados exceto SC"
@@ -196,6 +202,134 @@ Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são
 - "Anota AI não tem DRE nem integração iFood"
 - "Omie PDV só integra iFood Mercado"
 - "Web Serial no Android só via polyfill"
+
+---
+
+## 6. Aprofundamento (03/12/2026): Sudeste e Sul, maquininha, hardware e clientes
+
+### 6.1 Fiscal no Sudeste e no Sul
+
+| UF | Documento | Pagamento ligado à nota? | Credenciamento | Confiança |
+|---|---|---|---|---|
+| **SP** | NFC-e para todo o varejo desde 01/01/2026. CF-e-SAT emitido depois disso é rejeitado. | Sem regra estadual. | Credenciamento prévio por estabelecimento em nfce.fazenda.sp.gov.br; CSC no portal. | verificado |
+| **RJ** | NFC-e (Decreto 44.785/2014). | Sem regra encontrada. | Autorização prévia da SEFAZ. | coletado (portal oficial bloqueou o acesso) |
+| **MG** | NFC-e. NF modelo 2 vedada desde 01/08/2026; caiu a dispensa da ME até R$120 mil. | Sem regra encontrada. | Credenciamento no Portal SPED MG; CSC no credenciamento. | verificado |
+| **ES** | NFC-e, com credenciamento obrigatório no varejo. | Sem regra encontrada. | CSC após o credenciamento. | coletado (fontes de 2017–2019) |
+| **PR** | NFC-e para todo o varejo (Res. SEFA 145/2015). | Sem regra encontrada. | Autorização de uso + CSC no portal da Receita/PR. | coletado (normas de 2014–2015) |
+| **SC** | NFC-e na venda a pessoa física; ECF vedado desde 01/08/2025. | Sem multa como a do RS, mas o PAF-NFC-e precisa registrar tPag, CNPJ da credenciadora e conciliação financeira. | **O PDV precisa ser PAF-NFC-e de desenvolvedora credenciada na SEF/SC.** | verificado |
+| RS | Ver seção 2. | Sim, com multa por equipamento. | — | verificado |
+
+**SC, o ponto crítico** [verificado na legislação da SEF/SC]
+- **NFC-e só por PDV credenciado.** O art. 95-A do Anexo 11 do RICMS/SC (Decreto 1.058/2025, efeitos desde 25/07/2025) diz que a NFC-e só pode sair de um PAF-NFC-e de empresa credenciada. Pelo art. 95-B, a regra é um PAF por estabelecimento, e outro sistema de vendas precisa operar integrado a ele.
+- **Como a desenvolvedora se credencia.** O Ato DIAT 54/2026, publicado em 11/09/2026, define o processo:
+  - credenciamento no DTEC;
+  - termos de compromisso e certidão da Junta;
+  - taxa por DARE;
+  - pedido em PDF assinado com e-CNPJ, enviado para cadastropaf@sef.sc.gov.br.
+- **API fiscal não dispensa.** O art. 2º §2º diz que usar mensageria (Focus, NFE.io) não afasta as obrigações da desenvolvedora.
+- **PDV na nuvem é permitido.** O Anexo II prevê PAF-NFC-e em nuvem (SaaS/Web) e traz requisitos técnicos (cerca de 50 páginas, com arquivo de registros assinado).
+- **O que não foi confirmado:** o cronograma de quando o estabelecimento passa a só poder usar PAF credenciado. Ele está no Anexo I, que não pôde ser lido.
+- **O que isso muda:** o Flow PDV pode estrear em RS, SP, MG e PR com API fiscal. SC exige credenciar a Lidera como desenvolvedora antes de vender lá.
+
+**Pagamento ligado à nota fora do RS.** Nenhum dos seis estados tem regra com penalidade. Os estados com regra parecida são CE, GO, PB, RN e MT [coletado]. No plano nacional, a NT 2026.006 cria o grupo YC, que vincula a nota à transação de pagamento (split payment da Reforma). As datas de obrigatoriedade divergem entre as fontes [coletado].
+
+**Reforma Tributária na NFC-e** [coletado; as NTs oficiais não foram lidas]
+- **Regime normal:** o grupo IBS/CBS por item é obrigatório desde 03/08/2026.
+- **Simples e MEI:** sem data firme.
+- **Novas NTs:** NT 2026.005 (totais do Simples), 2026.006 (vínculo com pagamento) e 2026.008 (valor líquido), em produção a partir de 14/12/2026.
+- **Mesmo com API fiscal,** o PDV precisa mandar por item o cClassTrib, o CST do IBS/CBS e o CRT. Confirmar com o fornecedor quando ele suporta as NTs 2026.005 e 2026.006.
+
+**MEI.**
+- **MG:** obriga MEI a emitir documento fiscal eletrônico desde 01/08/2026 [verificado].
+- **RJ, ES, PR e SC:** dispensam ou deixam opcional [coletado].
+- **SP:** não confirmado.
+
+**Contingência offline.**
+- **SC:** reenvio até o primeiro dia útil seguinte [verificado].
+- **PR:** 24 h [coletado].
+- **Demais estados:** não confirmado.
+
+### 6.2 Cobrar cartão sem app nativo
+
+A cobrança pela nuvem funciona assim: o backend cria o pedido, a maquininha o busca e o resultado volta por webhook. Assim o PWA não precisa rodar dentro da maquininha.
+
+| PSP | Nuvem sem app? | Autorização / NSU / bandeira | Acesso | Confiança |
+|---|---|---|---|---|
+| **Cielo Smart** | Sim: integração remota (`POST /order-management/v1/orders`; o terminal busca o pedido) | **Completo:** `authorization_code`, `number` (NSU), `brand` | Client-ID no portal, com sandbox | verificado. A doc antiga não é atualizada desde 24/06/2026 e aponta para docs.cielo.com.br |
+| **Mercado Pago Point** | Sim: `POST /v1/orders` com o terminal em modo PDV; webhook `order.processed` | **Parcial:** só bandeira e dígitos do cartão. Sem autorização nem NSU na resposta | Autoatendimento | verificado |
+| **Stone Connect** | Sim (API Pagar.me, webhook `Charge.Paid`; T8/D400) | Autorização e bandeira; NSU não aparece | Exige parceria e homologação | coletado |
+| SumUp (Solo) | Sim | Não traz dados do cartão | Affiliate Key | coletado |
+| PagBank, Getnet, Rede | Sem doc oficial de nuvem: app nativo ou TEF | — | — | não confirmado |
+
+- **Cielo primeiro.** É a única opção verificada com os dados completos para a NFC-e integrada do RS. Isso tira a ponte Android do caminho crítico [proposta].
+- **Mercado Pago depois de um teste.** Só serve no RS se um teste real mostrar a autorização em outro endpoint.
+- **CNPJ da credenciadora.** Nenhuma API devolve esse campo. Vira uma constante por PSP no PDV.
+
+### 6.3 Balança e impressora
+
+| API | Chrome Android | Chrome desktop | iOS | Uso |
+|---|---|---|---|---|
+| Web Serial por Bluetooth (RFCOMM) | Sim, Chrome 138+ | Sim | Não | Balança ou impressora Bluetooth clássica |
+| Web Serial por USB | Não: proposto para o Chrome 148, depende do Android 17 | Sim, Chrome 89+ | Não | Balança RS-232 com conversor USB |
+| WebUSB | Sim, Chrome 61+ (classe impressora liberada) | Sim | Não | Impressora térmica USB |
+| Web Bluetooth | Só BLE | Sim | Não | Impressora BLE |
+
+Fontes: chromestatus, developer.chrome.com e caniuse [verificado].
+
+- **Impressora embutida da maquininha:** só por SDK nativo.
+- **Impressora de rede:** precisa de um agente local na loja, porque o PWA não abre socket.
+
+**Hardware do MVP [proposta]**
+- **Caixa com balança:** mini-PC ou notebook com Chrome.
+- **Impressora:** térmica de 80 mm USB com ESC/POS, via WebUSB. Funciona no desktop e no Android.
+- **Balança:** Toledo Prix 3 (RS-232, USB por conversor, ou o módulo Bluetooth opcional).
+- **Tablet Android:** só em piloto, depois de testar em bancada.
+- **Fora do MVP:** iPad.
+
+### 6.4 O que os donos reclamam
+
+**Como foi a coleta.**
+- O Reclame Aqui bloqueia leitura automática. Os números de lá vêm de trechos de busca, que mostram períodos de 6 meses de 2026.
+- A Play Store foi lida direto em 03/12/2026 [coletado].
+- Takeat, Vuca e Suitable não têm página no RA que tenha sido encontrada.
+
+| Sistema | Reclame Aqui | Play Store (gestão) | Queixas que se repetem |
+|---|---|---|---|
+| Saipos | 7,2; ~400 reclamações em 6 meses; 75,7% resolvidas | 3,8 (25) | Cupom fiscal falhando, integração com cardápios, cobrança depois de cancelar, taxa de integração revelada depois |
+| Anota AI | 6,0 | 2,8 (504) | Cobrança depois de cancelar, repasse atrasado, suporte 24h que não existe |
+| Yooga | 7,2; 80,6% resolvidas | 4,0 (170) | Renovação anual automática com reajuste, cancelamento difícil |
+| Cardápio Web | 8,4–8,6 | — | Suporte ruim no pico, instabilidade, recurso prometido que não existia |
+| Consumer | 8,0 | 4,6 (61) | Atualização que quebrou o delivery, implantação cobrada, suporte lento |
+| Goomer | 9,0 | — | Repasse do cartão, estorno, pedido errado na integração |
+| Bling / Omie | "Ótima" / 8,2 | 2,4 (964) / 2,5 (197) | App desloga, não funciona sem internet |
+
+**Temas que se repetem, do mais citado para o menos citado:**
+1. Cobrança depois de cancelar, renovação automática com reajuste e taxa escondida.
+2. Suporte ausente no horário de pico.
+3. Atualização que quebra a operação.
+4. Integração frágil entre sistemas.
+5. Falhas na NFC-e e na impressão.
+6. Repasse retido.
+7. Dependência de internet.
+8. Relatórios fracos para gestão.
+
+**Posicionamento que sai daí [proposta]**
+- Sem fidelidade, preço e taxas publicados, cancelamento em um clique.
+- Funciona sem internet (fila offline + NFC-e em contingência).
+- Suporte no horário do restaurante.
+- A venda vira DRE e CMV: é a lacuna de gestão que os donos apontam.
+
+**Roteiro para entrevistar 5 clientes (30 min)**
+1. Quais sistemas você usa no caixa, no delivery e na gestão, e por que escolheu cada um?
+2. Conte a última vez que o sistema falhou num horário de movimento. Quanto isso custou?
+3. Como foi o suporte quando você precisou?
+4. Já teve surpresa na cobrança (taxa, reajuste, multa, cobrança depois de cancelar)?
+5. O que te impede de trocar de sistema?
+6. Como você emite nota? Já teve problema com NFC-e ou impressora?
+7. Os pedidos do iFood e dos outros canais entram sozinhos, ou ainda tem digitação?
+8. Você sabe seu CMV e a margem por prato? De onde vem esse número?
+9. Que relatório você queria ver toda segunda-feira e não consegue?
+10. Quanto pagaria por um sistema que resolvesse isso, e que garantia precisaria ver para trocar?
 
 ---
 
@@ -207,6 +341,10 @@ Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são
 - [Cielo Smart deep link](https://github.com/DeveloperCielo/LIO-SDK-Sample-Integracao-Local) · [Mercado Pago SmartApps restrições](https://www.mercadopago.com.br/developers/pt/docs/smartapps/restrictions) · [POS-SiTef Browser](https://docs.apis-fiserv.com/latam/docs/pos-sitef-browser)
 - [WebUSB](https://developer.chrome.com/docs/capabilities/usb) · [Web Serial](https://developer.chrome.com/articles/serial)
 - Preços: [Saipos](https://saipos.com/planos-e-precos) · [Consumer](https://loja.consumer.com.br/) · [Goomer](https://goomer.com.br/planos) · [Kyte](https://www.kyteapp.com/pt/precos) · [Grand Chef](https://www.grandchef.com.br/#prices) · [Bling](https://www.bling.com.br/planos-e-precos) · [Omie](https://www.omie.com.br/precos/) · [Yooga](https://www.yooga.com.br/planos) · [Sischef](https://www.sischef.com/planos) · [Cardápio Web (termos)](https://cardapioweb.com/termos-de-uso.pdf) · [Takeat](https://takeat.app) · [Suitable](https://www.suitable.com.br) · [Vuca](https://vucasolution.com.br) · [Meu ERP Online](https://meuerponline.com.br) · [InstaDelivery (Ticket)](https://www.ticket.com.br/?p=5300)
+- Fiscal Sudeste e Sul: [SEFAZ-SP NFC-e](https://portal.fazenda.sp.gov.br/servicos/nfce) · [SEFAZ-SP fim do SAT](https://portal.fazenda.sp.gov.br/servicos/sat) · [SC Decreto 1.058/2025](https://legislacao.sef.sc.gov.br/html/decretos/2025/dec_25_1058.htm) · [SC Ato DIAT 54/2026](https://legislacao.sef.sc.gov.br/html/atos_diat/2026/AtoDiat_26_054.htm) · [MG Res. SEF 5.981/2025](https://www.fazenda.mg.gov.br/empresas/legislacao_tributaria/resolucoes/2025/rr5981_2025.html) · [mapa de NTs (secundário)](https://migrate.info/en/blog/brasil/rejeicoes-nfe-16-novembro-14-dezembro-mapa-por-nt) · [pagamento × nota por UF (secundário)](https://www.deliveryintegrado.com.br/fiscal/pagamento-eletronico-nfe-nfce)
+- Maquininha pela nuvem: [Cielo integração remota](https://developercielo.github.io/manual/cielo-lio) · [Mercado Pago Point Orders](https://www.mercadopago.com.br/developers/pt/docs/mp-point/payment-processing) · [MP get order](https://www.mercadopago.com.br/developers/pt/reference/in-person-payments/point/orders/get-order/get) · [Stone Connect](https://connect-stone.stone.com.br/docs/processo-de-integração.md) · [SumUp Cloud API](https://developer.sumup.com/terminal-payments/cloud-api/index.md)
+- Hardware: [Web Serial Bluetooth Android](https://chromestatus.com/feature/5139978918821888) · [Web Serial USB Android](https://chromestatus.com/feature/6043992171085824) · [WebUSB classes](https://usb.spec.whatwg.org/#protected-interface-class) · [Toledo Prix 3](https://toledobrasil.com/blob/products/5_pt_catalog_1724259710.pdf)
+- Reclamações: Reclame Aqui (páginas `reclameaqui.com.br/empresa/<empresa>/`, via busca) e Google Play, coletados em 03/12/2026
 - Mercado: [Abrasel: faturamento e lucratividade](https://abcdoabc.com.br/bares-e-restaurantes-faturamento-540bi-em-2026) · [Abrasel: aberturas](https://www.folhape.com.br/economia/setor-de-alimentacao-fora-do-lar-registra-mais-de-148-mil-novas/383063/)
 
 ---
