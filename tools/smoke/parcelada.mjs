@@ -112,6 +112,27 @@ async function rodar(largura) {
   checa(await box.count() === 0 && await pag.locator("#lm_rows").count() === 1, `${largura}: Esc não voltou para a nota`);
   checa((await daNf("P-3")).length === 0, `${largura}: Esc lançou a nota`);
 
+  // 5b) Parcelar e desistir no X do parcelamento: volta para a nota com tudo, sem lançar; Esc no parcelamento idem
+  for (const como of ["x", "esc"]) {
+    const nf = como === "x" ? "P-51" : "P-52";   // nfKey compara só os dígitos: números diferentes
+    await abrir({ nf });
+    await salvar.click();
+    await pag.waitForTimeout(500);
+    await box.locator("button", { hasText: "Parcelar" }).click();
+    await pag.waitForTimeout(400);
+    if (como === "x") await pag.locator("#modalRoot .modal-head .x").click(); else await pag.keyboard.press("Escape");
+    await pag.waitForTimeout(400);
+    const volta = await pag.evaluate(() => ({ nota: !!document.getElementById("lm_rows"), itens: lancDraft.map((r) => r.desc + "|" + r.nf + "|" + lmTotalLinha(r)) }));
+    checa(volta.nota, `${largura}: ${como} no parcelamento não voltou para a nota`);
+    checa(JSON.stringify(volta.itens) === JSON.stringify([`Item A|${nf}|200`, `Item B|${nf}|96.16`]), `${largura}: ${como} no parcelamento perdeu o rascunho: ${JSON.stringify(volta.itens)}`);
+    checa((await daNf(nf)).length === 0, `${largura}: ${como} no parcelamento lançou a nota`);
+    // Lançar de novo: já perguntou nesta nota, segue à vista
+    await salvar.click();
+    await pag.waitForTimeout(600);
+    checa(await box.count() === 0, `${largura}: depois de ${como} no parcelamento perguntou de novo`);
+    checa((await daNf(nf)).length === 2, `${largura}: depois de ${como} no parcelamento a nota não lançou`);
+  }
+
   // 6) não pergunta quando o pagamento é na hora (PIX)
   await abrir({ nf: "P-4", forma: "PIX" });
   await salvar.click();
