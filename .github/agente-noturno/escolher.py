@@ -6,6 +6,7 @@ Regras (CLAUDE.md, "Agente sem ninguém olhando"):
 - issue já citada num PR aberto fica de fora (alguém já está nela);
 - issue em que o agente comentou nos últimos 7 dias fica de fora (não insiste toda noite).
 Ordem: bugs primeiro, depois o texto mais curto (tende a ser a menor).
+Modelo: bug vai com Sonnet; o resto, com Opus.
 
 Comentários só entram no texto do agente quando o autor é do repo (OWNER, MEMBER ou
 COLLABORATOR): o repo é público e qualquer pessoa pode comentar.
@@ -135,7 +136,11 @@ def main():
     i, coms = escolhida
     gravar(i, coms)
     print(f"Escolhida: #{i['number']} {i['title']}")
+    # Bug vai com Sonnet (mais barato); o resto com Opus. O "modelo" do Run workflow manual prevalece.
+    modelo = "claude-sonnet-5-5" if "bug" in rotulos(i) else "claude-opus-5-5"
+    print(f"Modelo: {modelo}")
     saida("issue", str(i["number"]))
+    saida("modelo", modelo)
 
 
 if __name__ == "__main__":
