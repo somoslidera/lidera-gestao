@@ -136,7 +136,7 @@ async function difPixels(pa, pb) {
     }, [pa.toString("base64"), pb.toString("base64")]);
   } finally { await pg.close(); }
 }
-const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel"));
+const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")));
 async function retrato(pag) {
   return pag.evaluate(([props, sel, fn]) => {
     const els = new Function("return (" + fn + ")()")();
@@ -169,6 +169,11 @@ async function compararModo(largura, modo) {
   const checa = (cond, msg) => { if (!cond) f.push(msg); };
   const a = await abrir(atual.url, largura, modo, "");
   const b = await abrir(base.url, largura, modo, "");
+  // Topo novo (03/12/2026): ações da tela antes de Salvo · impressora · sino · sol, e o esconder-menu no lugar do sol.
+  // Enquanto a main de comparação ainda tem o topo antigo (sem #sideBtnTopo), a barra do topo e o cabeçalho do menu
+  // ficam fora da comparação nas DUAS páginas (o resto da tela continua tendo de bater). Com a main nova, volta tudo.
+  if (!(await b.pag.evaluate(() => !!document.getElementById("sideBtnTopo"))))
+    for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semMoldura = true; const st = document.createElement("style"); st.textContent = ".topbar,#sidebar .brand{visibility:hidden!important}"; document.head.appendChild(st); });
   for (const tela of TELAS) {
     await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);

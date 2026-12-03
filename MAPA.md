@@ -19,8 +19,8 @@ src/js/nucleo/02-roteador.js:35 ===== Endereço por tela e voltar/avançar do na
 src/js/nucleo/02-roteador.js:94 ===== Menu lateral com subpáginas, subitens ocultáveis e menu escondido no computador
 src/js/nucleo/02-roteador.js: ROUTES:2 go:25 toggleSidebar:34 ROTA_SLUG:41 PROD_ABAS:43 PROD_ABA_DO_SLUG:44 ROTA_ABAS:46 rotaInv:49 ROTA_DO_SLUG:50 rotaLer:51 rotaAplicaAba:55 rotaHashDe:59 rotaModalAberto:63 rotaAppVisivel:64 rotaTelaVisivel:65 rotaUrl:68 rotaSt:69 rotaSairDoApp:70 rotaPush:75
 src/js/nucleo/02-roteador.js: rotaSoModalAntes:77 rotaSeta:78 ROTA_FIN_NOMES:79 rotaPodeTela:80 rotaIrTela:81 rotaTrilhaHTML:82 rotaNavAtualiza:89 NAV_SUB:102 ICO_CHEV:106 ICO_OLHO:107 ICO_OLHO_OFF:108 ICO_CADEADO:109 ICO_LAPIS:110 navLer:112 navGrava:113 navOcultosChave:114 navOcultos:115
-src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 navSubAtualiza:126 navSubAlterna:161 navEditar:162 navOcultoSet:163 navRestaurar:165 navSubClique:166 sideEscondido:182 sideAplica:183 sideAlterna:186 rotaSync:193 rotaModalVer:203 fecharTopo:208 normData:230 footNome:304
-src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 toggleTheme:310 TEMAS:314 TEMAS_OPCIONAIS:318 temaAtual:319 temaFonte:320 aplicarTema:321 temaEscolher:325 temaCardHtml:326 toastHtml:335 toast:336 modal:337 closeModal:338
+src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 navSubAtualiza:126 navSubAlterna:161 navEditar:162 navOcultoSet:163 navRestaurar:165 navSubClique:166 sideEscondido:182 sideAplica:183 sideAlterna:187 rotaSync:194 rotaModalVer:204 fecharTopo:209 normData:231 footNome:305
+src/js/nucleo/02-roteador.js: footPodeConta:306 renderFoot:307 applyTheme:310 toggleTheme:311 TEMAS:315 TEMAS_OPCIONAIS:319 temaAtual:320 temaFonte:321 aplicarTema:322 temaEscolher:326 temaCardHtml:327 toastHtml:336 toast:337 modal:338 closeModal:339
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js:1 ===== AJUSTES DE INTERFACE
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: UX_SVG:7 UX_P:8 UX_EMOJI:22 UX_RE:23 UX_GEAR:24 uxIcones:25 uxTabelas:29 kpiFit:37 uxAplicar:44 uxAgendar:46 THF_ANIM:57 THF_RAIZ:58 thfCab:62 thfTabelas:66 thfOv:69 thfEhRolador:71 THF_CAMPOS:80 thfTemCampos:82 thfBarras:84 thfFundo:97
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: thfAjusta:98 thfFaixa:134 thfSombra:136 thfAgendar:143 uxConfirma:151 uxFinTop:162
@@ -336,4 +336,4 @@ src/css/06-1-noite-de-gala-carro-chefe.css:159 ===== 2. LINHO
 src/css/06-1-noite-de-gala-carro-chefe.css:228 ===== 3. MARINHO MODERNO
 src/css/06-1-noite-de-gala-carro-chefe.css:290 ===== paleta de dados
 src/css/07-menu-lateral-subpaginas-estilo-vercel.css:1 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:86 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
+src/css/07-menu-lateral-subpaginas-estilo-vercel.css:99 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
