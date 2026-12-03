@@ -56,6 +56,12 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 | `supabase/functions/` | Edge Functions (Deno). |
 | `supabase/*.sql` | SQL do banco. A maior parte ainda vai entrar no repo. |
 | `tools/` | Preview sem banco, servidor local e smoke com Playwright. |
+| `MAPA.md` | Gerado (`python3 tools/mapa.py`, #201): cada função, constante e seção do app com o arquivo e a linha em `src/`, por módulo. Não edite à mão. |
+| `.ignore` | Tira `src/dados/` da busca do agente (ripgrep). |
+
+**Achar uma função sem ler o arquivo inteiro:** busque o nome no `MAPA.md` (`grep -n "nomeDaFuncao" MAPA.md`): a linha diz o arquivo de `src/` e a linha dele; no `index.html`, a função fica no banner de mesmo título. Enquanto o `src/` não é commitado (#200), edite o `index.html` e rode `python3 tools/mapa.py` antes do PR (o `preview_build.py` já faz isso): mapa desatualizado deixa o check "Ida e volta do src/" vermelho.
+
+**Textos fixos (`src/dados/`):** `CARGO_DEFAULTS`, `POP_DEFAULTS` e outros, com linhas de dezenas de milhares de caracteres. Ficam fora da busca padrão (`.ignore`) e só aparecem no mapa pelo nome. Abra `src/dados/<NOME>.js` (ou busque com `rg --no-ignore-dot`) **só quando a tarefa é nesses textos**: mudar um cargo ou um POP padrão, ou subir o `_popsV`. Para ler o código que usa o texto, o mapa basta.
 
 ## Modelo de dados e salvamento
 
