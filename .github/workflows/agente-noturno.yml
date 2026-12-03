@@ -105,7 +105,9 @@ jobs:
             .noite/
             tools/smoke/prints/
           retention-days: 14
-          if-no-files-found: ignore
+          # .noite começa com ponto: sem isto o upload-artifact ignora a pasta (piloto da #181).
+          include-hidden-files: true
+          if-no-files-found: error
 
   entregar:
     needs: [base, agente]

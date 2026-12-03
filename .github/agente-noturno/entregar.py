@@ -44,6 +44,15 @@ def parar(texto, erro=False):
     sys.exit(1 if erro else 0)
 
 
+def achar(nome):
+    # O upload-artifact usa como raiz a pasta comum aos arquivos enviados: o caminho dentro
+    # de _trabalho muda conforme o que existia. Procura pelo nome.
+    for raiz, _, arquivos in os.walk("_trabalho"):
+        if nome in arquivos:
+            return os.path.join(raiz, nome)
+    raise FileNotFoundError(f"{nome} não está no artefato")
+
+
 def preview(branch):
     # Cloudflare Pages: minúsculas, não-alfanumérico vira hífen, corta em 28.
     s = re.sub(r"[^a-z0-9]+", "-", branch.lower())[:28].strip("-")
@@ -52,7 +61,7 @@ def preview(branch):
 
 def main():
     try:
-        with open("_trabalho/.noite/resultado.json", encoding="utf-8") as f:
+        with open(achar("resultado.json"), encoding="utf-8") as f:
             res = json.load(f)
     except Exception as e:  # noqa: BLE001
         parar(f"não deixou um `resultado.json` legível ({e}). Nada foi publicado.", erro=True)
@@ -67,7 +76,7 @@ def main():
     if sh("git", "ls-remote", "--heads", "origin", branch):
         parar(f"a branch `{branch}` já existe no GitHub. Nada foi publicado.", erro=True)
 
-    sh("git", "fetch", "_trabalho/.noite/trabalho.bundle", f"{branch}:{branch}")
+    sh("git", "fetch", achar("trabalho.bundle"), f"{branch}:{branch}")
     commits = sh("git", "log", "--oneline", f"origin/main..{branch}")
     if not commits:
         parar("terminou sem nenhum commit na branch. Nada foi publicado.", erro=True)
