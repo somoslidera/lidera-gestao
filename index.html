@@ -703,35 +703,52 @@ body.dark .adm-fundo::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 1
 @media(prefers-reduced-motion:reduce){.adm-fundo::after{animation:none}}
 .hub{max-width:1080px;margin:0 auto;padding:clamp(4px,2vh,24px) 0 40px}
 .hub-top{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-bottom:26px}
-.hub-cal{flex:0 0 268px;padding:16px 16px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62));
+/* Início: 3 colunas — saudação | semana + garrafa do ano | calendário */
+.hub-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch!important;gap:16px!important}
+.hub-top>div:first-child{align-self:center}
+.hub-tempo,.hub-cal{border-radius:20px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62));
   backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 2px rgba(16,32,63,.05),0 14px 40px rgba(16,32,63,.09);animation:hubEntra .5s cubic-bezier(.2,.8,.2,1) both}
-body.dark .hub-cal{border-color:rgba(255,255,255,.09);background:linear-gradient(160deg,rgba(30,42,70,.72),rgba(18,26,46,.56));box-shadow:0 1px 2px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.4)}
-.hc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
-.hc-mes{font-size:15px;font-weight:700;text-transform:capitalize;color:var(--ink);letter-spacing:-.01em}
+body.dark .hub-tempo,body.dark .hub-cal{border-color:rgba(255,255,255,.09);background:linear-gradient(160deg,rgba(30,42,70,.72),rgba(18,26,46,.56));box-shadow:0 1px 2px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.4)}
+.hub-tempo{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:6px 14px;padding:16px 18px;align-items:center;animation-delay:60ms}
+.ht-sem{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;line-height:1}
+.ht-sem small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.ht-sem b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.ht-sem span{font-size:12px;color:var(--muted)}
+.ht-garrafa{width:96px;height:124px}
+.ht-garrafa svg{width:100%;height:100%;overflow:visible}
+.ht-vidro{fill:rgba(29,53,115,.04);stroke:var(--navy);stroke-width:1.6;stroke-linejoin:round}
+body.dark .ht-vidro{fill:rgba(255,255,255,.04);stroke:#8FA6D6}
+.ht-liq{animation:htEsvazia 1.6s cubic-bezier(.3,.7,.2,1) both .2s}
+@keyframes htEsvazia{from{transform:translateY(calc(-1 * var(--ht-desce)))}to{transform:none}}
+.ht-brilho{fill:rgba(255,255,255,.35)}
+body.dark .ht-brilho{fill:rgba(255,255,255,.12)}
+.ht-marca{stroke:var(--navy);stroke-width:1.4;opacity:.55}
+body.dark .ht-marca{stroke:#8FA6D6}
+.ht-tri{font:700 9.5px Inter,system-ui,sans-serif;fill:var(--muted);letter-spacing:.04em}
+.ht-tri.on{fill:var(--gold)}
+.ht-falta{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted);line-height:1.2}
+.ht-falta b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1}
+.ht-falta span{color:var(--ink);font-weight:600}
+.ht-falta small{font-size:11.5px;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.ht-liq,.hub-tempo,.hub-cal{animation:none}}
+.hub-cal{width:268px;padding:14px 16px 12px;animation-delay:120ms}
+.hc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.hc-mes{font-size:15px;font-weight:700;text-transform:capitalize;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
 .hc-mes span{color:var(--muted);font-weight:600}
-.hc-sem{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;padding:5px 8px;border-radius:12px;color:#fff;background:linear-gradient(140deg,var(--navy),#2D4C96);box-shadow:0 6px 14px rgba(29,53,115,.25);line-height:1}
-.hc-sem small{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
-.hc-sem b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;margin-top:2px}
-body.dark .hc-sem{background:linear-gradient(140deg,#3A5A9C,#24396B)}
+.hc-nav{display:flex;align-items:center;gap:4px}
+.hc-nav button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;font-size:17px;line-height:1;color:var(--ink);background:rgba(29,53,115,.06);transition:background-color .12s}
+.hc-nav button:hover{background:rgba(29,53,115,.12)}
+.hc-nav button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.hc-nav .hc-hoje{font-size:11.5px;font-weight:700;color:var(--gold)}
+body.dark .hc-nav button{background:rgba(255,255,255,.07)}
 .hc-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .hc-dsem{font-size:10.5px;font-weight:700;color:var(--muted);padding:2px 0 4px}
 .hc-dsem.fim{color:var(--gold)}
 .hc-d{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:12px;line-height:24px;height:24px;border-radius:8px;color:var(--ink)}
 .hc-d.fim{color:var(--muted)}
 .hc-d.hoje{color:#fff;font-weight:700;background:var(--gold);box-shadow:0 4px 10px rgba(164,138,87,.35)}
-.hc-ano{margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,32,63,.08)}
-body.dark .hc-ano{border-top-color:rgba(255,255,255,.08)}
-.hc-ano-l{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);font-weight:600}
-.hc-ano-l b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;color:var(--ink)}
-.hc-barra{position:relative;height:8px;margin:7px 0 6px;border-radius:999px;background:rgba(29,53,115,.1);overflow:hidden}
-body.dark .hc-barra{background:rgba(255,255,255,.1)}
-.hc-barra i{position:absolute;top:0;bottom:0;left:0;border-radius:999px;overflow:hidden;background:linear-gradient(90deg,var(--navy),#4567A8 55%,var(--gold));transform-origin:left;animation:hcEnche 1.1s cubic-bezier(.2,.8,.2,1) both .15s}
-.hc-barra i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%);animation:hcBrilho 2.8s ease-in-out 1.3s infinite}
-@keyframes hcEnche{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes hcBrilho{to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){.hc-barra i,.hc-barra i::after,.hub-cal{animation:none}}
-.hc-ano-s{font-size:11.5px;color:var(--muted)}
-@media(max-width:600px){.hub-cal{flex:1 1 100%;width:100%}}
+@media(max-width:900px){.hub-top{grid-template-columns:1fr 1fr}.hub-top>div:first-child{grid-column:1/-1}.hub-cal{width:auto}}
+@media(max-width:600px){.hub-top{grid-template-columns:1fr}.hub-tempo{grid-template-columns:auto 1fr}}
 .hub-eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .hub-h{font-size:clamp(28px,4.2vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:6px 0 6px;color:var(--ink)}
 .hub-sub{font-size:15px;color:var(--muted)}
@@ -15639,23 +15656,44 @@ const HUB_ICO={
 function hubContagem(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo);const orgs=(typeof ADMIN_ORGS!=='undefined'&&ADMIN_ORGS)||[];
   const ativos=orgs.filter(o=>!arqd(o)&&!dem(o)&&!(typeof grupoDe==='function'&&grupoDe(o)));return {ativos:ativos.length,arq:orgs.filter(o=>arqd(o)&&!dem(o)).length};}
 function hubSaudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
-/* Início: cartão do tempo ao lado da saudação — semana ISO (segunda a domingo, a 1ª semana é a da 1ª quinta-feira do ano),
-   mini calendário do mês começando no domingo e a barra do ano. Tudo pela data local do aparelho. */
+/* Início, ao lado da saudação (3 colunas): (1) semana ISO + o ano numa garrafa que nasce cheia em 1º de janeiro e
+   esvazia até 31 de dezembro, com as marcas de trimestre na lateral, como um copo medidor; (2) calendário do mês
+   começando no domingo, com ‹ › para navegar e "Hoje" para voltar. Tudo pela data local do aparelho. */
 function isoSemana(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dia=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dia);
   const ini=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-ini)/86400000+1)/7);}
-function hubCalHTML(){const d=new Date();const ano=d.getFullYear(),mes=d.getMonth(),hoje=d.getDate();
-  const diaAno=Math.round((new Date(ano,mes,hoje)-new Date(ano,0,1))/86400000)+1,total=((ano%4===0&&ano%100!==0)||ano%400===0)?366:365;
-  const pct=Math.round(diaAno/total*1000)/10;const sem=isoSemana(d);
-  const primeiro=new Date(ano,mes,1).getDay(),nDias=new Date(ano,mes+1,0).getDate();
-  const nomeMes=d.toLocaleDateString('pt-BR',{month:'long'});
+function hubAno(){const d=new Date(),ano=d.getFullYear();const diaAno=Math.round((new Date(ano,d.getMonth(),d.getDate())-new Date(ano,0,1))/86400000)+1;
+  const total=((ano%4===0&&ano%100!==0)||ano%400===0)?366:365;const falta=total-diaAno;return {d,ano,diaAno,total,falta,resto:falta/total,tri:Math.floor(d.getMonth()/3)+1};}
+function hubTempoHTML(){const a=hubAno();const sem=isoSemana(a.d);
+  // garrafa: corpo de y=40 (cheia) a y=112 (vazia); o líquido é o que FALTA do ano
+  const Y0=40,Y1=112,nivel=Y1-(Y1-Y0)*a.resto;const marca=q=>Y1-(Y1-Y0)*q;
+  const corpo='M26 6h12v20c0 5 14 9 14 20v62a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8V46c0-11 14-15 14-20z';
+  const faixas=[['T1',1,.75],['T2',.75,.5],['T3',.5,.25],['T4',.25,0]];
+  return `<aside class="hub-tempo" data-hub-tempo aria-label="Semana e ano">
+    <div class="ht-sem" data-hub-semana="${sem}" title="Semana ISO ${sem} de ${a.ano}"><small>Semana</small><b>${sem}</b><span>de ${isoSemana(new Date(a.ano,11,28))}</span></div>
+    <div class="ht-garrafa" data-hub-ano="${Math.round(a.resto*1000)/10}" role="img" aria-label="Faltam ${a.falta} dias para acabar ${a.ano}">
+      <svg viewBox="0 0 96 124" aria-hidden="true">
+        <defs><clipPath id="htClip"><path d="${corpo}"/></clipPath>
+          <linearGradient id="htLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6BE8C"/><stop offset="1" stop-color="#A48A57"/></linearGradient></defs>
+        <g clip-path="url(#htClip)"><rect class="ht-liq" x="0" y="${nivel.toFixed(1)}" width="64" height="${(124-nivel).toFixed(1)}" fill="url(#htLiq)" style="--ht-desce:${(nivel-Y0).toFixed(1)}px"/>
+          <rect class="ht-brilho" x="16" y="44" width="5" height="60" rx="2.5"/></g>
+        <path class="ht-vidro" d="${corpo}"/>
+        ${[.75,.5,.25].map(q=>`<line class="ht-marca" x1="52" x2="60" y1="${marca(q)}" y2="${marca(q)}"/>`).join('')}
+        ${faixas.map(([t,de,ate],k)=>`<text class="ht-tri${k+1===a.tri?' on':''}" x="64" y="${((marca(de)+marca(ate))/2+3.5).toFixed(1)}">${t}</text>`).join('')}
+      </svg></div>
+    <div class="ht-falta"><b>${a.falta}</b> dia${a.falta===1?'':'s'}<span>para acabar ${a.ano}</span><small>dia ${a.diaAno} de ${a.total}</small></div>
+  </aside>`;}
+let HUB_CAL_DESLOC=0;
+function hubCalNav(n){HUB_CAL_DESLOC=n===0?0:HUB_CAL_DESLOC+n;const el=document.querySelector('[data-hub-cal]');if(el)el.outerHTML=hubCalHTML();}
+function hubCalHTML(){const agora=new Date();const ref=new Date(agora.getFullYear(),agora.getMonth()+HUB_CAL_DESLOC,1);const ano=ref.getFullYear(),mes=ref.getMonth();
+  const ehMesAtual=ano===agora.getFullYear()&&mes===agora.getMonth(),hoje=agora.getDate();
+  const primeiro=ref.getDay(),nDias=new Date(ano,mes+1,0).getDate();
+  const nomeMes=ref.toLocaleDateString('pt-BR',{month:'long'});
   const cels=[];for(let i=0;i<primeiro;i++)cels.push('<span class="hc-d fora"></span>');
-  for(let n=1;n<=nDias;n++){const dw=(primeiro+n-1)%7;cels.push(`<span class="hc-d${n===hoje?' hoje':''}${dw===0||dw===6?' fim':''}"${n===hoje?' aria-current="date"':''}>${n}</span>`);}
+  for(let n=1;n<=nDias;n++){const dw=(primeiro+n-1)%7,h=ehMesAtual&&n===hoje;cels.push(`<span class="hc-d${h?' hoje':''}${dw===0||dw===6?' fim':''}"${h?' aria-current="date"':''}>${n}</span>`);}
   return `<aside class="hub-cal" data-hub-cal aria-label="Calendário">
-    <div class="hc-top"><div class="hc-mes">${esc(nomeMes)} <span>${ano}</span></div><div class="hc-sem" data-hub-semana="${sem}" title="Semana ISO ${sem} de ${ano}"><small>Semana</small><b>${sem}</b></div></div>
+    <div class="hc-top"><div class="hc-mes" data-hub-cal-mes="${ano}-${mes+1}">${esc(nomeMes)} <span>${ano}</span></div>
+      <div class="hc-nav">${HUB_CAL_DESLOC?`<button type="button" class="hc-hoje" data-hub-cal-hoje onclick="hubCalNav(0)">Hoje</button>`:''}<button type="button" data-hub-cal-ant onclick="hubCalNav(-1)" title="Mês anterior" aria-label="Mês anterior">‹</button><button type="button" data-hub-cal-prox onclick="hubCalNav(1)" title="Próximo mês" aria-label="Próximo mês">›</button></div></div>
     <div class="hc-grade">${['D','S','T','Q','Q','S','S'].map((x,i)=>`<span class="hc-dsem${i===0||i===6?' fim':''}">${x}</span>`).join('')}${cels.join('')}</div>
-    <div class="hc-ano" data-hub-ano="${pct}"><div class="hc-ano-l"><span>${ano} em andamento</span><b>${String(pct).replace('.',',')}%</b></div>
-      <div class="hc-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Quanto do ano já passou"><i style="width:${pct}%"></i></div>
-      <div class="hc-ano-s">dia ${diaAno} de ${total} · faltam ${total-diaAno} dias</div></div>
   </aside>`;}
 function hubCards(){const c=hubContagem();const mods=(typeof FORMACAO!=='undefined'&&FORMACAO&&Array.isArray(FORMACAO.modulos))?FORMACAO.modulos.length:null;
   const pl=(n,s,p)=>n+' '+(n===1?s:p);
@@ -15668,12 +15706,12 @@ function hubCards(){const c=hubContagem();const mods=(typeof FORMACAO!=='undefin
   ].filter(Boolean);}
 function hubPrimeiroNome(){const pf=(typeof PERFIL!=='undefined'&&PERFIL)||{};const n=String(pf.nome||'').trim().split(/\s+/)[0];if(n)return n;
   const e=String(pf.email||'').split('@')[0].split(/[._\-+0-9]/)[0];return /^[a-zà-ú]{2,}$/i.test(e)?e.charAt(0).toUpperCase()+e.slice(1).toLowerCase():'';}
-function hubHTML(){const nome=hubPrimeiroNome();
+function hubHTML(){const nome=hubPrimeiroNome();HUB_CAL_DESLOC=0;
   const cards=hubCards();const alertas=(adminErrosHTML()||'')+(adminCertsHTML()||'');
   return `<section class="hub" data-hub>
     <header class="hub-top"><div><div class="hub-eyebrow">${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</div>
       <h1 class="hub-h">${hubSaudacao()}${nome?', '+esc(nome):''}</h1><p class="hub-sub">Por onde vamos começar hoje?</p></div>
-      ${hubCalHTML()}</header>
+      ${hubTempoHTML()}${hubCalHTML()}</header>
     ${alertas?`<div class="hub-alertas">${alertas}</div>`:''}
     <div class="hub-grid">${cards.map((c,i)=>`<button type="button" class="hub-card${c.big?' hub-big':''}" data-hub-card="${c.id}" onclick="${c.ir}" style="--i:${i}">
       <span class="hub-ico" aria-hidden="true">${HUB_ICO[c.id]}</span>

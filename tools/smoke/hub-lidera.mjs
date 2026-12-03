@@ -2,6 +2,7 @@
 // com cards amplos (Gestão de projetos, Clientes, Educação, Uso e Configurações) sobre o fundo orbital.
 // Em 1280, 1024 e 390 px, claro e escuro: os 5 cards à vista e sem corte, sem rolagem lateral, nada em serifa; cada card
 // leva à área certa (Educação abre a Formação) e a marca "Flow" na barra volta ao hub; Configurações do painel troca claro/escuro.
+// Topo do Início em 3 colunas: saudação | semana ISO + garrafa do ano (nasce cheia e esvazia) | calendário navegável.
 // Barra canônica: a MESMA barra (Voltar · marca, que leva ao Início · Gestão, Clientes, Educação, Uso, Configurações · Sair), na mesma
 // posição e altura, em todas as telas do painel (inclusive Formação e Consultores), com a tela atual marcada; o Voltar
 // fica inativo só no Início sem histórico, fecha o cliente aberto e refaz o caminho. Prints em prints/hub-*.png.
@@ -68,16 +69,25 @@ async function rodar(largura, modo) {
   checa(h.cabEscondido && h.abasEscondidas && h.lista === "none", `${rot}: cabeçalho de página, submenu ou lista à vista no Início (${JSON.stringify({ c: h.cabEscondido, a: h.abasEscondidas, l: h.lista })})`);
   checa(h.sobra <= 1, `${rot}: o Início rola na horizontal (${h.sobra}px)`);
   checa(/^(Bom dia|Boa tarde|Boa noite), Sócio$/.test(h.h1.trim()), `${rot}: saudação sem o primeiro nome "${h.h1}"`);
-  // cartão do tempo: semana ISO, calendário a partir do domingo com hoje marcado, barra do ano
-  const cal = await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"); if (!c) return null; const r = c.getBoundingClientRect(), h = document.querySelector(".hub-h").getBoundingClientRect();
-    return { sem: +c.querySelector("[data-hub-semana]").dataset.hubSemana, dsem: [...c.querySelectorAll(".hc-dsem")].map((x) => x.textContent).join(""), hoje: +(c.querySelector('[aria-current="date"]') || {}).textContent,
-      vazios: c.querySelectorAll(".hc-d.fora").length, pct: +c.querySelector("[data-hub-ano]").dataset.hubAno, dentro: r.left >= -0.5 && r.right <= innerWidth + 0.5, aoLado: r.top < h.bottom && r.left > h.left }; });
+  // 3 colunas: saudação | semana ISO + garrafa do ano (o líquido é o que FALTA) | calendário a partir do domingo, navegável
+  const cal = await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"), t = document.querySelector("[data-hub-tempo]"); if (!c || !t) return null;
+    const rc = c.getBoundingClientRect(), rt = t.getBoundingClientRect(), h = document.querySelector(".hub-h").getBoundingClientRect();
+    return { sem: +t.querySelector("[data-hub-semana]").dataset.hubSemana, dsem: [...c.querySelectorAll(".hc-dsem")].map((x) => x.textContent).join(""), hoje: +(c.querySelector('[aria-current="date"]') || {}).textContent,
+      vazios: c.querySelectorAll(".hc-d.fora").length, resto: +t.querySelector("[data-hub-ano]").dataset.hubAno, dentro: rc.right <= innerWidth + 0.5 && rt.left >= -0.5,
+      colunas: rt.left > h.right - 2 && rc.left > rt.right - 2 && Math.abs(rt.top - rc.top) < 2, mes: c.querySelector("[data-hub-cal-mes]").dataset.hubCalMes }; });
   const agora = new Date(); const tU = new Date(Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate())); tU.setUTCDate(tU.getUTCDate() + 4 - (tU.getUTCDay() || 7));
   const semIso = Math.ceil(((tU - Date.UTC(tU.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
   const diaAno = Math.round((new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()) - new Date(agora.getFullYear(), 0, 1)) / 86400000) + 1, tot = new Date(agora.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
-  checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.pct - diaAno / tot * 100) < 0.2 && cal.dentro,
-    `${rot}: cartão do tempo (${JSON.stringify(cal)}; semana ISO ${semIso})`);
-  if (largura > 600) checa(cal && cal.aoLado, `${rot}: o calendário não está ao lado da saudação`);
+  checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.resto - (tot - diaAno) / tot * 100) < 0.2 && cal.dentro,
+    `${rot}: semana, garrafa ou calendário (${JSON.stringify(cal)}; semana ISO ${semIso}, faltam ${tot - diaAno} de ${tot})`);
+  if (largura > 900) checa(cal && cal.colunas, `${rot}: saudação, garrafa e calendário fora das 3 colunas`);
+  // navegar no calendário: › vai ao mês seguinte, "Hoje" volta
+  await pag.click("[data-hub-cal-prox]"); await pag.waitForTimeout(150);
+  const prox = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
+  const mesProx = await pag.evaluate(() => ({ m: document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes, hoje: !!document.querySelector("[data-hub-cal] [aria-current]"), btn: !!document.querySelector("[data-hub-cal-hoje]") }));
+  checa(mesProx.m === `${prox.getFullYear()}-${prox.getMonth() + 1}` && !mesProx.hoje && mesProx.btn, `${rot}: › do calendário (${JSON.stringify(mesProx)})`);
+  await pag.click("[data-hub-cal-hoje]"); await pag.waitForTimeout(150);
+  checa(await pag.evaluate(() => document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes) === cal?.mes, `${rot}: "Hoje" não voltou ao mês atual`);
   // claro/escuro na própria barra
   const tAntes = await pag.evaluate(() => document.body.classList.contains("dark"));
   await pag.click("#adminScreen [data-adm-tema]"); await pag.waitForTimeout(250);
