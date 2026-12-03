@@ -68,6 +68,16 @@ async function rodar(largura, modo) {
   checa(h.cabEscondido && h.abasEscondidas && h.lista === "none", `${rot}: cabeçalho de página, submenu ou lista à vista no Início (${JSON.stringify({ c: h.cabEscondido, a: h.abasEscondidas, l: h.lista })})`);
   checa(h.sobra <= 1, `${rot}: o Início rola na horizontal (${h.sobra}px)`);
   checa(/^(Bom dia|Boa tarde|Boa noite), Sócio$/.test(h.h1.trim()), `${rot}: saudação sem o primeiro nome "${h.h1}"`);
+  // cartão do tempo: semana ISO, calendário a partir do domingo com hoje marcado, barra do ano
+  const cal = await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"); if (!c) return null; const r = c.getBoundingClientRect(), h = document.querySelector(".hub-h").getBoundingClientRect();
+    return { sem: +c.querySelector("[data-hub-semana]").dataset.hubSemana, dsem: [...c.querySelectorAll(".hc-dsem")].map((x) => x.textContent).join(""), hoje: +(c.querySelector('[aria-current="date"]') || {}).textContent,
+      vazios: c.querySelectorAll(".hc-d.fora").length, pct: +c.querySelector("[data-hub-ano]").dataset.hubAno, dentro: r.left >= -0.5 && r.right <= innerWidth + 0.5, aoLado: r.top < h.bottom && r.left > h.left }; });
+  const agora = new Date(); const tU = new Date(Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate())); tU.setUTCDate(tU.getUTCDate() + 4 - (tU.getUTCDay() || 7));
+  const semIso = Math.ceil(((tU - Date.UTC(tU.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  const diaAno = Math.round((new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()) - new Date(agora.getFullYear(), 0, 1)) / 86400000) + 1, tot = new Date(agora.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
+  checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.pct - diaAno / tot * 100) < 0.2 && cal.dentro,
+    `${rot}: cartão do tempo (${JSON.stringify(cal)}; semana ISO ${semIso})`);
+  if (largura > 600) checa(cal && cal.aoLado, `${rot}: o calendário não está ao lado da saudação`);
   // claro/escuro na própria barra
   const tAntes = await pag.evaluate(() => document.body.classList.contains("dark"));
   await pag.click("#adminScreen [data-adm-tema]"); await pag.waitForTimeout(250);

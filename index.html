@@ -615,8 +615,8 @@ body.dark .senha-olho:focus-visible{outline-color:#9fb4e8}
 /* ===== Painel: barra canônica, cabeçalho de página e faixa de submenu (iguais em todas as telas do painel) ===== */
 .adm-top{position:sticky;top:0;z-index:40;background:rgba(245,246,249,.84);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
 body.dark .adm-top{background:rgba(14,22,38,.8)}
-#adminScreen.hub-on .adm-top{background:rgba(255,255,255,.42);border-bottom-color:rgba(16,32,63,.08)}
-body.dark #adminScreen.hub-on .adm-top{background:rgba(6,10,21,.45);border-bottom-color:rgba(255,255,255,.07)}
+.adm-fundo .adm-top{background:rgba(255,255,255,.5);border-bottom-color:rgba(16,32,63,.08)}
+body.dark .adm-fundo .adm-top{background:rgba(6,10,21,.55);border-bottom-color:rgba(255,255,255,.07)}
 .adm-top-in{max-width:1240px;margin:0 auto;padding:10px 36px;min-height:62px;display:flex;align-items:center;gap:14px}
 .adm-top-l{display:flex;align-items:center;gap:12px;flex:0 0 auto}
 .adm-voltar{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 13px 0 9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;transition:border-color .12s,background-color .12s}
@@ -670,26 +670,68 @@ body.dark .adm-nav button[aria-current="page"]{color:#fff;background:rgba(255,25
   #adminScreen .admin-wrap,#consScreen .admin-wrap,#formAdminScreen .admin-wrap{padding:16px 16px 28px}
   .adm-h1{font-size:22px}}
 @media(max-width:600px){.adm-voltar span,.adm-sair span{display:none}.adm-voltar{padding:0}.adm-sair{padding:0}.adm-marca{font-size:16px;overflow:hidden;text-overflow:ellipsis;min-width:0}}
+/* Painel inteiro no visual do Início (03/12/2026): fundo orbital e superfícies de vidro em todas as telas do painel.
+   O vidro (desfoque) fica só nos cartões grandes; cartões de dentro (kanban, listas) ficam sólidos para ler bem. */
+.adm-fundo .card,.adm-fundo .gp-stat,.adm-fundo .client-card,.adm-fundo .kpi{background:rgba(255,255,255,.8);border-color:rgba(255,255,255,.75);border-radius:16px;
+  backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 1px 2px rgba(16,32,63,.05),0 12px 34px rgba(16,32,63,.08)}
+body.dark .adm-fundo .card,body.dark .adm-fundo .gp-stat,body.dark .adm-fundo .client-card,body.dark .adm-fundo .kpi{background:rgba(23,33,57,.7);border-color:rgba(255,255,255,.08);box-shadow:0 1px 2px rgba(0,0,0,.35),0 14px 40px rgba(0,0,0,.35)}
+.adm-fundo .card .card,.adm-fundo .gp-kb-col .gp-card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card);box-shadow:none}
+.adm-fundo .gp-kb-col{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.7);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.dark .adm-fundo .gp-kb-col{background:rgba(18,27,48,.62);border-color:rgba(255,255,255,.07)}
+.adm-fundo .gp-tbl thead th{background:rgba(250,251,253,.97)}
+body.dark .adm-fundo .gp-tbl thead th{background:#18223A}
+.adm-fundo .gp-tbl tbody tr:hover{background:rgba(29,53,115,.04)}
+body.dark .adm-fundo .gp-tbl tbody tr:hover{background:rgba(255,255,255,.04)}
+.adm-fundo .alert{border-radius:14px}
 /* ===== Painel Lidera → Início (hub): fundo orbital e cards amplos ===== */
-#adminScreen.hub-on{background:#EEF0F6!important;isolation:isolate}
-#adminScreen.hub-on::before,#adminScreen.hub-on::after{content:"";position:fixed;pointer-events:none;z-index:-1}
-#adminScreen.hub-on::before{inset:0;background:
+.adm-fundo{background:#EEF0F6!important;isolation:isolate}
+.adm-fundo::before,.adm-fundo::after{content:"";position:fixed;pointer-events:none;z-index:-1}
+.adm-fundo::before{inset:0;background:
   radial-gradient(42vmax 42vmax at 50% -6%,rgba(45,76,150,.20),transparent 70%),
   radial-gradient(30vmax 22vmax at 88% 104%,rgba(164,138,87,.28),transparent 72%),
   radial-gradient(26vmax 26vmax at 6% 70%,rgba(69,103,168,.12),transparent 70%)}
-#adminScreen.hub-on::after{left:50%;bottom:-34vmax;width:150vmax;height:52vmax;margin-left:-75vmax;border-radius:50%;
+.adm-fundo::after{left:50%;bottom:-34vmax;width:150vmax;height:52vmax;margin-left:-75vmax;border-radius:50%;
   border:1px solid rgba(164,138,87,.6);box-shadow:0 0 0 18px rgba(164,138,87,.06),0 0 0 19px rgba(164,138,87,.24),0 0 90px rgba(164,138,87,.18) inset;
   transform:rotate(-7deg);animation:hubOrbita 38s ease-in-out infinite alternate}
 @keyframes hubOrbita{from{transform:rotate(-7deg) translateY(0)}to{transform:rotate(-3deg) translateY(-2.5vmax)}}
-body.dark #adminScreen.hub-on{background:#060A15!important}
-body.dark #adminScreen.hub-on::before{background:
+body.dark .adm-fundo{background:#060A15!important}
+body.dark .adm-fundo::before{background:
   radial-gradient(44vmax 44vmax at 50% -8%,rgba(69,103,168,.42),transparent 70%),
   radial-gradient(32vmax 22vmax at 88% 104%,rgba(194,168,117,.30),transparent 72%),
   radial-gradient(24vmax 24vmax at 4% 72%,rgba(69,103,168,.16),transparent 70%)}
-body.dark #adminScreen.hub-on::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 18px rgba(214,190,140,.04),0 0 0 19px rgba(214,190,140,.2),0 0 120px rgba(214,190,140,.16) inset}
-@media(prefers-reduced-motion:reduce){#adminScreen.hub-on::after{animation:none}}
-.hub{max-width:1080px;margin:0 auto;padding:clamp(8px,4vh,48px) 0 40px}
-.hub-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+body.dark .adm-fundo::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 18px rgba(214,190,140,.04),0 0 0 19px rgba(214,190,140,.2),0 0 120px rgba(214,190,140,.16) inset}
+@media(prefers-reduced-motion:reduce){.adm-fundo::after{animation:none}}
+.hub{max-width:1080px;margin:0 auto;padding:clamp(4px,2vh,24px) 0 40px}
+.hub-top{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-bottom:26px}
+.hub-cal{flex:0 0 268px;padding:16px 16px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62));
+  backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 2px rgba(16,32,63,.05),0 14px 40px rgba(16,32,63,.09);animation:hubEntra .5s cubic-bezier(.2,.8,.2,1) both}
+body.dark .hub-cal{border-color:rgba(255,255,255,.09);background:linear-gradient(160deg,rgba(30,42,70,.72),rgba(18,26,46,.56));box-shadow:0 1px 2px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.4)}
+.hc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.hc-mes{font-size:15px;font-weight:700;text-transform:capitalize;color:var(--ink);letter-spacing:-.01em}
+.hc-mes span{color:var(--muted);font-weight:600}
+.hc-sem{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;padding:5px 8px;border-radius:12px;color:#fff;background:linear-gradient(140deg,var(--navy),#2D4C96);box-shadow:0 6px 14px rgba(29,53,115,.25);line-height:1}
+.hc-sem small{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.hc-sem b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;margin-top:2px}
+body.dark .hc-sem{background:linear-gradient(140deg,#3A5A9C,#24396B)}
+.hc-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.hc-dsem{font-size:10.5px;font-weight:700;color:var(--muted);padding:2px 0 4px}
+.hc-dsem.fim{color:var(--gold)}
+.hc-d{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:12px;line-height:24px;height:24px;border-radius:8px;color:var(--ink)}
+.hc-d.fim{color:var(--muted)}
+.hc-d.hoje{color:#fff;font-weight:700;background:var(--gold);box-shadow:0 4px 10px rgba(164,138,87,.35)}
+.hc-ano{margin-top:12px;padding-top:12px;border-top:1px solid rgba(16,32,63,.08)}
+body.dark .hc-ano{border-top-color:rgba(255,255,255,.08)}
+.hc-ano-l{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted);font-weight:600}
+.hc-ano-l b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;color:var(--ink)}
+.hc-barra{position:relative;height:8px;margin:7px 0 6px;border-radius:999px;background:rgba(29,53,115,.1);overflow:hidden}
+body.dark .hc-barra{background:rgba(255,255,255,.1)}
+.hc-barra i{position:absolute;top:0;bottom:0;left:0;border-radius:999px;overflow:hidden;background:linear-gradient(90deg,var(--navy),#4567A8 55%,var(--gold));transform-origin:left;animation:hcEnche 1.1s cubic-bezier(.2,.8,.2,1) both .15s}
+.hc-barra i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%);animation:hcBrilho 2.8s ease-in-out 1.3s infinite}
+@keyframes hcEnche{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes hcBrilho{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.hc-barra i,.hc-barra i::after,.hub-cal{animation:none}}
+.hc-ano-s{font-size:11.5px;color:var(--muted)}
+@media(max-width:600px){.hub-cal{flex:1 1 100%;width:100%}}
 .hub-eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .hub-h{font-size:clamp(28px,4.2vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:6px 0 6px;color:var(--ink)}
 .hub-sub{font-size:15px;color:var(--muted)}
@@ -1468,6 +1510,24 @@ thead th{letter-spacing:.7px}
 .gp-card .nm{font-weight:700;font-size:14px;min-width:0}
 .gp-card .foot{display:flex;justify-content:space-between;gap:8px;margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--soft);align-items:center}
 .gp-kb{display:flex;gap:12px;align-items:flex-start;min-width:max-content;padding-bottom:6px}
+.gp-rol-kb{overflow-x:auto}
+/* indicadores da Gestão numa faixa só no computador (eram 7 colunas e o 8º quebrava linha): todos lado a lado,
+   rolando de lado só se não couber; a caixa de dados ganha a altura de volta */
+@media(min-width:901px){#adminScreen .gp-stats{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+  #adminScreen .gp-stat{padding:10px 12px}#adminScreen .gp-stat .v{font-size:24px}}
+.gp-rol.on{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.gp-rol-card{display:flex;flex-direction:column;overflow:hidden}
+.gp-rol-card .gp-rol thead th{box-shadow:inset 0 -1px 0 var(--line);z-index:2}
+.gp-rol-kb.on{overflow-y:hidden}
+.gp-rol-kb.on .gp-kb{height:100%;align-items:stretch;padding-bottom:4px}
+.gp-rol-kb.on .gp-kb-col{display:flex;flex-direction:column;min-height:0;max-height:100%}
+.gp-rol-kb.on .gp-kb-corpo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.gp-pag{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.gp-pag-n{font-weight:600;color:var(--ink)}
+.gp-pag-nav{display:flex;align-items:center;gap:8px;margin-left:auto}
+.gp-pag-nav .icon-btn{width:32px;height:32px;font-size:18px;line-height:1}
+.gp-pag-nav .icon-btn:disabled{opacity:.35;cursor:default}
+@media(max-width:640px){.gp-pag{padding:10px 12px}.gp-pag-nav{margin-left:0}.gp-pag-nav .icon-btn{width:44px;height:44px}}
 .gp-kb-col{flex:0 0 268px;width:268px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
 .gp-kb-col .hd{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 2px 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--gold)}
 .gp-kb-col .hd span{color:var(--soft);font-weight:600;text-transform:none;letter-spacing:0;white-space:nowrap}
@@ -14533,7 +14593,7 @@ function bannerCloud(){let bn=document.getElementById('cloudBanner');if(ADMIN_MO
 
 /* ---- ADMIN ---- */
 let adminTab='ativos';
-function adminBox(){let b=document.getElementById('adminScreen');if(!b){b=document.createElement('div');b.id='adminScreen';b.style.cssText='position:fixed;inset:0;z-index:250;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
+function adminBox(){let b=document.getElementById('adminScreen');if(!b){b=document.createElement('div');b.id='adminScreen';b.className='adm-fundo';b.style.cssText='position:fixed;inset:0;z-index:250;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
 function hideAdmin(){const b=document.getElementById('adminScreen');if(b)b.style.display='none';}
 function withDB(d,fn){const bak=DB;DB=d;try{return fn();}finally{DB=bak;}}
 /* ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de erros =====
@@ -15563,7 +15623,7 @@ const GP_AGUARDA='Aguardando plano de guerra';   // Onboarding terminou e o PDF 
 function gpFaseParaTarefa(i){return (i.etapa&&i.etapa!=='Sem plano'&&i.etapa!=='Concluído'&&i.etapa!==GP_AGUARDA)?i.etapa:'Outras';}
 const GP_TIPOS_REUNIAO=['Acompanhamento','Onboarding','Diagnóstico','Apresentação do Plano de Guerra','Entrega de etapa','Treinamento','Extra'];
 let adminModo=(function(){try{return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'gestao';}})();
-const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',tq:'',tst:'abertas',tgrp:'prazo',tplano:false};
+const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',tq:'',tst:'abertas',tgrp:'prazo',tplano:false,pp:25};
 let GP=Object.assign({},GP_DEF,(function(){try{return JSON.parse(localStorage.getItem('flow_gp')||'{}');}catch(e){return {};}})());
 function gpPersist(){try{localStorage.setItem('flow_gp',JSON.stringify(GP));}catch(e){}}
 /* ===== Painel Lidera → Início (03/12/2026): a tela de entrada depois do login de admin/consultor.
@@ -15579,6 +15639,24 @@ const HUB_ICO={
 function hubContagem(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo);const orgs=(typeof ADMIN_ORGS!=='undefined'&&ADMIN_ORGS)||[];
   const ativos=orgs.filter(o=>!arqd(o)&&!dem(o)&&!(typeof grupoDe==='function'&&grupoDe(o)));return {ativos:ativos.length,arq:orgs.filter(o=>arqd(o)&&!dem(o)).length};}
 function hubSaudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
+/* Início: cartão do tempo ao lado da saudação — semana ISO (segunda a domingo, a 1ª semana é a da 1ª quinta-feira do ano),
+   mini calendário do mês começando no domingo e a barra do ano. Tudo pela data local do aparelho. */
+function isoSemana(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dia=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dia);
+  const ini=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-ini)/86400000+1)/7);}
+function hubCalHTML(){const d=new Date();const ano=d.getFullYear(),mes=d.getMonth(),hoje=d.getDate();
+  const diaAno=Math.round((new Date(ano,mes,hoje)-new Date(ano,0,1))/86400000)+1,total=((ano%4===0&&ano%100!==0)||ano%400===0)?366:365;
+  const pct=Math.round(diaAno/total*1000)/10;const sem=isoSemana(d);
+  const primeiro=new Date(ano,mes,1).getDay(),nDias=new Date(ano,mes+1,0).getDate();
+  const nomeMes=d.toLocaleDateString('pt-BR',{month:'long'});
+  const cels=[];for(let i=0;i<primeiro;i++)cels.push('<span class="hc-d fora"></span>');
+  for(let n=1;n<=nDias;n++){const dw=(primeiro+n-1)%7;cels.push(`<span class="hc-d${n===hoje?' hoje':''}${dw===0||dw===6?' fim':''}"${n===hoje?' aria-current="date"':''}>${n}</span>`);}
+  return `<aside class="hub-cal" data-hub-cal aria-label="Calendário">
+    <div class="hc-top"><div class="hc-mes">${esc(nomeMes)} <span>${ano}</span></div><div class="hc-sem" data-hub-semana="${sem}" title="Semana ISO ${sem} de ${ano}"><small>Semana</small><b>${sem}</b></div></div>
+    <div class="hc-grade">${['D','S','T','Q','Q','S','S'].map((x,i)=>`<span class="hc-dsem${i===0||i===6?' fim':''}">${x}</span>`).join('')}${cels.join('')}</div>
+    <div class="hc-ano" data-hub-ano="${pct}"><div class="hc-ano-l"><span>${ano} em andamento</span><b>${String(pct).replace('.',',')}%</b></div>
+      <div class="hc-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Quanto do ano já passou"><i style="width:${pct}%"></i></div>
+      <div class="hc-ano-s">dia ${diaAno} de ${total} · faltam ${total-diaAno} dias</div></div>
+  </aside>`;}
 function hubCards(){const c=hubContagem();const mods=(typeof FORMACAO!=='undefined'&&FORMACAO&&Array.isArray(FORMACAO.modulos))?FORMACAO.modulos.length:null;
   const pl=(n,s,p)=>n+' '+(n===1?s:p);
   return [
@@ -15595,7 +15673,7 @@ function hubHTML(){const nome=hubPrimeiroNome();
   return `<section class="hub" data-hub>
     <header class="hub-top"><div><div class="hub-eyebrow">${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</div>
       <h1 class="hub-h">${hubSaudacao()}${nome?', '+esc(nome):''}</h1><p class="hub-sub">Por onde vamos começar hoje?</p></div>
-</header>
+      ${hubCalHTML()}</header>
     ${alertas?`<div class="hub-alertas">${alertas}</div>`:''}
     <div class="hub-grid">${cards.map((c,i)=>`<button type="button" class="hub-card${c.big?' hub-big':''}" data-hub-card="${c.id}" onclick="${c.ir}" style="--i:${i}">
       <span class="hub-ico" aria-hidden="true">${HUB_ICO[c.id]}</span>
@@ -15913,8 +15991,8 @@ function gpTarefasHTML(list){const h=hojeISO(),em7=diasSoma(h,7);const q=GP.tq||
       <span class="gp-mini" style="font-size:12.5px">${itens.length} tarefa${itens.length===1?'':'s'}${nAtr?` · <span style="color:var(--red);font-weight:600">${nAtr} atrasada${nAtr>1?'s':''}</span>`:''}</span>
       <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="gpOpModal('','','lidera')">${icoPlus} Nova demanda</button>
     </div></div>
-    ${itens.length?grupos.map(g=>`<div class="card card-pad" style="padding:12px 16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><div style="font-weight:700;font-size:13.5px;${g.k==='Atrasadas'?'color:var(--red)':''}">${esc(g.k)}</div><span class="gp-mini">${g.itens.length}</span></div>${g.itens.map(x=>x.tipo==='op'?gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente'}):gpPlanoRowHTML(x.o,x.t,{cliente:grp!=='cliente'})).join('')}</div>`).join('')
-    :`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${st==='feitas'?'Nenhuma demanda concluída com esses filtros':'Nenhuma demanda em aberto'}</div><div style="font-size:13px;margin-top:4px">As demandas nascem dos "próximos passos" das reuniões ou pelo botão "Nova demanda".</div></div>`}`;}
+    <div class="gp-rol" data-gp-rol>${itens.length?grupos.map(g=>`<div class="card card-pad" style="padding:12px 16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><div style="font-weight:700;font-size:13.5px;${g.k==='Atrasadas'?'color:var(--red)':''}">${esc(g.k)}</div><span class="gp-mini">${g.itens.length}</span></div>${g.itens.map(x=>x.tipo==='op'?gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente'}):gpPlanoRowHTML(x.o,x.t,{cliente:grp!=='cliente'})).join('')}</div>`).join('')
+    :`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${st==='feitas'?'Nenhuma demanda concluída com esses filtros':'Nenhuma demanda em aberto'}</div><div style="font-size:13px;margin-top:4px">As demandas nascem dos "próximos passos" das reuniões ou pelo botão "Nova demanda".</div></div>`}</div>`;}
 async function gpAcaoTarefa(orgId,rid,idx,quem){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;const r=gpCrm(o).reunioes.find(x=>x.id===rid);if(!r||!r.acoes||!r.acoes[idx])return;
   const bruto=r.acoes[idx];const m=bruto.match(/^([^:]{2,40}):\s*(.+)$/);const tit=(m?m[2]:bruto).trim();
   if(gpTarefasOp(o).some(t=>!t.feito&&lmNorm(t.titulo)===lmNorm(tit)))return toast('Essa demanda já está em aberto');
@@ -15998,8 +16076,8 @@ function gpFiltrar(infos){const q=lmNorm(GP.q);const h=hojeISO(),em7=diasSoma(h,
     progasc:(a,b)=>(a.pct-b.pct)||nome(a,b),progdesc:(a,b)=>(b.pct-a.pct)||nome(a,b),
     parado:(a,b)=>(a.ultAtiv||'0000').localeCompare(b.ultAtiv||'0000')||nome(a,b),nome};
   return out.sort(ord[GP.ord]||ord.critico);}
-function gpSet(k,v){GP[k]=v;gpPersist();if(k==='q'){const c=$('#gp_qclr');if(c)c.style.display=v?'':'none';gpRenderResultados();}else renderGestao();}
-function gpLimpar(){const v=GP.view,o=GP.ord;GP=Object.assign({},GP_DEF,{view:v,ord:o});gpPersist();renderGestao();}
+function gpSet(k,v){GP[k]=v;gpPersist();GP_PAG=0;if(k==='q'){const c=$('#gp_qclr');if(c)c.style.display=v?'':'none';gpRenderResultados();}else renderGestao();}
+function gpLimpar(){const v=GP.view,o=GP.ord,pp=GP.pp;GP=Object.assign({},GP_DEF,{view:v,ord:o,pp:pp});GP_PAG=0;gpPersist();renderGestao();}
 function gpAtalho(campo,valor){GP[campo]=(GP[campo]===valor)?'':valor;gpPersist();renderGestao();}
 function gpAbrir(id,tab){const _g=grupoDe(ADMIN_ORGS.find(x=>x.id===id));if(_g)id=_g.id;adminSel=id;adminProjTab=tab||'projeto';const o=ADMIN_ORGS.find(x=>x.id===id);if(o){const antes=JSON.stringify((o.dados&&o.dados._projeto)||null);projEnsure(o);if(JSON.stringify(o.dados._projeto)!==antes)projSaveOrg(o);}renderAdmin();window.scrollTo(0,0);const b=document.getElementById('adminScreen');if(b)b.scrollTop=0;}
 
@@ -16063,7 +16141,29 @@ function gpRenderResultados(){const infos=gpCarteira();const list=gpFiltrar(info
   const vazio=(t,s)=>`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${t}</div><div style="font-size:13px;margin-top:4px">${s}</div></div>`;
   if(!infos.length){el.innerHTML=vazio('Nenhum cliente na carteira ainda','Cadastre o primeiro cliente em "Clientes" para o painel começar a acompanhar o projeto.');return;}
   if(!list.length){el.innerHTML=vazio('Nenhum cliente com esses filtros',`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a> para ver a carteira inteira.`);return;}
-  el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?gpAgendaHTML(list):GP.view==='tarefas'?gpTarefasHTML(list):gpTabelaHTML(list);}
+  el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?`<div class="gp-rol" data-gp-rol>${gpAgendaHTML(list)}</div>`:GP.view==='tarefas'?gpTarefasHTML(list):gpTabelaHTML(list);
+  gpRolAjusta();setTimeout(gpRolAjusta,350);setTimeout(gpRolAjusta,1200);}
+/* ===== Gestão de projetos: rolagem dentro da área de dados (03/12/2026). No computador, a caixa [data-gp-rol] ocupa a
+   altura que sobra na tela e rola por dentro (a página fica parada): cabeçalho da tabela preso no topo da caixa, colunas
+   do kanban com rolagem própria. No celular (≤640 px) a página rola normalmente. A Lista é paginada (GP.pp por página). */
+let GP_PAG=0;
+function gpPagHTML(total,ini,fim){const pp=GP.pp||25,np=Math.max(1,Math.ceil(total/pp)),pg=Math.min(GP_PAG,np-1);
+  return `<div class="gp-pag" data-gp-pag><span class="gp-pag-n">${total?`${ini+1}–${fim} de ${total}`:'0'} cliente${total===1?'':'s'}</span>
+    <div class="gp-pag-nav"><button type="button" class="icon-btn" data-gp-pag-ant ${pg<=0?'disabled':''} onclick="gpPagIr(${pg-1})" title="Página anterior" aria-label="Página anterior">‹</button><span>Página ${pg+1} de ${np}</span><button type="button" class="icon-btn" data-gp-pag-prox ${pg>=np-1?'disabled':''} onclick="gpPagIr(${pg+1})" title="Próxima página" aria-label="Próxima página">›</button></div>
+    <select class="gp-fsel" onchange="gpSet('pp',+this.value)" title="Clientes por página">${[25,50,100].map(n=>`<option value="${n}" ${pp===n?'selected':''}>${n} por página</option>`).join('')}</select></div>`;}
+function gpPagIr(n){GP_PAG=Math.max(0,n);gpRenderResultados();const b=document.querySelector('#gp_res [data-gp-rol]');if(b)b.scrollTop=0;}
+function gpRolAjusta(){document.querySelectorAll('#gp_res [data-gp-rol]').forEach(el=>{
+  const prop=el.classList.contains('gp-rol-kb')?'height':'maxHeight';   // kanban estica as colunas; lista só limita
+  if(innerWidth<=640||!el.offsetParent){el.style.height='';el.style.maxHeight='';el.classList.remove('on');return;}
+  const scr=el.closest('#adminScreen')||document.documentElement;const rs=scr.getBoundingClientRect?scr.getBoundingClientRect():{top:0};
+  const res=document.getElementById('gp_res');el.style.height='';el.style.maxHeight='';
+  const depois=res?Math.max(0,res.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom):0;
+  const topo=el.getBoundingClientRect().top-rs.top+(scr.scrollTop||0);
+  const faixa=(document.getElementById('flowPreviewFaixa')||{}).offsetHeight||0;
+  let h=Math.max(300,Math.floor(innerHeight-topo-depois-faixa-18));el.style[prop]=h+'px';el.classList.add('on');
+  // o que ainda sobra na página (respiro de baixo, faixa do preview…) sai da caixa, até o piso de 300 px
+  const sobra=scr.scrollHeight-scr.clientHeight;if(sobra>0&&scr!==document.documentElement){h=Math.max(300,h-sobra);el.style[prop]=h+'px';}});}
+window.addEventListener('resize',()=>{clearTimeout(window._gpRolT);window._gpRolT=setTimeout(gpRolAjusta,80);});
 
 /* blocos reutilizados pela lista, kanban, agenda e cabeçalho do cliente */
 function gpSitTag(i){const s=GP_SIT[i.sit]||GP_SIT.ok;return `<span class="tag ${s[1]}" style="white-space:nowrap"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${s[2]}"></span>${s[0]}</span>${i.travado?` <span class="tag tag-red" style="white-space:nowrap" title="${esc(i.travMotivo||'')}">🔒 Travado há ${i.travDias} dia${i.travDias===1?'':'s'}</span>`:''}`;}
@@ -16103,9 +16203,10 @@ function gpCardHTML(i,kb){const s=GP_SIT[i.sit]||GP_SIT.ok;
     :`<div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--line)">${gpReunioesCelHTML(i)}</div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" onclick="event.stopPropagation();gpReuniaoModal('${i.id}')">${icoGpCal} Registrar reunião</button><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();gpAbrir('${i.id}','reunioes')" title="Histórico de reuniões">${icoGpClock}</button></div>`}
   </div>`;}
-function gpTabelaHTML(list){const h=hojeISO();
-  if(ehMobile())return `<div style="display:flex;flex-direction:column;gap:10px">${list.map(i=>gpCardHTML(i,false)).join('')}</div>`;
-  return `<div class="card"><div class="scroll-x"><table class="gp-tbl" style="min-width:900px"><thead><tr><th style="min-width:170px">Cliente</th><th style="min-width:170px">Situação</th><th style="min-width:150px">Etapa atual</th><th style="min-width:230px">Próxima tarefa</th><th style="min-width:215px">Reuniões</th><th></th></tr></thead><tbody>
+function gpTabelaHTML(todos){const h=hojeISO();const pp=GP.pp||25,np=Math.max(1,Math.ceil(todos.length/pp));if(GP_PAG>np-1)GP_PAG=np-1;
+  const ini=GP_PAG*pp,fim=Math.min(todos.length,ini+pp),list=todos.slice(ini,fim),pag=gpPagHTML(todos.length,ini,fim);
+  if(ehMobile())return `<div style="display:flex;flex-direction:column;gap:10px">${list.map(i=>gpCardHTML(i,false)).join('')}</div><div class="card" style="margin-top:10px">${pag}</div>`;
+  return `<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl" style="min-width:900px"><thead><tr><th style="min-width:170px">Cliente</th><th style="min-width:170px">Situação</th><th style="min-width:150px">Etapa atual</th><th style="min-width:230px">Próxima tarefa</th><th style="min-width:215px">Reuniões</th><th></th></tr></thead><tbody>
     ${list.map(i=>`<tr onclick="gpAbrir('${i.id}','projeto')">
       <td><div class="nm">${esc(i.o.nome||'')}</div>${i.grupoN>1?`<span class="gp-grupo" onclick="event.stopPropagation();gpAtalho('grupo','${i.donoId}')" title="Ver só as unidades deste grupo">${icoGpBuild}${esc(donoNome(i.donoId))} · ${i.grupoN} un.</span>`:''}<div class="gp-mini">${esc([i.seg,IS_SUPER?consNome(i.o.consultor_id):(i.o.responsavel||'')].filter(Boolean).join(' · '))}</div>${(i.ultAtiv&&gpDias(i.ultAtiv,h)>GP_DIAS_ATENCAO)?`<div class="gp-mini" style="color:var(--amber);margin-top:2px" title="Sem reunião nem tarefa concluída desde ${fmtDataBR(i.ultAtiv)}">parado ${gpHa(i.ultAtiv)}</div>`:''}</td>
       <td>${gpSitTag(i)}<div style="margin-top:6px;display:flex;flex-direction:column;gap:2px">${gpMotivosHTML(i,3)}</div></td>
@@ -16113,12 +16214,12 @@ function gpTabelaHTML(list){const h=hojeISO();
       <td>${gpTarefaHTML(i)}</td>
       <td>${gpReunioesCelHTML(i)}</td>
       <td><div class="row-actions"><button class="icon-btn" title="Registrar reunião" onclick="event.stopPropagation();gpReuniaoModal('${i.id}')">${icoGpCal}</button><button class="icon-btn" title="Histórico de reuniões" onclick="event.stopPropagation();gpAbrir('${i.id}','reunioes')">${icoGpClock}</button></div></td></tr>`).join('')}
-  </tbody></table></div></div>`;}
+  </tbody></table></div>${pag}</div>`;}
 function gpKanbanHTML(list){const padrao=PROJETO_FASES.map(f=>f.nome);const extras=[...new Set(list.map(i=>i.etapa))].filter(e=>e&&!padrao.includes(e)&&e!=='Concluído'&&e!=='Sem plano');
   const cols=padrao.concat(extras,['Concluído','Sem plano']);const vis=cols.filter(c=>list.some(i=>i.etapa===c));const vazias=cols.filter(c=>!vis.includes(c)&&c!=='Sem plano'&&c!=='Onboarding');
-  return `<div style="overflow-x:auto"><div class="gp-kb">
+  return `<div class="gp-rol gp-rol-kb" data-gp-rol><div class="gp-kb">
     ${vis.map(c=>{const arr=list.filter(i=>i.etapa===c);const crit=arr.filter(i=>i.sit==='critico').length;
-      return `<div class="gp-kb-col"><div class="hd"><div>${esc(c)}</div><span>${arr.length}${crit?` · <b style="color:var(--red)">${crit} crít.</b>`:''}</span></div>${arr.map(i=>gpCardHTML(i,true)).join('')}</div>`;}).join('')}
+      return `<div class="gp-kb-col"><div class="hd"><div>${esc(c)}</div><span>${arr.length}${crit?` · <b style="color:var(--red)">${crit} crít.</b>`:''}</span></div><div class="gp-kb-corpo">${arr.map(i=>gpCardHTML(i,true)).join('')}</div></div>`;}).join('')}
   </div></div>${vazias.length?`<div class="gp-mini" style="margin-top:4px">Etapas sem clientes no momento: ${esc(vazias.join(', '))}.</div>`:''}`;}
 function gpAgendaHTML(list){const h=hojeISO(),em7=diasSoma(h,7),em30=diasSoma(h,30);
   const reun=[];list.forEach(i=>gpReunioes(i.o).forEach(r=>{if(!r.realizada&&r.data)reun.push({i,r});}));
@@ -16472,7 +16573,7 @@ function projAddSave(){const o=projCur();if(!o)return;const fase=(($('#pa_fase')
 
 /* ---- ADMIN · editor da Formação em Gestão ---- */
 let FORM_ADMIN=null, _formSaveT=null;
-function formBox(){let b=document.getElementById('formAdminScreen');if(!b){b=document.createElement('div');b.id='formAdminScreen';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
+function formBox(){let b=document.getElementById('formAdminScreen');if(!b){b=document.createElement('div');b.id='formAdminScreen';b.className='adm-fundo';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
 async function showFormacaoAdmin(){const b=formBox();b.style.display='block';hideAdmin();
   b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">${admCabHTML('Formação em Gestão','Vídeos e materiais que aparecem para todos os clientes no app','','Educação')}
     <div id="form_admin_body"><div style="color:var(--muted)">Carregando…</div></div></div>`;
@@ -16676,7 +16777,7 @@ async function abrirCliente(orgId){let org=null;try{org=(await sb.from('organiza
 function voltarAdmin(){admOrgLembra(null);CLOUD=false;ADMIN_MODE=false;ORG=null;CLOUD_TS=null;CLOUD_CONFLICT=false;const ss=document.getElementById('saveStatus');if(ss)ss.style.display='none';const bn=document.getElementById('cloudBanner');if(bn)bn.style.display='none';showAdmin();}
 
 /* ---- SUPER ADMIN · Consultores (revenda) ---- */
-function consBox(){let b=document.getElementById('consScreen');if(!b){b=document.createElement('div');b.id='consScreen';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
+function consBox(){let b=document.getElementById('consScreen');if(!b){b=document.createElement('div');b.id='consScreen';b.className='adm-fundo';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
 function fecharConsultores(){const b=document.getElementById('consScreen');if(b)b.style.display='none';showAdmin();}
 async function showConsultores(){if(!IS_SUPER)return;const b=consBox();b.style.display='block';hideAdmin();
   b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">${admCabHTML('Consultores','Parceiros que revendem o Flow e gerenciam a própria carteira',`<button class="btn btn-primary btn-sm" onclick="novoConsultor()">${icoPlus} Novo consultor</button>`,'Configurações')}
