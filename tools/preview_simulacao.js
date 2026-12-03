@@ -200,7 +200,7 @@
     /* "Abrir app" de um cliente fictício: entra no app de demonstração como a Lidera entra num cliente (faixa dourada com
        "← Voltar ao painel", o mesmo bannerCloud/voltarAdmin do app). Os dados continuam os da demonstração deste navegador. */
     window.abrirCliente=function(id){var x=acha(id);if(!x)return toast('Erro ao abrir');try{ORG={id:x.id,nome:x.nome};ADMIN_MODE=true;MEMBRO_PERMS=null;}catch(e){}
-      hideAdmin();bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+      hideAdmin();try{applyTheme(temaApp(),true);}catch(e){}bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
     if(!window.__fsimTopo&&typeof admTopoRender==='function'){window.__fsimTopo=admTopoRender;window.admTopoRender=function(){window.__fsimTopo();voltarAppBtn();};}
     if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     try{IS_SUPER=true;}catch(e){}

@@ -709,12 +709,12 @@ body.dark .adm-fundo::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 1
 .hub-tempo,.hub-cal{border-radius:20px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62));
   backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 2px rgba(16,32,63,.05),0 14px 40px rgba(16,32,63,.09);animation:hubEntra .5s cubic-bezier(.2,.8,.2,1) both}
 body.dark .hub-tempo,body.dark .hub-cal{border-color:rgba(255,255,255,.09);background:linear-gradient(160deg,rgba(30,42,70,.72),rgba(18,26,46,.56));box-shadow:0 1px 2px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.4)}
-.hub-tempo{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:6px 14px;padding:16px 18px;align-items:center;animation-delay:60ms}
+.hub-tempo{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:4px 12px;padding:12px 16px;align-items:center;animation-delay:60ms}
 .ht-sem{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;line-height:1}
 .ht-sem small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.ht-sem b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.ht-sem b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
 .ht-sem span{font-size:12px;color:var(--muted)}
-.ht-garrafa{width:96px;height:124px}
+.ht-garrafa{width:68px;height:88px}
 .ht-garrafa svg{width:100%;height:100%;overflow:visible}
 .ht-vidro{fill:rgba(29,53,115,.04);stroke:var(--navy);stroke-width:1.6;stroke-linejoin:round}
 body.dark .ht-vidro{fill:rgba(255,255,255,.04);stroke:#8FA6D6}
@@ -726,25 +726,31 @@ body.dark .ht-brilho{fill:rgba(255,255,255,.12)}
 body.dark .ht-marca{stroke:#8FA6D6}
 .ht-tri{font:700 9.5px Inter,system-ui,sans-serif;fill:var(--muted);letter-spacing:.04em}
 .ht-tri.on{fill:var(--gold)}
-.ht-falta{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted);line-height:1.2}
-.ht-falta b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1}
+.ht-falta{display:flex;flex-direction:column;gap:1px;font-size:12.5px;color:var(--muted);line-height:1.2}
+.ht-falta b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1}
 .ht-falta span{color:var(--ink);font-weight:600}
 .ht-falta small{font-size:11.5px;margin-top:4px}
 @media(prefers-reduced-motion:reduce){.ht-liq,.hub-tempo,.hub-cal{animation:none}}
-.hub-cal{width:268px;padding:14px 16px 12px;animation-delay:120ms}
-.hc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.hc-mes{font-size:15px;font-weight:700;text-transform:capitalize;color:var(--ink);letter-spacing:-.01em;white-space:nowrap}
+.hub-cal{width:252px;padding:10px 14px 10px;animation-delay:120ms}
+.hc-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+.hc-mes{display:flex;align-items:center;gap:2px;min-width:0}
+.hc-sel{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:700 14px Inter,system-ui,sans-serif;color:var(--ink);text-transform:capitalize;padding:3px 4px;margin:0;border-radius:7px;cursor:pointer;max-width:100%}
+.hc-sel:hover{background:rgba(29,53,115,.07)}
+.hc-sel:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.hc-sel-ano{color:var(--muted);font-weight:600}
+body.dark .hc-sel:hover{background:rgba(255,255,255,.07)}
+body.dark .hc-sel option{background:#172139;color:var(--ink)}
 .hc-mes span{color:var(--muted);font-weight:600}
 .hc-nav{display:flex;align-items:center;gap:4px}
-.hc-nav button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;font-size:17px;line-height:1;color:var(--ink);background:rgba(29,53,115,.06);transition:background-color .12s}
+.hc-nav button{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:8px;font-size:17px;line-height:1;color:var(--ink);background:rgba(29,53,115,.06);transition:background-color .12s}
 .hc-nav button:hover{background:rgba(29,53,115,.12)}
 .hc-nav button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .hc-nav .hc-hoje{font-size:11.5px;font-weight:700;color:var(--gold)}
 body.dark .hc-nav button{background:rgba(255,255,255,.07)}
 .hc-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-.hc-dsem{font-size:10.5px;font-weight:700;color:var(--muted);padding:2px 0 4px}
+.hc-dsem{font-size:10px;font-weight:700;color:var(--muted);padding:1px 0 2px}
 .hc-dsem.fim{color:var(--gold)}
-.hc-d{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:12px;line-height:24px;height:24px;border-radius:8px;color:var(--ink)}
+.hc-d{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11.5px;line-height:20px;height:20px;border-radius:6px;color:var(--ink)}
 .hc-d.fim{color:var(--muted)}
 .hc-d.hoje{color:#fff;font-weight:700;background:var(--gold);box-shadow:0 4px 10px rgba(164,138,87,.35)}
 @media(max-width:900px){.hub-top{grid-template-columns:1fr 1fr}.hub-top>div:first-child{grid-column:1/-1}.hub-cal{width:auto}}
@@ -4286,7 +4292,10 @@ function footPodeConta(){return !(typeof MEMBRO_PERMS!=='undefined'&&MEMBRO_PERM
 function renderFoot(){normData();const nome=footNome(),pode=footPodeConta();const fn=$('#footName');if(fn){fn.textContent=nome||(pode?'Completar cadastro':'Restaurante');fn.classList.toggle('foot-vazio',!nome&&pode);}{const ad=document.getElementById('adminScreen');if(!(ad&&ad.style.display!=='none'))marcaAplica(DB.conta&&DB.conta.tema);}const fa=$('#footAv');if(fa)fa.innerHTML=orgAvatarHTML(nome,orgLogo({dados:DB}),30);const bt=$('#btnTrocarUnidade');if(bt)bt.style.display=(DONO_MODE&&(DONO_UNIDADES||[]).length>=2)?'':'none';const cf=$('#footCfg');if(cf){cf.disabled=!pode;cf.title=pode?(nome?'Abrir Dados do negócio':'Completar o cadastro do restaurante'):'';}}
 const icoMoon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>`;
 const icoSun=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>`;
-function applyTheme(t){document.body.classList.toggle('dark',t==='dark');try{localStorage.setItem('flow_theme',t);}catch(e){}const b=document.getElementById('themeBtn');if(b)b.innerHTML=t==='dark'?icoSun:icoMoon;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0E1626':'#1D3573');}
+function applyTheme(t,semSalvar){document.body.classList.toggle('dark',t==='dark');if(!semSalvar)try{localStorage.setItem('flow_theme',t);}catch(e){}const b=document.getElementById('themeBtn');if(b)b.innerHTML=t==='dark'?icoSun:icoMoon;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='dark'?'#0E1626':'#1D3573');}
+/* o painel Lidera tem o tema próprio (flow_theme_painel), escuro por padrão; o app dos restaurantes segue com o flow_theme */
+function temaPainel(){try{return localStorage.getItem('flow_theme_painel')||'dark';}catch(e){return 'dark';}}
+function temaApp(){try{return localStorage.getItem('flow_theme')||'light';}catch(e){return 'light';}}
 function toggleTheme(){applyTheme(document.body.classList.contains('dark')?'light':'dark');}
 /* Tema visual opcional (#45, protótipo): por usuário e aparelho (localStorage 'flow_tema'), desligado por padrão.
    Sem escolha, nada muda: o body não ganha data-tema e a fonte extra não é carregada.
@@ -14981,7 +14990,7 @@ function projAtrasadas(p){const h=hojeISO();return ((p&&p.tarefas)||[]).filter(x
 function projCur(){return ADMIN_ORGS.find(o=>o.id===adminSel);}
 async function projSaveOrg(o){if(!o)return;try{const cur=(await sb.from('organizacoes').select('dados').eq('id',o.id).single()).data;const dados=(cur&&cur.dados)||{};dados._projeto=o.dados._projeto;await sb.from('organizacoes').update({dados}).eq('id',o.id);o.dados=dados;}catch(e){toast('Erro ao salvar projeto');}}
 
-async function showAdmin(){marcaAplica('');const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
+async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
   const cs=document.getElementById('consScreen');if(cs)cs.style.display='none';
   b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">
     <div id="admin_cab"></div>
@@ -15683,15 +15692,19 @@ function hubTempoHTML(){const a=hubAno();const sem=isoSemana(a.d);
     <div class="ht-falta"><b>${a.falta}</b> dia${a.falta===1?'':'s'}<span>para acabar ${a.ano}</span><small>dia ${a.diaAno} de ${a.total}</small></div>
   </aside>`;}
 let HUB_CAL_DESLOC=0;
-function hubCalNav(n){HUB_CAL_DESLOC=n===0?0:HUB_CAL_DESLOC+n;const el=document.querySelector('[data-hub-cal]');if(el)el.outerHTML=hubCalHTML();}
+function hubCalNav(n){HUB_CAL_DESLOC=n===0?0:HUB_CAL_DESLOC+n;hubCalTroca();}
+function hubCalVai(ano,mes){const a=new Date();HUB_CAL_DESLOC=(ano-a.getFullYear())*12+(mes-a.getMonth());hubCalTroca();}
+// troca só o miolo do cartão: o cartão não é recriado, então a animação de entrada não se repete
+function hubCalTroca(){const el=document.querySelector('[data-hub-cal]');if(!el)return;const t=document.createElement('div');t.innerHTML=hubCalHTML();const n=t.firstElementChild;if(n)el.innerHTML=n.innerHTML;}
 function hubCalHTML(){const agora=new Date();const ref=new Date(agora.getFullYear(),agora.getMonth()+HUB_CAL_DESLOC,1);const ano=ref.getFullYear(),mes=ref.getMonth();
   const ehMesAtual=ano===agora.getFullYear()&&mes===agora.getMonth(),hoje=agora.getDate();
   const primeiro=ref.getDay(),nDias=new Date(ano,mes+1,0).getDate();
-  const nomeMes=ref.toLocaleDateString('pt-BR',{month:'long'});
+  const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const anoHoje=agora.getFullYear(),anos=[];for(let y=Math.min(ano,anoHoje-5);y<=Math.max(ano,anoHoje+5);y++)anos.push(y);
   const cels=[];for(let i=0;i<primeiro;i++)cels.push('<span class="hc-d fora"></span>');
   for(let n=1;n<=nDias;n++){const dw=(primeiro+n-1)%7,h=ehMesAtual&&n===hoje;cels.push(`<span class="hc-d${h?' hoje':''}${dw===0||dw===6?' fim':''}"${h?' aria-current="date"':''}>${n}</span>`);}
   return `<aside class="hub-cal" data-hub-cal aria-label="Calendário">
-    <div class="hc-top"><div class="hc-mes" data-hub-cal-mes="${ano}-${mes+1}">${esc(nomeMes)} <span>${ano}</span></div>
+    <div class="hc-top"><div class="hc-mes" data-hub-cal-mes="${ano}-${mes+1}"><select class="hc-sel" data-hub-cal-selmes aria-label="Mês" onchange="hubCalVai(${ano},+this.value)">${MESES.map((m,k)=>`<option value="${k}" ${k===mes?'selected':''}>${m}</option>`).join('')}</select><select class="hc-sel hc-sel-ano" data-hub-cal-selano aria-label="Ano" onchange="hubCalVai(+this.value,${mes})">${anos.map(y=>`<option value="${y}" ${y===ano?'selected':''}>${y}</option>`).join('')}</select></div>
       <div class="hc-nav">${HUB_CAL_DESLOC?`<button type="button" class="hc-hoje" data-hub-cal-hoje onclick="hubCalNav(0)">Hoje</button>`:''}<button type="button" data-hub-cal-ant onclick="hubCalNav(-1)" title="Mês anterior" aria-label="Mês anterior">‹</button><button type="button" data-hub-cal-prox onclick="hubCalNav(1)" title="Próximo mês" aria-label="Próximo mês">›</button></div></div>
     <div class="hc-grade">${['D','S','T','Q','Q','S','S'].map((x,i)=>`<span class="hc-dsem${i===0||i===6?' fim':''}">${x}</span>`).join('')}${cels.join('')}</div>
   </aside>`;}
@@ -15725,7 +15738,7 @@ function adminConfigHTML(){const escuro=document.body.classList.contains('dark')
     {t:'Novo cliente',d:'Cadastrar um restaurante e depois criar o acesso do responsável',b:'Cadastrar',ir:'novoCliente()'},
     IS_SUPER?{t:'Restaurantes de demonstração',d:'Contas fictícias para apresentar o Flow',b:'Ver',ir:"adminTab='demo';adminSetModo('clientes')"}:null,
     {t:'Erros de tela',d:nErr==null?'Carregando…':nErr?nErr+' erro'+(nErr>1?'s':'')+' na tela dos clientes nos últimos 7 dias':'Nenhum erro na tela dos clientes nos últimos 7 dias',b:'Ver',ir:'adminErrosModal()',off:!nErr},
-    {t:'Aparência',d:escuro?'Tema escuro neste aparelho':'Tema claro neste aparelho',b:escuro?'Usar o claro':'Usar o escuro',ir:'admTema()'}
+    {t:'Aparência do painel',d:(escuro?'Tema escuro':'Tema claro')+' neste aparelho (o app dos restaurantes tem o tema próprio)',b:escuro?'Usar o claro':'Usar o escuro',ir:'admTema()'}
   ].filter(Boolean);
   return `<div class="card card-pad adm-cfg" data-adm-config><p style="font-size:13px;color:var(--muted);margin-bottom:4px">Ajustes da ${IS_SUPER?'Lidera':'sua carteira'} no Flow. As configurações de cada restaurante ficam dentro do app dele.</p>
     ${it.map(x=>`<div class="adm-cfg-it"><div><b>${x.t}</b><span>${x.d}</span></div><button type="button" class="btn btn-ghost btn-sm" ${x.off?'disabled':''} onclick="${x.ir}">${x.b}</button></div>`).join('')}</div>`;}
@@ -15761,7 +15774,7 @@ function admCabModo(){const novo=`<button type="button" class="btn btn-primary b
   if(adminModo==='uso')return admCabHTML('Uso do Flow','Quem está usando o Flow, e quanto');
   if(adminModo==='config')return admCabHTML('Configurações','Ajustes do painel. As configurações de cada restaurante ficam dentro do app dele.');
   return admCabHTML('Clientes',IS_SUPER?'Restaurantes, unidades, acessos e cadastro':`Seus clientes${MY_LIMITE?` · limite ${MY_LIMITE}`:''}`,novo);}
-function admTema(){applyTheme(document.body.classList.contains('dark')?'light':'dark');admTopoRender();if(admTelaAtual()==='config'&&!adminSel)renderAdmin();}
+function admTema(){const t=document.body.classList.contains('dark')?'light':'dark';try{localStorage.setItem('flow_theme_painel',t);}catch(e){}applyTheme(t,true);admTopoRender();if(admTelaAtual()==='config'&&!adminSel)renderAdmin();}
 async function admIr(dest,semPilha){const atual=admTelaAtual();
   if(dest===atual&&!adminSel&&dest!=='educacao'&&dest!=='consultores'){renderAdmin();return;}
   if(!semPilha){ADM_PILHA.push({t:atual,sel:adminSel||null});if(ADM_PILHA.length>30)ADM_PILHA.shift();}
@@ -16810,7 +16823,7 @@ async function toggleStatus(orgId,status){const novo=status==='suspenso'?'ativo'
 function admOrgAberta(){try{return sessionStorage.getItem('flow_adm_org')||null;}catch(e){return null;}}
 function admOrgLembra(id){try{if(id)sessionStorage.setItem('flow_adm_org',id);else sessionStorage.removeItem('flow_adm_org');}catch(e){}}
 async function abrirCliente(orgId){let org=null;try{org=(await sb.from('organizacoes').select('*').eq('id',orgId).single()).data;}catch(e){}if(!org){admOrgLembra(null);return toast('Erro ao abrir');}if(org.dados&&org.dados._grupo){admOrgLembra(null);return toast('Este é o cliente-grupo: abra o app por uma das unidades.');}
-  ORG=org;CLOUD_TS=org.atualizado_em||null;CLOUD_CONFLICT=false;SAVE_RETRY=0;CLOUD_BASE=_cloneDB(org.dados||{});DB=dbDaOrg(org);CLOUD=true;ADMIN_MODE=true;MEMBRO_PERMS=null;admOrgLembra(org.id);hideAdmin();bannerCloud();renderFoot();setSaveStatus('saved');
+  ORG=org;CLOUD_TS=org.atualizado_em||null;CLOUD_CONFLICT=false;SAVE_RETRY=0;CLOUD_BASE=_cloneDB(org.dados||{});DB=dbDaOrg(org);CLOUD=true;ADMIN_MODE=true;MEMBRO_PERMS=null;admOrgLembra(org.id);hideAdmin();applyTheme(temaApp(),true);bannerCloud();renderFoot();setSaveStatus('saved');
   document.querySelectorAll('#nav a[data-route]').forEach(a=>a.style.display='');go('dashboard');}
 function voltarAdmin(){admOrgLembra(null);CLOUD=false;ADMIN_MODE=false;ORG=null;CLOUD_TS=null;CLOUD_CONFLICT=false;const ss=document.getElementById('saveStatus');if(ss)ss.style.display='none';const bn=document.getElementById('cloudBanner');if(bn)bn.style.display='none';showAdmin();}
 

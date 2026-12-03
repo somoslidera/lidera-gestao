@@ -38,7 +38,7 @@ const CARDS = ["gestao", "clientes", "educacao", "uso", "config"];
 
 async function abrirHub(largura, modo) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: largura < 600 ? 844 : 900 }, colorScheme: modo });
-  await ctx.addInitScript((m) => { try { localStorage.setItem("flow_theme", m); } catch (e) {} }, modo);
+  await ctx.addInitScript((m) => { try { if (m) localStorage.setItem("flow_theme_painel", m); } catch (e) {} }, modo);   // tema do painel (padrão: escuro)
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
@@ -81,11 +81,19 @@ async function rodar(largura, modo) {
   checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.resto - (tot - diaAno) / tot * 100) < 0.2 && cal.dentro,
     `${rot}: semana, garrafa ou calendário (${JSON.stringify(cal)}; semana ISO ${semIso}, faltam ${tot - diaAno} de ${tot})`);
   if (largura > 900) checa(cal && cal.colunas, `${rot}: saudação, garrafa e calendário fora das 3 colunas`);
+  if (largura > 900) { const alto = await pag.evaluate(() => Math.round(document.querySelector(".hub-top").getBoundingClientRect().height)); checa(alto <= 230, `${rot}: topo do Início alto demais (${alto}px)`); }
   // navegar no calendário: › vai ao mês seguinte, "Hoje" volta
   await pag.click("[data-hub-cal-prox]"); await pag.waitForTimeout(150);
   const prox = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
   const mesProx = await pag.evaluate(() => ({ m: document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes, hoje: !!document.querySelector("[data-hub-cal] [aria-current]"), btn: !!document.querySelector("[data-hub-cal-hoje]") }));
   checa(mesProx.m === `${prox.getFullYear()}-${prox.getMonth() + 1}` && !mesProx.hoje && mesProx.btn, `${rot}: › do calendário (${JSON.stringify(mesProx)})`);
+  // a seta não recria o cartão (sem repetir o fade de entrada)
+  checa(await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"); c.__marca = 1; document.querySelector("[data-hub-cal-prox]").click(); return document.querySelector("[data-hub-cal]").__marca === 1; }), `${rot}: a seta recriou o cartão do calendário (fade)`);
+  await pag.click("[data-hub-cal-hoje]"); await pag.waitForTimeout(150);
+  // seletores de mês e ano
+  await pag.selectOption("[data-hub-cal-selano]", String(agora.getFullYear() - 1)); await pag.waitForTimeout(100);
+  await pag.selectOption("[data-hub-cal-selmes]", "1"); await pag.waitForTimeout(100);
+  checa(await pag.evaluate(() => document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes) === `${agora.getFullYear() - 1}-2`, `${rot}: seletores de ano/mês não levaram a fevereiro do ano passado`);
   await pag.click("[data-hub-cal-hoje]"); await pag.waitForTimeout(150);
   checa(await pag.evaluate(() => document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes) === cal?.mes, `${rot}: "Hoje" não voltou ao mês atual`);
   // claro/escuro na própria barra
@@ -118,9 +126,9 @@ async function rodar(largura, modo) {
       checa(cf.ok && cf.n >= 4 && cf.sobra <= 1, `${rot}: Configurações do painel (${JSON.stringify(cf)})`);
       await pag.screenshot({ path: join(PRINTS, `hub-config-${largura}-${modo}.png`) });
       const antes = await pag.evaluate(() => document.body.classList.contains("dark"));
-      await pag.locator(".adm-cfg-it", { hasText: "Aparência" }).locator("button").click(); await pag.waitForTimeout(250);
+      await pag.locator(".adm-cfg-it", { hasText: "Aparência do painel" }).locator("button").click(); await pag.waitForTimeout(250);
       checa(await pag.evaluate(() => document.body.classList.contains("dark")) !== antes, `${rot}: Aparência não trocou claro/escuro`);
-      await pag.locator(".adm-cfg-it", { hasText: "Aparência" }).locator("button").click(); await pag.waitForTimeout(250);
+      await pag.locator(".adm-cfg-it", { hasText: "Aparência do painel" }).locator("button").click(); await pag.waitForTimeout(250);
     }
     await pag.click('#adminScreen [data-adm-inicio]'); await pag.waitForTimeout(400);
     checa(await pag.evaluate(() => adminModo === "inicio" && document.getElementById("adminScreen").classList.contains("hub-on")), `${rot}: "Início" da barra não voltou ao hub depois de ${id}`);
@@ -158,6 +166,16 @@ async function rodar(largura, modo) {
 }
 
 for (const largura of [1280, 1024, 390]) for (const modo of ["light", "dark"]) await rodar(largura, modo);
+// sem escolha salva, o painel nasce escuro; o app do restaurante continua no tema dele
+{ const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } }); const pag = await ctx.newPage();
+  await pag.goto(BASE + "/?painel=inicio", { waitUntil: "load" }); await pag.waitForTimeout(2600);   // demo: mock + Painel Lidera fictício
+  const t = await pag.evaluate(() => ({ escuro: document.body.classList.contains("dark"), app: localStorage.getItem("flow_theme"), painel: localStorage.getItem("flow_theme_painel") }));
+  checa(t.escuro && t.app !== "dark" && t.painel === null, `painel sem escolha: deveria nascer escuro sem mexer no tema do app (${JSON.stringify(t)})`);
+  await pag.click('[data-adm-nav="clientes"]'); await pag.waitForTimeout(400);
+  await pag.locator("#admin_listc > div").first().click(); await pag.waitForTimeout(400);
+  await pag.locator("#admin_main button", { hasText: "Abrir app" }).first().click(); await pag.waitForTimeout(800);
+  checa(await pag.evaluate(() => !document.body.classList.contains("dark")), "ao abrir o app do cliente pelo painel, o tema escuro do painel vazou para o app");
+  await ctx.close(); }
 // larguras entre os pontos fixos (o "Co…" de 03/12 apareceu em ~1180 px): a navegação cabe inteira
 for (const largura of [1440, 1180, 960]) await rodar(largura, "light");
 await nav.close();
