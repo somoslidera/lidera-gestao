@@ -2382,6 +2382,34 @@ body.dark[data-marca]:not([data-tema]) .hero-card{background:linear-gradient(135
 body[data-marca]:not([data-tema]) .calc-box{background:linear-gradient(135deg,var(--m-p1),var(--m-p2))}
 body[data-marca]:not([data-tema]) .chart .col .b{background:linear-gradient(180deg,var(--m-hi),var(--m-p1))}
 body[data-marca]:not([data-tema]) .wiz-seg button.on{background:linear-gradient(135deg,var(--m-hi),var(--m-p1))}
+/* escuro com as cores do cliente: as superfícies deixam o azul-marinho da Lidera e viram um quase-preto grafite com um
+   toque mínimo (6 a 8%) da primária da marca (--m-p3), para o menu na cor do restaurante não brigar com o fundo azul. Os tons fixos do
+   escuro padrão (#121B30, #1A2540, #222F4E…) ganham aqui a versão derivada da marca. Status (verde, vermelho, âmbar) não mudam. */
+body.dark[data-marca]:not([data-tema]){
+  --bg:color-mix(in srgb,var(--m-p3) 8%,#101012);--card:color-mix(in srgb,var(--m-p3) 7%,#1B1B1E);
+  --line:color-mix(in srgb,var(--m-d1) 6%,#2C2C31);--ink:#EDECEA;--muted:#ADAAA7;--soft:#86837F;--navy-900:color-mix(in srgb,var(--m-p3) 15%,#08080A);
+  --blue-bg:color-mix(in srgb,var(--m-d1) 14%,transparent);--uso-c:var(--m-dac);
+  --ms-poco:color-mix(in srgb,var(--m-p3) 8%,#131315);--ms-alto:color-mix(in srgb,var(--m-p3) 6%,#222226);--ms-hover:color-mix(in srgb,var(--m-p3) 6%,#2B2B30);
+  background:radial-gradient(1100px 520px at 85% -10%,color-mix(in srgb,var(--m-dac) 6%,transparent),transparent 60%),var(--bg)}
+body.dark[data-marca]:not([data-tema]) .sidebar{background:linear-gradient(180deg,var(--m-p1) 0%,var(--m-p2) 55%,var(--m-p3) 100%)}
+body.dark[data-marca]:not([data-tema]) .topbar{background:color-mix(in srgb,var(--bg) 84%,transparent)}
+body.dark[data-marca]:not([data-tema]) .input,body.dark[data-marca]:not([data-tema]) select.input,body.dark[data-marca]:not([data-tema]) textarea.input{background:var(--ms-poco)}
+body.dark[data-marca]:not([data-tema]) .bell,body.dark[data-marca]:not([data-tema]) .bell-pop,body.dark[data-marca]:not([data-tema]) .bell-pop .ntf-head,body.dark[data-marca]:not([data-tema]) .bell-pop .ntf-todas{background:var(--bg)}
+body.dark[data-marca]:not([data-tema]) .bell-pop .bi.nova{background:var(--ms-alto)}
+body.dark[data-marca]:not([data-tema]) .btn-ghost,body.dark[data-marca]:not([data-tema]) .icon-btn,body.dark[data-marca]:not([data-tema]) .theme-toggle,body.dark[data-marca]:not([data-tema]) .pill-filter button,body.dark[data-marca]:not([data-tema]) .chan-tabs button,body.dark[data-marca]:not([data-tema]) .prm-nav a:hover{background:var(--ms-alto)}
+body.dark[data-marca]:not([data-tema]) .pill-filter.tabs button{background:transparent}
+body.dark[data-marca]:not([data-tema]) .pill-filter.tabs button.on{background:var(--bg)}
+body.dark[data-marca]:not([data-tema]) .pill-filter.subabas button{background:transparent}
+body.dark[data-marca]:not([data-tema]) .pill-filter.subabas button.on{background:var(--card)}
+body.dark[data-marca]:not([data-tema]) .pill-filter button.on,body.dark[data-marca]:not([data-tema]) .chan-tabs button.on{background:var(--navy)}
+body.dark[data-marca]:not([data-tema]) .brand .theme-toggle{background:rgba(255,255,255,.08)}
+body.dark[data-marca]:not([data-tema]) .btn-ghost:hover,body.dark[data-marca]:not([data-tema]) .modal-head .x:hover,body.dark[data-marca]:not([data-tema]) .fx-head .x:hover,body.dark[data-marca]:not([data-tema]) .tag-gray,body.dark[data-marca]:not([data-tema]) .bar,body.dark[data-marca]:not([data-tema]) .cat-chip{background:var(--ms-hover)}
+body.dark[data-marca]:not([data-tema]) tbody tr:hover{background:var(--ms-alto)}
+body.dark[data-marca]:not([data-tema]) .modal-foot,body.dark[data-marca]:not([data-tema]) .dash-pill,body.dark[data-marca]:not([data-tema]) .dre-table .grp td,body.dark[data-marca]:not([data-tema]) .fx-left,body.dark[data-marca]:not([data-tema]) .fx-foot,body.dark[data-marca]:not([data-tema]) .fx-fim,body.dark[data-marca]:not([data-tema]) .gp-kb-col,body.dark[data-marca]:not([data-tema]) .gp-note-box,body.dark[data-marca]:not([data-tema]) .prm-exemplo{background:var(--ms-poco)}
+body.dark[data-marca]:not([data-tema]) .switch{background:color-mix(in srgb,var(--m-p3) 6%,#45454B)}
+body.dark[data-marca]:not([data-tema]) ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--m-p3) 6%,#3E3E44);background-clip:content-box}
+body.dark[data-marca]:not([data-tema]) .fcard-acts .edit,body.dark[data-marca]:not([data-tema]) .fcard.fc-nova{color:var(--m-dac2)}
+body.dark[data-marca]:not([data-tema]) .chart .col .b{background:linear-gradient(180deg,var(--m-d1),var(--m-d2))}
 /* seletor de cores (Cadastro do cliente e Aparência) */
 .marca-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
 .marca-op{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;min-height:48px}
