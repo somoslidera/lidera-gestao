@@ -372,10 +372,10 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
-  /* link direto: ?painel=uso (ou ?painel=clientes) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
-  (function(){var m=/[?&]painel=(uso|clientes|1)(?:&|$)/.exec(location.search);if(!m)return;
+  /* link direto: ?painel=uso (ou ?painel=clientes, ?painel=inicio) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
+  (function(){var m=/[?&]painel=(uso|clientes|inicio|1)(?:&|$)/.exec(location.search);if(!m)return;
     try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
-    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':'clientes');},300);})();
+    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':m[1]==='inicio'?'inicio':'clientes');},300);})();
   // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
   var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
   if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}

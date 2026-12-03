@@ -612,6 +612,77 @@ body.dark .senha-olho:focus-visible{outline-color:#9fb4e8}
 .cloud-banner{background:var(--gold);color:#fff;font-size:13px;font-weight:600;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
 .cloud-banner button{background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600}
 .admin-wrap{max-width:1240px;margin:0 auto;padding:28px 36px}
+/* ===== Painel Lidera → Início (hub): fundo orbital e cards amplos ===== */
+#adminScreen.hub-on{background:#EEF0F6!important;isolation:isolate}
+#adminScreen.hub-on::before,#adminScreen.hub-on::after{content:"";position:fixed;pointer-events:none;z-index:-1}
+#adminScreen.hub-on::before{inset:0;background:
+  radial-gradient(42vmax 42vmax at 50% -6%,rgba(45,76,150,.20),transparent 70%),
+  radial-gradient(30vmax 22vmax at 88% 104%,rgba(164,138,87,.28),transparent 72%),
+  radial-gradient(26vmax 26vmax at 6% 70%,rgba(69,103,168,.12),transparent 70%)}
+#adminScreen.hub-on::after{left:50%;bottom:-34vmax;width:150vmax;height:52vmax;margin-left:-75vmax;border-radius:50%;
+  border:1px solid rgba(164,138,87,.6);box-shadow:0 0 0 18px rgba(164,138,87,.06),0 0 0 19px rgba(164,138,87,.24),0 0 90px rgba(164,138,87,.18) inset;
+  transform:rotate(-7deg);animation:hubOrbita 38s ease-in-out infinite alternate}
+@keyframes hubOrbita{from{transform:rotate(-7deg) translateY(0)}to{transform:rotate(-3deg) translateY(-2.5vmax)}}
+body.dark #adminScreen.hub-on{background:#060A15!important}
+body.dark #adminScreen.hub-on::before{background:
+  radial-gradient(44vmax 44vmax at 50% -8%,rgba(69,103,168,.42),transparent 70%),
+  radial-gradient(32vmax 22vmax at 88% 104%,rgba(194,168,117,.30),transparent 72%),
+  radial-gradient(24vmax 24vmax at 4% 72%,rgba(69,103,168,.16),transparent 70%)}
+body.dark #adminScreen.hub-on::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 18px rgba(214,190,140,.04),0 0 0 19px rgba(214,190,140,.2),0 0 120px rgba(214,190,140,.16) inset}
+@media(prefers-reduced-motion:reduce){#adminScreen.hub-on::after{animation:none}}
+/* o cabeçalho antigo tem display inline: só o !important o esconde no Início */
+#adminScreen.hub-on .admin-wrap>div:first-child{display:none!important}
+#adminScreen.hub-on #admin_modo{display:none}
+.hub{max-width:1080px;margin:0 auto;padding:clamp(8px,4vh,48px) 0 40px}
+.hub-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.hub-eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.hub-h{font-size:clamp(28px,4.2vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:6px 0 6px;color:var(--ink)}
+.hub-sub{font-size:15px;color:var(--muted)}
+.hub-acts{display:flex;gap:8px;flex-wrap:wrap}
+.hub-acts .btn{background:rgba(255,255,255,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.dark .hub-acts .btn{background:rgba(23,33,57,.55)}
+.hub-alertas{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.hub-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.hub-card{grid-column:span 2;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-height:190px;padding:22px;text-align:left;
+  border-radius:20px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62));
+  backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);color:var(--ink);
+  box-shadow:0 1px 2px rgba(16,32,63,.05),0 14px 40px rgba(16,32,63,.09);cursor:pointer;
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,border-color .18s;animation:hubEntra .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*55ms)}
+.hub-card.hub-big{grid-column:span 3;min-height:220px}
+.hub-card:hover{transform:translateY(-3px);border-color:var(--gold-soft);box-shadow:0 2px 4px rgba(16,32,63,.06),0 22px 54px rgba(16,32,63,.14)}
+.hub-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.hub-card:active{transform:translateY(-1px) scale(.995)}
+@keyframes hubEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hub-card{animation:none;transition:none}.hub-card:hover{transform:none}}
+body.dark .hub-card{border-color:rgba(255,255,255,.09);background:linear-gradient(160deg,rgba(30,42,70,.72),rgba(18,26,46,.56));box-shadow:0 1px 2px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.4)}
+body.dark .hub-card:hover{border-color:rgba(214,190,140,.5)}
+.hub-ico{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:14px;color:#fff;background:linear-gradient(140deg,var(--navy),#2D4C96);box-shadow:0 6px 16px rgba(29,53,115,.28)}
+.hub-big .hub-ico{width:54px;height:54px}
+.hub-ico svg{width:24px;height:24px}
+body.dark .hub-ico{background:linear-gradient(140deg,#3A5A9C,#24396B)}
+.hub-txt{display:flex;flex-direction:column;gap:5px;position:relative}
+.hub-t{font-size:19px;font-weight:700;letter-spacing:-.015em}
+.hub-big .hub-t{font-size:22px}
+.hub-d{font-size:13.5px;line-height:1.45;color:var(--muted);max-width:34ch}
+.hub-pe{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;position:relative}
+.hub-m{font-size:12.5px;font-weight:600;color:var(--gold);background:rgba(164,138,87,.12);border:1px solid rgba(164,138,87,.28);padding:4px 10px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.dark .hub-m{color:var(--gold-soft);background:rgba(194,168,117,.12);border-color:rgba(194,168,117,.3)}
+.hub-seta{display:flex;width:34px;height:34px;flex:0 0 34px;align-items:center;justify-content:center;border-radius:50%;color:var(--navy);background:rgba(29,53,115,.08);transition:transform .18s,background-color .18s,color .18s}
+.hub-seta svg{width:17px;height:17px}
+.hub-card:hover .hub-seta{transform:translateX(3px);background:var(--navy);color:#fff}
+body.dark .hub-seta{color:var(--ink);background:rgba(255,255,255,.08)}
+.hub-fundo{position:absolute;right:-26px;top:-22px;width:150px;height:150px;color:var(--navy);opacity:.06;pointer-events:none}
+.hub-big .hub-fundo{width:190px;height:190px}
+.hub-fundo svg{width:100%;height:100%}
+body.dark .hub-fundo{color:#fff;opacity:.05}
+.adm-cfg-it{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.adm-cfg-it>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.adm-cfg-it span{font-size:13px;color:var(--muted)}
+.adm-cfg-it .btn{flex:0 0 auto}
+@media(max-width:900px){.hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.hub-card,.hub-card.hub-big{grid-column:span 1;min-height:170px}.hub-card.hub-big{grid-column:span 2}}
+@media(max-width:600px){.hub{padding-top:4px}.hub-top{align-items:flex-start;margin-bottom:18px}.hub-grid{grid-template-columns:1fr}.hub-card,.hub-card.hub-big{grid-column:span 1;min-height:0;padding:18px;gap:12px}
+  .hub-card{display:grid;grid-template-columns:auto 1fr;align-items:center}.hub-pe{grid-column:1/-1}.hub-ico,.hub-big .hub-ico{width:44px;height:44px}.hub-t,.hub-big .hub-t{font-size:17px}.hub-fundo{width:110px;height:110px}.hub-big .hub-fundo{width:120px;height:120px}
+  .adm-cfg-it{flex-direction:column;align-items:flex-start}}
 .client-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);transition:.15s}
 .client-card:hover{border-color:var(--gold-soft)}
 .admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
@@ -14174,7 +14245,7 @@ async function afterAuth(){
   PERFIL=perfil||{papel:'cliente',org_id:null};
   if(PERFIL.papel==='admin'||PERFIL.papel==='consultor'){IS_SUPER=(PERFIL.papel==='admin');MY_UID=uid;MY_LIMITE=(PERFIL.limite_clientes!=null?PERFIL.limite_clientes:5);MEMBRO_PERMS=null;
     // recarregar a página com um cliente aberto volta para o mesmo cliente e a mesma tela (por aba do navegador), não para o painel
-    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);await showAdmin();
+    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);if(!voltaOrg)adminModo='inicio';await showAdmin();
     if(voltaOrg){ROTA_PEND={alvo:voltaAlvo};await abrirCliente(voltaOrg);}}
   else{await entrarClienteRouter(uid,PERFIL.org_id,email);}
 }
@@ -14800,8 +14871,12 @@ async function showAdmin(){marcaAplica('');const b=adminBox();b.style.display='b
 }
 function consNome(id){if(!id)return 'Lidera';const c=CONSULTORES.find(x=>x.id===id);return c?(c.nome||c.email||'Consultor'):(IS_SUPER?'Lidera · grupo '+donoNome(id):'Lidera');}
 function renderAdmin(){
-  const gestao=((adminModo==='gestao'||adminModo==='uso')&&!adminSel);const escondeLista=gestao||(ehMobile()&&!!adminSel);
-  const mo=$('#admin_modo');if(mo)mo.innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="pill-filter" style="margin:0;max-width:100%;min-width:0"><button class="${adminModo==='gestao'&&!adminSel?'on':''}" onclick="adminSetModo('gestao')">📊 Gestão${ehMobile()?'':' de projetos'}</button><button class="${adminModo==='clientes'||adminSel?'on':''}" onclick="adminSetModo('clientes')">🏪 Clientes</button><button class="${adminModo==='uso'&&!adminSel?'on':''}" onclick="adminSetModo('uso')">📈 Uso</button></div>${adminSel&&(adminModo==='gestao'||ehMobile())?`<button class="btn btn-ghost btn-sm" onclick="adminSel=null;renderAdmin()">← ${adminModo==='gestao'?'Voltar à gestão':'Voltar à lista'}</button>`:''}${adminErrosHTML()}${adminCertsHTML()}</div>`;
+  const hub=adminModo==='inicio'&&!adminSel;const scr=document.getElementById('adminScreen');if(scr)scr.classList.toggle('hub-on',hub);
+  const gestao=((adminModo==='gestao'||adminModo==='uso'||adminModo==='config'||adminModo==='inicio')&&!adminSel);const escondeLista=gestao||(ehMobile()&&!!adminSel);
+  const mob=ehMobile();
+  const btIni=mob?`<button type="button" class="btn btn-ghost btn-sm" data-hub-inicio onclick="adminSetModo('inicio')" title="Início" aria-label="Início">🏠 Início</button>`:`<button data-hub-inicio onclick="adminSetModo('inicio')">🏠 Início</button>`;
+  const btCfg=mob?`<button type="button" class="btn btn-ghost btn-sm${adminModo==='config'&&!adminSel?' on':''}" onclick="adminSetModo('config')" title="Configurações" aria-label="Configurações">⚙️</button>`:`<button class="${adminModo==='config'&&!adminSel?'on':''}" onclick="adminSetModo('config')">⚙️ Configurações</button>`;
+  const mo=$('#admin_modo');if(mo)mo.innerHTML=hub?'':`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${mob?`<div style="display:flex;gap:8px;width:100%">${btIni}${btCfg}</div>`:''}<div class="pill-filter" style="margin:0;max-width:100%;min-width:0">${mob?'':btIni}<button class="${adminModo==='gestao'&&!adminSel?'on':''}" onclick="adminSetModo('gestao')">📊 Gestão${ehMobile()?'':' de projetos'}</button><button class="${adminModo==='clientes'||adminSel?'on':''}" onclick="adminSetModo('clientes')">🏪 Clientes</button><button class="${adminModo==='uso'&&!adminSel?'on':''}" onclick="adminSetModo('uso')">📈 Uso</button>${mob?'':btCfg}</div>${adminSel&&(adminModo==='gestao'||ehMobile())?`<button class="btn btn-ghost btn-sm" onclick="adminSel=null;renderAdmin()">← ${adminModo==='gestao'?'Voltar à gestão':'Voltar à lista'}</button>`:''}${adminErrosHTML()}${adminCertsHTML()}</div>`;
   const sd=$('#admin_side');if(sd)sd.style.display=escondeLista?'none':'';
   renderAdminSide();renderAdminMain();}
 function renderAdminSide(){const el=$('#admin_side');if(!el)return;
@@ -14843,7 +14918,7 @@ async function adminSelOrg(id){adminSel=id;adminProjTab='dados';
   renderAdminList();renderAdminMain();
   if(o&&mudou)await projSaveOrg(o);}
 function renderAdminMain(){const el=$('#admin_main');if(!el)return;
-  if(!adminSel){if(adminModo==='gestao'){renderGestao();return;}if(adminModo==='uso'){usoRender();return;}el.innerHTML=adminOverviewHTML();return;}
+  if(!adminSel){if(adminModo==='inicio'){el.innerHTML=hubHTML();return;}if(adminModo==='config'){el.innerHTML=adminConfigHTML();return;}if(adminModo==='gestao'){renderGestao();return;}if(adminModo==='uso'){usoRender();return;}el.innerHTML=adminOverviewHTML();return;}
   const o=ADMIN_ORGS.find(x=>x.id===adminSel);
   if(!o){adminSel=null;el.innerHTML=adminOverviewHTML();return;}
   const k=adminKpis(o);const susp=o.status==='suspenso';const arq=!!(o.dados&&o.dados._arquivado);const nm=(o.nome||'').replace(/'/g,'');
@@ -15443,6 +15518,51 @@ let adminModo=(function(){try{return localStorage.getItem('flow_admin_modo')||'g
 const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',tq:'',tst:'abertas',tgrp:'prazo',tplano:false};
 let GP=Object.assign({},GP_DEF,(function(){try{return JSON.parse(localStorage.getItem('flow_gp')||'{}');}catch(e){return {};}})());
 function gpPersist(){try{localStorage.setItem('flow_gp',JSON.stringify(GP));}catch(e){}}
+/* ===== Painel Lidera → Início (03/12/2026): a tela de entrada depois do login de admin/consultor.
+   Cards amplos para as áreas do painel, sobre um fundo orbital (marinho e latão da Lidera). O cliente final
+   continua entrando direto no app dele; abrir um cliente pelo painel também não passa por aqui. */
+const HUB_ICO={
+  gestao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 4v16"/><path d="M11.5 13.5l1.8 1.8 3.2-3.6"/></svg>',
+  clientes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l1.6-5h14.8L21 10"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12.5V20h14v-7.5"/><path d="M10 20v-4h4v4"/></svg>',
+  educacao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5"/><path d="M22 10v6"/></svg>',
+  uso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 16v-4M11 16V8M16 16v-6M21 16V5"/></svg>',
+  config:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+  seta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'};
+function hubContagem(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo);const orgs=(typeof ADMIN_ORGS!=='undefined'&&ADMIN_ORGS)||[];
+  const ativos=orgs.filter(o=>!arqd(o)&&!dem(o)&&!(typeof grupoDe==='function'&&grupoDe(o)));return {ativos:ativos.length,arq:orgs.filter(o=>arqd(o)&&!dem(o)).length};}
+function hubSaudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
+function hubCards(){const c=hubContagem();const mods=(typeof FORMACAO!=='undefined'&&FORMACAO&&Array.isArray(FORMACAO.modulos))?FORMACAO.modulos.length:null;
+  const pl=(n,s,p)=>n+' '+(n===1?s:p);
+  return [
+    {id:'gestao',t:'Gestão de projetos',d:'Etapas, reuniões e tarefas de cada cliente no Programa',m:pl(c.ativos,'projeto ativo','projetos ativos'),ir:"adminSetModo('gestao')",big:true},
+    {id:'clientes',t:'Clientes',d:'Restaurantes, unidades, acessos e cadastro',m:pl(c.ativos,'cliente ativo','clientes ativos')+(c.arq?' · '+c.arq+' arquivado'+(c.arq===1?'':'s'):''),ir:"adminSetModo('clientes')",big:true},
+    IS_SUPER?{id:'educacao',t:'Educação',d:'Formação em Gestão: vídeos e materiais que os clientes veem no app',m:mods==null?'Formação em Gestão':pl(mods,'módulo','módulos'),ir:'showFormacaoAdmin()'}:null,
+    {id:'uso',t:'Uso',d:'Quem está usando o Flow, e quanto',m:'Últimos dias, por restaurante',ir:"adminSetModo('uso')"},
+    {id:'config',t:'Configurações',d:IS_SUPER?'Consultores, demonstrações, erros de tela e aparência':'Novo cliente, erros de tela e aparência',m:'Ajustes do painel',ir:"adminSetModo('config')"}
+  ].filter(Boolean);}
+function hubHTML(){const nome=((typeof PERFIL!=='undefined'&&PERFIL&&PERFIL.nome)||'').trim().split(/\s+/)[0];
+  const cards=hubCards();const alertas=(adminErrosHTML()||'')+(adminCertsHTML()||'');
+  return `<section class="hub" data-hub>
+    <header class="hub-top"><div><div class="hub-eyebrow">Flow · ${IS_SUPER?'Painel Lidera':'Meu Painel'}</div>
+      <h1 class="hub-h">${hubSaudacao()}${nome?', '+esc(nome):''}</h1><p class="hub-sub">Por onde vamos começar hoje?</p></div>
+      <div class="hub-acts"><button type="button" class="btn btn-ghost btn-sm" onclick="novoCliente()">${icoPlus} Novo cliente</button><button type="button" class="btn btn-ghost btn-sm" onclick="logout()">Sair</button></div></header>
+    ${alertas?`<div class="hub-alertas">${alertas}</div>`:''}
+    <div class="hub-grid">${cards.map((c,i)=>`<button type="button" class="hub-card${c.big?' hub-big':''}" data-hub-card="${c.id}" onclick="${c.ir}" style="--i:${i}">
+      <span class="hub-ico" aria-hidden="true">${HUB_ICO[c.id]}</span>
+      <span class="hub-txt"><span class="hub-t">${c.t}</span><span class="hub-d">${c.d}</span></span>
+      <span class="hub-pe"><span class="hub-m">${c.m}</span><span class="hub-seta" aria-hidden="true">${HUB_ICO.seta}</span></span>
+      <span class="hub-fundo" aria-hidden="true">${HUB_ICO[c.id]}</span></button>`).join('')}</div>
+  </section>`;}
+function adminConfigHTML(){const escuro=document.body.classList.contains('dark');const nErr=(typeof ADMIN_ERROS!=='undefined'&&ADMIN_ERROS)?ADMIN_ERROS.length:null;
+  const it=[
+    IS_SUPER?{t:'Consultores',d:'Parceiros que revendem o Flow e a carteira de cada um',b:'Abrir',ir:'showConsultores()'}:null,
+    {t:'Novo cliente',d:'Cadastrar um restaurante e depois criar o acesso do responsável',b:'Cadastrar',ir:'novoCliente()'},
+    IS_SUPER?{t:'Restaurantes de demonstração',d:'Contas fictícias para apresentar o Flow',b:'Ver',ir:"adminTab='demo';adminSetModo('clientes')"}:null,
+    {t:'Erros de tela',d:nErr==null?'Carregando…':nErr?nErr+' erro'+(nErr>1?'s':'')+' na tela dos clientes nos últimos 7 dias':'Nenhum erro na tela dos clientes nos últimos 7 dias',b:'Ver',ir:'adminErrosModal()',off:!nErr},
+    {t:'Aparência',d:escuro?'Tema escuro neste aparelho':'Tema claro neste aparelho',b:escuro?'Usar o claro':'Usar o escuro',ir:`applyTheme('${escuro?'light':'dark'}');renderAdmin()`}
+  ].filter(Boolean);
+  return `<div class="card card-pad adm-cfg" data-adm-config><h3 style="margin-bottom:4px">Configurações do painel</h3><p style="font-size:13px;color:var(--muted);margin-bottom:14px">Ajustes da ${IS_SUPER?'Lidera':'sua carteira'} no Flow. As configurações de cada restaurante ficam dentro do app dele.</p>
+    ${it.map(x=>`<div class="adm-cfg-it"><div><b>${x.t}</b><span>${x.d}</span></div><button type="button" class="btn btn-ghost btn-sm" ${x.off?'disabled':''} onclick="${x.ir}">${x.b}</button></div>`).join('')}</div>`;}
 function adminSetModo(m){adminModo=m;adminSel=null;try{localStorage.setItem('flow_admin_modo',m);}catch(e){}renderAdmin();}
 function gpDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);}
 function gpHa(d){const n=gpDias(d,hojeISO());if(n==null)return '';return n<=0?'hoje':n===1?'ontem':'há '+n+' dias';}
