@@ -612,6 +612,59 @@ body.dark .senha-olho:focus-visible{outline-color:#9fb4e8}
 .cloud-banner{background:var(--gold);color:#fff;font-size:13px;font-weight:600;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
 .cloud-banner button{background:rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600}
 .admin-wrap{max-width:1240px;margin:0 auto;padding:28px 36px}
+/* ===== Painel: barra canônica, cabeçalho de página e faixa de submenu (iguais em todas as telas do painel) ===== */
+.adm-top{position:sticky;top:0;z-index:40;background:rgba(245,246,249,.84);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--line)}
+body.dark .adm-top{background:rgba(14,22,38,.8)}
+#adminScreen.hub-on .adm-top{background:rgba(255,255,255,.42);border-bottom-color:rgba(16,32,63,.08)}
+body.dark #adminScreen.hub-on .adm-top{background:rgba(6,10,21,.45);border-bottom-color:rgba(255,255,255,.07)}
+.adm-top-in{max-width:1240px;margin:0 auto;padding:10px 36px;min-height:62px;display:flex;align-items:center;gap:14px}
+.adm-top-l{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.adm-voltar{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 13px 0 9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;transition:border-color .12s,background-color .12s}
+.adm-voltar svg{width:17px;height:17px}
+.adm-voltar:hover:not(:disabled){border-color:var(--gold-soft)}
+.adm-voltar:disabled{opacity:.38;cursor:default}
+.adm-voltar:focus-visible,.adm-marca:focus-visible,.adm-nav button:focus-visible,.adm-sair:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.adm-marca{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;padding:4px 2px}
+.adm-marca span{font-size:13px;font-weight:600;color:var(--gold);letter-spacing:0}
+.adm-nav{flex:1 1 auto;min-width:0;display:flex;justify-content:flex-start;gap:2px;overflow-x:auto;scrollbar-width:none}
+/* centro "seguro": com espaço fica no meio; sem espaço encosta no início e rola (justify-content:center esconderia o 1º item atrás da marca) */
+.adm-nav>button:first-child{margin-left:auto}.adm-nav>button:last-child{margin-right:auto}
+.adm-nav::-webkit-scrollbar{display:none}
+.adm-nav button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:color .12s,background-color .12s}
+.adm-nav button svg{width:17px;height:17px;flex:0 0 17px}
+.adm-nav button:hover{color:var(--ink);background:rgba(29,53,115,.06)}
+.adm-nav button[aria-current="page"]{color:var(--navy);background:rgba(29,53,115,.09);box-shadow:inset 0 -2px 0 var(--gold)}
+body.dark .adm-nav button:hover{background:rgba(255,255,255,.06)}
+body.dark .adm-nav button[aria-current="page"]{color:#fff;background:rgba(255,255,255,.09)}
+.adm-nav .l-curta{display:none}
+.adm-top-r{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.adm-tema{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.adm-tema svg{width:17px;height:17px}
+.adm-tema:hover{border-color:var(--gold-soft)}
+.adm-tema:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.adm-sair{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600}
+.adm-sair svg{width:16px;height:16px}
+.adm-sair:hover{border-color:var(--gold-soft)}
+#adminScreen .admin-wrap,#consScreen .admin-wrap,#formAdminScreen .admin-wrap{padding-top:22px}
+.adm-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.adm-cab-secao{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:4px}
+.adm-h1{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
+.adm-cab-sub{font-size:13.5px;color:var(--muted);margin-top:4px}
+.adm-cab-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.adm-sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.adm-sub:empty{display:none}
+@media(max-width:1200px){.adm-nav .l-full{display:none}.adm-nav .l-curta{display:inline}.adm-nav button{padding:0 10px}}
+@media(max-width:900px){
+  .adm-nav>button:first-child{margin-left:0}
+  .adm-top-in{flex-wrap:wrap;padding:8px 16px 0;gap:8px 10px;min-height:0}
+  .adm-top-l{flex:1 1 0;min-width:0}
+  .adm-marca{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .adm-voltar,.adm-sair,.adm-tema{height:44px;min-width:44px;justify-content:center}
+  .adm-nav{order:3;flex:1 1 100%;justify-content:flex-start;margin:0 -16px;padding:0 16px 6px}
+  .adm-nav button{height:44px}
+  #adminScreen .admin-wrap,#consScreen .admin-wrap,#formAdminScreen .admin-wrap{padding:16px 16px 28px}
+  .adm-h1{font-size:22px}}
+@media(max-width:600px){.adm-voltar span,.adm-sair span{display:none}.adm-voltar{padding:0}.adm-sair{padding:0}.adm-marca{font-size:16px;overflow:hidden;text-overflow:ellipsis;min-width:0}}
 /* ===== Painel Lidera → Início (hub): fundo orbital e cards amplos ===== */
 #adminScreen.hub-on{background:#EEF0F6!important;isolation:isolate}
 #adminScreen.hub-on::before,#adminScreen.hub-on::after{content:"";position:fixed;pointer-events:none;z-index:-1}
@@ -630,9 +683,6 @@ body.dark #adminScreen.hub-on::before{background:
   radial-gradient(24vmax 24vmax at 4% 72%,rgba(69,103,168,.16),transparent 70%)}
 body.dark #adminScreen.hub-on::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 18px rgba(214,190,140,.04),0 0 0 19px rgba(214,190,140,.2),0 0 120px rgba(214,190,140,.16) inset}
 @media(prefers-reduced-motion:reduce){#adminScreen.hub-on::after{animation:none}}
-/* o cabeçalho antigo tem display inline: só o !important o esconde no Início */
-#adminScreen.hub-on .admin-wrap>div:first-child{display:none!important}
-#adminScreen.hub-on #admin_modo{display:none}
 .hub{max-width:1080px;margin:0 auto;padding:clamp(8px,4vh,48px) 0 40px}
 .hub-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:26px}
 .hub-eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
@@ -14851,14 +14901,9 @@ async function projSaveOrg(o){if(!o)return;try{const cur=(await sb.from('organiz
 
 async function showAdmin(){marcaAplica('');const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
   const cs=document.getElementById('consScreen');if(cs)cs.style.display='none';
-  const titulo=IS_SUPER?`Flow <span style="font-size:14px;color:var(--gold)">· Painel Lidera</span>`:`Flow <span style="font-size:14px;color:var(--gold)">· Meu Painel</span>`;
-  const sub=IS_SUPER?'Controle geral de consultores, clientes e projetos':`Seus clientes${MY_LIMITE?` · limite ${MY_LIMITE}`:''}`;
-  b.innerHTML=`<div class="admin-wrap">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <div><div style="font-family:'Inter',system-ui,sans-serif;font-size:${ehMobile()?'22px':'26px'};font-weight:700">${titulo}</div>
-      <div style="font-size:13px;color:var(--muted)">${sub}</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;max-width:100%">${IS_SUPER?`<button class="btn btn-ghost btn-sm" onclick="showConsultores()">👥 Consultores</button><button class="btn btn-ghost btn-sm" onclick="showFormacaoAdmin()">🎓 Formação</button>`:''}<button class="btn btn-primary btn-sm" onclick="novoCliente()">${icoPlus} Novo cliente</button><button class="btn btn-ghost btn-sm" onclick="logout()">Sair</button></div></div>
-    <div id="admin_modo" style="margin-bottom:14px"></div>
+  b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">
+    <div id="admin_cab"></div>
+    <div id="admin_modo" class="adm-sub"></div>
     <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap">
       <aside id="admin_side" style="flex:0 0 300px;width:300px;max-width:100%"><div style="color:var(--muted)">Carregando…</div></aside>
       <main id="admin_main" style="flex:1;min-width:280px"></main>
@@ -14873,12 +14918,10 @@ function consNome(id){if(!id)return 'Lidera';const c=CONSULTORES.find(x=>x.id===
 function renderAdmin(){
   const hub=adminModo==='inicio'&&!adminSel;const scr=document.getElementById('adminScreen');if(scr)scr.classList.toggle('hub-on',hub);
   const gestao=((adminModo==='gestao'||adminModo==='uso'||adminModo==='config'||adminModo==='inicio')&&!adminSel);const escondeLista=gestao||(ehMobile()&&!!adminSel);
-  const mob=ehMobile();
-  const btIni=mob?`<button type="button" class="btn btn-ghost btn-sm" data-hub-inicio onclick="adminSetModo('inicio')" title="Início" aria-label="Início">🏠 Início</button>`:`<button data-hub-inicio onclick="adminSetModo('inicio')">🏠 Início</button>`;
-  const btCfg=mob?`<button type="button" class="btn btn-ghost btn-sm${adminModo==='config'&&!adminSel?' on':''}" onclick="adminSetModo('config')" title="Configurações" aria-label="Configurações">⚙️</button>`:`<button class="${adminModo==='config'&&!adminSel?'on':''}" onclick="adminSetModo('config')">⚙️ Configurações</button>`;
-  const mo=$('#admin_modo');if(mo)mo.innerHTML=hub?'':`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${mob?`<div style="display:flex;gap:8px;width:100%">${btIni}${btCfg}</div>`:''}<div class="pill-filter" style="margin:0;max-width:100%;min-width:0">${mob?'':btIni}<button class="${adminModo==='gestao'&&!adminSel?'on':''}" onclick="adminSetModo('gestao')">📊 Gestão${ehMobile()?'':' de projetos'}</button><button class="${adminModo==='clientes'||adminSel?'on':''}" onclick="adminSetModo('clientes')">🏪 Clientes</button><button class="${adminModo==='uso'&&!adminSel?'on':''}" onclick="adminSetModo('uso')">📈 Uso</button>${mob?'':btCfg}</div>${adminSel&&(adminModo==='gestao'||ehMobile())?`<button class="btn btn-ghost btn-sm" onclick="adminSel=null;renderAdmin()">← ${adminModo==='gestao'?'Voltar à gestão':'Voltar à lista'}</button>`:''}${adminErrosHTML()}${adminCertsHTML()}</div>`;
+  const mo=$('#admin_modo');if(mo)mo.innerHTML=hub?'':`${adminErrosHTML()}${adminCertsHTML()}`;
+  const cb=$('#admin_cab');if(cb)cb.innerHTML=hub?'':admCabModo();
   const sd=$('#admin_side');if(sd)sd.style.display=escondeLista?'none':'';
-  renderAdminSide();renderAdminMain();}
+  renderAdminSide();renderAdminMain();admTopoRender();}
 function renderAdminSide(){const el=$('#admin_side');if(!el)return;
   const arqd=o=>!!(o.dados&&o.dados._arquivado), dem=o=>!!(o.dados&&o.dados._demo);
   const ativos=ADMIN_ORGS.filter(o=>!arqd(o)&&!dem(o)&&!grupoDe(o)), arq=ADMIN_ORGS.filter(o=>arqd(o)&&!dem(o)&&!(grupoDe(o)&&arqd(grupoDe(o)))), demos=ADMIN_ORGS.filter(dem);
@@ -15536,16 +15579,18 @@ function hubCards(){const c=hubContagem();const mods=(typeof FORMACAO!=='undefin
   return [
     {id:'gestao',t:'Gestão de projetos',d:'Etapas, reuniões e tarefas de cada cliente no Programa',m:pl(c.ativos,'projeto ativo','projetos ativos'),ir:"adminSetModo('gestao')",big:true},
     {id:'clientes',t:'Clientes',d:'Restaurantes, unidades, acessos e cadastro',m:pl(c.ativos,'cliente ativo','clientes ativos')+(c.arq?' · '+c.arq+' arquivado'+(c.arq===1?'':'s'):''),ir:"adminSetModo('clientes')",big:true},
-    IS_SUPER?{id:'educacao',t:'Educação',d:'Formação em Gestão: vídeos e materiais que os clientes veem no app',m:mods==null?'Formação em Gestão':pl(mods,'módulo','módulos'),ir:'showFormacaoAdmin()'}:null,
+    IS_SUPER?{id:'educacao',t:'Educação',d:'Formação em Gestão: vídeos e materiais que os clientes veem no app',m:mods==null?'Formação em Gestão':pl(mods,'módulo','módulos'),ir:"admIr('educacao')"}:null,
     {id:'uso',t:'Uso',d:'Quem está usando o Flow, e quanto',m:'Últimos dias, por restaurante',ir:"adminSetModo('uso')"},
     {id:'config',t:'Configurações',d:IS_SUPER?'Consultores, demonstrações, erros de tela e aparência':'Novo cliente, erros de tela e aparência',m:'Ajustes do painel',ir:"adminSetModo('config')"}
   ].filter(Boolean);}
-function hubHTML(){const nome=((typeof PERFIL!=='undefined'&&PERFIL&&PERFIL.nome)||'').trim().split(/\s+/)[0];
+function hubPrimeiroNome(){const pf=(typeof PERFIL!=='undefined'&&PERFIL)||{};const n=String(pf.nome||'').trim().split(/\s+/)[0];if(n)return n;
+  const e=String(pf.email||'').split('@')[0].split(/[._\-+0-9]/)[0];return /^[a-zà-ú]{2,}$/i.test(e)?e.charAt(0).toUpperCase()+e.slice(1).toLowerCase():'';}
+function hubHTML(){const nome=hubPrimeiroNome();
   const cards=hubCards();const alertas=(adminErrosHTML()||'')+(adminCertsHTML()||'');
   return `<section class="hub" data-hub>
-    <header class="hub-top"><div><div class="hub-eyebrow">Flow · ${IS_SUPER?'Painel Lidera':'Meu Painel'}</div>
+    <header class="hub-top"><div><div class="hub-eyebrow">${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</div>
       <h1 class="hub-h">${hubSaudacao()}${nome?', '+esc(nome):''}</h1><p class="hub-sub">Por onde vamos começar hoje?</p></div>
-      <div class="hub-acts"><button type="button" class="btn btn-ghost btn-sm" onclick="novoCliente()">${icoPlus} Novo cliente</button><button type="button" class="btn btn-ghost btn-sm" onclick="logout()">Sair</button></div></header>
+</header>
     ${alertas?`<div class="hub-alertas">${alertas}</div>`:''}
     <div class="hub-grid">${cards.map((c,i)=>`<button type="button" class="hub-card${c.big?' hub-big':''}" data-hub-card="${c.id}" onclick="${c.ir}" style="--i:${i}">
       <span class="hub-ico" aria-hidden="true">${HUB_ICO[c.id]}</span>
@@ -15555,15 +15600,60 @@ function hubHTML(){const nome=((typeof PERFIL!=='undefined'&&PERFIL&&PERFIL.nome
   </section>`;}
 function adminConfigHTML(){const escuro=document.body.classList.contains('dark');const nErr=(typeof ADMIN_ERROS!=='undefined'&&ADMIN_ERROS)?ADMIN_ERROS.length:null;
   const it=[
-    IS_SUPER?{t:'Consultores',d:'Parceiros que revendem o Flow e a carteira de cada um',b:'Abrir',ir:'showConsultores()'}:null,
+    IS_SUPER?{t:'Consultores',d:'Parceiros que revendem o Flow e a carteira de cada um',b:'Abrir',ir:"admIr('consultores')"}:null,
     {t:'Novo cliente',d:'Cadastrar um restaurante e depois criar o acesso do responsável',b:'Cadastrar',ir:'novoCliente()'},
     IS_SUPER?{t:'Restaurantes de demonstração',d:'Contas fictícias para apresentar o Flow',b:'Ver',ir:"adminTab='demo';adminSetModo('clientes')"}:null,
     {t:'Erros de tela',d:nErr==null?'Carregando…':nErr?nErr+' erro'+(nErr>1?'s':'')+' na tela dos clientes nos últimos 7 dias':'Nenhum erro na tela dos clientes nos últimos 7 dias',b:'Ver',ir:'adminErrosModal()',off:!nErr},
-    {t:'Aparência',d:escuro?'Tema escuro neste aparelho':'Tema claro neste aparelho',b:escuro?'Usar o claro':'Usar o escuro',ir:`applyTheme('${escuro?'light':'dark'}');renderAdmin()`}
+    {t:'Aparência',d:escuro?'Tema escuro neste aparelho':'Tema claro neste aparelho',b:escuro?'Usar o claro':'Usar o escuro',ir:'admTema()'}
   ].filter(Boolean);
-  return `<div class="card card-pad adm-cfg" data-adm-config><h3 style="margin-bottom:4px">Configurações do painel</h3><p style="font-size:13px;color:var(--muted);margin-bottom:14px">Ajustes da ${IS_SUPER?'Lidera':'sua carteira'} no Flow. As configurações de cada restaurante ficam dentro do app dele.</p>
+  return `<div class="card card-pad adm-cfg" data-adm-config><p style="font-size:13px;color:var(--muted);margin-bottom:4px">Ajustes da ${IS_SUPER?'Lidera':'sua carteira'} no Flow. As configurações de cada restaurante ficam dentro do app dele.</p>
     ${it.map(x=>`<div class="adm-cfg-it"><div><b>${x.t}</b><span>${x.d}</span></div><button type="button" class="btn btn-ghost btn-sm" ${x.off?'disabled':''} onclick="${x.ir}">${x.b}</button></div>`).join('')}</div>`;}
-function adminSetModo(m){adminModo=m;adminSel=null;try{localStorage.setItem('flow_admin_modo',m);}catch(e){}renderAdmin();}
+/* ===== Painel: barra canônica (03/12/2026). A mesma barra em TODAS as telas do painel (Início, Gestão, Clientes,
+   Educação, Uso, Configurações, Consultores): Voltar · marca · navegação principal · Sair, presa no topo. Abaixo, o
+   cabeçalho da página (admCabHTML: título, subtítulo e ações da página) e a faixa de submenu da página (#admin_modo).
+   Voltar: com cliente aberto volta à lista; senão, à tela anterior do painel (ADM_PILHA); sem histórico, ao Início. */
+let ADM_PILHA=[];
+const ADM_ICO={inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>',
+  voltar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  sair:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 17l5-5-5-5"/><path d="M19 12H9"/></svg>'};
+function admOv(id){const e=document.getElementById(id);return !!e&&e.style.display==='block';}
+function admTelaAtual(){if(admOv('formAdminScreen'))return 'educacao';if(admOv('consScreen'))return 'consultores';return adminModo||'inicio';}
+function admNav(){return [{id:'inicio',t:'Início',c:'Início'},{id:'gestao',t:'Gestão de projetos',c:'Gestão'},{id:'clientes',t:'Clientes',c:'Clientes'},IS_SUPER?{id:'educacao',t:'Educação',c:'Educação'}:null,{id:'uso',t:'Uso',c:'Uso'},{id:'config',t:'Configurações',c:'Ajustes'}].filter(Boolean);}
+function admPodeVoltar(){const t=admTelaAtual();return t!=='inicio'||!!adminSel||ADM_PILHA.length>0;}
+function admTopoHTML(){const t=admTelaAtual();const at=t==='consultores'?'config':t;
+  return `<div class="adm-top-in">
+    <div class="adm-top-l"><button type="button" class="adm-voltar" data-adm-voltar onclick="admVoltar()" ${admPodeVoltar()?'':'disabled'} title="Voltar" aria-label="Voltar">${ADM_ICO.voltar}<span>Voltar</span></button>
+      <button type="button" class="adm-marca" onclick="admIr('inicio')" title="Início do painel">Flow <span>· ${IS_SUPER?'Painel Lidera':'Meu Painel'}</span></button></div>
+    <nav class="adm-nav" aria-label="Painel">${admNav().map(n=>`<button type="button" data-adm-nav="${n.id}" ${n.id===at?'aria-current="page"':''} onclick="admIr('${n.id}')">${n.id==='inicio'?ADM_ICO.inicio:HUB_ICO[n.id]}<span class="l-full">${n.t}</span><span class="l-curta">${n.c}</span></button>`).join('')}</nav>
+    <div class="adm-top-r"><button type="button" class="adm-tema" data-adm-tema onclick="admTema()" title="${document.body.classList.contains('dark')?'Usar o tema claro':'Usar o tema escuro'}" aria-label="${document.body.classList.contains('dark')?'Usar o tema claro':'Usar o tema escuro'}">${document.body.classList.contains('dark')?icoSun:icoMoon}</button><button type="button" class="adm-sair" data-adm-sair onclick="logout()" title="Sair" aria-label="Sair">${ADM_ICO.sair}<span>Sair</span></button></div>
+  </div>`;}
+function admTopoRender(){const h=admTopoHTML();document.querySelectorAll('[data-adm-top]').forEach(e=>{e.innerHTML=h;});
+  const a=document.querySelector('.adm-nav [aria-current="page"]');if(a&&a.scrollIntoView)try{a.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
+function admCabHTML(titulo,sub,acoes,secao){return `<div class="adm-cab" data-adm-cab><div class="adm-cab-txt">${secao?`<div class="adm-cab-secao">${secao}</div>`:''}<h1 class="adm-h1">${titulo}</h1>${sub?`<p class="adm-cab-sub">${sub}</p>`:''}</div>${acoes?`<div class="adm-cab-acoes">${acoes}</div>`:''}</div>`;}
+function admCabModo(){const novo=`<button type="button" class="btn btn-primary btn-sm" onclick="novoCliente()">${icoPlus} Novo cliente</button>`;
+  if(adminModo==='gestao')return admCabHTML('Gestão de projetos','Etapas, reuniões e tarefas de cada cliente no Programa');
+  if(adminModo==='uso')return admCabHTML('Uso do Flow','Quem está usando o Flow, e quanto');
+  if(adminModo==='config')return admCabHTML('Configurações','Ajustes do painel. As configurações de cada restaurante ficam dentro do app dele.');
+  return admCabHTML('Clientes',IS_SUPER?'Restaurantes, unidades, acessos e cadastro':`Seus clientes${MY_LIMITE?` · limite ${MY_LIMITE}`:''}`,novo);}
+function admTema(){applyTheme(document.body.classList.contains('dark')?'light':'dark');admTopoRender();if(admTelaAtual()==='config'&&!adminSel)renderAdmin();}
+async function admIr(dest,semPilha){const atual=admTelaAtual();
+  if(dest===atual&&!adminSel&&dest!=='educacao'&&dest!=='consultores'){renderAdmin();return;}
+  if(!semPilha){ADM_PILHA.push({t:atual,sel:adminSel||null});if(ADM_PILHA.length>30)ADM_PILHA.shift();}
+  if(admOv('formAdminScreen')&&dest!=='educacao'){try{clearTimeout(_formSaveT);formSaveNow();}catch(e){}formBox().style.display='none';}
+  if(admOv('consScreen')&&dest!=='consultores'){consBox().style.display='none';}
+  if(dest==='educacao')return showFormacaoAdmin();
+  if(dest==='consultores')return showConsultores();
+  adminModo=dest;adminSel=null;try{localStorage.setItem('flow_admin_modo',dest);}catch(e){}
+  const scr=document.getElementById('adminScreen');
+  if(scr&&document.getElementById('admin_main')){scr.style.display='block';scr.scrollTop=0;renderAdmin();}else await showAdmin();}
+async function admVoltar(){
+  if(adminSel&&!admOv('formAdminScreen')&&!admOv('consScreen')){adminSel=null;renderAdmin();return;}
+  const atual=admTelaAtual();let p=ADM_PILHA.pop();while(p&&p.t===atual&&!p.sel)p=ADM_PILHA.pop();
+  const dest=p?p.t:(atual==='consultores'?'config':'inicio');
+  await admIr(dest,true);
+  if(p&&p.sel&&(ADMIN_ORGS||[]).some(o=>o.id===p.sel)&&!admOv('formAdminScreen')&&!admOv('consScreen'))adminSelOrg(p.sel);
+  admTopoRender();}
+function adminSetModo(m){admIr(m);}
 function gpDias(a,b){if(!a||!b)return null;return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);}
 function gpHa(d){const n=gpDias(d,hojeISO());if(n==null)return '';return n<=0?'hoje':n===1?'ontem':'há '+n+' dias';}
 function gpEm(d){const n=gpDias(hojeISO(),d);if(n==null)return '';return n<0?('há '+(-n)+' dia'+(n===-1?'':'s')):n===0?'hoje':n===1?'amanhã':'em '+n+' dias';}
@@ -16374,12 +16464,9 @@ function projAddSave(){const o=projCur();if(!o)return;const fase=(($('#pa_fase')
 let FORM_ADMIN=null, _formSaveT=null;
 function formBox(){let b=document.getElementById('formAdminScreen');if(!b){b=document.createElement('div');b.id='formAdminScreen';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
 async function showFormacaoAdmin(){const b=formBox();b.style.display='block';hideAdmin();
-  b.innerHTML=`<div class="admin-wrap">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-      <div><div style="font-family:'Inter',system-ui,sans-serif;font-size:26px;font-weight:700">🎓 Formação em Gestão</div>
-      <div style="font-size:13px;color:var(--muted)">Vídeos e materiais que aparecem para todos os clientes no app</div></div>
-      <button class="btn btn-ghost" onclick="fecharFormacaoAdmin()">← Voltar ao painel</button></div>
+  b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">${admCabHTML('Formação em Gestão','Vídeos e materiais que aparecem para todos os clientes no app','','Educação')}
     <div id="form_admin_body"><div style="color:var(--muted)">Carregando…</div></div></div>`;
+  admTopoRender();
   const r=await loadFormacao(true);
   if(r&&r.error&&r.error!=='sem-conexao'){$('#form_admin_body').innerHTML=`<div class="card card-pad" style="border-color:var(--amber)"><div class="ttl" style="margin-bottom:6px">⚠ Tabela ainda não criada</div><div style="font-size:13.5px;color:var(--muted)">Rode uma vez o script <b>flow-formacao-setup.sql</b> no Supabase (SQL Editor) e recarregue esta tela. Sem isso não é possível salvar a formação.</div></div>`;return;}
   FORM_ADMIN=JSON.parse(JSON.stringify(FORMACAO||{modulos:[]}));if(!Array.isArray(FORM_ADMIN.modulos))FORM_ADMIN.modulos=[];
@@ -16582,11 +16669,10 @@ function voltarAdmin(){admOrgLembra(null);CLOUD=false;ADMIN_MODE=false;ORG=null;
 function consBox(){let b=document.getElementById('consScreen');if(!b){b=document.createElement('div');b.id='consScreen';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
 function fecharConsultores(){const b=document.getElementById('consScreen');if(b)b.style.display='none';showAdmin();}
 async function showConsultores(){if(!IS_SUPER)return;const b=consBox();b.style.display='block';hideAdmin();
-  b.innerHTML=`<div class="admin-wrap"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
-    <div><div style="font-family:'Inter',system-ui,sans-serif;font-size:26px;font-weight:700">👥 Consultores</div><div style="font-size:13px;color:var(--muted)">Parceiros que revendem o Flow e gerenciam a própria carteira</div></div>
-    <div style="display:flex;gap:10px"><button class="btn btn-primary" onclick="novoConsultor()">${icoPlus} Novo consultor</button><button class="btn btn-ghost" onclick="fecharConsultores()">← Voltar</button></div></div>
+  b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">${admCabHTML('Consultores','Parceiros que revendem o Flow e gerenciam a própria carteira',`<button class="btn btn-primary btn-sm" onclick="novoConsultor()">${icoPlus} Novo consultor</button>`,'Configurações')}
     <div id="cons_body"><div style="color:var(--muted)">Carregando…</div></div></div>`;
   try{CONSULTORES=(await sb.from('perfis').select('*').eq('papel','consultor').order('nome',{ascending:true})).data||[];}catch(e){CONSULTORES=[];}
+  admTopoRender();
   try{const d=await adminCarregarOrgs();if(d&&d.length)ADMIN_ORGS=d;}catch(e){}
   renderConsultores();
 }
