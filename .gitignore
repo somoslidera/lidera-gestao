@@ -6,3 +6,5 @@ tools/smoke/prints/
 tools/smoke/logs/
 __pycache__/
 .DS_Store
+# agente noturno (GitHub Actions)
+.noite/

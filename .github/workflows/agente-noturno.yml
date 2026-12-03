@@ -1,0 +1,147 @@
+# Agente noturno: pega UMA issue `ready-for-agent` e entrega um PR pronto para homologar.
+# Regras em CLAUDE.md, seção "Agente sem ninguém olhando (AFK)". Roteiro do agente em .github/agente-noturno/.
+#
+# Segurança: o agente (job "agente") roda só com token de LEITURA. Quem escreve no GitHub é o job
+# "entregar", que é um script fixo, sem IA: confere a branch, roda a suíte inteira de smokes, compara
+# com a `main` e só então faz o push e abre o PR. O merge continua com quem homologa.
+#
+# Custo: usa a chave de API do secret ANTHROPIC_API_KEY (crédito de API, não o plano).
+name: Agente noturno
+
+on:
+  schedule:
+    # 02h00 e 04h00 em Brasília (UTC-3): uma issue por execução.
+    - cron: "0 5 * * *"
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Número da issue (vazio = a primeira da fila)"
+        required: false
+        default: ""
+      modelo:
+        description: "Modelo do Claude"
+        required: false
+        default: "claude-opus-5-5"
+
+concurrency:
+  group: agente-noturno
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Lista dos smokes que JÁ falham na main. O PR do agente só é barrado por falha nova.
+  base:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/agente-noturno/preparar
+      - name: Smokes da main
+        env:
+          TZ: America/Sao_Paulo
+        run: node tools/smoke/rodar.mjs | tee base.log || true
+      - name: Lista das falhas da main
+        run: python3 -I .github/agente-noturno/falhas.py base.log > base.txt; cat base.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base
+          path: base.txt
+          retention-days: 7
+
+  agente:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      issue: ${{ steps.escolher.outputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Escolher a issue
+        id: escolher
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+        run: python3 -I .github/agente-noturno/escolher.py
+      - uses: ./.github/agente-noturno/preparar
+        if: steps.escolher.outputs.issue != ''
+      - name: Claude Code
+        if: steps.escolher.outputs.issue != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          TZ: America/Sao_Paulo
+          MODELO: ${{ inputs.modelo || 'claude-opus-5-5' }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "::error::secret ANTHROPIC_API_KEY ausente"; exit 1; fi
+          npm install -g @anthropic-ai/claude-code
+          git config user.name "Agente noturno · Claude Code (Adventure)"
+          git config user.email "claude-code@adventurelabs.com.br"
+          mkdir -p .noite
+          claude -p "$(cat .github/agente-noturno/PROMPT.md)" \
+            --model "$MODELO" \
+            --max-turns 150 \
+            --permission-mode bypassPermissions \
+            --output-format stream-json --verbose > .noite/sessao.jsonl || true
+          tail -c 4000 .noite/sessao.jsonl
+          test -f .noite/resultado.json || echo '{"status":"falhou","motivo":"o agente terminou sem escrever .noite/resultado.json"}' > .noite/resultado.json
+          cat .noite/resultado.json
+          git bundle create .noite/trabalho.bundle --all
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.escolher.outputs.issue != ''
+        with:
+          name: trabalho
+          path: |
+            .noite/
+            tools/smoke/prints/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  entregar:
+    needs: [base, agente]
+    if: needs.agente.outputs.issue != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: trabalho
+          path: _trabalho
+      - uses: actions/download-artifact@v4
+        with:
+          name: base
+          path: _base
+      - uses: ./.github/agente-noturno/preparar
+      - name: Conferir, testar e abrir o PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: America/Sao_Paulo
+          ISSUE: ${{ needs.agente.outputs.issue }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 -I .github/agente-noturno/entregar.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints-pr
+          path: |
+            tools/smoke/prints/
+            tools/smoke/logs/
+            pr.log
+          retention-days: 14
+          if-no-files-found: ignore
