@@ -5,7 +5,8 @@ Uso:
     python3 tools/cortar.py                 # index.html -> src/
     python3 tools/cortar.py --saida X       # outra pasta
     python3 tools/cortar.py --conferir      # corta numa pasta temporária, monta de novo
-                                            # e exige o mesmo arquivo, byte a byte
+                                            # e exige o mesmo arquivo, byte a byte, e o
+                                            # MAPA.md em dia (tools/mapa.py, #201)
 
 Como corta (sem mudar nenhum byte; montar.py junta tudo de volta):
   - head.html:  do começo até a linha `<style>` do <head>.
@@ -459,7 +460,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--entrada", default=str(RAIZ / "index.html"), help="padrão: index.html")
     ap.add_argument("--saida", default=str(RAIZ / "src"), help="padrão: src/")
     ap.add_argument("--conferir", action="store_true",
-                    help="corta numa pasta temporária, monta e compara byte a byte (não grava src/)")
+                    help="corta numa pasta temporária, monta e compara byte a byte (não grava src/); "
+                         "confere também o MAPA.md")
+    ap.add_argument("--mapa", default=None,
+                    help="MAPA.md que o --conferir confere (padrão: o da raiz, só quando a entrada é o index.html do repo)")
     ap.add_argument("--forcar", action="store_true",
                     help="refaz o src/ mesmo que ele tenha mudanças que o index.html não tem")
     args = ap.parse_args(argv)
@@ -493,6 +497,20 @@ def main(argv: list[str] | None = None) -> int:
             print("cortar.py: FALHOU: a ida e volta não devolveu o mesmo arquivo", file=sys.stderr)
             return 1
         print("ida e volta OK: idêntico byte a byte")
+        if args.mapa is None and Path(args.entrada).resolve() != (RAIZ / "index.html").resolve():
+            return 0  # outro arquivo: o MAPA.md do repo não é dele (use --mapa para conferir um)
+        import mapa  # aqui dentro: mapa.py importa este arquivo
+        mapa_arq = Path(args.mapa or RAIZ / "MAPA.md")
+        esperado = mapa.gerar_mapa(res.arquivos).encode("utf-8")
+        if not mapa_arq.is_file() or mapa_arq.read_bytes() != esperado:
+            pref = "::error::" if os.environ.get("GITHUB_ACTIONS") else ""
+            print(
+                f"{pref}cortar.py: FALHOU: o {mapa_arq.name} não está em dia com o index.html "
+                f"(função, constante ou seção mudou de lugar). Rode {mapa.REGENERAR} e commite o {mapa_arq.name}",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"{mapa_arq.name} em dia")
         return 0
 
     try:
