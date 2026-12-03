@@ -156,7 +156,7 @@
   /* no preview o Sair abre a tela de login (#100); para sair do painel de mentira, um botão que recarrega o app de demonstração */
   /* o botão fica na barra canônica do painel (redesenhada a cada troca de tela), à esquerda do Sair */
   function voltarAppBtn(){var b=document.querySelector('#adminScreen [data-adm-sair]');if(!b||document.querySelector('#adminScreen #fsimVoltarApp'))return;
-    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.title='← App de demonstração';v.textContent=innerWidth<=1280?'← App':'← App de demonstração';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);}
+    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.title='← App de demonstração';v.textContent='← App';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);if(typeof admTopoAjusta==='function')admTopoAjusta();}
   function painelLidera(modo){
     var alvo=(typeof modo==='string')?modo:'clientes';   // 'uso' abre direto na aba 📈 Uso (#82)
     fechar();

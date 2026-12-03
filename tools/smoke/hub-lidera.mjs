@@ -81,7 +81,7 @@ async function rodar(largura, modo) {
   const barra = (sel) => pag.evaluate((sel) => { const scr = document.querySelector(sel); const t = scr && scr.querySelector("[data-adm-top]"); if (!t) return null; const r = t.getBoundingClientRect(); const v = t.querySelector("[data-adm-voltar]");
     const nv = t.querySelector(".adm-nav"), rn = nv.getBoundingClientRect();
     return { itens: [...t.querySelectorAll("[data-adm-nav]")].map((b) => b.dataset.admNav).join(","), atual: (t.querySelector('[aria-current="page"]') || {}).dataset?.admNav || "", top: Math.round(r.top), alto: Math.round(r.height),
-      voltar: !!v && !v.disabled, sair: !!t.querySelector("[data-adm-sair]") && !!t.querySelector("[data-adm-tema]"), sobra: scr.scrollWidth - scr.clientWidth, navDentro: rn.right <= innerWidth + 1 && rn.left >= -1 }; }, sel);
+      voltar: !!v && !v.disabled, sair: !!t.querySelector("[data-adm-sair]") && !!t.querySelector("[data-adm-tema]"), sobra: scr.scrollWidth - scr.clientWidth, navDentro: rn.right <= innerWidth + 1 && rn.left >= -1 && (innerWidth <= 900 || nv.scrollWidth <= nv.clientWidth + 1) }; }, sel);   // no computador a navegação inteira cabe (sem "Co…")
   const b0 = await barra("#adminScreen");
   checa(b0 && b0.itens === "inicio,gestao,clientes,educacao,uso,config" && b0.atual === "inicio" && !b0.voltar && b0.sair && b0.top === 0 && b0.navDentro, `${rot}: barra no Início (${JSON.stringify(b0)})`);
   const igual = (b, nome, atual) => checa(b && b0 && b.itens === b0.itens && b.atual === atual && b.top === b0.top && b.alto === b0.alto && b.sair && b.navDentro && b.sobra <= 1, `${rot}: barra diferente em ${nome} (${JSON.stringify(b)} × ${JSON.stringify(b0)})`);
@@ -138,6 +138,8 @@ async function rodar(largura, modo) {
 }
 
 for (const largura of [1280, 1024, 390]) for (const modo of ["light", "dark"]) await rodar(largura, modo);
+// larguras entre os pontos fixos (o "Co…" de 03/12 apareceu em ~1180 px): a navegação cabe inteira
+for (const largura of [1440, 1180, 960]) await rodar(largura, "light");
 await nav.close();
 srv.close();
 if (falhas.length) { console.error("hub-lidera: FALHOU\n - " + falhas.join("\n - ")); process.exit(1); }

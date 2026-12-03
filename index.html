@@ -653,7 +653,10 @@ body.dark .adm-nav button[aria-current="page"]{color:#fff;background:rgba(255,25
 .adm-cab-acoes{display:flex;gap:8px;flex-wrap:wrap}
 .adm-sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
 .adm-sub:empty{display:none}
-@media(max-width:1200px){.adm-nav .l-full{display:none}.adm-nav .l-curta{display:inline}.adm-nav button{padding:0 10px}}
+/* a barra se mede (admTopoAjusta): se a navegação não cabe, rótulo curto e Sair só ícone; se ainda não cabe, só ícones */
+.adm-top-in.compacta .adm-nav .l-full{display:none}.adm-top-in.compacta .adm-nav .l-curta{display:inline}.adm-top-in.compacta .adm-nav button{padding:0 10px}
+.adm-top-in.compacta .adm-sair span{display:none}.adm-top-in.compacta .adm-sair{padding:0;width:38px;justify-content:center}
+.adm-top-in.icones .adm-nav .l-curta{display:none}.adm-top-in.icones .adm-voltar span{display:none}.adm-top-in.icones .adm-voltar{padding:0;width:38px;justify-content:center}.adm-top-in.icones .adm-marca span{display:none}
 @media(max-width:900px){
   .adm-nav>button:first-child{margin-left:0}
   .adm-top-in{flex-wrap:wrap;padding:8px 16px 0;gap:8px 10px;min-height:0}
@@ -15627,7 +15630,12 @@ function admTopoHTML(){const t=admTelaAtual();const at=t==='consultores'?'config
     <nav class="adm-nav" aria-label="Painel">${admNav().map(n=>`<button type="button" data-adm-nav="${n.id}" ${n.id===at?'aria-current="page"':''} onclick="admIr('${n.id}')">${n.id==='inicio'?ADM_ICO.inicio:HUB_ICO[n.id]}<span class="l-full">${n.t}</span><span class="l-curta">${n.c}</span></button>`).join('')}</nav>
     <div class="adm-top-r"><button type="button" class="adm-tema" data-adm-tema onclick="admTema()" title="${document.body.classList.contains('dark')?'Usar o tema claro':'Usar o tema escuro'}" aria-label="${document.body.classList.contains('dark')?'Usar o tema claro':'Usar o tema escuro'}">${document.body.classList.contains('dark')?icoSun:icoMoon}</button><button type="button" class="adm-sair" data-adm-sair onclick="logout()" title="Sair" aria-label="Sair">${ADM_ICO.sair}<span>Sair</span></button></div>
   </div>`;}
-function admTopoRender(){const h=admTopoHTML();document.querySelectorAll('[data-adm-top]').forEach(e=>{e.innerHTML=h;});
+function admTopoAjusta(){document.querySelectorAll('[data-adm-top] .adm-top-in').forEach(t=>{const nav=t.querySelector('.adm-nav');if(!nav)return;t.classList.remove('compacta','icones');
+  if(innerWidth<=900||!nav.clientWidth)return;const vaza=()=>nav.scrollWidth>nav.clientWidth+1;
+  if(vaza())t.classList.add('compacta');if(vaza())t.classList.add('icones');
+  nav.querySelectorAll('[data-adm-nav]').forEach(b=>{b.title=t.classList.contains('icones')?b.querySelector('.l-full').textContent:'';});});}
+window.addEventListener('resize',()=>{clearTimeout(window._admAjT);window._admAjT=setTimeout(admTopoAjusta,80);});
+function admTopoRender(){const h=admTopoHTML();document.querySelectorAll('[data-adm-top]').forEach(e=>{e.innerHTML=h;});admTopoAjusta();
   const a=document.querySelector('.adm-nav [aria-current="page"]');if(a&&a.scrollIntoView)try{a.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
 function admCabHTML(titulo,sub,acoes,secao){return `<div class="adm-cab" data-adm-cab><div class="adm-cab-txt">${secao?`<div class="adm-cab-secao">${secao}</div>`:''}<h1 class="adm-h1">${titulo}</h1>${sub?`<p class="adm-cab-sub">${sub}</p>`:''}</div>${acoes?`<div class="adm-cab-acoes">${acoes}</div>`:''}</div>`;}
 function admCabModo(){const novo=`<button type="button" class="btn btn-primary btn-sm" onclick="novoCliente()">${icoPlus} Novo cliente</button>`;
