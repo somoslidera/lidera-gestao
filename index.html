@@ -843,6 +843,18 @@ body.dark ::-webkit-scrollbar-thumb{background:#33415F;border:2px solid transpar
 
 /* topbar com fio dourado */
 .topbar{position:relative}
+/* Abas fixas no topo (abasFixasAjusta): a fileira de abas e as subabas que abrem a tela ficam presas ao rolar, empilhadas;
+   até 900 px quem rola é a página, então o topo (título e menu) também fica preso e as abas param logo abaixo dele.
+   O fundo da página se estende para os lados e para baixo da barra (box-shadow recortado por clip-path) para o conteúdo
+   não aparecer atrás dela; a subaba não se estende para cima, senão cobriria a fileira de abas. */
+@media screen and (max-width:900px){body .topbar{position:sticky;top:0}}
+@media screen{
+#view>.pill-filter.aba-fixa{position:sticky;z-index:6;background:var(--bg)}
+#view>.pill-filter.tabs.aba-fixa{box-shadow:inset 0 -1px 0 var(--line),0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax -8px -100vmax)}
+#view>.pill-filter.subabas.aba-fixa{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -8px -100vmax)}
+.content{scroll-padding-top:var(--abas-alt,0px)}
+html{scroll-padding-top:var(--abas-alt-pag,0px)}
+}
 .topbar::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,var(--gold) 0%,rgba(164,138,87,.25) 35%,transparent 70%);pointer-events:none}
 
 /* botões: gradiente + elevação */
@@ -11312,7 +11324,26 @@ function thfBarras(t,raiz){if(innerWidth<768||thfCab(t).querySelector('input,sel
     el=el.parentElement;}
   return out;}
 function thfFundo(el){for(let a=el;a;a=a.parentElement){const c=getComputedStyle(a).backgroundColor,m=/rgba?\(([^)]+)\)/.exec(c);if(m){const p=m[1].split(',').map(parseFloat);if(p.length<4||p[3]>=0.99)return c;}}return getComputedStyle(document.body).backgroundColor;}
-function thfAjusta(){_thfRaf=0;if(innerWidth<=640)return;
+/* Abas fixas no topo: as barras de aba (.pill-filter.tabs) e de subaba (.pill-filter.subabas) que são filhas diretas da tela
+   (#view) ganham .aba-fixa e um top empilhado (cada uma abaixo das de cima). No computador quem rola é o .content (o top
+   desconta o padding dele, como no cabeçalho de tabela); até 900 px é a página, com o topo preso por cima. Roda no começo de
+   thfAjusta (toda mudança de tela e redimensionamento); o cabeçalho de tabela e as barras de filtro somam abasAltPara(). */
+function abasFixasAjusta(){const v=document.getElementById('view');if(!v)return;
+  const pag=innerWidth<=900,rol=pag?null:v.closest('.content'),tb=document.querySelector('.topbar');
+  const topo=pag?(tb&&getComputedStyle(tb).position==='sticky'?tb.offsetHeight:0):-(parseFloat(getComputedStyle(rol||v).paddingTop)||0);
+  const barras=[...v.children].filter(b=>b.matches('.pill-filter.tabs,.pill-filter.subabas')&&getComputedStyle(b).display!=='none');
+  v.querySelectorAll('.aba-fixa').forEach(b=>{if(!barras.includes(b)){b.classList.remove('aba-fixa');b.style.top='';}});
+  let top=topo,alt=0;barras.forEach(b=>{if(!b.classList.contains('aba-fixa'))b.classList.add('aba-fixa');const t=top+'px';if(b.style.top!==t)b.style.top=t;top+=b.offsetHeight;alt+=b.offsetHeight;});
+  /* rolar até um elemento (scrollIntoView) para abaixo das barras presas */
+  const r=document.documentElement,c=v.closest('.content');
+  if(pag){const a=(topo+alt)+'px';if(r.style.getPropertyValue('--abas-alt-pag')!==a)r.style.setProperty('--abas-alt-pag',a);if(c)c.style.removeProperty('--abas-alt');}
+  else{if(c&&c.style.getPropertyValue('--abas-alt')!==alt+'px')c.style.setProperty('--abas-alt',alt+'px');r.style.removeProperty('--abas-alt-pag');}}
+/* quanto o cabeçalho de tabela / barra de filtro precisa descer: o topo preso (quando a página rola) + as abas presas acima da tabela */
+function abasAltPara(t,rol){let a=0;
+  if(!rol){const tb=document.querySelector('.topbar');if(tb&&tb.offsetParent!==null&&getComputedStyle(tb).position==='sticky'&&!t.closest('.modal,#adminScreen,#consScreen,#formAdminScreen'))a+=tb.offsetHeight;}
+  const v=document.getElementById('view');if(v&&v.contains(t))v.querySelectorAll(':scope>.aba-fixa').forEach(b=>{if(b.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)a+=b.offsetHeight;});
+  return a;}
+function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=640)return;
   const presas=new Set();
   thfTabelas().forEach(t=>{let el=t.parentElement,rol=null,larga=false;const tab=t.tagName==='TABLE'&&!!t.tHead;
     while(el&&el!==document.body&&el!==document.documentElement){
@@ -11328,7 +11359,7 @@ function thfAjusta(){_thfRaf=0;if(innerWidth<=640)return;
     /* o sticky para na borda de dentro do padding de quem rola (o #view tem 28 px): sobe o cabeçalho até a borda */
     const cs=rol&&getComputedStyle(rol),topo=rol?-(parseFloat(cs.paddingTop)||0):0;
     /* barra de filtros: de cima para baixo, cada uma no topo + a altura das de cima; o thead abaixo de todas */
-    let alt=0;thfBarras(t,rol||document.body).reverse().forEach(b=>{presas.add(b);
+    let alt=abasAltPara(t,rol);thfBarras(t,rol||document.body).reverse().forEach(b=>{presas.add(b);
       if(!b.classList.contains('thf-barra')){b.classList.add('thf-barra');try{if(window.ResizeObserver){_thfRO=_thfRO||new ResizeObserver(thfAgendar);_thfRO.observe(b);}}catch(e){}}
       /* fundo: o da própria barra, se ela tem; senão o de quem está atrás dela. As laterais estendidas usam sempre o de trás */
       const fp=thfFundo(b.parentElement),f=thfFundo(b)===fp?fp:thfFundo(b);if(b.style.getPropertyValue('--thf-fundo')!==f)b.style.setProperty('--thf-fundo',f);
