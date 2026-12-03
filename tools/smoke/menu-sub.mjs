@@ -213,9 +213,9 @@ async function dono(largura) {
   // Sair no rodapé do menu (no celular, dentro da gaveta, com 44 px)
   await gaveta(pag, largura);
   const sairMenu = pag.locator(".side-foot .side-sair");
-  const ed = await pag.evaluate(() => { const f = document.querySelector(".side-foot"), g = document.getElementById("footCfg"); return { antigo: /Editar dados do neg/.test(f.textContent), g: !!(g && g.offsetParent), dentro: !!g && g.getBoundingClientRect().right <= f.getBoundingClientRect().right + 0.5 }; });
-  checa(!ed.antigo && ed.g && ed.dentro, `${rot}: rodapé sem a engrenagem dos dados do negócio ou com o botão antigo (${JSON.stringify(ed)})`);
-  if (cel(largura)) checa(await alvoToque(pag, pag.locator("#footCfg")) >= 44, `${rot}: a engrenagem tem menos de 44 px de toque`);
+  const ed = await pag.evaluate(() => { const f = document.querySelector(".side-foot"), g = document.getElementById("footCfg"), x = f.querySelector(".side-sair"); return { antigo: /Editar dados do neg|Seu Restaurante/.test(f.textContent), g: !!(g && g.offsetParent), dentro: !!g && !!x && x.getBoundingClientRect().right <= f.getBoundingClientRect().right + 0.5 && Math.abs(g.getBoundingClientRect().top + g.getBoundingClientRect().height / 2 - (x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)) < 12 }; });
+  checa(!ed.antigo && ed.g && ed.dentro, `${rot}: rodapé sem o bloco do restaurante na linha do Sair ou com o texto antigo (${JSON.stringify(ed)})`);
+  if (cel(largura)) checa(await alvoToque(pag, pag.locator("#footCfg")) >= 44, `${rot}: o bloco do restaurante tem menos de 44 px de toque`);
   if (cel(largura)) checa(await alvoToque(pag, sairMenu) >= 44, `${rot}: o Sair tem menos de 44 px de toque`);
   checa(!(await pag.locator("#sairTopo").isVisible()), `${rot}: o Sair do topo aparece com o menu à vista`);
   await sairMostraConfirmacao(pag, sairMenu, rot);

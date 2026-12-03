@@ -63,22 +63,43 @@ async function app(largura) {
   // primeiro acesso: nada abre sozinho
   checa(await pag.evaluate(() => typeof abrirWizard === "undefined" && !document.getElementById("wizScreen")), `${rot}: o assistente de 16 passos ainda existe`);
 
-  // rodapé: sem o botão antigo; engrenagem ao lado do nome
+  // rodapé numa linha só: logo · nome (clicáveis) · sair; sem engrenagem nem "Seu Restaurante"
   if (cel(largura)) { await pag.evaluate(() => toggleSidebar(true)); await pag.waitForTimeout(400); }
-  const pe = await pag.evaluate(() => {
-    const f = document.querySelector("#sidebar .side-foot"); const g = document.getElementById("footCfg"); const n = document.getElementById("footName");
-    const r = g && g.getBoundingClientRect(), rn = n && n.getBoundingClientRect();
-    return { antigo: /Editar dados do neg/.test(f.textContent), g: !!g, vis: !!(g && g.offsetParent), mesmaLinha: !!(r && rn && Math.abs((r.top + r.height / 2) - (rn.top + rn.height / 2)) < 12 && r.left > rn.left), dentro: !!(r && r.right <= f.getBoundingClientRect().right + 0.5), sair: !!f.querySelector(".side-sair") };
+  const linha = () => pag.evaluate(() => {
+    const f = document.querySelector("#sidebar .side-foot"), b = document.getElementById("footCfg"), n = document.getElementById("footName"), a = document.querySelector("#footAv .org-av"), x = f.querySelector(".side-sair");
+    const rf = f.getBoundingClientRect(), rb = b && b.getBoundingClientRect(), rn = n && n.getBoundingClientRect(), ra = a && a.getBoundingClientRect(), rx = x && x.getBoundingClientRect();
+    const meio = (r) => r.top + r.height / 2;
+    return { antigo: /Editar dados do neg|Seu Restaurante/.test(f.textContent), engr: !!f.querySelector(".foot-cfg"), bloco: !!(b && b.offsetParent && b.contains(n) && a && b.contains(a)),
+      nome: n && n.textContent, vazio: !!(n && n.classList.contains("foot-vazio")),
+      mesmaLinha: !!(ra && rn && rx && Math.abs(meio(ra) - meio(rx)) < 12 && Math.abs(meio(rn) - meio(rx)) < 12 && ra.right <= rn.left + 1 && rn.right <= rx.left + 1),
+      dentro: !!(rx && rb && rx.right <= rf.right + 0.5 && rb.left >= rf.left - 0.5), cortado: !!(n && n.scrollWidth > n.clientWidth + 1 && n.textContent.length < 20) };
   });
-  checa(!pe.antigo, `${rot}: o rodapé ainda tem "Editar dados do negócio"`);
-  checa(pe.g && pe.vis && pe.mesmaLinha && pe.dentro, `${rot}: engrenagem fora do lugar (${JSON.stringify(pe)})`);
-  checa(pe.sair, `${rot}: o Sair sumiu do rodapé`);
+  const pe = await linha();
+  checa(!pe.antigo && !pe.engr, `${rot}: rodapé com engrenagem, botão antigo ou "Seu Restaurante" (${JSON.stringify(pe)})`);
+  checa(pe.bloco && pe.mesmaLinha && pe.dentro && !pe.cortado, `${rot}: rodapé fora de uma linha só logo · nome · sair (${JSON.stringify(pe)})`);
+  checa(pe.nome && pe.nome !== "Completar cadastro" && !pe.vazio, `${rot}: restaurante com nome mostrou "${pe.nome}"`);
   const g = await pag.locator("#footCfg").boundingBox();
-  if (cel(largura)) checa(g && Math.min(g.width, g.height) >= 44, `${rot}: engrenagem com menos de 44 px (${g && g.width}×${g && g.height})`);
+  if (cel(largura)) checa(g && g.height >= 44, `${rot}: bloco do restaurante com menos de 44 px (${g && g.width}×${g && g.height})`);
   const foot = await pag.$("#sidebar .side-foot"); if (foot) await foot.screenshot({ path: join(PRINTS, `dados-negocio-rodape-${largura}.png`) });
+  // sem nome: "Completar cadastro" em destaque, também no escuro
+  const nomeAntes = await pag.evaluate(() => { const v = DB.conta.restaurante, o = (typeof ORG !== "undefined" && ORG) ? ORG.nome : undefined; DB.conta.restaurante = ""; if (o !== undefined) ORG.nome = ""; renderFoot(); window.__foot = { v, o }; return v; });
+  const pv = await linha();
+  checa(pv.nome === "Completar cadastro" && pv.vazio && pv.mesmaLinha, `${rot}: organização sem nome (${JSON.stringify(pv)})`);
+  if (foot) await foot.screenshot({ path: join(PRINTS, `dados-negocio-rodape-semnome-${largura}.png`) });
+  await pag.evaluate(() => { document.body.classList.add("dark"); }); await pag.waitForTimeout(150);
+  if (foot) await foot.screenshot({ path: join(PRINTS, `dados-negocio-rodape-semnome-escuro-${largura}.png`) });
+  await pag.evaluate(() => { document.body.classList.remove("dark"); DB.conta.restaurante = window.__foot.v; if (window.__foot.o !== undefined) ORG.nome = window.__foot.o; renderFoot(); });
+  checa(nomeAntes !== undefined, `${rot}: não leu o nome antes de esvaziar`);
+  // teclado: Enter no bloco abre os Dados do negócio
+  await pag.evaluate(() => { go("dashboard"); }); await pag.waitForTimeout(250);
+  if (cel(largura)) { await pag.evaluate(() => toggleSidebar(true)); await pag.waitForTimeout(400); }
+  await pag.focus("#footCfg"); await pag.keyboard.press("Enter"); await pag.waitForTimeout(400);
+  checa(await pag.evaluate(() => current === "conta" && contaTab === "negocio"), `${rot}: Enter no bloco do restaurante não abriu os Dados do negócio`);
+  await pag.evaluate(() => { go("dashboard"); }); await pag.waitForTimeout(250);
+  if (cel(largura)) { await pag.evaluate(() => toggleSidebar(true)); await pag.waitForTimeout(400); }
 
-  // a engrenagem abre Configurações → Dados do negócio, com as 16 seções
-  await pag.click("#footCfg"); await pag.waitForTimeout(400);
+  // clique no logo/nome abre Configurações → Dados do negócio, com as 16 seções
+  await pag.click("#footName"); await pag.waitForTimeout(400);
   const pg = await pag.evaluate(() => ({ tela: current, aba: contaTab, n: document.querySelectorAll("#view .dn-sec").length, on: (document.querySelector("#view .pill-filter button.on") || {}).textContent, slides: !!document.querySelector(".wiz-prog,.wiz-foot"), gaveta: document.getElementById("sidebar").classList.contains("open"), hash: location.hash }));
   checa(pg.tela === "conta" && pg.aba === "negocio" && pg.on === "Dados do negócio", `${rot}: a engrenagem não abriu Configurações → Dados do negócio (${JSON.stringify(pg)})`);
   checa(pg.n === 16 && !pg.slides, `${rot}: esperava 16 seções numa página, sem slides (${pg.n})`);
@@ -167,10 +188,10 @@ async function app(largura) {
   checa(await pag.evaluate(() => current === "conta" && contaTab === "negocio"), `${rot}: atalho de Parâmetros`);
   checa(await sobra(pag) <= 1, `${rot}: rolagem lateral depois das edições (${await sobra(pag)}px)`);
 
-  // membro sem Configurações não vê a engrenagem; com Configurações vê
+  // membro sem Configurações vê o nome, mas o bloco não abre nada
   checa(await pag.evaluate(() => window.flowSim.aplicar({ nivel: "estoquista" })), `${rot}: flowSim não aplicou Estoquista`);
   await pag.waitForTimeout(600);
-  checa(await pag.evaluate(() => { const g = document.getElementById("footCfg"); return getComputedStyle(g).display === "none"; }), `${rot}: estoquista vê a engrenagem`);
+  checa(await pag.evaluate(() => { const g = document.getElementById("footCfg"), n = document.getElementById("footName"); return g.disabled && n.textContent !== "Completar cadastro"; }), `${rot}: estoquista consegue abrir os Dados do negócio pelo rodapé`);
   await fechar(s, rot);
 }
 
