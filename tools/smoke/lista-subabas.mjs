@@ -125,9 +125,13 @@ for (const w of [1280, 390]) {
     const r = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content");
     const cards = [...document.querySelectorAll("#view .lc-card")].filter((c) => c.querySelector(".lc-ped"));
     const c = cards.sort((a, b) => b.offsetHeight - a.offsetHeight)[0];   // o fornecedor com mais itens
-    r.scrollTop += c.getBoundingClientRect().top - (r === document.scrollingElement ? 0 : r.getBoundingClientRect().top) + c.offsetHeight / 2;
+    // rola até o cartão começar um pouco acima do fim das barras presas (abas, subabas e, no computador, os indicadores)
+    r.scrollTop += 2000; await new Promise((ok) => setTimeout(ok, 300)); r.scrollTop = 0; await new Promise((ok) => setTimeout(ok, 300));
+    const fim0 = () => Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom));
+    r.scrollTop += c.getBoundingClientRect().top - fim0() + 60; await new Promise((ok) => setTimeout(ok, 300));
+    r.scrollTop += c.getBoundingClientRect().top - fim0() + 60;
     await new Promise((ok) => setTimeout(ok, 450));
-    const fim = Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom));
+    const fim = fim0();
     // celular: o nome do fornecedor fica preso; computador: o nome do fornecedor (barra presa, #125) e logo abaixo o cabeçalho da tabela
     const cab = c.querySelector(".lc-forn-cab"), th = c.querySelector(".lc-ped").tHead;
     const alvo = innerWidth <= 640 || cab.classList.contains("thf-barra") ? cab : th;

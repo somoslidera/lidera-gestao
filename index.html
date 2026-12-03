@@ -412,6 +412,53 @@ input.lc-ck,input.lc-ck-all{width:18px;height:18px;accent-color:var(--navy);curs
 .lc-acoes-b .btn{justify-content:flex-start}
 .lc-acoes-b .ux-ic{margin-right:8px}
 .lc-tot-imp{margin-top:10px;font-size:15px;text-align:right}
+/* seletor de visões (visoesHTML) */
+.visoes{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--blue-bg)}
+.visoes button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);border-radius:7px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:30px}
+.visoes button .ux-ic{width:15px;height:15px;margin:0}
+.visoes button.on{background:var(--card);color:var(--navy);box-shadow:0 1px 2px rgba(15,26,54,.12)}
+.visoes button:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+/* Lista de Compras: indicadores */
+.lc-kpi-sec .kpi-sec-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.lc-kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:0}
+button.lc-kpi{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+button.lc-kpi:hover{border-color:var(--navy)}
+button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.lc-kpi .k-val{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.lc-kpi .k-sub{color:var(--muted)}
+.lc-filtro-crit{font-size:13px;color:var(--red);margin:-4px 0 10px}
+/* Lista de Compras: Funil (Em espera → Comprar → Comprado → Chegou) */
+.lc-funil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;min-height:360px}
+.lc-fcol{background:var(--bg);border:1px solid var(--line);border-radius:14px;min-width:0;min-height:0;display:flex;flex-direction:column;transition:border-color .12s,background .12s}
+.lc-fcol.alvo{border-color:var(--navy);background:var(--blue-bg)}
+.lc-fcol-h{padding:12px 12px 8px}
+.lc-fcol-h b{font-size:14px}
+.lc-fcol-s{font-size:12px;color:var(--muted);margin-top:2px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.lc-fcol-b{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.lc-fcol-vazio{font-size:12.5px;color:var(--soft);padding:10px 6px}
+.lc-fcol-mais{font-size:12.5px;padding:4px 6px}
+.lc-fc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
+.lc-fc[draggable="true"]{cursor:grab}
+.lc-fc-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px}
+.lc-fc-t b{font-weight:600}
+.lc-fc-m{font-size:12px;color:var(--muted)}
+.lc-fc-q{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.lc-fc-q b{color:var(--ink);font-weight:600}
+.lc-fc .lc-est-t{margin-top:0}
+.lc-fc-a .btn{width:100%;justify-content:center}
+.lc-fc-a .ux-ic{margin-right:6px}
+.lc-atras{color:var(--amber);font-weight:600}
+@media(max-width:1100px){.lc-funil{grid-template-columns:repeat(4,minmax(240px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.lc-fcol{scroll-snap-align:start}}
+@media(max-width:640px){
+  .lc-funil{grid-template-columns:repeat(4,86%);gap:10px;margin:0 -12px;padding:0 12px 8px;scroll-padding:0 12px}
+  .visoes button span{display:none}
+  .visoes button{min-height:36px;padding:6px 10px}
+  .lc-kpis{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0;padding:0 0 4px;scrollbar-width:none}
+  .lc-kpis::-webkit-scrollbar{display:none}
+  .lc-kpis>.kpi{flex:0 0 46%;scroll-snap-align:start;padding:12px 13px}
+  .lc-kpis .k-val{font-size:20px}
+  .lc-fc-a .btn{min-height:40px}
+}
 @media(max-width:640px){
   .lc-busca{flex-basis:100%}
   .lc-bar .lc-agrup{flex:1 1 auto}
@@ -956,6 +1003,8 @@ body.dark ::-webkit-scrollbar-thumb{background:#33415F;border:2px solid transpar
 #view>.pill-filter.tabs.aba-fixa.aba-presa{box-shadow:inset 0 -1px 0 var(--line),0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax -8px -100vmax)}
 /* presa, a barra perde o degradê do fim (mask-image): ele apagaria também o fundo estendido, e o conteúdo apareceria por trás */
 #view>.pill-filter.aba-fixa.aba-presa,#view>.pill-filter.aba-fixa.aba-presa.abas-mais{mask-image:none!important;-webkit-mask-image:none!important}
+#view>.kpi-sec.aba-fixa{position:sticky;z-index:6}
+#view>.kpi-sec.aba-fixa.aba-presa{box-shadow:0 0 0 100vmax var(--bg),0 8px 18px -12px rgba(15,26,54,.25);clip-path:inset(0 -100vmax -24px -100vmax)}
 #view>.pill-filter.subabas.aba-fixa.aba-presa{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -8px -100vmax)}
 .content{scroll-padding-top:var(--abas-alt,0px)}
 html{scroll-padding-top:var(--abas-alt-pag,0px)}
@@ -4546,7 +4595,7 @@ let LC=Object.assign({agrup:'fornecedor',sel:[],todos:false},(function(){try{ret
 /* o que fica no aparelho: tudo do LC menos a subaba (a Lista abre sempre em Comprar; a subaba vale só enquanto a tela está aberta) */
 function lcGuardavel(){return JSON.stringify(LC,(k,v)=>k==='sub'?undefined:v);}
 /* a impressão é sempre a lista do que comprar: em outra subaba, volta para Comprar antes */
-function lcImprimir(){if(LC.sub&&LC.sub!=='comprar'){LC.sub='comprar';try{localStorage.setItem('flow_lc',lcGuardavel());}catch(e){}viewEstoque();}imprimirTela();}
+function lcImprimir(){const v=LC.visao;if(v==='funil'||(LC.sub&&LC.sub!=='comprar')||LC_CRIT){LC.visao='pedido';LC.sub='comprar';LC_CRIT=false;viewEstoque();}imprimirTela();if(v==='funil'){LC.visao=v;viewEstoque();}}
 function lcSet(k,v){LC[k]=v;if(k==='agrup')LC.sel=[];try{localStorage.setItem('flow_lc',lcGuardavel());}catch(e){}viewEstoque();}
 function lcToggle(key){const i=LC.sel.indexOf(key);if(i>=0)LC.sel.splice(i,1);else LC.sel.push(key);try{localStorage.setItem('flow_lc',lcGuardavel());}catch(e){}viewEstoque();}
 // Categoria (grupo DRE) → Subcategoria dependentes, iguais às dos Lançamentos (fonte: DB.categorias)
@@ -11345,7 +11394,7 @@ function finPermutas(){const ps=permutaSaldos(),h=bdHtml;
    uxConfirma  confirmação própria, com botão nomeado, no lugar do confirm() do navegador
    Esc fecha a janela aberta. Um observador reaplica rótulos e ícones a cada redesenho de tela. */
 const UX_SVG=p=>`<svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const UX_P={busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',dots:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',check:'<path d="M20 6 9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
+const UX_P={colunas:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',dots:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',check:'<path d="M20 6 9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   bars:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -11442,19 +11491,27 @@ function thfFundo(el){for(let a=el;a;a=a.parentElement){const c=getComputedStyle
 function abasFixasAjusta(){const v=document.getElementById('view');if(!v)return;
   const pag=innerWidth<=900,rol=pag?null:v.closest('.content'),tb=document.querySelector('.topbar');
   const topo=pag?(tb&&getComputedStyle(tb).position==='sticky'?tb.offsetHeight:0):-(parseFloat(getComputedStyle(rol||v).paddingTop)||0);
-  const barras=[...v.children].filter(b=>b.matches('.pill-filter.tabs,.pill-filter.subabas')&&getComputedStyle(b).display!=='none');
+  const barras=[...v.children].filter(b=>b.matches('.pill-filter.tabs,.pill-filter.subabas,.kpi-sec.kpi-fixa')&&(innerWidth>640||!b.matches('.kpi-sec'))&&getComputedStyle(b).display!=='none');   // indicadores presos (kpi-fixa): só a partir de 641 px
   v.querySelectorAll('.aba-fixa').forEach(b=>{if(!barras.includes(b)){b.classList.remove('aba-fixa');b.style.top='';}});
   let top=topo,alt=0;barras.forEach(b=>{if(!b.classList.contains('aba-fixa'))b.classList.add('aba-fixa');const t=top+'px';if(b.style.top!==t)b.style.top=t;top+=b.offsetHeight;alt+=b.offsetHeight;});
   /* rolar até um elemento (scrollIntoView) para abaixo das barras presas */
   const r=document.documentElement,c=v.closest('.content');
   if(pag){const a=(topo+alt)+'px';if(r.style.getPropertyValue('--abas-alt-pag')!==a)r.style.setProperty('--abas-alt-pag',a);if(c)c.style.removeProperty('--abas-alt');}
   else{if(c&&c.style.getPropertyValue('--abas-alt')!==alt+'px')c.style.setProperty('--abas-alt',alt+'px');r.style.removeProperty('--abas-alt-pag');}
-  abasPresas();}
+  abasPresas();lcFunilAltura(v,pag,pag?topo+alt:alt);}
 /* fundo da barra presa só com a página rolada (quem rola: o .content no computador, a página até 900 px) */
 function abasPresas(){const v=document.getElementById('view');if(!v)return;const bs=v.querySelectorAll(':scope>.aba-fixa');if(!bs.length)return;
   const rol=innerWidth<=900?document.scrollingElement:v.closest('.content'),presa=!!rol&&rol.scrollTop>0;
   bs.forEach(b=>{if(b.classList.contains('aba-presa')!==presa)b.classList.toggle('aba-presa',presa);});}
 let _abasRaf=0;document.addEventListener('scroll',()=>{if(!_abasRaf)_abasRaf=requestAnimationFrame(()=>{_abasRaf=0;abasPresas();});},true);
+/* Funil da Lista de Compras: o quadro ocupa a altura que sobra da tela abaixo das barras presas; a página rola até ele
+   encher a tela e, dali, cada coluna rola os próprios cartões. */
+function lcFunilAltura(v,pag,pilha){const f=v.querySelector('.lc-funil');if(!f)return;
+  // pilha: altura das barras presas (no celular, já com o topo). A altura é a área visível de quem rola, menos a pilha e menos o que
+  // vem depois do quadro na página: assim, rolando até o fim, o quadro para exatamente embaixo das barras.
+  const rol=pag?document.scrollingElement:v.closest('.content');if(!rol)return;const top0=pag?0:rol.getBoundingClientRect().top;
+  const fimNoDoc=f.getBoundingClientRect().bottom-top0+rol.scrollTop,depois=Math.max(0,rol.scrollHeight-fimNoDoc);
+  const vis=pag?innerHeight:rol.clientHeight;const h=Math.max(360,Math.round(vis-pilha-depois-8));if(f.style.height!==h+'px')f.style.height=h+'px';}
 /* quanto o cabeçalho de tabela / barra de filtro precisa descer: o topo preso (quando a página rola) + as abas presas acima da tabela */
 function abasAltPara(t,rol){let a=0;
   if(!rol){const tb=document.querySelector('.topbar');if(tb&&tb.offsetParent!==null&&getComputedStyle(tb).position==='sticky'&&!t.closest('.modal,#adminScreen,#consScreen,#formAdminScreen'))a+=tb.offsetHeight;}
@@ -12187,6 +12244,71 @@ function lcPedidoHTML(o){const {forns,byForn,filtrada,totalFiltro,AG,lcOps,TODOS
   const barra=pc?`<div class="lc-selbar no-print" id="lcSelBar" role="region" aria-label="Itens selecionados" hidden><div class="lc-selbar-n"><span id="lcSelN"></span><button type="button" class="lc-sel-limpar" onclick="lcSelLimpar()">Limpar</button></div><div class="lc-selbar-b"><button type="button" class="btn btn-ghost btn-sm" onclick="lcPularLote()">${UX_SVG(UX_P.ban)}Não vou comprar</button><button type="button" class="btn btn-primary btn-sm lc-sel-comprado" onclick="lcLoteAplicar()">${UX_SVG(UX_P.check)}Marcar como comprados</button></div></div>`:'';
   const totImp=V?`<div class="print-only lc-tot-imp">Total ${LC.sel.length?'desta compra':'da compra'}: <b class="lc-total">${fmtBRL(totalFiltro)}</b></div>`:'';
   return tools+corpo+totImp+barra;}
+/* Visões de uma tela (#217): o mesmo conteúdo em mais de um formato, para quem gosta de alternar.
+   visoesHTML(itens,ativo,acao): seletor de ícones [[chave,rótulo,ícone]] (o rótulo aparece ao lado do ícone no computador e
+   vira title no celular). A escolha fica no aparelho, no estado da própria tela. Primeira a usar: a Lista de Compras
+   (Pedido por fornecedor · Funil). */
+function visoesHTML(itens,ativo,acao){return `<div class="visoes no-print" role="group" aria-label="Visão">${itens.map(([k,l,ic])=>`<button type="button" class="${ativo===k?'on':''}" aria-pressed="${ativo===k}" title="${l}" data-visao="${k}" onclick="${acao(k)}">${UX_SVG(UX_P[ic]||'')}<span>${l}</span></button>`).join('')}</div>`;}
+
+/* ===== LISTA DE COMPRAS: indicadores e Funil (#217) =====
+   Indicadores (Comprar e Funil): total da compra, orçamento da semana (metaCompraSemana: meta − comprado, comparado com o total
+   desta compra), no crítico (clicar filtra a lista: LC_CRIT, só nesta tela), pedidos (fornecedores a enviar) e aguardando
+   chegada (clicar abre Comprados). Funil: Em espera → Comprar → Comprado → Chegou (notas lançadas nos últimos 7 dias), com o
+   botão de passar para a próxima etapa em cada cartão e, no computador, arrastar entre as colunas. */
+let LC_CRIT=false;
+function lcVisaoSet(v){LC.visao=v;LC_CRIT=false;try{localStorage.setItem('flow_lc',lcGuardavel());}catch(e){}viewEstoque();}
+function lcCritSet(on){LC_CRIT=!!on;if(on){LC.visao='pedido';LC.sub='comprar';}viewEstoque();}
+function lcChegouNotas(){const d0=diasSoma(hojeISO(),-6);const by={};
+  (DB.estoqueMov||[]).filter(m=>m.tipo==='entrada'&&m.origem==='lanc'&&m.data>=d0&&DB.insumos[m.insumoId]).forEach(m=>{
+    const l=(DB.lancamentos||[]).find(x=>x.id===m.refId);const forn=(l&&l.fornecedor)||String(m.obs||'').split(' · ')[0]||'Sem fornecedor';const nf=(l&&l.nfe)||'';
+    const k=forn+'|'+nf+'|'+m.data;const n=by[k]=by[k]||{forn,nf,data:m.data,itens:[],valor:0};if(!n.itens.includes(m.insumoId))n.itens.push(m.insumoId);n.valor+=+m.valor||0;});
+  return Object.values(by).sort((a,b)=>b.data.localeCompare(a.data)||a.forn.localeCompare(b.forn,'pt'));}
+function lcKpisHTML(k){const V=podeVerValores(),FUNIL=LC.visao==='funil';
+  const card=(o)=>`<${o.js?'button type="button"':'div'} class="kpi lc-kpi${o.cls?' '+o.cls:''}${o.on?' on':''}"${o.js?` onclick="${o.js}" aria-pressed="${!!o.on}"`:''}${o.dica?` title="${esc(o.dica)}"`:''} data-kpi="${o.id}"><div class="k-lbl">${o.lbl}</div><div class="k-val"${o.cor?` style="color:${o.cor}"`:''}>${o.val}</div><div class="k-sub">${o.sub}</div></${o.js?'button':'div'}>`;
+  const M=k.meta,cabe=M.meta>0?M.saldo-k.total:null;
+  const cards=[
+    card({id:'total',lbl:'Total da compra',val:V?fmtBRL(k.total):String(k.nItens),sub:V?`${k.nItens} ${k.nItens===1?'item':'itens'}`:(k.nItens===1?'item para comprar':'itens para comprar')}),
+    V?card({id:'orcamento',lbl:'Orçamento da semana',val:M.meta>0?fmtBRL(Math.max(0,M.saldo)):'—',cor:M.meta>0&&cabe<0?'var(--red)':'',
+      sub:M.meta>0?(cabe>=0?`a compra cabe, sobra ${fmtBRL(cabe)}`:`a compra passa ${fmtBRL(-cabe)}`):'sem vendas na semana passada',
+      dica:M.meta>0?`Meta de compra da semana (terça a segunda): vendido na semana passada × CMV alvo de ${fmtN(M.alvo,M.alvo%1?1:0)}% = ${fmtBRL(M.meta)}. Já comprado nesta semana: ${fmtBRL(M.comprado)}. Disponível: ${fmtBRL(Math.max(0,M.saldo))}.`:'A meta de compra da semana sai das vendas da semana passada.'}):'',
+    card({id:'critico',lbl:'No crítico',val:String(k.nCrit),cor:k.nCrit?'var(--red)':'',sub:LC_CRIT?'mostrando só estes · limpar':k.nCrit?'comprar primeiro':'nada urgente',js:k.nCrit||LC_CRIT?`lcCritSet(${!LC_CRIT})`:'',on:LC_CRIT,dica:'Itens que chegaram no ponto de pedido. Clique para ver só eles.'}),
+    card({id:'pedidos',lbl:'Pedidos',val:String(k.nForn),sub:k.nForn===1?'fornecedor':'fornecedores'}),
+    card({id:'aguardando',lbl:'Aguardando chegada',val:String(k.nComp),cor:k.nAtras?'var(--amber)':'',sub:k.nAtras?`${k.nAtras} com a previsão vencida`:k.nComp?'já comprados':'nada a caminho',js:k.nComp&&!FUNIL?`lcSet('sub','comprados')`:'',dica:'Comprados que ainda não chegaram. A marca sai quando a nota ou a entrada é lançada.'})].join('');
+  return kpiSecHTML(`<div class="kpi-grid lc-kpis">${cards}</div>`,{cls:'lc-kpi-sec kpi-fixa',extra:visoesHTML([['pedido','Pedido','list'],['funil','Funil','colunas']],FUNIL?'funil':'pedido',v=>`lcVisaoSet('${v}')`)});}
+function lcFunilHTML(o){const {comprarList,esperaList,compradosList,AG}=o;const V=podeVerValores(),pc=pode('compras'),qn=v=>fmtN(v,v%1?2:0);
+  const barra=x=>{const min=+x.min||0,nv=lcNivel(x),pct=min>0?Math.max(0,Math.min(1,x.atual/min)):1;return `<div class="lc-barra"><span style="width:${(pct*100).toFixed(1)}%;background:${nv===0?'var(--red)':nv===1?'var(--amber)':'var(--navy)'}"></span></div><div class="lc-est-t"><b>${qn(x.atual)}</b> de ${min>0?qn(min):'—'} ${uSym(x.uni)}</div>`;};
+  const ord=a=>a.slice().sort((p,q)=>lcNivel(p)-lcNivel(q)||p.nome.localeCompare(q.nome,'pt'));
+  const cartao=(x,etapa,corpo,acao)=>`<article class="lc-fc" data-id="${x.ins.id}" data-etapa="${etapa}" data-n="${esc(x.nome)}"${pc?' draggable="true" ondragstart="lcFunilArrasta(event)"':''}><div class="lc-fc-t"><b>${esc(x.nome)}</b>${lcNivel(x)===0&&etapa!=='comprado'?'<span class="lc-nv lc-nv0">no crítico</span>':''}</div>${corpo}${acao||''}</article>`;
+  const bt=(txt,js,ic)=>pc?`<div class="lc-fc-a"><button type="button" class="btn btn-ghost btn-sm" onclick="${js}">${ic?UX_SVG(UX_P[ic]):''}${txt}</button></div>`:'';
+  const notas=lcChegouNotas();const totalComprar=comprarList.reduce((s,x)=>s+x.totalPrevisto,0);
+  const col=(k,tit,n,sub,corpo,vazio)=>`<section class="lc-fcol" data-etapa="${k}" aria-label="${tit}" ondragover="lcFunilSobre(event)" ondragleave="this.classList.remove('alvo')" ondrop="lcFunilSolta(event,'${k}')"><header class="lc-fcol-h"><div><b>${tit}</b> <span class="lc-sub-n">${n}</span></div>${sub?`<div class="lc-fcol-s">${sub}</div>`:''}</header><div class="lc-fcol-b">${corpo||`<div class="lc-fcol-vazio">${vazio}</div>`}</div></section>`;
+  const espera=ord(esperaList).map(x=>cartao(x,'espera',barra(x),x.ins.tipo!=='preparado'?bt('Incluir na compra',`lcIncluir('${x.ins.id}')`,'plus'):'')).join('');
+  const comprar=ord(comprarList).map(x=>cartao(x,'comprar',`<div class="lc-fc-m">${esc(lcLoteForn(x))}</div>${barra(x)}<div class="lc-fc-q">Pedir <b>${qn(+x.qtdPedir||0)} ${uSym(x.uni)}</b>${V?`<span>${fmtBRL(x.totalPrevisto)}</span>`:''}</div>`,bt('Comprado',`lcMarcarComprado('${x.ins.id}')`,'check'))).join('');
+  const comprado=compradosList.slice().sort((a,b)=>String(a.ins.compra.previsao||'9').localeCompare(String(b.ins.compra.previsao||'9'))).map(x=>{const c=x.ins.compra,atr=c.previsao&&c.previsao<hojeISO();
+    return cartao(x,'comprado',`<div class="lc-fc-m">${esc(c.fornecedor||lcLoteForn(x))}</div><div class="lc-fc-q">${c.previsao?`<span class="${atr?'lc-atras':''}">${atr?'previsão vencida: ':'chega '}${fmtDataBR(c.previsao)}</span>`:'<span>sem previsão</span>'}${c.qtd>0?`<b>${qn(c.qtd)} ${uSym(x.uni)}</b>`:''}</div>`,bt('Desfazer',`estCompraLimpar('${x.ins.id}')`,'undo'));}).join('');
+  const chegou=notas.slice(0,12).map(n=>`<article class="lc-fc lc-fc-nota"><div class="lc-fc-t"><b>${esc(n.forn)}</b></div><div class="lc-fc-m">${fmtDataBR(n.data)}${n.nf?', NF '+esc(n.nf):''}</div><div class="lc-fc-q"><span>${n.itens.length} ${n.itens.length===1?'produto':'produtos'}</span>${V?`<b>${fmtBRL(n.valor)}</b>`:''}</div></article>`).join('')
+    +(notas.length>12?`<a class="gp-link lc-fcol-mais" onclick="estoqueTab='historico';viewEstoque()">Ver as ${notas.length} notas no Histórico de compras</a>`:'');
+  const npul=o.nPulados?`<a class="gp-link lc-fcol-mais" onclick="LC.visao='pedido';lcSet('sub','pulados')">${o.nPulados} que você não vai comprar</a>`:'';
+  return `<div class="lc-funil" role="region" aria-label="Funil de compras">
+    ${col('espera','Em espera',esperaList.length,'abaixo do mínimo, pode esperar',espera+npul,'Nada abaixo do mínimo.')}
+    ${col('comprar','Comprar',comprarList.length,V?fmtBRL(totalComprar):'no ponto de pedido',comprar,'Nada a comprar agora.')}
+    ${col('comprado','Comprado',compradosList.length,'aguardando chegada',comprado,'Nada a caminho.')}
+    ${col('chegou','Chegou',notas.length,'notas dos últimos 7 dias',chegou,'Nenhuma nota nos últimos 7 dias.')}
+  </div>`;}
+/* passar um item de etapa: Comprar → Comprado marca com a quantidade a pedir e o fornecedor desta compra */
+function lcMarcarComprado(id){if(!lcPodeMexer())return;const ins=DB.insumos[id];const x=lcItem(id);if(!ins||!x||estCompraAtiva(ins))return;
+  const f=lcLoteForn(x);ins.compra={status:'comprado',qtd:estR(Math.max(0,+x.qtdPedir||0),3),fornecedor:f==='Sem fornecedor'?'':f,previsao:'',em:new Date().toISOString(),por:quemSou()};
+  save();viewEstoque();toast(ins.nome+': comprado, aguardando chegada');}
+let _lcArr=null;
+function lcFunilArrasta(e){const c=e.target.closest('.lc-fc');if(!c)return;_lcArr={id:c.dataset.id,de:c.dataset.etapa};try{e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';}catch(err){}}
+function lcFunilSobre(e){if(!_lcArr)return;e.preventDefault();e.currentTarget.classList.add('alvo');}
+function lcFunilSolta(e,para){e.preventDefault();e.currentTarget.classList.remove('alvo');const a=_lcArr;_lcArr=null;if(!a||a.de===para)return;const x=lcItem(a.id);if(!x)return;
+  const k=a.de+'>'+para;
+  if(k==='espera>comprar')return lcIncluir(a.id);
+  if(k==='comprar>comprado')return lcMarcarComprado(a.id);
+  if(k==='comprado>comprar')return estCompraLimpar(a.id);
+  if(k==='comprar>espera'&&x.incluido)return lcTirar(a.id);
+  toast(para==='chegou'?'Chega quando a nota ou a entrada for lançada':'Esse passo não existe no funil: use o menu do item na visão Pedido');}
 /* menu da linha: o que não precisa estar à vista */
 function lcAcoes(id){const x=lcItem(id);if(!x)return;const ins=x.ins,pc=pode('compras'),u=uSym(x.uni),der=x.derivado>0?estDerivPor(x):[];
   modal(`<div class="modal-head"><h3>${esc(ins.nome)}</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body lc-acoes-m">
@@ -12484,7 +12606,7 @@ function viewEstoque(){
   const TODOS=!!LC.todos;   // "Mostrar todos" (#97): todos os produtos comprados, com quantidade 0 para quem não precisa
   const baseLc=TODOS?items.filter(x=>x.ins.tipo!=='preparado'&&!estCompraAtiva(x.ins)):comprarList;
   const AG=LC_AGRUP[LC.agrup]||LC_AGRUP.fornecedor;const chaves=[...new Set(baseLc.map(AG.de))].sort((a,b)=>a.localeCompare(b,'pt'));
-  LC.sel=(LC.sel||[]).filter(k=>chaves.includes(k));const filtrada=LC.sel.length?baseLc.filter(x=>LC.sel.includes(AG.de(x))):baseLc;
+  LC.sel=(LC.sel||[]).filter(k=>chaves.includes(k));const filtrada=(LC.sel.length?baseLc.filter(x=>LC.sel.includes(AG.de(x))):baseLc).filter(x=>!LC_CRIT||lcNivel(x)===0);   // LC_CRIT: o indicador "No crítico" filtra
   const byForn={};filtrada.forEach(x=>{const k=AG.de(x);(byForn[k]=byForn[k]||[]).push(x);});
   const forns=Object.keys(byForn).sort((a,b)=>a.localeCompare(b,'pt'));const totalFiltro=TODOS?filtrada.reduce((s,x)=>s+x.custo*lcQtdTela(x),0):filtrada.reduce((s,x)=>s+x.totalPrevisto,0);
   const lcOps=chaves.map(k=>{const xs=baseLc.filter(x=>AG.de(x)===k);return {k,n:xs.length,t:xs.reduce((s,x)=>s+(TODOS?x.custo*lcQtdTela(x):x.totalPrevisto),0)};});
@@ -12498,7 +12620,10 @@ function viewEstoque(){
     .filter(([k,,n])=>k==='comprar'||n>0);
   const lcSub=lcSubs.some(([k])=>k===LC.sub)?LC.sub:'comprar';
   _lcSubNomes={comprar:(TODOS?baseLc:comprarList).map(x=>x.nome),produzir:items.filter(x=>x.produzir>0.0005).map(x=>x.nome),comprados:compradosList.map(x=>x.nome),espera:esperaList.map(x=>x.nome),pulados:puladosList.map(x=>x.nome),_atual:lcSub,_rot:Object.fromEntries(lcSubs.map(([k,l])=>[k,l]))};
-  if(lcSub!=='comprar'){LC.porc=true;LC.espera=true;LC.pulados=true;}   // dentro da subaba a seção abre sempre
+  if(lcSub!=='comprar'){LC.porc=true;LC.espera=true;LC.pulados=true;}
+  const FUNIL=LC.visao==='funil';if(FUNIL||lcSub!=='comprar')LC_CRIT=false;
+  const lcK={total:comprarList.reduce((s,x)=>s+x.totalPrevisto,0),nItens:comprarList.length,meta:metaCompraSemana(),nCrit:comprarList.filter(x=>lcNivel(x)===0).length,
+    nForn:new Set(comprarList.map(lcLoteForn)).size,nComp:compradosList.length,nAtras:compradosList.filter(x=>x.ins.compra.previsao&&x.ins.compra.previsao<hojeISO()).length};   // dentro da subaba a seção abre sempre
   const lcSubHTML=subabasHTML(lcSubs.map(([k,l,n])=>[k,l,n?{pos:` <span class="lc-sub-n">${n}</span>`}:{}]),lcSub,k=>`lcSet('sub','${k}')`,{cls:'no-print',rot:'Seções da Lista de Compras'});
   $('#view').innerHTML=`
   ${estTabsHTML()}
@@ -12506,10 +12631,10 @@ function viewEstoque(){
     <div style="font-size:22px;font-weight:700">Lista de Compras</div>
     <div style="font-size:13px;color:#555">${esc((DB.conta&&DB.conta.restaurante)||'Restaurante')} · ${hoje} · por ${AG.rot}${LC.sel.length?' · '+LC.sel.map(esc).join(', '):''}</div>
   </div>
-  ${lcSubHTML}${lcSub!=='comprar'&&LC_Q?`<div class="no-print gp-mini lc-busca-ativa" style="margin:-6px 0 12px">Buscando <b>"${esc(LC_Q)}"</b>. <a class="gp-link" onclick="LC_Q='';viewEstoque()">Limpar a busca</a></div>`:''}${lcSub==='produzir'?lcProduzirHTML(items)
+  ${FUNIL?lcKpisHTML(lcK)+lcFunilHTML({comprarList,esperaList,compradosList,AG,nPulados:puladosList.length}):`${lcSubHTML}${lcSub!=='comprar'&&LC_Q?`<div class="no-print gp-mini lc-busca-ativa" style="margin:-6px 0 12px">Buscando <b>"${esc(LC_Q)}"</b>. <a class="gp-link" onclick="LC_Q='';viewEstoque()">Limpar a busca</a></div>`:''}${lcSub==='produzir'?lcProduzirHTML(items)
     :lcSub==='comprados'?lcCompradosHTML(compradosList):lcSub==='espera'?lcEsperaHTML(esperaList,AG):lcSub==='pulados'?lcPuladosHTML(puladosList)
-    :`<div class="no-print lc-calc-link">${UX_SVG(UX_P.calc)}Quanto comprar para N porções? <a class="gp-link" onclick="estoqueTab='porcoes';viewEstoque()">Calcular porções</a></div>`
-      +lcPedidoHTML({forns,byForn,filtrada,totalFiltro,AG,lcOps,TODOS,nLista:comprarList.length,nComprados:compradosList.length,nEspera:esperaList.length})}`;
+    :lcKpisHTML(lcK)+(LC_CRIT?`<div class="no-print lc-filtro-crit">Mostrando só os itens no crítico. <a class="gp-link" onclick="lcCritSet(false)">Ver todos</a></div>`:'')+`<div class="no-print lc-calc-link">${UX_SVG(UX_P.calc)}Quanto comprar para N porções? <a class="gp-link" onclick="estoqueTab='porcoes';viewEstoque()">Calcular porções</a></div>`
+      +lcPedidoHTML({forns,byForn,filtrada,totalFiltro,AG,lcOps,TODOS,nLista:comprarList.length,nComprados:compradosList.length,nEspera:esperaList.length})}`}`;
   if(estoqueTab==='compras'&&LC_Q)lcFiltrar(LC_Q);
   lcSelBarRefresh();
 }
