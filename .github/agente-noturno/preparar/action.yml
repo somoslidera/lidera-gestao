@@ -1,0 +1,19 @@
+name: Preparar Python, Node e Playwright
+description: Mesmo ambiente do smokes.yml.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+        cache: npm
+        cache-dependency-path: tools/smoke/package-lock.json
+    - name: Playwright e Chromium
+      shell: bash
+      working-directory: tools/smoke
+      run: |
+        npm ci
+        npx playwright install --with-deps chromium
