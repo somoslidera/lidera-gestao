@@ -62,6 +62,8 @@ async function rodar(largura) {
   });
   const [P1, P2, P3, P4, P5, P6] = P;
   await espera(pag);
+  // ações da linha ficam no menu ⋯ da Lista (lista-subabas.mjs)
+  const acao = async (id, txt) => { await pag.locator(`#view tr[data-id="${id}"] .lc-mais-bt`).click(); await espera(pag, 150); await pag.locator(".lc-acoes-m button", { hasText: txt }).click(); };
   const sub = async (k) => { await pag.evaluate((k) => { LC.sub = k; viewEstoque(); }, k); await espera(pag, 150); };
   const estado = () => pag.evaluate((ids) => {
     const it = estoqueItens(); const m = {}; ids.forEach((id) => { const x = it.find((y) => y.ins.id === id); m[id] = { naLista: x.naLista, espera: x.espera, pulado: x.pulado, incluido: x.incluido, qtd: x.qtdPedir }; });
@@ -96,15 +98,15 @@ async function rodar(largura) {
   const rowP2 = pag.locator(`.lc-card:not(.lc-det) tr[data-n="${P2.nome}"]`);
   checa(/Incluído/.test(await rowP2.innerText()), `${largura}: P2 sem a marca "Incluído"`);
   // quantidade editada vai para a inclusão
-  await rowP2.locator("input").fill("7");
-  await rowP2.locator("input").dispatchEvent("change");
+  await rowP2.locator("input.lc-q").fill("7");
+  await rowP2.locator("input.lc-q").dispatchEvent("change");
   await espera(pag);
   checa(await pag.evaluate((id) => DB.insumos[id].lcIncluir.qtd === 7 && estoqueItens().find((y) => y.ins.id === id).qtdPedir === 7, P2.id), `${largura}: quantidade editada de P2 não ficou na inclusão`);
 
   // ---- não vou comprar: P3 (sem crítico) direto; P1 (no crítico) pede confirmação; P5 pelo bloco ----
-  await pag.locator(`button[onclick="lcPular('${P3.id}')"]`).click();
+  await acao(P3.id, "Não vou comprar");
   await espera(pag);
-  await pag.locator(`button[onclick="lcPular('${P1.id}')"]`).click();
+  await acao(P1.id, "Não vou comprar");
   await espera(pag, 150);
   const conf = await pag.locator("#uxConfirm").innerText().catch(() => "");
   checa(/crítico/i.test(conf), `${largura}: pular item no crítico não pediu confirmação`);
@@ -173,7 +175,7 @@ async function rodar(largura) {
   const add = await pag.evaluate((id) => { const i = DB.insumos[id]; const x = estoqueItens().find((y) => y.ins.id === id); return { m: i.lcIncluir, naLista: x.naLista, qtd: x.qtdPedir }; }, P4.id);
   checa(add.m && add.m.manual && add.m.qtd === 6 && add.m.obs === "Reserva grande" && add.naLista && add.qtd === 6, `${largura}: adicionar P4 gravou errado ${JSON.stringify(add)}`);
   await sub("comprar");
-  checa(/Adicionado.*Reserva grande/.test(await pag.locator(`.lc-card:not(.lc-det) tr[data-n="${P4.nome}"]`).innerText().catch(() => "")), `${largura}: P4 sem "Adicionado · motivo" na lista`);
+  checa(/Adicionado[\s\S]*Reserva grande/.test(await pag.locator(`.lc-card:not(.lc-det) tr[data-n="${P4.nome}"]`).innerText().catch(() => "")), `${largura}: P4 sem "Adicionado · motivo" na lista`);
   // sem quantidade não salva; porcionado não aparece no formulário
   const val = await pag.evaluate(() => { lcAddModal(); lcAddSel = Object.values(DB.insumos).find((i) => estEstocavel(i) && i.tipo !== "preparado").id; document.getElementById("lca_q").value = ""; lcAddSalvar(); const aberto = !!document.getElementById("lca_q"); closeModal(); return { aberto, prep: Object.values(DB.insumos).filter((i) => i.tipo === "preparado" && estEstocavel(i)).every((i) => !lcAddCandidato(i)) }; });
   checa(val.aberto, `${largura}: salvou sem quantidade`);
@@ -182,7 +184,7 @@ async function rodar(largura) {
 
   // ---- tirar da compra: P2 volta para "pode esperar" ----
   await sub("comprar");
-  await pag.locator(`button[onclick="lcTirar('${P2.id}')"]`).click();
+  await acao(P2.id, "Tirar da compra");
   await espera(pag);
   e = await estado();
   checa(!e.lista.includes(P2.nome) && e.band.includes(P2.nome) && !e.m[P2.id].incluido, `${largura}: "Tirar da compra" não devolveu P2 ao bloco`);

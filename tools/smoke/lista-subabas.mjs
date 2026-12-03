@@ -1,7 +1,8 @@
-// Teste de Estoque → Lista de Compras em subabas: em vez das seções empilhadas, a tela abre na subaba Comprar (fornecedores
+// Teste de Estoque → Lista de Compras em subabas, como pedido por fornecedor (uma linha por produto com a barra do estoque e um
+// campo só, ações no menu da linha, caixas + barra para marcar vários, sem emoji): em vez das seções empilhadas, a tela abre na subaba Comprar (fornecedores
 // e total) e as outras (Produzir, Comprados, Em espera, Não vou comprar) aparecem só com item, cada uma com a sua seção
 // aberta e sem as outras. As subabas ficam presas abaixo das abas. No computador, o cabeçalho de cada tabela de fornecedor
-// fica preso abaixo das duas barras; no celular a tabela vira cartões e o nome do fornecedor fica preso. "Imprimir lista"
+// fica preso abaixo das duas barras, com o nome do fornecedor preso logo acima; no celular a linha vira cartão e o nome do fornecedor fica preso. "Imprimir lista"
 // de outra subaba volta para Comprar antes de imprimir; a subaba não fica no aparelho (recarregou, abre em Comprar). Sem rolagem lateral nem erro de JS, em 1280 e 390 px.
 //
 //   python3 ../preview_build.py && node lista-subabas.mjs
@@ -47,7 +48,7 @@ for (const w of [1280, 390]) {
     on: (document.querySelector("#view>.pill-filter.subabas button.on") || {}).dataset?.aba,
     fixa: !!document.querySelector("#view>.pill-filter.subabas.aba-fixa"),
     outras: Object.values(SECAO).filter((s) => document.querySelector("#view " + s)),
-    forn: document.querySelectorAll("#view .lc-card .lc-tab").length,
+    forn: document.querySelectorAll("#view .lc-card .lc-ped").length,
   }), SECAO);
   checa(ini.on === "comprar" && ini.fixa, `${w}: não abriu em Comprar com a subaba presa (${JSON.stringify(ini)})`);
   checa(["produzir", "comprados", "espera", "pulados"].every((k) => ini.subs.includes(k)), `${w}: faltam subabas (${ini.subs.join(", ")})`);
@@ -58,7 +59,7 @@ for (const w of [1280, 390]) {
     const r = await pag.evaluate(([k, SECAO]) => ({
       sec: !!document.querySelector("#view " + SECAO[k]),
       outras: Object.entries(SECAO).filter(([x, s]) => x !== k && document.querySelector("#view " + s)).map(([x]) => x),
-      forn: document.querySelectorAll("#view .lc-card .lc-tab").length,
+      forn: document.querySelectorAll("#view .lc-card .lc-ped").length,
       aberto: [...document.querySelectorAll("#view details")].every((d) => d.open),
       lado: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }), [k, SECAO]);
@@ -87,23 +88,53 @@ for (const w of [1280, 390]) {
   const rec = await pag.evaluate(() => ({ on: (document.querySelector("#view>.pill-filter.subabas button.on") || {}).dataset?.aba, salvo: /"sub"/.test(localStorage.getItem("flow_lc") || "") }));
   checa(rec.on === "comprar" && !rec.salvo, `${w}: depois de recarregar não abriu em Comprar ou a subaba foi para o aparelho (${JSON.stringify(rec)})`);
 
+  // pedido por fornecedor: sem emoji; uma linha por produto com barra do estoque e um campo só; ações no menu da linha
+  await pag.evaluate(() => { LC.sub = "comprar"; LC_Q = ""; viewEstoque(); }); await pag.waitForTimeout(300);
+  const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{23F0}-\u{23FF}]/u;
+  for (const k of ["comprar", "produzir", "comprados", "espera", "pulados"]) {
+    const t = await pag.evaluate((k) => { LC.sub = k; viewEstoque(); return document.getElementById("view").innerText + " " + document.getElementById("topActions").innerText; }, k);
+    const m = t.match(EMO); checa(!m, `${w} ${k}: emoji na tela (${m && m[0]})`);
+  }
+  await pag.evaluate(() => { LC.sub = "comprar"; viewEstoque(); }); await pag.waitForTimeout(300);
+  const lin = await pag.evaluate(() => { const trs = [...document.querySelectorAll("#view .lc-ped tbody tr[data-id]")];
+    return { n: trs.length, barra: trs.every((tr) => tr.querySelector(".lc-barra")), campos: trs.map((tr) => tr.querySelectorAll("input.lc-q, select").length), selectNaLinha: trs.some((tr) => tr.querySelector("select")),
+      btnNaLinha: trs.some((tr) => [...tr.querySelectorAll("button")].some((b) => !b.classList.contains("lc-mais-bt"))) }; });
+  checa(lin.n >= 10 && lin.barra && lin.campos.every((c) => c === 1) && !lin.selectNaLinha && !lin.btnNaLinha, `${w}: linha do pedido fora do desenho ${JSON.stringify(lin)}`);
+  // menu da linha: fornecedor e ações
+  await pag.locator("#view .lc-mais-bt").first().click(); await pag.waitForTimeout(300);
+  const menu = await pag.evaluate(() => ({ forn: !!document.querySelector("#lcFornSel"), comprado: /Marcar como comprado/.test(document.querySelector(".lc-acoes-m")?.innerText || ""), naoVou: /Não vou comprar|Tirar da compra/.test(document.querySelector(".lc-acoes-m")?.innerText || "") }));
+  checa(menu.forn && menu.comprado && menu.naoVou, `${w}: menu da linha incompleto ${JSON.stringify(menu)}`);
+  await pag.evaluate(() => closeModal()); await pag.waitForTimeout(200);
+  // caixas + barra: marcar 2 como comprados
+  const ids = await pag.evaluate(() => [...document.querySelectorAll("#view .lc-ped tbody tr[data-id]")].slice(0, 2).map((tr) => tr.dataset.id));
+  checa(await pag.locator("#lcSelBar").isHidden(), `${w}: barra de seleção à vista sem nada marcado`);
+  for (const id of ids) await pag.locator(`#view tr[data-id="${id}"] input.lc-ck`).check();
+  await pag.waitForTimeout(200);
+  checa(/^2 itens/.test(await pag.locator("#lcSelN").innerText()), `${w}: barra não conta os 2 marcados`);
+  await pag.locator("#lcSelBar .lc-sel-comprado").click(); await pag.waitForTimeout(400);
+  const feito = await pag.evaluate((ids) => ({ compra: ids.every((id) => estCompraAtiva(DB.insumos[id])), naLista: ids.filter((id) => document.querySelector(`#view .lc-ped tr[data-id="${id}"]`)).length, sel: LC_LOTE_SEL.length }), ids);
+  checa(feito.compra && !feito.naLista && !feito.sel, `${w}: "Marcar como comprados" pela barra não funcionou ${JSON.stringify(feito)}`);
+
   // imprimir de outra subaba volta para Comprar
   const imp = await pag.evaluate(() => { let n = 0; const o = window.imprimirTela; window.imprimirTela = () => { n++; }; lcImprimir(); window.imprimirTela = o;
-    return { n, on: (document.querySelector("#view>.pill-filter.subabas button.on") || {}).dataset?.aba, forn: document.querySelectorAll("#view .lc-card .lc-tab").length }; });
+    return { n, on: (document.querySelector("#view>.pill-filter.subabas button.on") || {}).dataset?.aba, forn: document.querySelectorAll("#view .lc-card .lc-ped").length }; });
   checa(imp.n === 1 && imp.on === "comprar" && imp.forn >= 3, `${w}: Imprimir lista não voltou para Comprar (${JSON.stringify(imp)})`);
 
   // rolar: cabeçalho da tabela (computador) ou nome do fornecedor (celular) preso abaixo das barras
   const rol = await pag.evaluate(async () => {
     const r = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content");
-    const cards = [...document.querySelectorAll("#view .lc-card")].filter((c) => c.querySelector(".lc-tab"));
+    const cards = [...document.querySelectorAll("#view .lc-card")].filter((c) => c.querySelector(".lc-ped"));
     const c = cards.sort((a, b) => b.offsetHeight - a.offsetHeight)[0];   // o fornecedor com mais itens
     r.scrollTop += c.getBoundingClientRect().top - (r === document.scrollingElement ? 0 : r.getBoundingClientRect().top) + c.offsetHeight / 2;
     await new Promise((ok) => setTimeout(ok, 450));
     const fim = Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom));
-    const alvo = innerWidth <= 640 ? c.querySelector(".lc-forn-cab") : c.querySelector(".lc-tab").tHead;
-    return { fim: Math.round(fim), alvo: Math.round(alvo.getBoundingClientRect().top), cardTop: Math.round(c.getBoundingClientRect().top), lado: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    // celular: o nome do fornecedor fica preso; computador: o nome do fornecedor (barra presa, #125) e logo abaixo o cabeçalho da tabela
+    const cab = c.querySelector(".lc-forn-cab"), th = c.querySelector(".lc-ped").tHead;
+    const alvo = innerWidth <= 640 || cab.classList.contains("thf-barra") ? cab : th;
+    const cabFim = Math.round(cab.getBoundingClientRect().bottom), thTop = Math.round(th.getBoundingClientRect().top);
+    return { fim: Math.round(fim), alvo: Math.round(alvo.getBoundingClientRect().top), thJunto: innerWidth <= 640 || alvo === th || Math.abs(thTop - cabFim) <= 2, cabFim, thTop, cardTop: Math.round(c.getBoundingClientRect().top), lado: document.documentElement.scrollWidth - document.documentElement.clientWidth };
   });
-  checa(rol.cardTop < rol.fim && Math.abs(rol.alvo - rol.fim) <= 2, `${w}: ${w <= 640 ? "fornecedor" : "cabeçalho da tabela"} não ficou preso abaixo das barras (${JSON.stringify(rol)})`);
+  checa(rol.cardTop < rol.fim && Math.abs(rol.alvo - rol.fim) <= 2 && rol.thJunto, `${w}: ${w <= 640 ? "fornecedor" : "cabeçalho da tabela"} não ficou preso abaixo das barras (${JSON.stringify(rol)})`);
   checa(rol.lado <= 1, `${w}: rolagem lateral em Comprar (${rol.lado}px)`);
   await pag.screenshot({ path: join(PRINTS, `lista-subabas-${w}.png`) });
   checa(!erros.length, `${w}: erro de JavaScript: ${erros[0]}`);
