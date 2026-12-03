@@ -10,9 +10,11 @@ name: Agente noturno
 
 on:
   schedule:
-    # 02h00 e 04h00 em Brasília (UTC-3): uma issue por execução.
-    - cron: "0 5 * * *"
-    - cron: "0 7 * * *"
+    # 02h17 e 04h43 em Brasília (UTC-3): uma issue por execução.
+    # Minuto quebrado de propósito: na hora cheia o GitHub atrasa ou descarta o agendamento
+    # quando está sobrecarregado (03/12/2026: nem a das 02h00 nem a das 04h00 dispararam).
+    - cron: "17 5 * * *"
+    - cron: "43 7 * * *"
   workflow_dispatch:
     inputs:
       issue:
@@ -97,6 +99,12 @@ jobs:
           test -f .noite/resultado.json || echo '{"status":"falhou","motivo":"o agente terminou sem escrever .noite/resultado.json"}' > .noite/resultado.json
           cat .noite/resultado.json
           git bundle create .noite/trabalho.bundle --all
+      - name: Uso do agente (tokens, turnos, duração)
+        if: always() && steps.escolher.outputs.issue != ''
+        env:
+          MODELO: ${{ inputs.modelo || steps.escolher.outputs.modelo || 'claude-opus-5-5' }}
+          ISSUE: ${{ steps.escolher.outputs.issue }}
+        run: python3 -I .github/agente-noturno/uso.py .noite/sessao.jsonl || true
       - uses: actions/upload-artifact@v4
         if: always() && steps.escolher.outputs.issue != ''
         with:
