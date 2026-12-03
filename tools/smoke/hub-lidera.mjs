@@ -2,7 +2,7 @@
 // com cards amplos (Gestão de projetos, Clientes, Educação, Uso e Configurações) sobre o fundo orbital.
 // Em 1280, 1024 e 390 px, claro e escuro: os 5 cards à vista e sem corte, sem rolagem lateral, nada em serifa; cada card
 // leva à área certa (Educação abre a Formação) e a marca "Flow" na barra volta ao hub; Configurações do painel troca claro/escuro.
-// Topo do Início em 3 colunas: saudação | semana ISO + garrafa do ano (nasce cheia e esvazia) | calendário navegável.
+// Topo do Início em 3 colunas: saudação | semana ISO em destaque numa rosca (semanas do ano já percorridas) | calendário navegável.
 // Barra canônica: a MESMA barra (Voltar · marca, que leva ao Início · Gestão, Clientes, Educação, Uso, Configurações · Sair), na mesma
 // posição e altura, em todas as telas do painel (inclusive Formação e Consultores), com a tela atual marcada; o Voltar
 // fica inativo só no Início sem histórico, fecha o cliente aberto e refaz o caminho. Prints em prints/hub-*.png.
@@ -69,18 +69,18 @@ async function rodar(largura, modo) {
   checa(h.cabEscondido && h.abasEscondidas && h.lista === "none", `${rot}: cabeçalho de página, submenu ou lista à vista no Início (${JSON.stringify({ c: h.cabEscondido, a: h.abasEscondidas, l: h.lista })})`);
   checa(h.sobra <= 1, `${rot}: o Início rola na horizontal (${h.sobra}px)`);
   checa(/^(Bom dia|Boa tarde|Boa noite), Sócio$/.test(h.h1.trim()), `${rot}: saudação sem o primeiro nome "${h.h1}"`);
-  // 3 colunas: saudação | semana ISO + garrafa do ano (o líquido é o que FALTA) | calendário a partir do domingo, navegável
+  // 3 colunas: saudação | semana ISO numa rosca (o arco é o que já passou do ano, em semanas) | calendário a partir do domingo, navegável
   const cal = await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"), t = document.querySelector("[data-hub-tempo]"); if (!c || !t) return null;
     const rc = c.getBoundingClientRect(), rt = t.getBoundingClientRect(), h = document.querySelector(".hub-h").getBoundingClientRect();
     return { sem: +t.querySelector("[data-hub-semana]").dataset.hubSemana, dsem: [...c.querySelectorAll(".hc-dsem")].map((x) => x.textContent).join(""), hoje: +(c.querySelector('[aria-current="date"]') || {}).textContent,
-      vazios: c.querySelectorAll(".hc-d.fora").length, resto: +t.querySelector("[data-hub-ano]").dataset.hubAno, dentro: rc.right <= innerWidth + 0.5 && rt.left >= -0.5,
+      vazios: c.querySelectorAll(".hc-d.fora").length, prog: +t.querySelector("[data-hub-prog]").dataset.hubProg, num: t.querySelector(".ht-meio b").textContent, falta: /para acabar/.test(t.textContent), dentro: rc.right <= innerWidth + 0.5 && rt.left >= -0.5,
       colunas: rt.left > h.right - 2 && rc.left > rt.right - 2 && Math.abs(rt.top - rc.top) < 2, mes: c.querySelector("[data-hub-cal-mes]").dataset.hubCalMes }; });
   const agora = new Date(); const tU = new Date(Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate())); tU.setUTCDate(tU.getUTCDate() + 4 - (tU.getUTCDay() || 7));
   const semIso = Math.ceil(((tU - Date.UTC(tU.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
-  const diaAno = Math.round((new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()) - new Date(agora.getFullYear(), 0, 1)) / 86400000) + 1, tot = new Date(agora.getFullYear(), 1, 29).getDate() === 29 ? 366 : 365;
-  checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.resto - (tot - diaAno) / tot * 100) < 0.2 && cal.dentro,
-    `${rot}: semana, garrafa ou calendário (${JSON.stringify(cal)}; semana ISO ${semIso}, faltam ${tot - diaAno} de ${tot})`);
-  if (largura > 900) checa(cal && cal.colunas, `${rot}: saudação, garrafa e calendário fora das 3 colunas`);
+  const semTot = await pag.evaluate((a) => isoSemana(new Date(a, 11, 28)), agora.getFullYear());
+  checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.prog - semIso / semTot * 100) < 0.2 && cal.num === String(semIso) && !cal.falta && cal.dentro,
+    `${rot}: semana, rosca ou calendário (${JSON.stringify(cal)}; semana ISO ${semIso} de ${semTot})`);
+  if (largura > 900) checa(cal && cal.colunas, `${rot}: saudação, rosca e calendário fora das 3 colunas`);
   if (largura > 900) { const alto = await pag.evaluate(() => Math.round(document.querySelector(".hub-top").getBoundingClientRect().height)); checa(alto <= 230, `${rot}: topo do Início alto demais (${alto}px)`); }
   // navegar no calendário: › vai ao mês seguinte, "Hoje" volta
   await pag.click("[data-hub-cal-prox]"); await pag.waitForTimeout(150);

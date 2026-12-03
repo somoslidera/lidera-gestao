@@ -703,34 +703,24 @@ body.dark .adm-fundo::after{border-color:rgba(214,190,140,.5);box-shadow:0 0 0 1
 @media(prefers-reduced-motion:reduce){.adm-fundo::after{animation:none}}
 .hub{max-width:1080px;margin:0 auto;padding:clamp(4px,2vh,24px) 0 40px}
 .hub-top{display:flex;justify-content:space-between;align-items:center;gap:16px 24px;flex-wrap:wrap;margin-bottom:26px}
-/* Início: 3 colunas — saudação | semana + garrafa do ano | calendário */
+/* Início: 3 colunas — saudação | semana do ano (rosca) | calendário */
 .hub-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch!important;gap:16px!important}
 .hub-top>div:first-child{align-self:center}
 .hub-tempo,.hub-cal{border-radius:20px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62));
   backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 2px rgba(16,32,63,.05),0 14px 40px rgba(16,32,63,.09);animation:hubEntra .5s cubic-bezier(.2,.8,.2,1) both}
 body.dark .hub-tempo,body.dark .hub-cal{border-color:rgba(255,255,255,.09);background:linear-gradient(160deg,rgba(30,42,70,.72),rgba(18,26,46,.56));box-shadow:0 1px 2px rgba(0,0,0,.4),0 18px 48px rgba(0,0,0,.4)}
-.hub-tempo{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:4px 12px;padding:12px 16px;align-items:center;animation-delay:60ms}
-.ht-sem{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;line-height:1}
-.ht-sem small{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.ht-sem b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-.ht-sem span{font-size:12px;color:var(--muted)}
-.ht-garrafa{width:68px;height:88px}
-.ht-garrafa svg{width:100%;height:100%;overflow:visible}
-.ht-vidro{fill:rgba(29,53,115,.04);stroke:var(--navy);stroke-width:1.6;stroke-linejoin:round}
-body.dark .ht-vidro{fill:rgba(255,255,255,.04);stroke:#8FA6D6}
-.ht-liq{animation:htEsvazia 1.6s cubic-bezier(.3,.7,.2,1) both .2s}
-@keyframes htEsvazia{from{transform:translateY(calc(-1 * var(--ht-desce)))}to{transform:none}}
-.ht-brilho{fill:rgba(255,255,255,.35)}
-body.dark .ht-brilho{fill:rgba(255,255,255,.12)}
-.ht-marca{stroke:var(--navy);stroke-width:1.4;opacity:.55}
-body.dark .ht-marca{stroke:#8FA6D6}
-.ht-tri{font:700 9.5px Inter,system-ui,sans-serif;fill:var(--muted);letter-spacing:.04em}
-.ht-tri.on{fill:var(--gold)}
-.ht-falta{display:flex;flex-direction:column;gap:1px;font-size:12.5px;color:var(--muted);line-height:1.2}
-.ht-falta b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1}
-.ht-falta span{color:var(--ink);font-weight:600}
-.ht-falta small{font-size:11.5px;margin-top:4px}
-@media(prefers-reduced-motion:reduce){.ht-liq,.hub-tempo,.hub-cal{animation:none}}
+.hub-tempo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 20px;animation-delay:60ms}
+.ht-tit{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);line-height:1}
+.ht-rosca{position:relative;width:116px;height:116px}
+.ht-rosca svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ht-trilho{fill:none;stroke:rgba(29,53,115,.10);stroke-width:10}
+body.dark .ht-trilho{stroke:rgba(255,255,255,.09)}
+.ht-arco{fill:none;stroke-width:10;stroke-linecap:round;animation:htEnche 1.4s cubic-bezier(.3,.7,.2,1) both .2s}
+@keyframes htEnche{from{stroke-dashoffset:var(--ht-c)}}
+.ht-meio{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ht-meio b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:40px;font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+.ht-meio span{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);margin-top:4px}
+@media(prefers-reduced-motion:reduce){.ht-arco,.hub-tempo,.hub-cal{animation:none}}
 .hub-cal{width:252px;padding:10px 14px 10px;animation-delay:120ms}
 .hc-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
 .hc-mes{display:flex;align-items:center;gap:2px;min-width:0}
@@ -754,7 +744,7 @@ body.dark .hc-nav button{background:rgba(255,255,255,.07)}
 .hc-d.fim{color:var(--muted)}
 .hc-d.hoje{color:#fff;font-weight:700;background:var(--gold);box-shadow:0 4px 10px rgba(164,138,87,.35)}
 @media(max-width:900px){.hub-top{grid-template-columns:1fr 1fr}.hub-top>div:first-child{grid-column:1/-1}.hub-cal{width:auto}}
-@media(max-width:600px){.hub-top{grid-template-columns:1fr}.hub-tempo{grid-template-columns:auto 1fr}}
+@media(max-width:600px){.hub-top{grid-template-columns:1fr}}
 .hub-eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .hub-h{font-size:clamp(28px,4.2vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:6px 0 6px;color:var(--ink)}
 .hub-sub{font-size:15px;color:var(--muted)}
@@ -15687,31 +15677,26 @@ const HUB_ICO={
 function hubContagem(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo);const orgs=(typeof ADMIN_ORGS!=='undefined'&&ADMIN_ORGS)||[];
   const ativos=orgs.filter(o=>!arqd(o)&&!dem(o)&&!(typeof grupoDe==='function'&&grupoDe(o)));return {ativos:ativos.length,arq:orgs.filter(o=>arqd(o)&&!dem(o)).length};}
 function hubSaudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
-/* Início, ao lado da saudação (3 colunas): (1) semana ISO + o ano numa garrafa que nasce cheia em 1º de janeiro e
-   esvazia até 31 de dezembro, com as marcas de trimestre na lateral, como um copo medidor; (2) calendário do mês
+/* Início, ao lado da saudação (3 colunas): (1) a semana ISO em destaque no meio de uma rosca que mostra quantas das
+   semanas do ano já passaram; (2) calendário do mês
    começando no domingo, com ‹ › para navegar e "Hoje" para voltar. Tudo pela data local do aparelho. */
 function isoSemana(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dia=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dia);
   const ini=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-ini)/86400000+1)/7);}
 function hubAno(){const d=new Date(),ano=d.getFullYear();const diaAno=Math.round((new Date(ano,d.getMonth(),d.getDate())-new Date(ano,0,1))/86400000)+1;
   const total=((ano%4===0&&ano%100!==0)||ano%400===0)?366:365;const falta=total-diaAno;return {d,ano,diaAno,total,falta,resto:falta/total,tri:Math.floor(d.getMonth()/3)+1};}
-function hubTempoHTML(){const a=hubAno();const sem=isoSemana(a.d);
-  // garrafa: corpo de y=40 (cheia) a y=112 (vazia); o líquido é o que FALTA do ano
-  const Y0=40,Y1=112,nivel=Y1-(Y1-Y0)*a.resto;const marca=q=>Y1-(Y1-Y0)*q;
-  const corpo='M26 6h12v20c0 5 14 9 14 20v62a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8V46c0-11 14-15 14-20z';
-  const faixas=[['T1',1,.75],['T2',.75,.5],['T3',.5,.25],['T4',.25,0]];
-  return `<aside class="hub-tempo" data-hub-tempo aria-label="Semana e ano">
-    <div class="ht-sem" data-hub-semana="${sem}" title="Semana ISO ${sem} de ${a.ano}"><small>Semana</small><b>${sem}</b><span>de ${isoSemana(new Date(a.ano,11,28))}</span></div>
-    <div class="ht-garrafa" data-hub-ano="${Math.round(a.resto*1000)/10}" role="img" aria-label="Faltam ${a.falta} dias para acabar ${a.ano}">
-      <svg viewBox="0 0 96 124" aria-hidden="true">
-        <defs><clipPath id="htClip"><path d="${corpo}"/></clipPath>
-          <linearGradient id="htLiq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6BE8C"/><stop offset="1" stop-color="#A48A57"/></linearGradient></defs>
-        <g clip-path="url(#htClip)"><rect class="ht-liq" x="0" y="${nivel.toFixed(1)}" width="64" height="${(124-nivel).toFixed(1)}" fill="url(#htLiq)" style="--ht-desce:${(nivel-Y0).toFixed(1)}px"/>
-          <rect class="ht-brilho" x="16" y="44" width="5" height="60" rx="2.5"/></g>
-        <path class="ht-vidro" d="${corpo}"/>
-        ${[.75,.5,.25].map(q=>`<line class="ht-marca" x1="52" x2="60" y1="${marca(q)}" y2="${marca(q)}"/>`).join('')}
-        ${faixas.map(([t,de,ate],k)=>`<text class="ht-tri${k+1===a.tri?' on':''}" x="64" y="${((marca(de)+marca(ate))/2+3.5).toFixed(1)}">${t}</text>`).join('')}
-      </svg></div>
-    <div class="ht-falta"><b>${a.falta}</b> dia${a.falta===1?'':'s'}<span>para acabar ${a.ano}</span><small>dia ${a.diaAno} de ${a.total}</small></div>
+function hubTempoHTML(){const a=hubAno();const sem=isoSemana(a.d),tot=isoSemana(new Date(a.ano,11,28));
+  // rosca: o arco é a parte do ano já percorrida, em semanas ISO (semana atual / semanas do ano)
+  const R=44,C=2*Math.PI*R,prog=Math.min(1,sem/tot),off=C*(1-prog);
+  return `<aside class="hub-tempo" data-hub-tempo aria-label="Semana do ano">
+    <div class="ht-tit">Semana</div>
+    <div class="ht-rosca" data-hub-semana="${sem}" data-hub-prog="${Math.round(prog*1000)/10}" role="img" aria-label="Semana ${sem} de ${tot} de ${a.ano}" title="Semana ISO ${sem} de ${tot} · ${a.ano}">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="htArco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D6BE8C"/><stop offset="1" stop-color="#A48A57"/></linearGradient></defs>
+        <circle class="ht-trilho" cx="50" cy="50" r="${R}"/>
+        <circle class="ht-arco" cx="50" cy="50" r="${R}" stroke="url(#htArco)" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" style="--ht-c:${C.toFixed(2)}"/>
+      </svg>
+      <div class="ht-meio"><b>${sem}</b><span>de ${tot}</span></div>
+    </div>
   </aside>`;}
 let HUB_CAL_DESLOC=0;
 function hubCalNav(n){HUB_CAL_DESLOC=n===0?0:HUB_CAL_DESLOC+n;hubCalTroca();}
