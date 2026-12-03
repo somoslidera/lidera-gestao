@@ -78,7 +78,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - **Chave é `id`, nunca nome.** Meios de pagamento, canais, armazéns e categorias têm `id` fixo; o nome é só rótulo e pode ser renomeado.
 - **Confirmação:** use `uxConfirma({titulo,texto,sim,nao,perigo},cb)`, não `confirm()`. Ação que apaga sempre pergunta.
 - **Filtros:** filtro com muitas opções usa `mselHTML(id,cfg)` (busca, contagem, folha de baixo no celular); lista longa ganha `buscaLista`.
-- **Aba, subaba, filtro e indicadores (#150, #51):** aba que troca de tela usa `abasHTML(itens,ativo,acao)` (fileira com linha de base, a ativa como orelha; rola de lado, nunca quebra linha); visão dentro da tela usa `subabasHTML(...)` (segmentado, como Lançamentos e Produção); filtro continua chip (`.pill-filter`). Os cartões de KPI do topo, com os chips de status logo abaixo, vão numa seção própria (`kpiSecHTML(corpo)` → `.kpi-sec`), separada da tabela. `tools/smoke/abas-kpis.mjs` confere.
+- **Aba, subaba, filtro e indicadores (#150, #51):** aba que troca de tela usa `abasHTML(itens,ativo,acao)` (fileira com linha de base, a ativa como orelha; rola de lado, nunca quebra linha); visão dentro da tela usa `subabasHTML(...)` (segmentado, como Lançamentos e Produção); filtro continua chip (`.pill-filter`). **Tela com dois ou mais blocos independentes vira subabas (`subabasHTML`), não uma página corrida de rolar** (ex.: Lançamentos; Configurações → Integrações e MCP). Os cartões de KPI do topo, com os chips de status logo abaixo, vão numa seção própria (`kpiSecHTML(corpo)` → `.kpi-sec`), separada da tabela. `tools/smoke/abas-kpis.mjs` confere.
 - **Ação principal** da tela fica em `#topActions` (`btn-primary`); Imprimir é secundário (`btn-ghost`). Barra com mais de 3 ações usa `ddMais`.
 - **Redesenho:** não redesenhe a tela inteira a cada tecla (perde o foco). Atualize só os totais, como em `bdRefresh`.
 - **Erros de tela** vão para `app_erros` (`errRegistrar`), que o admin vê.
@@ -216,7 +216,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - **Anexos:** `anexos-limpar` (limpeza agendada).
 - **Google Agenda e Meet:** reuniões da Gestão de Projetos.
 - **Bibliotecas por CDN:** supabase-js, pdf.js (DANFE e Plano de Guerra) e xlsx.
-- **Vitrine em Configurações → Integrações e MCP:** só mostra os apps (`INTEG_APPS`, logos em `assets/integracoes/`). As integrações em uso continuam configuradas em Financeiro › Parâmetros ("Configurar" leva lá); os conectores MCP estão marcados "Em breve" (primeiro uso interno da Lidera, depois clientes). Integração nova que entrar no ar muda de grupo ali.
+- **Configurações → Integrações e MCP** (vitrine, em 2 subabas): só mostra os apps (`INTEG_APPS`, logos em `assets/integracoes/`). Em Integrações, o estado deste restaurante vem das mesmas consultas de status dos cartões de Parâmetros (`integCarregarStatus`): corrente fechada = conectado, aberta = não conectado, nunca verde; "Configurar" leva a Financeiro › Parâmetros. Em MCP, tudo "Em breve". Fases e liberação do MCP são internas da Lidera e ficam no Painel Lidera, nunca no app do cliente. Integração nova entra em `INTEG_APPS` com o `fn` de status.
 
 ## O que nunca fazer
 

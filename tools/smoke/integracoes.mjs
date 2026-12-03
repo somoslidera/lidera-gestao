@@ -1,7 +1,7 @@
-// Teste de Configurações → Integrações e MCP (vitrine): a aba aparece em Configurações, lista as integrações em uso
-// (vendas e PDV, fiscal, bancos) como "Disponível" e os conectores MCP (assistentes de IA e apps do mercado) como "Em breve";
-// todo logo de assets/integracoes/ carrega (app sem logo mostra as iniciais); "Configurar" leva a Financeiro › Parâmetros na
-// seção certa; sem rolagem lateral, sem erro de JS e sem chamada ao banco, em 1280 e 390 px (e 1280 escuro).
+// Teste de Configurações → Integrações e MCP (vitrine em 2 subabas): a subaba Integrações mostra as 9 integrações com o
+// estado deste restaurante (corrente fechada/aberta, os estados do preview_mock), sem selo verde e sem o MCP junto; a subaba
+// MCP mostra os 15 conectores "Em breve"; nada das fases internas da Lidera aparece no app do cliente; todo logo de
+// assets/integracoes/ carrega (app sem logo mostra as iniciais); "Configurar" leva a Financeiro › Parâmetros na seção certa; sem rolagem lateral, sem erro de JS e sem chamada ao banco, em 1280 e 390 px (e 1280 escuro).
 // Prints em prints/integracoes-*.png.
 //
 //   python3 ../preview_build.py && node integracoes.mjs
@@ -52,26 +52,46 @@ async function rodar(largura, escuro) {
   const aba = pag.locator("#view .pill-filter button", { hasText: "Integrações e MCP" });
   checa(await aba.count() === 1, `${rot}: a aba "Integrações e MCP" não aparece em Configurações`);
   await aba.click(); await pag.waitForTimeout(600);
-  await pag.evaluate(() => Promise.all([...document.querySelectorAll("#view .ig-logo img")].map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))));
 
+  const esperaImgs = () => pag.evaluate(() => Promise.all([...document.querySelectorAll("#view .ig-logo img")].map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+  const subOn = () => pag.evaluate(() => (document.querySelector("#view .pill-filter.subabas button.on") || {}).textContent);
+
+  // subaba Integrações (padrão): estado deste restaurante com a corrente, nunca verde
+  checa(await subOn() === "Integrações", `${rot}: a subaba aberta não é Integrações (${await subOn()})`);
   const r = await pag.evaluate(() => {
-    const uso = [...document.querySelectorAll("[data-integracoes] .ig-app")], mcp = [...document.querySelectorAll("[data-mcp] .ig-app")];
-    const imgs = [...document.querySelectorAll("#view .ig-logo img")];
+    const apps = [...document.querySelectorAll("[data-integracoes] .ig-app")];
+    const st = Object.fromEntries(apps.map((a) => [a.dataset.integ, (a.querySelector("[data-integ-st]") || {}).dataset?.integSt]));
     return {
-      uso: uso.length, mcp: mcp.length, apps: INTEG_APPS.length,
-      usoDisp: uso.every((a) => /Disponível/.test(a.textContent)), mcpBreve: mcp.every((a) => /Em breve/.test(a.textContent)),
-      imgs: imgs.length, quebradas: imgs.filter((i) => !i.naturalWidth).map((i) => i.getAttribute("src")),
-      semLogo: [...document.querySelectorAll("#view .ig-logo.ig-ini")].filter((e) => !e.textContent.trim()).length,
+      n: apps.length, mcpJunto: !!document.querySelector("[data-mcp]"), fases: !!document.querySelector(".ig-fase"),
+      st, corrente: apps.every((a) => a.querySelector(".ig-st svg")),
+      verde: apps.some((a) => a.querySelector(".tag-green")),
       config: document.querySelectorAll("[data-integracoes] .gp-link").length,
+      interno: /uso interno|para os clientes/i.test(document.getElementById("view").textContent),
     };
   });
-  checa(r.uso >= 9 && r.mcp >= 10 && r.uso + r.mcp === r.apps, `${rot}: cartões (${JSON.stringify(r)})`);
-  checa(r.usoDisp && r.mcpBreve, `${rot}: selo errado (Disponível nas em uso, Em breve no MCP)`);
-  checa(r.imgs >= 12 && !r.quebradas.length, `${rot}: logo não carregou: ${r.quebradas.join(", ")}`);
-  checa(!r.semLogo, `${rot}: cartão sem logo nem iniciais`);
-  checa(r.config === r.uso, `${rot}: dono sem o "Configurar" em todas as integrações em uso (${r.config}/${r.uso})`);
-  checa(await sobra(pag) <= 1, `${rot}: rolagem lateral (${await sobra(pag)}px)`);
+  checa(r.n === 9 && !r.mcpJunto, `${rot}: subaba Integrações (${r.n} cartões, MCP junto: ${r.mcpJunto})`);
+  checa(r.st.cardapioweb === "on" && r.st.sefaz === "on" && r.st.santander === "on" && r.st.takeat === "off" && r.st.suitable === "nao" && r.st.ofx === "nao", `${rot}: estados do preview ${JSON.stringify(r.st)}`);
+  checa(r.corrente && !r.verde, `${rot}: estado sem corrente ou com selo verde`);
+  checa(r.config === 9, `${rot}: dono sem o "Configurar" em todas (${r.config}/9)`);
+  checa(!r.fases && !r.interno, `${rot}: fases internas da Lidera aparecem no app do cliente`);
+  checa(await sobra(pag) <= 1, `${rot}: rolagem lateral em Integrações (${await sobra(pag)}px)`);
   await pag.screenshot({ path: join(PRINTS, `integracoes-${largura}${escuro ? "-escuro" : ""}.png`), fullPage: true });
+
+  // subaba MCP: só "Em breve", logos carregam
+  await pag.locator("#view .pill-filter.subabas button", { hasText: "MCP" }).click(); await pag.waitForTimeout(400); await esperaImgs();
+  const m = await pag.evaluate(() => {
+    const apps = [...document.querySelectorAll("[data-mcp] .ig-app")], imgs = [...document.querySelectorAll("#view .ig-logo img")];
+    return { n: apps.length, breve: apps.every((a) => /Em breve/.test(a.textContent)), integJunto: !!document.querySelector("[data-integracoes]"),
+      imgs: imgs.length, quebradas: imgs.filter((i) => !i.naturalWidth).map((i) => i.getAttribute("src")),
+      semLogo: [...document.querySelectorAll("#view .ig-logo.ig-ini")].filter((e) => !e.textContent.trim()).length,
+      interno: /uso interno|para os clientes/i.test(document.getElementById("view").textContent) };
+  });
+  checa(m.n === 15 && m.breve && !m.integJunto, `${rot}: subaba MCP ${JSON.stringify(m)}`);
+  checa(m.imgs >= 12 && !m.quebradas.length, `${rot}: logo não carregou: ${m.quebradas.join(", ")}`);
+  checa(!m.semLogo && !m.interno, `${rot}: cartão sem logo/iniciais ou fase interna no MCP`);
+  checa(await sobra(pag) <= 1, `${rot}: rolagem lateral em MCP (${await sobra(pag)}px)`);
+  await pag.screenshot({ path: join(PRINTS, `integracoes-mcp-${largura}${escuro ? "-escuro" : ""}.png`), fullPage: true });
+  await pag.locator("#view .pill-filter.subabas button", { hasText: "Integrações" }).click(); await pag.waitForTimeout(300);
 
   // Configurar → Financeiro › Parâmetros › Bancos e conciliação
   await pag.locator('[data-integ="ofx"] .gp-link').click(); await pag.waitForTimeout(500);
