@@ -8,3 +8,5 @@ __pycache__/
 .DS_Store
 # agente noturno (GitHub Actions)
 .noite/
+# src/ gerado por tools/cortar.py: ainda não é commitado (#200; entra no corte da decisão 0001)
+/src/
