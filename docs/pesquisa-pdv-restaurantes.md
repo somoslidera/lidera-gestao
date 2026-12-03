@@ -176,7 +176,7 @@ Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são
 
 | Fase | Entrega |
 |---|---|
-| 0 · pré-requisito | Fontes do Flow PDV versionadas no repo (#9). |
+| 0 · pré-requisito | Fontes do Flow PDV versionadas no repo (#9). Abrir já o credenciamento da Lidera como desenvolvedora de PAF-NFC-e em SC (decisão de 03/12/2026: SC entra no lançamento). |
 | 1 · MVP vendável | NFC-e (Focus NFe via Edge Function) + Pix dinâmico integrado. Atende o RS para quem aceita Pix e dinheiro. Cartão numa maquininha não conectada só é legal fora do RS ou se a loja não aceitar cartão. Piloto com 1–2 restaurantes. |
 | 2 · cartão + margem | Cartão pela integração remota da Cielo (ponte Android só se precisar); impressão ESC/POS; envio ao Flow por venda (baixa de estoque, CMV e DRE do dia em tempo real). |
 | 3 · canais | Open Delivery (Keeta, 99Food), depois homologação no iFood. |
@@ -230,6 +230,7 @@ Conectar uma integração grava o nome do PDV sozinho. Então os 7 com nome são
 - **PDV na nuvem é permitido.** O Anexo II prevê PAF-NFC-e em nuvem (SaaS/Web) e traz requisitos técnicos (cerca de 50 páginas, com arquivo de registros assinado).
 - **O que não foi confirmado:** o cronograma de quando o estabelecimento passa a só poder usar PAF credenciado. Ele está no Anexo I, que não pôde ser lido.
 - **O que isso muda:** o Flow PDV pode estrear em RS, SP, MG e PR com API fiscal. SC exige credenciar a Lidera como desenvolvedora antes de vender lá.
+- **Decisão (03/12/2026): SC entra no lançamento.** O credenciamento começa na fase 0, e o Flow PDV precisa cumprir os requisitos do Anexo II do Ato DIAT 54/2026 (PAF-NFC-e em nuvem).
 
 **Pagamento ligado à nota fora do RS.** Nenhum dos seis estados tem regra com penalidade. Os estados com regra parecida são CE, GO, PB, RN e MT [coletado]. No plano nacional, a NT 2026.006 cria o grupo YC, que vincula a nota à transação de pagamento (split payment da Reforma). As datas de obrigatoriedade divergem entre as fontes [coletado].
 
