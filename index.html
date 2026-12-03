@@ -14300,7 +14300,7 @@ async function afterAuth(){
   PERFIL=perfil||{papel:'cliente',org_id:null};
   if(PERFIL.papel==='admin'||PERFIL.papel==='consultor'){IS_SUPER=(PERFIL.papel==='admin');MY_UID=uid;MY_LIMITE=(PERFIL.limite_clientes!=null?PERFIL.limite_clientes:5);MEMBRO_PERMS=null;
     // recarregar a página com um cliente aberto volta para o mesmo cliente e a mesma tela (por aba do navegador), não para o painel
-    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);if(!voltaOrg)adminModo='inicio';await showAdmin();
+    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);await showAdmin();
     if(voltaOrg){ROTA_PEND={alvo:voltaAlvo};await abrirCliente(voltaOrg);}}
   else{await entrarClienteRouter(uid,PERFIL.org_id,email);}
 }
@@ -15562,7 +15562,8 @@ const GP_DIAS_ATENCAO=15, GP_DIAS_CRITICO=30;
 const GP_AGUARDA='Aguardando plano de guerra';   // Onboarding terminou e o PDF do Plano de Guerra ainda não foi importado
 function gpFaseParaTarefa(i){return (i.etapa&&i.etapa!=='Sem plano'&&i.etapa!=='Concluído'&&i.etapa!==GP_AGUARDA)?i.etapa:'Outras';}
 const GP_TIPOS_REUNIAO=['Acompanhamento','Onboarding','Diagnóstico','Apresentação do Plano de Guerra','Entrega de etapa','Treinamento','Extra'];
-let adminModo=(function(){try{return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'gestao';}})();
+/* o painel abre no Início; só com um cliente aberto (F5) volta à última tela. Decidido aqui, fora do afterAuth (fluxo de autenticação intocado) */
+let adminModo=(function(){try{if(!sessionStorage.getItem('flow_adm_org'))return 'inicio';return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'inicio';}})();
 const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',tq:'',tst:'abertas',tgrp:'prazo',tplano:false};
 let GP=Object.assign({},GP_DEF,(function(){try{return JSON.parse(localStorage.getItem('flow_gp')||'{}');}catch(e){return {};}})());
 function gpPersist(){try{localStorage.setItem('flow_gp',JSON.stringify(GP));}catch(e){}}
