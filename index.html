@@ -14168,7 +14168,10 @@ async function afterAuth(){
   const uid=user.id, email=(user.email||'').toLowerCase();
   let perfil=null;try{perfil=(await sb.from('perfis').select('*').eq('id',uid).single()).data;}catch(e){}
   PERFIL=perfil||{papel:'cliente',org_id:null};
-  if(PERFIL.papel==='admin'||PERFIL.papel==='consultor'){IS_SUPER=(PERFIL.papel==='admin');MY_UID=uid;MY_LIMITE=(PERFIL.limite_clientes!=null?PERFIL.limite_clientes:5);MEMBRO_PERMS=null;showAdmin();}
+  if(PERFIL.papel==='admin'||PERFIL.papel==='consultor'){IS_SUPER=(PERFIL.papel==='admin');MY_UID=uid;MY_LIMITE=(PERFIL.limite_clientes!=null?PERFIL.limite_clientes:5);MEMBRO_PERMS=null;
+    // recarregar a página com um cliente aberto volta para o mesmo cliente e a mesma tela (por aba do navegador), não para o painel
+    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);await showAdmin();
+    if(voltaOrg){ROTA_PEND={alvo:voltaAlvo};await abrirCliente(voltaOrg);}}
   else{await entrarClienteRouter(uid,PERFIL.org_id,email);}
 }
 // Cliente-dono pode administrar VÁRIAS unidades (as que têm consultor_id = uid). Se tiver 2+, mostra o seletor de unidades.
@@ -14329,7 +14332,7 @@ function sairConfirma(){const pend=typeof CLOUD!=='undefined'&&CLOUD&&['pending'
   uxConfirma({titulo:'Sair do Flow?',aviso:pend,perigo:pend,sim:pend?'Sair mesmo assim':'Sair',nao:'Cancelar',
     texto:pend?'Há alterações que ainda não foram enviadas. Espere aparecer "Salvo" no topo antes de sair, ou elas podem ficar só neste aparelho.':'Para voltar, entre de novo com seu e-mail e senha.'},
     async()=>{if(pend){try{await saveNow();}catch(e){}}logout();});}
-async function logout(){if(sb)await sb.auth.signOut();CLOUD=false;ORG=null;PERFIL=null;location.reload();}
+async function logout(){try{sessionStorage.removeItem('flow_adm_org');}catch(e){}if(sb)await sb.auth.signOut();CLOUD=false;ORG=null;PERFIL=null;location.reload();}
 
 /* ---- TROCAR SENHA (logado · Configurações › Segurança) ---- */
 function secMsg(m,kind){const e=document.getElementById('sec_msg');if(!e)return;e.style.display='block';e.textContent=m;
@@ -16443,10 +16446,13 @@ async function apiRevogar(id,orgId){
   toast('Token revogado');apiModal(orgId);
 }
 async function toggleStatus(orgId,status){const novo=status==='suspenso'?'ativo':'suspenso';await sb.from('organizacoes').update({status:novo}).eq('id',orgId);toast(novo==='ativo'?'Acesso reativado':'Acesso suspenso');showAdmin();}
-async function abrirCliente(orgId){let org=null;try{org=(await sb.from('organizacoes').select('*').eq('id',orgId).single()).data;}catch(e){}if(!org)return toast('Erro ao abrir');if(org.dados&&org.dados._grupo)return toast('Este é o cliente-grupo: abra o app por uma das unidades.');
-  ORG=org;CLOUD_TS=org.atualizado_em||null;CLOUD_CONFLICT=false;SAVE_RETRY=0;CLOUD_BASE=_cloneDB(org.dados||{});DB=dbDaOrg(org);CLOUD=true;ADMIN_MODE=true;MEMBRO_PERMS=null;hideAdmin();bannerCloud();renderFoot();setSaveStatus('saved');
+/* cliente aberto pelo painel Lidera/consultor, lembrado só nesta aba (sessionStorage) para o recarregar da página não voltar ao painel */
+function admOrgAberta(){try{return sessionStorage.getItem('flow_adm_org')||null;}catch(e){return null;}}
+function admOrgLembra(id){try{if(id)sessionStorage.setItem('flow_adm_org',id);else sessionStorage.removeItem('flow_adm_org');}catch(e){}}
+async function abrirCliente(orgId){let org=null;try{org=(await sb.from('organizacoes').select('*').eq('id',orgId).single()).data;}catch(e){}if(!org){admOrgLembra(null);return toast('Erro ao abrir');}if(org.dados&&org.dados._grupo){admOrgLembra(null);return toast('Este é o cliente-grupo: abra o app por uma das unidades.');}
+  ORG=org;CLOUD_TS=org.atualizado_em||null;CLOUD_CONFLICT=false;SAVE_RETRY=0;CLOUD_BASE=_cloneDB(org.dados||{});DB=dbDaOrg(org);CLOUD=true;ADMIN_MODE=true;MEMBRO_PERMS=null;admOrgLembra(org.id);hideAdmin();bannerCloud();renderFoot();setSaveStatus('saved');
   document.querySelectorAll('#nav a[data-route]').forEach(a=>a.style.display='');go('dashboard');}
-function voltarAdmin(){CLOUD=false;ADMIN_MODE=false;ORG=null;CLOUD_TS=null;CLOUD_CONFLICT=false;const ss=document.getElementById('saveStatus');if(ss)ss.style.display='none';const bn=document.getElementById('cloudBanner');if(bn)bn.style.display='none';showAdmin();}
+function voltarAdmin(){admOrgLembra(null);CLOUD=false;ADMIN_MODE=false;ORG=null;CLOUD_TS=null;CLOUD_CONFLICT=false;const ss=document.getElementById('saveStatus');if(ss)ss.style.display='none';const bn=document.getElementById('cloudBanner');if(bn)bn.style.display='none';showAdmin();}
 
 /* ---- SUPER ADMIN · Consultores (revenda) ---- */
 function consBox(){let b=document.getElementById('consScreen');if(!b){b=document.createElement('div');b.id='consScreen';b.style.cssText='position:fixed;inset:0;z-index:260;background:var(--bg);overflow:auto';document.body.appendChild(b);}return b;}
