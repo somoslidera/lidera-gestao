@@ -846,12 +846,14 @@ body.dark ::-webkit-scrollbar-thumb{background:#33415F;border:2px solid transpar
 /* Abas fixas no topo (abasFixasAjusta): a fileira de abas e as subabas que abrem a tela ficam presas ao rolar, empilhadas;
    até 900 px quem rola é a página, então o topo (título e menu) também fica preso e as abas param logo abaixo dele.
    O fundo da página se estende para os lados e para baixo da barra (box-shadow recortado por clip-path) para o conteúdo
-   não aparecer atrás dela; a subaba não se estende para cima, senão cobriria a fileira de abas. */
+   não aparecer atrás dela; a subaba não se estende para cima, senão cobriria a fileira de abas. O fundo só entra com a
+   página rolada (.aba-presa, abasPresas): parada no topo, a barra é igual à de sempre. */
 @media screen and (max-width:900px){body .topbar{position:sticky;top:0}}
 @media screen{
-#view>.pill-filter.aba-fixa{position:sticky;z-index:6;background:var(--bg)}
-#view>.pill-filter.tabs.aba-fixa{box-shadow:inset 0 -1px 0 var(--line),0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax -8px -100vmax)}
-#view>.pill-filter.subabas.aba-fixa{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -8px -100vmax)}
+#view>.pill-filter.aba-fixa{position:sticky;z-index:6}
+#view>.pill-filter.tabs.aba-fixa.aba-presa{background-color:var(--bg)}
+#view>.pill-filter.tabs.aba-fixa.aba-presa{box-shadow:inset 0 -1px 0 var(--line),0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax -8px -100vmax)}
+#view>.pill-filter.subabas.aba-fixa.aba-presa{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -8px -100vmax)}
 .content{scroll-padding-top:var(--abas-alt,0px)}
 html{scroll-padding-top:var(--abas-alt-pag,0px)}
 }
@@ -11337,7 +11339,13 @@ function abasFixasAjusta(){const v=document.getElementById('view');if(!v)return;
   /* rolar até um elemento (scrollIntoView) para abaixo das barras presas */
   const r=document.documentElement,c=v.closest('.content');
   if(pag){const a=(topo+alt)+'px';if(r.style.getPropertyValue('--abas-alt-pag')!==a)r.style.setProperty('--abas-alt-pag',a);if(c)c.style.removeProperty('--abas-alt');}
-  else{if(c&&c.style.getPropertyValue('--abas-alt')!==alt+'px')c.style.setProperty('--abas-alt',alt+'px');r.style.removeProperty('--abas-alt-pag');}}
+  else{if(c&&c.style.getPropertyValue('--abas-alt')!==alt+'px')c.style.setProperty('--abas-alt',alt+'px');r.style.removeProperty('--abas-alt-pag');}
+  abasPresas();}
+/* fundo da barra presa só com a página rolada (quem rola: o .content no computador, a página até 900 px) */
+function abasPresas(){const v=document.getElementById('view');if(!v)return;const bs=v.querySelectorAll(':scope>.aba-fixa');if(!bs.length)return;
+  const rol=innerWidth<=900?document.scrollingElement:v.closest('.content'),presa=!!rol&&rol.scrollTop>0;
+  bs.forEach(b=>{if(b.classList.contains('aba-presa')!==presa)b.classList.toggle('aba-presa',presa);});}
+let _abasRaf=0;document.addEventListener('scroll',()=>{if(!_abasRaf)_abasRaf=requestAnimationFrame(()=>{_abasRaf=0;abasPresas();});},true);
 /* quanto o cabeçalho de tabela / barra de filtro precisa descer: o topo preso (quando a página rola) + as abas presas acima da tabela */
 function abasAltPara(t,rol){let a=0;
   if(!rol){const tb=document.querySelector('.topbar');if(tb&&tb.offsetParent!==null&&getComputedStyle(tb).position==='sticky'&&!t.closest('.modal,#adminScreen,#consScreen,#formAdminScreen'))a+=tb.offsetHeight;}
