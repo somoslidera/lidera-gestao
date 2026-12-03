@@ -18,6 +18,10 @@
   'use strict';
   if(typeof sb!=='undefined'&&sb)return;                       // nunca roda conectado a banco
 
+  /* Configurações → Integrações e MCP: o estado de cada integração vem do servidor; no preview, este restaurante
+     aparece conectado ao Cardápio Web, à Sefaz e ao Santander, com o Takeat configurado e desligado. */
+  window.flowPreviewInteg={cardapioweb:'on',sefaz:'on',santander:'on',takeat:'off'};
+
   /* gerador com semente fixa (mulberry32) */
   function semente(s){return function(){s|=0;s=(s+0x6D2B79F5)|0;var t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};}
   function r2(v){return Math.round((+v||0)*100)/100;}

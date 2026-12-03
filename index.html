@@ -2339,6 +2339,27 @@ body[data-tema=marinho]{--font-num:'Geist','Manrope',Inter,system-ui,sans-serif}
 .nm-item input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--navy)}
 .nm-chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 4px 22px}
 .nm-chip{font-size:12px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+/* Configurações → Integrações e MCP (vitrine) */
+.ig-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ig-app{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);min-width:0}
+.ig-logo{flex:0 0 40px;width:40px;height:40px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ig-logo img{width:24px;height:24px;display:block}
+.ig-logo.ig-ini{background:var(--bg);color:var(--navy);font:700 13px/1 var(--font-num);letter-spacing:.02em}
+body.dark .ig-logo.ig-ini{color:var(--ink)}
+.ig-txt{flex:1 1 0;min-width:0}
+.ig-nome{font-weight:600;font-size:14px;line-height:1.25}
+.ig-desc{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+.ig-pe{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.ig-grupo{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.ig-st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;border:1px solid transparent;white-space:nowrap}
+.ig-st svg{flex:0 0 auto}
+.ig-on{color:var(--navy);background:var(--blue-bg);border-color:var(--navy)}
+body.dark .ig-on{color:var(--ink)}
+.ig-nao{color:var(--muted);background:transparent;border:1px dashed var(--line)}
+.ig-off{color:var(--muted);background:var(--bg);border-color:var(--line)}
+.ig-erro{color:var(--red);background:var(--red-bg);border-color:var(--red)}
+.ig-legenda{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+@media(max-width:640px){.ig-grade{grid-template-columns:1fr}}
 @media(max-width:640px){.nm-item{min-height:44px}}
 .side-sair{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:auto;margin-bottom:12px;border-radius:8px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);transition:background-color .12s,border-color .12s,color .12s}
 .side-sair:hover{color:#fff;background:rgba(194,168,117,.22);border-color:var(--gold-soft)}
@@ -10234,9 +10255,87 @@ function navMenuCardHtml(){const oc=new Set(navOcultos());
       <div class="nm-chips">${obrig.map(t=>`<span class="nm-chip">${esc(t)}</span>`).join('')}</div></div>
     <div style="margin-top:16px"><button class="btn btn-ghost" data-nav-restaurar onclick="navRestaurar()">Restaurar padrão</button></div>
   </div>`;}
+/* ===================== CONFIGURAÇÕES → INTEGRAÇÕES E MCP =====================
+   Vitrine do cliente, em 2 subabas. "Integrações": os sistemas que já conversam com o Flow, com o estado
+   DESTE restaurante (corrente fechada = conectado, aberta = não conectado), lido das mesmas consultas de
+   status dos cartões de Financeiro › Parâmetros; "Configurar" leva para lá. "MCP": conectores que ainda vão
+   existir, só "Em breve". Fases e liberação do MCP são assunto interno da Lidera: ficam no Painel Lidera,
+   nunca aqui. Logo = arquivo em assets/integracoes/ (veja o LEIAME de lá); sem logo, as iniciais. */
+const INTEG_APPS=[
+ {id:'cardapioweb',nome:'Cardápio Web',ini:'CW',grupo:'vendas',desc:'Pedidos de balcão, mesa, delivery próprio, iFood e 99Food',prm:'estoque',fn:'cardapioweb-sync'},
+ {id:'takeat',nome:'Takeat',ini:'TK',grupo:'vendas',desc:'Comandas fechadas, de hora em hora',prm:'estoque',fn:'takeat-sync'},
+ {id:'suitable',nome:'Suitable',ini:'SU',grupo:'vendas',desc:'Pedidos pagos do PDV, a cada 15 minutos',prm:'estoque',fn:'suitable-sync'},
+ {id:'mpi',nome:'ERP MPi',ini:'MP',grupo:'vendas',desc:'Cupons fiscais e pedidos de venda',prm:'estoque',fn:'mpi-sync'},
+ {id:'instadelivery',nome:'InstaDelivery',ini:'ID',grupo:'vendas',desc:'Cada pedido chega na hora, por webhook',prm:'estoque',fn:'instadelivery-webhook'},
+ {id:'sefaz',nome:'Sefaz · NF-e',ini:'NF',grupo:'fiscal',desc:'Notas de compra emitidas para o CNPJ',prm:'estoque',fn:'nfe-sync'},
+ {id:'santander',nome:'Santander',ini:'SA',grupo:'bancos',desc:'Extrato pela API do banco, para a conciliação',prm:'bancos',banco:'santander'},
+ {id:'bradesco',nome:'Bradesco',ini:'BR',grupo:'bancos',desc:'Extrato pela API do banco, para a conciliação',prm:'bancos',banco:'bradesco'},
+ {id:'ofx',nome:'Extrato OFX',ini:'OFX',grupo:'bancos',desc:'Qualquer banco, pelo arquivo do internet banking',prm:'bancos',banco:'outro'},
+ {id:'claude',nome:'Claude',logo:'claude.svg',grupo:'ia',desc:'Assistente da Anthropic'},
+ {id:'chatgpt',nome:'ChatGPT',ini:'GPT',grupo:'ia',desc:'Assistente da OpenAI'},
+ {id:'gemini',nome:'Gemini',logo:'googlegemini.svg',grupo:'ia',desc:'Assistente do Google'},
+ {id:'copilot',nome:'Copilot',ini:'CO',grupo:'ia',desc:'Assistente da Microsoft'},
+ {id:'whatsapp',nome:'WhatsApp',logo:'whatsapp.svg',grupo:'mercado',desc:'Avisos e resumos do dia na conversa'},
+ {id:'ifood',nome:'iFood',logo:'ifood.svg',grupo:'mercado',desc:'Pedidos e repasses direto do portal'},
+ {id:'mercadopago',nome:'Mercado Pago',logo:'mercadopago.svg',grupo:'mercado',desc:'Vendas na maquininha e recebíveis'},
+ {id:'instagram',nome:'Instagram',logo:'instagram.svg',grupo:'mercado',desc:'Resultados das publicações do restaurante'},
+ {id:'googlesheets',nome:'Google Planilhas',logo:'googlesheets.svg',grupo:'mercado',desc:'Relatórios do Flow numa planilha'},
+ {id:'googledrive',nome:'Google Drive',logo:'googledrive.svg',grupo:'mercado',desc:'Notas, boletos e comprovantes'},
+ {id:'googlecalendar',nome:'Google Agenda',logo:'googlecalendar.svg',grupo:'mercado',desc:'Vencimentos e reuniões na agenda'},
+ {id:'gmail',nome:'Gmail',logo:'gmail.svg',grupo:'mercado',desc:'Notas e boletos que chegam por e-mail'},
+ {id:'notion',nome:'Notion',logo:'notion.svg',grupo:'mercado',desc:'Rotinas e documentos da equipe'},
+ {id:'zapier',nome:'Zapier',logo:'zapier.svg',grupo:'mercado',desc:'Automações com milhares de apps'},
+ {id:'make',nome:'Make',logo:'make.svg',grupo:'mercado',desc:'Automações visuais entre apps'}];
+const INTEG_GRUPOS=[
+ {id:'vendas',nome:'Vendas e PDV',sub:'integ'},{id:'fiscal',nome:'Fiscal',sub:'integ'},{id:'bancos',nome:'Bancos',sub:'integ'},
+ {id:'ia',nome:'Assistentes de IA',sub:'mcp'},{id:'mercado',nome:'Apps do mercado',sub:'mcp'}];
+const ICO_CORRENTE=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+const ICO_CORRENTE_ABERTA=`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71"/><path d="M8 2v3"/><path d="M2 8h3"/><path d="M16 19v3"/><path d="M19 16h3"/></svg>`;
+/* estado por integração: 'on' conectado · 'off' configurado e desligado · 'nao' não conectado · 'erro' com erro · undefined consultando */
+const INTEG_EST={on:['Conectado','ig-on',ICO_CORRENTE],off:['Desligado','ig-off',ICO_CORRENTE_ABERTA],erro:['Com erro','ig-erro',ICO_CORRENTE],nao:['Não conectado','ig-nao',ICO_CORRENTE_ABERTA]};
+let integSub='integ',integStatus=null,integStatusOrg=null;
+function integLogoHTML(a){const ini=esc((a.ini||a.nome.slice(0,2)).toUpperCase());return a.logo?`<span class="ig-logo"><img src="assets/integracoes/${esc(a.logo)}" alt="" loading="lazy" onerror="this.parentNode.classList.add('ig-ini');this.parentNode.textContent='${ini}'"></span>`
+  :`<span class="ig-logo ig-ini" aria-hidden="true">${ini}</span>`;}
+function integPodeConfigurar(){return rotaPodeTela('financeiro')&&!finSoLanc();}
+function integConfigurar(sec){paramSec=sec;try{localStorage.setItem('flow_param_sec',sec);}catch(e){}finTab='param';go('financeiro');}   // prmIr só redesenha; daqui precisa trocar de tela
+function integComBanco(){return typeof sb!=='undefined'&&sb&&typeof CLOUD!=='undefined'&&CLOUD&&typeof ORG!=='undefined'&&ORG;}
+async function integCarregarStatus(){
+  if(!integComBanco()){integStatus=Object.assign({},window.flowPreviewInteg||{});INTEG_APPS.forEach(a=>{if((a.fn||a.banco)&&!integStatus[a.id])integStatus[a.id]='nao';});integStatusOrg=null;return;}
+  const org=ORG.id,st={};
+  const pdv=INTEG_APPS.filter(a=>a.fn).map(async a=>{try{const r=await chamarFn(a.fn,{acao:'status',orgId:org});const c=r.data&&r.data.ok&&r.data.cfg;
+      st[a.id]=!(r.data&&r.data.ok)?undefined:!c?'nao':c.ultimo_erro&&c.ativo?'erro':c.ativo?'on':'off';}catch(e){}});
+  const bancos=(async()=>{try{const r=await chamarFn('banco-sync',{acao:'status',orgId:org});if(!(r.data&&r.data.ok))return;const cx=r.data.conexoes||[];
+      INTEG_APPS.filter(a=>a.banco).forEach(a=>{const cs=cx.filter(c=>c.banco===a.banco);
+        st[a.id]=!cs.length?'nao':cs.some(c=>c.ativo&&!c.ultimo_erro)||(a.banco==='outro')?'on':cs.some(c=>c.ultimo_erro)?'erro':'off';});}catch(e){}})();
+  await Promise.all([...pdv,bancos]);integStatus=st;integStatusOrg=org;}
+function integEstadoHTML(a){if(!integPodeConfigurar())return '';
+  const e=integStatus&&integStatus[a.id];if(!integStatus)return `<span class="ig-st ig-nao">Consultando…</span>`;
+  const E=INTEG_EST[e];if(!E)return `<span class="ig-st ig-nao" title="Não foi possível consultar agora">—</span>`;
+  return `<span class="ig-st ${E[1]}" data-integ-st="${e}">${E[2]}${E[0]}</span>`;}
+function integAppHTML(a){const integ=!!(a.fn||a.banco),cfg=integ&&integPodeConfigurar();
+  return `<div class="ig-app" data-integ="${esc(a.id)}">${integLogoHTML(a)}<div class="ig-txt"><div class="ig-nome">${esc(a.nome)}</div><div class="ig-desc">${esc(a.desc)}</div>
+    <div class="ig-pe">${integ?integEstadoHTML(a):'<span class="tag tag-gray">Em breve</span>'}${cfg?`<a class="gp-link" style="font-size:12.5px" onclick="integConfigurar('${esc(a.prm)}')">Configurar</a>`:''}</div></div></div>`;}
+function integGruposHTML(sub){return INTEG_GRUPOS.filter(g=>g.sub===sub).map(g=>{const apps=INTEG_APPS.filter(a=>a.grupo===g.id);
+  return apps.length?`<div class="ig-grupo">${esc(g.nome)}</div><div class="ig-grade">${apps.map(integAppHTML).join('')}</div>`:'';}).join('');}
+function integPaginaHTML(){
+  const pode=integPodeConfigurar();
+  if(pode&&(!integStatus||(integComBanco()&&integStatusOrg!==ORG.id))){integStatus=null;integCarregarStatus().then(()=>{if(current==='conta'&&contaTab==='integ'&&integSub==='integ')viewConta();});}
+  const sub=subabasHTML([['integ','Integrações'],['mcp','MCP']],integSub,k=>`integSub='${k}';viewConta()`,{rot:'Integrações e MCP'});
+  const corpo=integSub==='mcp'?`<div class="card card-pad" style="max-width:980px" data-mcp>
+      <div class="section-head"><div style="display:flex;gap:12px;align-items:flex-start">${integLogoHTML({nome:'MCP',logo:'modelcontextprotocol.svg',ini:'MCP'})}<div>
+        <div class="ttl">Conectores MCP · em breve</div>
+        <div class="desc">Em breve você vai poder ligar o seu assistente de IA e os apps que já usa ao Flow. Aí é só perguntar "como foi o CMV da semana?" e ele responde com os números do seu restaurante, respeitando o que cada pessoa da equipe pode ver.</div></div></div></div>
+      ${integGruposHTML('mcp')}
+      <div class="desc" style="margin-top:14px;font-size:11.5px">Os nomes e logos pertencem às respectivas empresas e aparecem só para identificar cada app. A lista pode mudar até o lançamento.</div></div>`
+    :`<div class="card card-pad" style="max-width:980px" data-integracoes>
+      <div class="section-head"><div><div class="ttl">Integrações</div>
+        <div class="desc">${pode?'Sistemas que conversam com o Flow e se este restaurante está conectado a cada um. "Configurar" abre Financeiro › Parâmetros.':'Sistemas que conversam com o Flow. Quem cuida do Financeiro do restaurante liga e desliga cada um.'}</div></div></div>
+      ${pode?`<div class="ig-legenda"><span class="ig-st ig-on">${ICO_CORRENTE}Conectado</span><span class="ig-st ig-nao">${ICO_CORRENTE_ABERTA}Não conectado</span></div>`:''}
+      ${integGruposHTML('integ')}</div>`;
+  return sub+corpo;}   // a subaba é filha direta da tela, para ficar presa ao rolar (abas fixas)
 function viewConta(){
   DB.conta=DB.conta||{};const c=DB.conta;
-  const tabs=[['conta','Conta'],['negocio','Dados do negócio'],['seg','Segurança'],['plano','Plano e cobrança'],['priv','Privacidade'],['aparencia','Aparência'],['menu','Menu lateral']];
+  const tabs=[['conta','Conta'],['negocio','Dados do negócio'],['integ','Integrações e MCP'],['seg','Segurança'],['plano','Plano e cobrança'],['priv','Privacidade'],['aparencia','Aparência'],['menu','Menu lateral']];
   let body='';
   if(contaTab==='conta')body=`<div class="card card-pad" style="max-width:740px">
     <div class="section-head"><div><div class="ttl">Conta</div><div class="desc">Suas informações, usadas em comunicações e identificação</div></div></div>
@@ -10269,6 +10368,7 @@ function viewConta(){
       <span class="tag tag-green">Ativo</span></div></div>`;
   else if(contaTab==='menu')body=navMenuCardHtml();
   else if(contaTab==='negocio')body=dnPaginaApp();
+  else if(contaTab==='integ')body=integPaginaHTML();
   else body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Privacidade</div><div class="desc" style="margin-bottom:16px">Controle dos seus dados</div>
     <div style="font-size:13.5px;color:var(--muted);margin-bottom:16px">Todos os dados ficam armazenados localmente no seu navegador. Você pode exportar um backup ou apagar tudo a qualquer momento.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -10277,7 +10377,7 @@ function viewConta(){
       <button class="btn btn-ghost" onclick="comecarVazio()">Começar do zero</button>
       <button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="if(confirm('Restaurar os dados de exemplo? Seus dados atuais serão substituídos.')){localStorage.removeItem(STORE_KEY);location.reload();}">${icoTrash} Restaurar exemplo</button>
     </div></div>`;
-  $('#view').innerHTML=`<div class="pill-filter" style="margin-bottom:18px">${tabs.map(([k,l])=>`<button class="${contaTab===k?'on':''}" onclick="contaTab='${k}';viewConta()">${l}</button>`).join('')}</div>${body}`;
+  $('#view').innerHTML=abasHTML(tabs,contaTab,k=>`contaTab='${k}';viewConta()`,{cls:'no-print',rot:'Abas de Configurações'})+body;
 }
 
 /* ===================== MAPA DO BUFFET (nativo · usa nossas fichas) ===================== */
