@@ -3,6 +3,7 @@
 - **Status:** Proposta (falta o OK da Lidera, dona do código)
 - **Data:** 03/12/2026
 - **Quem decidiu:** Founder da Adventure, em entrevista (`/grill-with-docs`). Registro interno: D26 no `lidera-interno`.
+- **EPIC:** #167, entrega 2 (esta é a conversa de decisão que ela pedia).
 
 ## Contexto
 
@@ -29,7 +30,7 @@ Merge na `main` é deploy em produção. Uma aba aberta com código antigo conti
 - O `index.html` montado **continua commitado** na `main`, e o workflow "Publicar site" não muda. Só uma coisa muda por vez.
 - Uma checagem no PR falha se o `index.html` não bater com o que o `src/` monta. Quem editar o `index.html` direto fica com o check vermelho.
 
-Organização, pelas áreas do menu do app:
+Organização pelas áreas do menu, que são os módulos do produto (taxonomia da EPIC #167):
 
 ```
 src/
@@ -38,19 +39,22 @@ src/
   css/               cortado nos blocos existentes (base, celular, impressão, tema…)
   body.html          menu lateral e esqueleto
   js/
-    nucleo/          motor de cálculo, save/cloudCommit/merge3, normData, roteador, menu
-    financeiro/      lançamentos, DRE, fluxo, boletos, contas, folha
-    estoque/
-    fichas/          fichas, ficha modular, engenharia de menu
-    insumos/
-    rh/              cargos, POPs
-    checklists/
-    dashboard/
-    parametros/
-    admin/
+    nucleo/          o que todos usam: salvar e mesclar (save, cloudCommit, merge3),
+                     normData, motor de cálculo, rotas, menu, permissões, formatação e escape
+    inicio/          dashboard
+    financeiro/      lançamentos, contas, boletos, fluxo, folha
+    compras-estoque/ produtos e insumos, compras, estoque
+    cardapio-producao/ fichas, ficha modular, engenharia de menu, buffet, produção
+    relatorios/      DRE, DFC, DRE global
+    equipe/          cargos, checklists, POPs
+    consultoria/     painel Lidera, gestão de projetos, formação
+    addons/          NF-e Sefaz, leitura por IA, integrações
+    configuracoes/   parâmetros, aparência, usuários
   dados/             CARGO_DEFAULTS, POP_DEFAULTS e outros textos fixos
 MAPA.md              gerado: função → arquivo:linha
 ```
+
+Quando uma seção serve a dois módulos, ela fica no módulo da tela que a chama primeiro, e o `MAPA.md` resolve a busca. Mover uma seção de pasta depois é barato: o check byte a byte continua valendo.
 
 - Cada arquivo tem no máximo ~1.000 linhas, sempre cortado num banner, nunca no meio de uma seção.
 - O `MAPA.md` é gerado pelo `montar.py` e conferido no PR. O assistente lê o mapa e abre só o trecho que precisa.
