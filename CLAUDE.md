@@ -216,6 +216,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 - **Anexos:** `anexos-limpar` (limpeza agendada).
 - **Google Agenda e Meet:** reuniões da Gestão de Projetos.
 - **Bibliotecas por CDN:** supabase-js, pdf.js (DANFE e Plano de Guerra) e xlsx.
+- **Vitrine em Configurações → Integrações e MCP:** só mostra os apps (`INTEG_APPS`, logos em `assets/integracoes/`). As integrações em uso continuam configuradas em Financeiro › Parâmetros ("Configurar" leva lá); os conectores MCP estão marcados "Em breve" (primeiro uso interno da Lidera, depois clientes). Integração nova que entrar no ar muda de grupo ali.
 
 ## O que nunca fazer
 
