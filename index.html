@@ -624,7 +624,9 @@ body.dark #adminScreen.hub-on .adm-top{background:rgba(6,10,21,.45);border-botto
 .adm-voltar:hover:not(:disabled){border-color:var(--gold-soft)}
 .adm-voltar:disabled{opacity:.38;cursor:default}
 .adm-voltar:focus-visible,.adm-marca:focus-visible,.adm-nav button:focus-visible,.adm-sair:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.adm-marca{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;padding:4px 2px}
+.adm-marca{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;padding:6px 8px;margin-left:-6px;border-radius:10px;transition:background-color .12s}
+.adm-marca:hover{background:rgba(29,53,115,.06)}
+body.dark .adm-marca:hover{background:rgba(255,255,255,.06)}
 .adm-marca span{font-size:13px;font-weight:600;color:var(--gold);letter-spacing:0}
 .adm-nav{flex:1 1 auto;min-width:0;display:flex;justify-content:flex-start;gap:2px;overflow-x:auto;scrollbar-width:none}
 /* centro "seguro": com espaço fica no meio; sem espaço encosta no início e rola (justify-content:center esconderia o 1º item atrás da marca) */
@@ -15621,13 +15623,13 @@ const ADM_ICO={inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
   sair:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 17l5-5-5-5"/><path d="M19 12H9"/></svg>'};
 function admOv(id){const e=document.getElementById(id);return !!e&&e.style.display==='block';}
 function admTelaAtual(){if(admOv('formAdminScreen'))return 'educacao';if(admOv('consScreen'))return 'consultores';return adminModo||'inicio';}
-function admNav(){return [{id:'inicio',t:'Início',c:'Início'},{id:'gestao',t:'Gestão de projetos',c:'Gestão'},{id:'clientes',t:'Clientes',c:'Clientes'},IS_SUPER?{id:'educacao',t:'Educação',c:'Educação'}:null,{id:'uso',t:'Uso',c:'Uso'},{id:'config',t:'Configurações',c:'Ajustes'}].filter(Boolean);}
+function admNav(){return [{id:'gestao',t:'Gestão de projetos',c:'Gestão'},{id:'clientes',t:'Clientes',c:'Clientes'},IS_SUPER?{id:'educacao',t:'Educação',c:'Educação'}:null,{id:'uso',t:'Uso',c:'Uso'},{id:'config',t:'Configurações',c:'Ajustes'}].filter(Boolean);}
 function admPodeVoltar(){const t=admTelaAtual();return t!=='inicio'||!!adminSel||ADM_PILHA.length>0;}
 function admTopoHTML(){const t=admTelaAtual();const at=t==='consultores'?'config':t;
   return `<div class="adm-top-in">
     <div class="adm-top-l"><button type="button" class="adm-voltar" data-adm-voltar onclick="admVoltar()" ${admPodeVoltar()?'':'disabled'} title="Voltar" aria-label="Voltar">${ADM_ICO.voltar}<span>Voltar</span></button>
-      <button type="button" class="adm-marca" onclick="admIr('inicio')" title="Início do painel">Flow <span>· ${IS_SUPER?'Painel Lidera':'Meu Painel'}</span></button></div>
-    <nav class="adm-nav" aria-label="Painel">${admNav().map(n=>`<button type="button" data-adm-nav="${n.id}" ${n.id===at?'aria-current="page"':''} onclick="admIr('${n.id}')">${n.id==='inicio'?ADM_ICO.inicio:HUB_ICO[n.id]}<span class="l-full">${n.t}</span><span class="l-curta">${n.c}</span></button>`).join('')}</nav>
+      <button type="button" class="adm-marca" data-adm-inicio onclick="admIr('inicio')" ${t==='inicio'?'aria-current="page"':''} title="Ir para o Início do painel" aria-label="Flow · Início do painel">Flow <span>· ${IS_SUPER?'Painel Lidera':'Meu Painel'}</span></button></div>
+    <nav class="adm-nav" aria-label="Painel">${admNav().map(n=>`<button type="button" data-adm-nav="${n.id}" ${n.id===at?'aria-current="page"':''} onclick="admIr('${n.id}')">${HUB_ICO[n.id]}<span class="l-full">${n.t}</span><span class="l-curta">${n.c}</span></button>`).join('')}</nav>
     <div class="adm-top-r"><button type="button" class="adm-tema" data-adm-tema onclick="admTema()" title="${document.body.classList.contains('dark')?'Usar o tema claro':'Usar o tema escuro'}" aria-label="${document.body.classList.contains('dark')?'Usar o tema claro':'Usar o tema escuro'}">${document.body.classList.contains('dark')?icoSun:icoMoon}</button><button type="button" class="adm-sair" data-adm-sair onclick="logout()" title="Sair" aria-label="Sair">${ADM_ICO.sair}<span>Sair</span></button></div>
   </div>`;}
 function admTopoAjusta(){document.querySelectorAll('[data-adm-top] .adm-top-in').forEach(t=>{const nav=t.querySelector('.adm-nav');if(!nav)return;t.classList.remove('compacta','icones');

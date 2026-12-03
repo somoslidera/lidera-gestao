@@ -1,8 +1,8 @@
 // Teste do Início do Painel Lidera (hub, 03/12/2026): depois do login de admin/consultor, a primeira tela é o Início,
 // com cards amplos (Gestão de projetos, Clientes, Educação, Uso e Configurações) sobre o fundo orbital.
 // Em 1280, 1024 e 390 px, claro e escuro: os 5 cards à vista e sem corte, sem rolagem lateral, nada em serifa; cada card
-// leva à área certa (Educação abre a Formação) e "Início" na barra volta ao hub; Configurações do painel troca claro/escuro.
-// Barra canônica: a MESMA barra (Voltar · marca · Início, Gestão, Clientes, Educação, Uso, Configurações · Sair), na mesma
+// leva à área certa (Educação abre a Formação) e a marca "Flow" na barra volta ao hub; Configurações do painel troca claro/escuro.
+// Barra canônica: a MESMA barra (Voltar · marca, que leva ao Início · Gestão, Clientes, Educação, Uso, Configurações · Sair), na mesma
 // posição e altura, em todas as telas do painel (inclusive Formação e Consultores), com a tela atual marcada; o Voltar
 // fica inativo só no Início sem histórico, fecha o cliente aberto e refaz o caminho. Prints em prints/hub-*.png.
 //
@@ -80,10 +80,10 @@ async function rodar(largura, modo) {
   // barra canônica: retrato da barra numa tela (itens, tela marcada, posição, Voltar)
   const barra = (sel) => pag.evaluate((sel) => { const scr = document.querySelector(sel); const t = scr && scr.querySelector("[data-adm-top]"); if (!t) return null; const r = t.getBoundingClientRect(); const v = t.querySelector("[data-adm-voltar]");
     const nv = t.querySelector(".adm-nav"), rn = nv.getBoundingClientRect();
-    return { itens: [...t.querySelectorAll("[data-adm-nav]")].map((b) => b.dataset.admNav).join(","), atual: (t.querySelector('[aria-current="page"]') || {}).dataset?.admNav || "", top: Math.round(r.top), alto: Math.round(r.height),
+    return { itens: [...t.querySelectorAll("[data-adm-nav]")].map((b) => b.dataset.admNav).join(","), atual: (t.querySelector('.adm-nav [aria-current="page"]') || {}).dataset?.admNav || "", marcaInicio: t.querySelector("[data-adm-inicio]")?.getAttribute("aria-current") === "page", top: Math.round(r.top), alto: Math.round(r.height),
       voltar: !!v && !v.disabled, sair: !!t.querySelector("[data-adm-sair]") && !!t.querySelector("[data-adm-tema]"), sobra: scr.scrollWidth - scr.clientWidth, navDentro: rn.right <= innerWidth + 1 && rn.left >= -1 && (innerWidth <= 900 || nv.scrollWidth <= nv.clientWidth + 1) }; }, sel);   // no computador a navegação inteira cabe (sem "Co…")
   const b0 = await barra("#adminScreen");
-  checa(b0 && b0.itens === "inicio,gestao,clientes,educacao,uso,config" && b0.atual === "inicio" && !b0.voltar && b0.sair && b0.top === 0 && b0.navDentro, `${rot}: barra no Início (${JSON.stringify(b0)})`);
+  checa(b0 && b0.itens === "gestao,clientes,educacao,uso,config" && b0.atual === "" && b0.marcaInicio && !b0.voltar && b0.sair && b0.top === 0 && b0.navDentro, `${rot}: barra no Início (${JSON.stringify(b0)})`);
   const igual = (b, nome, atual) => checa(b && b0 && b.itens === b0.itens && b.atual === atual && b.top === b0.top && b.alto === b0.alto && b.sair && b.navDentro && b.sobra <= 1, `${rot}: barra diferente em ${nome} (${JSON.stringify(b)} × ${JSON.stringify(b0)})`);
 
   // cada card leva à área certa, com a mesma barra; "Início" na barra volta
@@ -102,7 +102,7 @@ async function rodar(largura, modo) {
       checa(await pag.evaluate(() => document.body.classList.contains("dark")) !== antes, `${rot}: Aparência não trocou claro/escuro`);
       await pag.locator(".adm-cfg-it", { hasText: "Aparência" }).locator("button").click(); await pag.waitForTimeout(250);
     }
-    await pag.click('#adminScreen [data-adm-nav="inicio"]'); await pag.waitForTimeout(400);
+    await pag.click('#adminScreen [data-adm-inicio]'); await pag.waitForTimeout(400);
     checa(await pag.evaluate(() => adminModo === "inicio" && document.getElementById("adminScreen").classList.contains("hub-on")), `${rot}: "Início" da barra não voltou ao hub depois de ${id}`);
   }
   // Voltar refaz o caminho: Início → Uso → Configurações → Consultores ‹ Configurações ‹ Uso ‹ Início
@@ -119,14 +119,14 @@ async function rodar(largura, modo) {
   checa(await pag.evaluate(() => !!adminSel), `${rot}: não abriu um cliente da lista`);
   await pag.click("#adminScreen [data-adm-voltar]"); await pag.waitForTimeout(400);
   checa(await pag.evaluate(() => !adminSel && adminModo === "clientes"), `${rot}: Voltar com cliente aberto não voltou à lista`);
-  await pag.click('#adminScreen [data-adm-nav="inicio"]'); await pag.waitForTimeout(400);
+  await pag.click('#adminScreen [data-adm-inicio]'); await pag.waitForTimeout(400);
   // Educação abre a Formação em Gestão (só a Lidera)
   await pag.click('[data-hub-card="educacao"]'); await pag.waitForTimeout(600);
   checa(await pag.evaluate(() => { const f = document.getElementById("formAdminScreen"); return !!f && f.style.display !== "none"; }), `${rot}: Educação não abriu a Formação`);
   igual(await barra("#formAdminScreen"), "Formação", "educacao");
   await pag.screenshot({ path: join(PRINTS, `hub-barra-formacao-${largura}-${modo}.png`) });
   // da Formação, a barra leva a outra área e fecha a Formação
-  await pag.click('#formAdminScreen [data-adm-nav="inicio"]'); await pag.waitForTimeout(700);
+  await pag.click('#formAdminScreen [data-adm-inicio]'); await pag.waitForTimeout(700);
   checa(await pag.evaluate(() => admTelaAtual() === "inicio" && document.getElementById("formAdminScreen").style.display === "none" && document.getElementById("adminScreen").style.display !== "none"), `${rot}: da Formação, Início da barra não voltou ao hub`);
   // teclado: Enter num card
   await pag.focus('[data-hub-card="clientes"]'); await pag.keyboard.press("Enter"); await pag.waitForTimeout(400);
