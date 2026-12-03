@@ -1,7 +1,9 @@
-// Teste dos indicadores e do Funil da Lista de Compras (#217): na subaba Comprar, os indicadores (total da compra, orçamento
+// Teste dos indicadores e do Funil da Lista de Compras (#217): na subaba Comprar, os indicadores (presos no topo no computador;
+// no celular rolam com a página) (total da compra, orçamento
 // da semana, no crítico, pedidos e aguardando chegada) batem com a lista; "No crítico" filtra a lista e "Ver todos" limpa;
 // "Aguardando chegada" abre Comprados. O seletor de visões troca Pedido ↔ Funil, e a escolha fica no aparelho. O Funil tem
-// 4 colunas (Em espera → Comprar → Comprado → Chegou) com as mesmas contagens; "Incluir na compra", "Comprado" e "Desfazer"
+// 4 colunas (Em espera → Comprar → Comprado → Chegou) com as mesmas contagens, numa altura que enche a tela abaixo das barras
+// presas (a coluna comprida rola por dentro); "Incluir na compra", "Comprado" e "Desfazer"
 // passam o item de etapa, e arrastar (computador) também; "Imprimir lista" no Funil imprime o pedido e volta ao Funil.
 // Sem emoji, sem rolagem lateral e sem erro de JS, em 1280 e 390 px. Prints em prints/lista-funil-*.png.
 //
@@ -59,6 +61,12 @@ for (const w of [1280, 390]) {
   checa(K.entre, `${w}: os indicadores não ficam entre as subabas e os filtros`);
   checa(+K.crit > 0, `${w}: preview sem item no crítico (${K.crit})`);
   await pag.screenshot({ path: join(PRINTS, `lista-funil-pedido-${w}.png`) });
+  // indicadores presos (computador) logo abaixo das subabas; no celular, rolam com a página
+  const kp = await pag.evaluate(async () => { const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content"); rol.scrollTop = 3000; await new Promise((ok) => setTimeout(ok, 450));
+    const k = document.querySelector("#view .lc-kpi-sec"), sub = document.querySelector("#view>.pill-filter.subabas"); const r = { fixa: k.classList.contains("aba-fixa"), kTop: Math.round(k.getBoundingClientRect().top), subFim: Math.round(sub.getBoundingClientRect().bottom) };
+    rol.scrollTop = 0; await new Promise((ok) => setTimeout(ok, 200)); return r; });
+  if (w > 640) checa(kp.fixa && Math.abs(kp.kTop - kp.subFim) <= 2, `${w}: indicadores não ficaram presos abaixo das subabas ${JSON.stringify(kp)}`);
+  else checa(!kp.fixa && kp.kTop < kp.subFim, `${w}: no celular os indicadores deviam rolar com a página ${JSON.stringify(kp)}`);
   // No crítico filtra; Ver todos limpa
   await pag.locator('#view .lc-kpi[data-kpi="critico"]').click(); await pag.waitForTimeout(400);
   const fc = await pag.evaluate(() => ({ ids: [...document.querySelectorAll("#view .lc-ped tbody tr[data-id]")].map((tr) => lcNivel(lcItem(tr.dataset.id))), aviso: !!document.querySelector("#view .lc-filtro-crit"), on: document.querySelector('#view .lc-kpi[data-kpi="critico"]').classList.contains("on") }));
@@ -81,6 +89,14 @@ for (const w of [1280, 390]) {
   checa(JSON.stringify(F.cols) === JSON.stringify(["espera", "comprar", "comprado", "chegou"]) && !F.sub && F.visao === "funil", `${w}: Funil fora do lugar ${JSON.stringify(F)}`);
   checa(F.espera[0] === F.espera[1] && F.comprar[0] === F.comprar[1] && F.comprado[0] === F.comprado[1] && F.chegou > 0, `${w}: contagens do Funil não batem ${JSON.stringify(F)}`);
   checa((await lado(pag)) <= 1, `${w}: Funil com rolagem lateral da página`);
+  // o quadro ocupa o que sobra da tela: rolando até o fim, para embaixo das barras presas; a coluna comprida rola por dentro
+  const qd = await pag.evaluate(async () => { const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content"); rol.scrollTop = 99999; await new Promise((ok) => setTimeout(ok, 450));
+    const f = document.querySelector("#view .lc-funil"), fixas = [...document.querySelectorAll("#view>.aba-fixa")], tb = document.querySelector(".topbar");
+    const pilha = fixas.length ? Math.max(...fixas.map((b) => b.getBoundingClientRect().bottom)) : (innerWidth <= 900 ? tb.getBoundingClientRect().bottom : rol.getBoundingClientRect().top);
+    const b = document.querySelector('#view .lc-fcol[data-etapa="espera"] .lc-fcol-b'); const antes = b.scrollTop; b.scrollTop = 200; await new Promise((ok) => setTimeout(ok, 100));
+    const r = { fTop: Math.round(f.getBoundingClientRect().top), pilha: Math.round(pilha), fBot: Math.round(f.getBoundingClientRect().bottom), vis: Math.round(innerWidth <= 900 ? innerHeight : rol.getBoundingClientRect().bottom), colRola: b.scrollTop > antes, oy: getComputedStyle(b).overflowY };
+    b.scrollTop = 0; rol.scrollTop = 0; return r; });
+  checa(qd.fTop >= qd.pilha - 2 && qd.fTop <= qd.pilha + 24 && qd.fBot <= qd.vis + 2 && qd.colRola && qd.oy === "auto", `${w}: o quadro do Funil não para embaixo das barras ou a coluna não rola por dentro ${JSON.stringify(qd)}`);
   checa(!EMO.test(await pag.locator("#view").innerText()), `${w}: emoji no Funil`);
   await pag.screenshot({ path: join(PRINTS, `lista-funil-${w}.png`) });
   // a visão fica no aparelho

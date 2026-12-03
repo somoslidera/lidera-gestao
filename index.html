@@ -428,13 +428,13 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .lc-kpi .k-sub{color:var(--muted)}
 .lc-filtro-crit{font-size:13px;color:var(--red);margin:-4px 0 10px}
 /* Lista de Compras: Funil (Em espera → Comprar → Comprado → Chegou) */
-.lc-funil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
-.lc-fcol{background:var(--bg);border:1px solid var(--line);border-radius:14px;min-width:0;transition:border-color .12s,background .12s}
+.lc-funil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch;min-height:360px}
+.lc-fcol{background:var(--bg);border:1px solid var(--line);border-radius:14px;min-width:0;min-height:0;display:flex;flex-direction:column;transition:border-color .12s,background .12s}
 .lc-fcol.alvo{border-color:var(--navy);background:var(--blue-bg)}
 .lc-fcol-h{padding:12px 12px 8px}
 .lc-fcol-h b{font-size:14px}
 .lc-fcol-s{font-size:12px;color:var(--muted);margin-top:2px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.lc-fcol-b{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px}
+.lc-fcol-b{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .lc-fcol-vazio{font-size:12.5px;color:var(--soft);padding:10px 6px}
 .lc-fcol-mais{font-size:12.5px;padding:4px 6px}
 .lc-fc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
@@ -1003,6 +1003,8 @@ body.dark ::-webkit-scrollbar-thumb{background:#33415F;border:2px solid transpar
 #view>.pill-filter.tabs.aba-fixa.aba-presa{box-shadow:inset 0 -1px 0 var(--line),0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax -8px -100vmax)}
 /* presa, a barra perde o degradê do fim (mask-image): ele apagaria também o fundo estendido, e o conteúdo apareceria por trás */
 #view>.pill-filter.aba-fixa.aba-presa,#view>.pill-filter.aba-fixa.aba-presa.abas-mais{mask-image:none!important;-webkit-mask-image:none!important}
+#view>.kpi-sec.aba-fixa{position:sticky;z-index:6}
+#view>.kpi-sec.aba-fixa.aba-presa{box-shadow:0 0 0 100vmax var(--bg),0 8px 18px -12px rgba(15,26,54,.25);clip-path:inset(0 -100vmax -24px -100vmax)}
 #view>.pill-filter.subabas.aba-fixa.aba-presa{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -8px -100vmax)}
 .content{scroll-padding-top:var(--abas-alt,0px)}
 html{scroll-padding-top:var(--abas-alt-pag,0px)}
@@ -11489,19 +11491,27 @@ function thfFundo(el){for(let a=el;a;a=a.parentElement){const c=getComputedStyle
 function abasFixasAjusta(){const v=document.getElementById('view');if(!v)return;
   const pag=innerWidth<=900,rol=pag?null:v.closest('.content'),tb=document.querySelector('.topbar');
   const topo=pag?(tb&&getComputedStyle(tb).position==='sticky'?tb.offsetHeight:0):-(parseFloat(getComputedStyle(rol||v).paddingTop)||0);
-  const barras=[...v.children].filter(b=>b.matches('.pill-filter.tabs,.pill-filter.subabas')&&getComputedStyle(b).display!=='none');
+  const barras=[...v.children].filter(b=>b.matches('.pill-filter.tabs,.pill-filter.subabas,.kpi-sec.kpi-fixa')&&(innerWidth>640||!b.matches('.kpi-sec'))&&getComputedStyle(b).display!=='none');   // indicadores presos (kpi-fixa): só a partir de 641 px
   v.querySelectorAll('.aba-fixa').forEach(b=>{if(!barras.includes(b)){b.classList.remove('aba-fixa');b.style.top='';}});
   let top=topo,alt=0;barras.forEach(b=>{if(!b.classList.contains('aba-fixa'))b.classList.add('aba-fixa');const t=top+'px';if(b.style.top!==t)b.style.top=t;top+=b.offsetHeight;alt+=b.offsetHeight;});
   /* rolar até um elemento (scrollIntoView) para abaixo das barras presas */
   const r=document.documentElement,c=v.closest('.content');
   if(pag){const a=(topo+alt)+'px';if(r.style.getPropertyValue('--abas-alt-pag')!==a)r.style.setProperty('--abas-alt-pag',a);if(c)c.style.removeProperty('--abas-alt');}
   else{if(c&&c.style.getPropertyValue('--abas-alt')!==alt+'px')c.style.setProperty('--abas-alt',alt+'px');r.style.removeProperty('--abas-alt-pag');}
-  abasPresas();}
+  abasPresas();lcFunilAltura(v,pag,pag?topo+alt:alt);}
 /* fundo da barra presa só com a página rolada (quem rola: o .content no computador, a página até 900 px) */
 function abasPresas(){const v=document.getElementById('view');if(!v)return;const bs=v.querySelectorAll(':scope>.aba-fixa');if(!bs.length)return;
   const rol=innerWidth<=900?document.scrollingElement:v.closest('.content'),presa=!!rol&&rol.scrollTop>0;
   bs.forEach(b=>{if(b.classList.contains('aba-presa')!==presa)b.classList.toggle('aba-presa',presa);});}
 let _abasRaf=0;document.addEventListener('scroll',()=>{if(!_abasRaf)_abasRaf=requestAnimationFrame(()=>{_abasRaf=0;abasPresas();});},true);
+/* Funil da Lista de Compras: o quadro ocupa a altura que sobra da tela abaixo das barras presas; a página rola até ele
+   encher a tela e, dali, cada coluna rola os próprios cartões. */
+function lcFunilAltura(v,pag,pilha){const f=v.querySelector('.lc-funil');if(!f)return;
+  // pilha: altura das barras presas (no celular, já com o topo). A altura é a área visível de quem rola, menos a pilha e menos o que
+  // vem depois do quadro na página: assim, rolando até o fim, o quadro para exatamente embaixo das barras.
+  const rol=pag?document.scrollingElement:v.closest('.content');if(!rol)return;const top0=pag?0:rol.getBoundingClientRect().top;
+  const fimNoDoc=f.getBoundingClientRect().bottom-top0+rol.scrollTop,depois=Math.max(0,rol.scrollHeight-fimNoDoc);
+  const vis=pag?innerHeight:rol.clientHeight;const h=Math.max(360,Math.round(vis-pilha-depois-8));if(f.style.height!==h+'px')f.style.height=h+'px';}
 /* quanto o cabeçalho de tabela / barra de filtro precisa descer: o topo preso (quando a página rola) + as abas presas acima da tabela */
 function abasAltPara(t,rol){let a=0;
   if(!rol){const tb=document.querySelector('.topbar');if(tb&&tb.offsetParent!==null&&getComputedStyle(tb).position==='sticky'&&!t.closest('.modal,#adminScreen,#consScreen,#formAdminScreen'))a+=tb.offsetHeight;}
@@ -12264,7 +12274,7 @@ function lcKpisHTML(k){const V=podeVerValores(),FUNIL=LC.visao==='funil';
     card({id:'critico',lbl:'No crítico',val:String(k.nCrit),cor:k.nCrit?'var(--red)':'',sub:LC_CRIT?'mostrando só estes · limpar':k.nCrit?'comprar primeiro':'nada urgente',js:k.nCrit||LC_CRIT?`lcCritSet(${!LC_CRIT})`:'',on:LC_CRIT,dica:'Itens que chegaram no ponto de pedido. Clique para ver só eles.'}),
     card({id:'pedidos',lbl:'Pedidos',val:String(k.nForn),sub:k.nForn===1?'fornecedor':'fornecedores'}),
     card({id:'aguardando',lbl:'Aguardando chegada',val:String(k.nComp),cor:k.nAtras?'var(--amber)':'',sub:k.nAtras?`${k.nAtras} com a previsão vencida`:k.nComp?'já comprados':'nada a caminho',js:k.nComp&&!FUNIL?`lcSet('sub','comprados')`:'',dica:'Comprados que ainda não chegaram. A marca sai quando a nota ou a entrada é lançada.'})].join('');
-  return kpiSecHTML(`<div class="kpi-grid lc-kpis">${cards}</div>`,{cls:'lc-kpi-sec',extra:visoesHTML([['pedido','Pedido','list'],['funil','Funil','colunas']],FUNIL?'funil':'pedido',v=>`lcVisaoSet('${v}')`)});}
+  return kpiSecHTML(`<div class="kpi-grid lc-kpis">${cards}</div>`,{cls:'lc-kpi-sec kpi-fixa',extra:visoesHTML([['pedido','Pedido','list'],['funil','Funil','colunas']],FUNIL?'funil':'pedido',v=>`lcVisaoSet('${v}')`)});}
 function lcFunilHTML(o){const {comprarList,esperaList,compradosList,AG}=o;const V=podeVerValores(),pc=pode('compras'),qn=v=>fmtN(v,v%1?2:0);
   const barra=x=>{const min=+x.min||0,nv=lcNivel(x),pct=min>0?Math.max(0,Math.min(1,x.atual/min)):1;return `<div class="lc-barra"><span style="width:${(pct*100).toFixed(1)}%;background:${nv===0?'var(--red)':nv===1?'var(--amber)':'var(--navy)'}"></span></div><div class="lc-est-t"><b>${qn(x.atual)}</b> de ${min>0?qn(min):'—'} ${uSym(x.uni)}</div>`;};
   const ord=a=>a.slice().sort((p,q)=>lcNivel(p)-lcNivel(q)||p.nome.localeCompare(q.nome,'pt'));
