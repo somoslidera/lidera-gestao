@@ -6,3 +6,5 @@ tools/smoke/prints/
 tools/smoke/logs/
 __pycache__/
 .DS_Store
+# backup local de teste (tools/backup/backup.sh com BACKUP_SO_LOCAL=1)
+_backup/
