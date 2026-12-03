@@ -63,7 +63,10 @@ async function rodar(largura) {
   const lista = await pag.evaluate(() => [...document.querySelectorAll(".lc-card:not(.lc-det) tbody tr")].map((tr) => tr.innerText).join("\n"));
   checa(lista.includes(ids.bn), `${largura}: ${ids.bn} (abaixo do mínimo, sem crítico) não entrou na lista`);
   checa(!lista.includes(ids.an), `${largura}: ${ids.an} (acima do crítico) entrou na lista com o Crítico escondido`);
+  // "pode esperar" fica na subaba Em espera da Lista (lista-subabas.mjs)
+  await pag.evaluate(() => { LC.sub = "espera"; viewEstoque(); }); await pag.waitForTimeout(250);
   const espera = await pag.locator(".lc-espera").innerText().catch(() => "");
+  await pag.evaluate(() => { LC.sub = "comprar"; viewEstoque(); }); await pag.waitForTimeout(250);
   checa(/abaixo do mínimo, acima do crítico/.test(espera) && espera.includes(ids.an) && /mínimo 60/.test(espera) && /crítico 12/.test(espera), `${largura}: bloco "pode esperar" sem ${ids.an}, "mínimo 60" ou "crítico 12": ${JSON.stringify(espera.slice(0, 300))}`);
   checa(!/\bideal\b/i.test(await pag.locator("#view").innerText()), `${largura}: ainda aparece "ideal" na Lista de Compras`);
   checa(await pag.locator("#view .est-crit-bt").count() === 1 && (await pag.locator("#view .est-crit-bt").getAttribute("aria-pressed")) === "false", `${largura}: Lista sem "Mostrar crítico" desmarcado`);

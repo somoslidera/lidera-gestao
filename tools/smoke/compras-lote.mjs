@@ -65,7 +65,8 @@ async function rodar(largura) {
   });
   await abrirLista(pag);
 
-  // ---- porcionados abaixo do mínimo: tabela, uma linha por produto ----
+  // ---- porcionados abaixo do mínimo: tabela, uma linha por produto (na subaba Produzir da Lista, lista-subabas.mjs) ----
+  await pag.evaluate(() => { LC.sub = "produzir"; viewEstoque(); }); await espera(pag, 250);
   const P = await pag.evaluate(() => {
     const ps = estoqueItens().filter((x) => x.produzir > 0.0005).map((x) => x.nome).sort();
     const b = document.querySelector("details.lc-porc");
@@ -96,20 +97,11 @@ async function rodar(largura) {
     checa(pl.modal, `${largura}: "Planejar a produção" não abriu a ordem`);
     await pag.evaluate(() => { try { closeModal(); } catch (e) {} opRasc = null; estoqueTab = "compras"; go("estoque"); });
     await espera(pag, 400);
-    // recolher pelo título fica lembrado
-    await pag.locator("details.lc-porc > summary .ttl").click();
-    await espera(pag, 300);
-    const fechou = await pag.evaluate(() => ({ open: document.querySelector("details.lc-porc").open, lc: LC.porc }));
-    checa(!fechou.open && fechou.lc === false, `${largura}: clicar no título não recolheu o bloco ${JSON.stringify(fechou)}`);
-    await espera(pag, 300);
-    await pag.reload({ waitUntil: "load" });
-    await espera(pag, 2500);
-    await abrirLista(pag);
-    const lembrou = await pag.evaluate(() => document.querySelector("details.lc-porc").open);
-    checa(!lembrou, `${largura}: o bloco recolhido não ficou lembrado depois de recarregar`);
-    await pag.locator("details.lc-porc > summary .ttl").click();
-    await espera(pag, 200);
+    // dentro da subaba Produzir o bloco é a tela inteira: volta sempre aberto (recolher não fica lembrado)
+    const volta = await pag.evaluate(() => ({ sub: LC.sub, open: !!(document.querySelector("details.lc-porc") || {}).open }));
+    checa(volta.sub === "produzir" && volta.open, `${largura}: depois de planejar, não voltou para Produzir com o bloco aberto ${JSON.stringify(volta)}`);
   }
+  await pag.evaluate(() => { LC.sub = "comprar"; viewEstoque(); }); await espera(pag, 250);
 
   // ---- visão "Marcar comprados em lote" ----
   const bt = pag.locator(".lc-lote-abrir").first();
