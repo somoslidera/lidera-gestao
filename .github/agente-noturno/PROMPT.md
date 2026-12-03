@@ -9,7 +9,8 @@ Você é o agente noturno do Flow. Está rodando sozinho no GitHub Actions, de m
 
 ## Como trabalhar
 
-- O `index.html` é enorme (mais de 17 mil linhas). **Não leia o arquivo inteiro.** Ache as funções com `grep -n` e leia só os trechos com `sed -n 'A,Bp'`.
+- O `index.html` é enorme (mais de 17 mil linhas). **Não leia o arquivo inteiro.** Ache as funções pelo `MAPA.md` (`grep -n "<nome>" MAPA.md` diz a seção) e com `grep -n` no `index.html`, e leia só os trechos com `sed -n 'A,Bp'`.
+- Mexeu no `index.html`: rode `python3 tools/mapa.py` e commite o `MAPA.md` junto (`git add MAPA.md`). Sem isso o check "Ida e volta do src/" fica vermelho.
 - Crie a branch: `git switch -c adv/noite-<tema>`, com `<tema>` de 3 a 14 letras minúsculas, números ou hífens (o link do preview corta o nome em 28 caracteres).
 - Faça a mudança mínima que resolve a issue inteira. Siga as convenções do `CLAUDE.md` (escape com `esc()`, `id` como chave, celular primeiro, nada de regra fixa por cliente).
 - **Mudança de tela:** acrescente em `tools/preview_mock.js` os dados fictícios que deixam a tela nova visível no preview.
