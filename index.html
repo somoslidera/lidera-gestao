@@ -853,6 +853,8 @@ body.dark ::-webkit-scrollbar-thumb{background:#33415F;border:2px solid transpar
 #view>.pill-filter.aba-fixa{position:sticky;z-index:6}
 #view>.pill-filter.tabs.aba-fixa.aba-presa{background-color:var(--bg)}
 #view>.pill-filter.tabs.aba-fixa.aba-presa{box-shadow:inset 0 -1px 0 var(--line),0 0 0 100vmax var(--bg);clip-path:inset(-8px -100vmax -8px -100vmax)}
+/* presa, a barra perde o degradê do fim (mask-image): ele apagaria também o fundo estendido, e o conteúdo apareceria por trás */
+#view>.pill-filter.aba-fixa.aba-presa,#view>.pill-filter.aba-fixa.aba-presa.abas-mais{mask-image:none!important;-webkit-mask-image:none!important}
 #view>.pill-filter.subabas.aba-fixa.aba-presa{box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -8px -100vmax)}
 .content{scroll-padding-top:var(--abas-alt,0px)}
 html{scroll-padding-top:var(--abas-alt-pag,0px)}

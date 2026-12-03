@@ -49,8 +49,11 @@ const medir = () => {
     const rolou = rol.scrollTop > 40;
     let esperado = ref; const pos = barras.map((b) => { const r = b.getBoundingClientRect(); const o = { top: Math.round(r.top), esp: Math.round(esperado) }; esperado += b.offsetHeight; return o; });
     // o que aparece logo abaixo do centro de cada barra presa é a própria barra (nada passa por cima) e, bem ao lado dela, não há conteúdo
+    // o fundo estendido é sombra (não entra no elementFromPoint): ao lado da barra vale a sombra larga, sem o degradê (mask) que a apagaria
     const cobre = barras.map((b) => { const r = b.getBoundingClientRect(); const el = document.elementFromPoint(Math.min(innerWidth - 4, r.right + 6), r.top + r.height / 2);
-      return !el || el === b || b.contains(el) || !v.contains(el) || el === v; });
+      if (!el || el === b || b.contains(el) || !v.contains(el) || el === v) return true;
+      const cs = getComputedStyle(b), m = cs.maskImage || cs.webkitMaskImage || "none";
+      return b.classList.contains("aba-presa") && m === "none" && /\b\d{3,}px\b/.test(cs.boxShadow) && parseFloat((cs.boxShadow.match(/(\d{3,})px/) || [])[1]) >= innerWidth / 2; });
     const thead = [...v.querySelectorAll("table>thead")].filter((h) => getComputedStyle(h).position === "sticky" && h.getBoundingClientRect().height)
       .filter((h) => { const tr = h.closest("table").getBoundingClientRect(); return tr.bottom > ref + 120 && tr.top < innerHeight; })   // só tabela que ainda está na tela
       .map((h) => ({ top: Math.round(h.getBoundingClientRect().top), presa: h.closest("table").classList.contains("thf-preso") }));
