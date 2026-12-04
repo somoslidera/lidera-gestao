@@ -2,6 +2,7 @@
 // com cards amplos (Gestão de projetos, Clientes, Educação, Uso e Configurações) sobre o fundo orbital.
 // Em 1280, 1024 e 390 px, claro e escuro: os 5 cards à vista e sem corte, sem rolagem lateral, nada em serifa; cada card
 // leva à área certa (Educação abre a Formação) e a marca "Flow" na barra volta ao hub; Configurações do painel troca claro/escuro.
+// Topo do Início em 3 colunas: saudação | semana ISO em destaque numa rosca (semanas do ano já percorridas) | calendário navegável.
 // Barra canônica: a MESMA barra (Voltar · marca, que leva ao Início · Gestão, Clientes, Educação, Uso, Configurações · Sair), na mesma
 // posição e altura, em todas as telas do painel (inclusive Formação e Consultores), com a tela atual marcada; o Voltar
 // fica inativo só no Início sem histórico, fecha o cliente aberto e refaz o caminho. Prints em prints/hub-*.png.
@@ -37,7 +38,7 @@ const CARDS = ["gestao", "clientes", "educacao", "uso", "config"];
 
 async function abrirHub(largura, modo) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: largura < 600 ? 844 : 900 }, colorScheme: modo });
-  await ctx.addInitScript((m) => { try { localStorage.setItem("flow_theme", m); } catch (e) {} }, modo);
+  await ctx.addInitScript((m) => { try { if (m) localStorage.setItem("flow_theme_painel", m); } catch (e) {} }, modo);   // tema do painel (padrão: escuro)
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
@@ -68,6 +69,33 @@ async function rodar(largura, modo) {
   checa(h.cabEscondido && h.abasEscondidas && h.lista === "none", `${rot}: cabeçalho de página, submenu ou lista à vista no Início (${JSON.stringify({ c: h.cabEscondido, a: h.abasEscondidas, l: h.lista })})`);
   checa(h.sobra <= 1, `${rot}: o Início rola na horizontal (${h.sobra}px)`);
   checa(/^(Bom dia|Boa tarde|Boa noite), Sócio$/.test(h.h1.trim()), `${rot}: saudação sem o primeiro nome "${h.h1}"`);
+  // 3 colunas: saudação | semana ISO numa rosca (o arco é o que já passou do ano, em semanas) | calendário a partir do domingo, navegável
+  const cal = await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"), t = document.querySelector("[data-hub-tempo]"); if (!c || !t) return null;
+    const rc = c.getBoundingClientRect(), rt = t.getBoundingClientRect(), h = document.querySelector(".hub-h").getBoundingClientRect();
+    return { sem: +t.querySelector("[data-hub-semana]").dataset.hubSemana, dsem: [...c.querySelectorAll(".hc-dsem")].map((x) => x.textContent).join(""), hoje: +(c.querySelector('[aria-current="date"]') || {}).textContent,
+      vazios: c.querySelectorAll(".hc-d.fora").length, prog: +t.querySelector("[data-hub-prog]").dataset.hubProg, num: t.querySelector(".ht-meio b").textContent, falta: /para acabar/.test(t.textContent), dentro: rc.right <= innerWidth + 0.5 && rt.left >= -0.5,
+      colunas: rt.left > h.right - 2 && rc.left > rt.right - 2 && Math.abs(rt.top - rc.top) < 2, mes: c.querySelector("[data-hub-cal-mes]").dataset.hubCalMes }; });
+  const agora = new Date(); const tU = new Date(Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate())); tU.setUTCDate(tU.getUTCDate() + 4 - (tU.getUTCDay() || 7));
+  const semIso = Math.ceil(((tU - Date.UTC(tU.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  const semTot = await pag.evaluate((a) => isoSemana(new Date(a, 11, 28)), agora.getFullYear());
+  checa(cal && cal.sem === semIso && cal.dsem === "DSTQQSS" && cal.hoje === agora.getDate() && cal.vazios === new Date(agora.getFullYear(), agora.getMonth(), 1).getDay() && Math.abs(cal.prog - semIso / semTot * 100) < 0.2 && cal.num === String(semIso) && !cal.falta && cal.dentro,
+    `${rot}: semana, rosca ou calendário (${JSON.stringify(cal)}; semana ISO ${semIso} de ${semTot})`);
+  if (largura > 900) checa(cal && cal.colunas, `${rot}: saudação, rosca e calendário fora das 3 colunas`);
+  if (largura > 900) { const alto = await pag.evaluate(() => Math.round(document.querySelector(".hub-top").getBoundingClientRect().height)); checa(alto <= 230, `${rot}: topo do Início alto demais (${alto}px)`); }
+  // navegar no calendário: › vai ao mês seguinte, "Hoje" volta
+  await pag.click("[data-hub-cal-prox]"); await pag.waitForTimeout(150);
+  const prox = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
+  const mesProx = await pag.evaluate(() => ({ m: document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes, hoje: !!document.querySelector("[data-hub-cal] [aria-current]"), btn: !!document.querySelector("[data-hub-cal-hoje]") }));
+  checa(mesProx.m === `${prox.getFullYear()}-${prox.getMonth() + 1}` && !mesProx.hoje && mesProx.btn, `${rot}: › do calendário (${JSON.stringify(mesProx)})`);
+  // a seta não recria o cartão (sem repetir o fade de entrada)
+  checa(await pag.evaluate(() => { const c = document.querySelector("[data-hub-cal]"); c.__marca = 1; document.querySelector("[data-hub-cal-prox]").click(); return document.querySelector("[data-hub-cal]").__marca === 1; }), `${rot}: a seta recriou o cartão do calendário (fade)`);
+  await pag.click("[data-hub-cal-hoje]"); await pag.waitForTimeout(150);
+  // seletores de mês e ano
+  await pag.selectOption("[data-hub-cal-selano]", String(agora.getFullYear() - 1)); await pag.waitForTimeout(100);
+  await pag.selectOption("[data-hub-cal-selmes]", "1"); await pag.waitForTimeout(100);
+  checa(await pag.evaluate(() => document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes) === `${agora.getFullYear() - 1}-2`, `${rot}: seletores de ano/mês não levaram a fevereiro do ano passado`);
+  await pag.click("[data-hub-cal-hoje]"); await pag.waitForTimeout(150);
+  checa(await pag.evaluate(() => document.querySelector("[data-hub-cal-mes]").dataset.hubCalMes) === cal?.mes, `${rot}: "Hoje" não voltou ao mês atual`);
   // claro/escuro na própria barra
   const tAntes = await pag.evaluate(() => document.body.classList.contains("dark"));
   await pag.click("#adminScreen [data-adm-tema]"); await pag.waitForTimeout(250);
@@ -98,9 +126,9 @@ async function rodar(largura, modo) {
       checa(cf.ok && cf.n >= 4 && cf.sobra <= 1, `${rot}: Configurações do painel (${JSON.stringify(cf)})`);
       await pag.screenshot({ path: join(PRINTS, `hub-config-${largura}-${modo}.png`) });
       const antes = await pag.evaluate(() => document.body.classList.contains("dark"));
-      await pag.locator(".adm-cfg-it", { hasText: "Aparência" }).locator("button").click(); await pag.waitForTimeout(250);
+      await pag.locator(".adm-cfg-it", { hasText: "Aparência do painel" }).locator("button").click(); await pag.waitForTimeout(250);
       checa(await pag.evaluate(() => document.body.classList.contains("dark")) !== antes, `${rot}: Aparência não trocou claro/escuro`);
-      await pag.locator(".adm-cfg-it", { hasText: "Aparência" }).locator("button").click(); await pag.waitForTimeout(250);
+      await pag.locator(".adm-cfg-it", { hasText: "Aparência do painel" }).locator("button").click(); await pag.waitForTimeout(250);
     }
     await pag.click('#adminScreen [data-adm-inicio]'); await pag.waitForTimeout(400);
     checa(await pag.evaluate(() => adminModo === "inicio" && document.getElementById("adminScreen").classList.contains("hub-on")), `${rot}: "Início" da barra não voltou ao hub depois de ${id}`);
@@ -138,6 +166,16 @@ async function rodar(largura, modo) {
 }
 
 for (const largura of [1280, 1024, 390]) for (const modo of ["light", "dark"]) await rodar(largura, modo);
+// sem escolha salva, o painel nasce escuro; o app do restaurante continua no tema dele
+{ const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } }); const pag = await ctx.newPage();
+  await pag.goto(BASE + "/?painel=inicio", { waitUntil: "load" }); await pag.waitForTimeout(2600);   // demo: mock + Painel Lidera fictício
+  const t = await pag.evaluate(() => ({ escuro: document.body.classList.contains("dark"), app: localStorage.getItem("flow_theme"), painel: localStorage.getItem("flow_theme_painel") }));
+  checa(t.escuro && t.app !== "dark" && t.painel === null, `painel sem escolha: deveria nascer escuro sem mexer no tema do app (${JSON.stringify(t)})`);
+  await pag.click('[data-adm-nav="clientes"]'); await pag.waitForTimeout(400);
+  await pag.locator("#admin_listc > div").first().click(); await pag.waitForTimeout(400);
+  await pag.locator("#admin_main button", { hasText: "Abrir app" }).first().click(); await pag.waitForTimeout(800);
+  checa(await pag.evaluate(() => !document.body.classList.contains("dark")), "ao abrir o app do cliente pelo painel, o tema escuro do painel vazou para o app");
+  await ctx.close(); }
 // larguras entre os pontos fixos (o "Co…" de 03/12 apareceu em ~1180 px): a navegação cabe inteira
 for (const largura of [1440, 1180, 960]) await rodar(largura, "light");
 await nav.close();

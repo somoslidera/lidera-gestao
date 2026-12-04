@@ -9,7 +9,7 @@
 // Telas obrigatórias (têm de ter tabela comprida no restaurante fictício): Posição, Movimentações, Produtos, Lançamentos realizados
 // (cabeçalho de 2 linhas, com filtros), Fluxo de Caixa, Histórico de compras e Folha. As outras entram se tiverem tabela comprida.
 // Listas que não são <table> com <thead>: grade de <div> com linha de títulos .mob-head (Contas a Pagar, Contas a Receber,
-// Custos Fixos, Buffet do dia) e tabela sem <thead> com 1ª linha de títulos (DRE): a linha de títulos fica presa (com a barra de
+// Buffet do dia) e tabela sem <thead> com 1ª linha de títulos (DRE): a linha de títulos fica presa (com a barra de
 // filtros, se houver). Em janela com rolagem própria (detalhe da contagem física), o thead fica no topo da janela.
 // Também: na barra presa, "Só CMV" filtra a Posição, o seletor Categoria abre por cima da tabela e a busca de Produtos filtra,
 // com a barra e o thead no lugar; Posição ordena clicando no cabeçalho grudado; tabela dentro de tabela não gruda; impressão com thead comum;
@@ -139,7 +139,7 @@ const TELAS = [
   ["#/financeiro/lancamentos", "Financeiro › Lançamentos realizados", OBRIG, "lancAba='feitos';viewFinanceiro()"],
   ["#/financeiro/contas-a-pagar", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", "Financeiro › Contas a Receber"],
   ["#/financeiro/fluxo-de-caixa", "Financeiro › Fluxo de Caixa", OBRIG], ["#/financeiro/dre", "Financeiro › DRE"],
-  ["#/financeiro/custos-fixos", "Financeiro › Custos Fixos"], ["#/financeiro/conciliacao", "Financeiro › Conciliação"],
+  ["#/financeiro/conciliacao", "Financeiro › Conciliação"],
   ["#/folha", "Folha de Pagamento", OBRIG], ["#/cmv", "Controle de CMV"], ["#/desperdicios", "Desperdícios"], ["#/engenharia-de-menu", "Engenharia de Menu"],
   ["#/buffet", "Buffet"], ["#/equipe", "Equipe"], ["#/checklists", "Checklists"],
 ];
@@ -239,7 +239,7 @@ for (const largura of [1280, 1728, 1024]) {
 // Listas em grade (.mob-head) e linha de títulos sem <thead> (DRE)
 for (const largura of [1280, 1728]) {
   const { ctx, pag, erros } = await abrir(largura);
-  for (const [h, sel, nome] of [["#/financeiro/contas-a-pagar", ".comp-row.mob-head", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", ".comp-row.mob-head", "Financeiro › Contas a Receber"], ["#/financeiro/custos-fixos", ".comp-row.mob-head", "Financeiro › Custos Fixos"], ["#/buffet", ".bd-head.mob-head", "Buffet do dia"]]) {
+  for (const [h, sel, nome] of [["#/financeiro/contas-a-pagar", ".comp-row.mob-head", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", ".comp-row.mob-head", "Financeiro › Contas a Receber"], ["#/buffet", ".bd-head.mob-head", "Buffet do dia"]]) {
     await tela(pag, h);
     const ok0 = await pag.evaluate((sel) => { const c = document.querySelector("#view " + sel); return c ? { marcada: c.classList.contains("thf-cab"), pos: getComputedStyle(c).position, altura: c.parentElement.offsetHeight, vista: document.getElementById("view").clientHeight } : null; }, sel);
     checa(ok0 && ok0.marcada && ok0.pos === "sticky", `${largura} ${nome}: linha de títulos não ficou fixa (${JSON.stringify(ok0)})`);
