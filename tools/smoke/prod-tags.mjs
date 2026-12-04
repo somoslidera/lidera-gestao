@@ -40,9 +40,8 @@ function checa(cond, msg) { if (!cond) falhas.push(msg); }
 const linhas = (pag) => pag.evaluate(() => [...document.querySelectorAll("#catLista>[data-n]")]
   .map((r) => ({ n: r.dataset.n, vis: r.style.display !== "none" })));
 const visiveis = async (pag) => (await linhas(pag)).filter((x) => x.vis).map((x) => x.n);
-// Fornecedores: gerenciarCategorias() redesenha a janela logo depois da troca de aba. Na máquina do CI, mais lenta,
-// o redesenho às vezes chegava depois do fill e a lista aparecia sem filtro (falso vermelho em 390 e 1280).
-// Espera até 3 s a lista bater; se a busca não filtrar, continua falhando com a lista que viu.
+// Fornecedores: a lista é filtrada na hora, mas a conferência espera até 3 s por folga; se a busca não filtrar,
+// continua falhando com a lista que viu.
 const visiveisQuando = async (pag, esperado, ms = 3000) => {
   const fim = Date.now() + ms;
   let v = await visiveis(pag);
@@ -249,7 +248,10 @@ async function rodar(largura, altura, celular) {
   const f0 = await pag.evaluate(() => ({ n: document.querySelectorAll("#catLista>[data-n]").length, busca: !!document.getElementById("catBusca"), filtro: !!document.getElementById("catFiltro") }));
   checa(f0.busca && !f0.filtro, `${tag}: Fornecedores devia ter busca e não o filtro de marcadas (${JSON.stringify(f0)})`);
   checa(f0.n >= 15, `${tag}: o preview devia ter uma lista longa de fornecedores (tem ${f0.n})`);
-  await pag.waitForSelector("#catBusca");
+  // gerenciarCategorias() põe o foco em "Novo fornecedor" 30 ms depois de abrir a janela. No CI, mais lento, esse foco
+  // às vezes chegava no meio do fill e o texto ia parar em "Novo fornecedor", não na busca (falso vermelho em 390,
+  // 1280 e 1440). Espera o foco chegar lá antes de digitar na busca.
+  await pag.waitForFunction(() => document.activeElement && document.activeElement.id === "cat_new");
   await pag.fill("#catBusca", "hortifruti");
   const fh = await visiveisQuando(pag, '["Hortifrúti Demo"]');
   checa(JSON.stringify(fh) === '["Hortifrúti Demo"]', `${tag}: busca "hortifruti" em Fornecedores mostrou ${JSON.stringify(fh)}`);
