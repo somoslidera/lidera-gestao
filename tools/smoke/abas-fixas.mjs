@@ -96,7 +96,7 @@ for (const largura of [1280, 390]) {
     const m = await pag.evaluate(medir);
     if (m.fora) foraDoPadrao.add(`${t.r}: "${m.fora}"`);
     // telas já convertidas para o componente padrão (#222): a fileira tem de existir e ficar presa
-    if (OBRIGATORIAS.includes(t.r) && !t.js) { checa(!m.fora, `${rot}: abre com fileira fora do padrão ("${m.fora}")`); checa(m.n >= 1, `${rot}: sem barra presa (subabas/abas)`); checa(m.rolou, `${rot}: a tela não rolou (não dá para conferir a barra presa)`); }
+    if (OBRIGATORIAS.includes(t.r) && !t.js) { checa(!m.fora, `${rot}: abre com fileira fora do padrão ("${m.fora}")`); checa(m.n >= 1, `${rot}: sem barra presa (subabas/abas)`); if (largura < 600) checa(m.rolou, `${rot}: a tela não rolou (não dá para conferir a barra presa)`); }   // no computador a lista de Checklists rola por dentro (smoke checklists.mjs)
     if (!m.n) continue;
     comBarra++;
     if (!m.rolou) continue;   // tela curta: nada a conferir
