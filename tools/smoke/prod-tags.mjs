@@ -40,6 +40,15 @@ function checa(cond, msg) { if (!cond) falhas.push(msg); }
 const linhas = (pag) => pag.evaluate(() => [...document.querySelectorAll("#catLista>[data-n]")]
   .map((r) => ({ n: r.dataset.n, vis: r.style.display !== "none" })));
 const visiveis = async (pag) => (await linhas(pag)).filter((x) => x.vis).map((x) => x.n);
+// Fornecedores: gerenciarCategorias() redesenha a janela logo depois da troca de aba. Na máquina do CI, mais lenta,
+// o redesenho às vezes chegava depois do fill e a lista aparecia sem filtro (falso vermelho em 390 e 1280).
+// Espera até 3 s a lista bater; se a busca não filtrar, continua falhando com a lista que viu.
+const visiveisQuando = async (pag, esperado, ms = 3000) => {
+  const fim = Date.now() + ms;
+  let v = await visiveis(pag);
+  while (JSON.stringify(v) !== esperado && Date.now() < fim) { await pag.waitForTimeout(100); v = await visiveis(pag); }
+  return v;
+};
 // clica no checkbox do setor numa linha (matriz ou cartão)
 const marcaCelula = (pag, sub, setor) => pag.evaluate(([sub, setor]) => {
   const r = [...document.querySelectorAll("#catLista>[data-s]")].find((x) => x.dataset.s === sub);
@@ -240,10 +249,13 @@ async function rodar(largura, altura, celular) {
   const f0 = await pag.evaluate(() => ({ n: document.querySelectorAll("#catLista>[data-n]").length, busca: !!document.getElementById("catBusca"), filtro: !!document.getElementById("catFiltro") }));
   checa(f0.busca && !f0.filtro, `${tag}: Fornecedores devia ter busca e não o filtro de marcadas (${JSON.stringify(f0)})`);
   checa(f0.n >= 15, `${tag}: o preview devia ter uma lista longa de fornecedores (tem ${f0.n})`);
+  await pag.waitForSelector("#catBusca");
   await pag.fill("#catBusca", "hortifruti");
-  checa(JSON.stringify(await visiveis(pag)) === '["Hortifrúti Demo"]', `${tag}: busca "hortifruti" em Fornecedores mostrou ${JSON.stringify(await visiveis(pag))}`);
+  const fh = await visiveisQuando(pag, '["Hortifrúti Demo"]');
+  checa(JSON.stringify(fh) === '["Hortifrúti Demo"]', `${tag}: busca "hortifruti" em Fornecedores mostrou ${JSON.stringify(fh)}`);
   await pag.fill("#catBusca", "000191");
-  checa(JSON.stringify(await visiveis(pag)) === '["Gelo Demo"]', `${tag}: busca pelo CNPJ mostrou ${JSON.stringify(await visiveis(pag))}`);
+  const fc = await visiveisQuando(pag, '["Gelo Demo"]');
+  checa(JSON.stringify(fc) === '["Gelo Demo"]', `${tag}: busca pelo CNPJ mostrou ${JSON.stringify(fc)}`);
   await pag.fill("#catBusca", "exemplo");
   await pag.waitForTimeout(3500);   // o aviso (toast) e a animação da janela somem antes do print
   await pag.screenshot({ path: join(PRINTS, `prod-tags-4-fornecedores-${tag}.png`) });
