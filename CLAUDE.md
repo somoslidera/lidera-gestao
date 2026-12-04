@@ -74,7 +74,7 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
   - Cada gravação pode gerar uma versão em `organizacoes_historico` (no máximo uma a cada 15 min). Restaurar é manual.
 - **`normData`** roda ao abrir e completa ou migra o `DB`. Migração nova entra aqui, idempotente.
 - **`dbDaOrg(org)`** completa o `DB` padrão sem perder chave existente. Nunca troque por "se não tem X, usa `emptyDB()`": uma organização preenchida só por integração já perdeu dados assim.
-- **No painel admin, `o.dados` é PARCIAL** (a lista vem de uma view leve). Toda escrita do admin precisa reler o `dados` inteiro e trocar só as chaves certas (`adminSaveOrgKeys`, `projSaveOrg`, `cadSaveOrg`).
+- **No painel admin, `o.dados` é PARCIAL** (a lista vem de uma view leve). Toda escrita no JSON de um restaurante que não é o aberto no app (painel admin, transferência entre unidades) passa por **`orgDadosAplicar(orgId, aplicar, {chaves})`**: relê o `dados` inteiro, aplica e grava com trava em `atualizado_em`, tentando de novo se o dono salvou no meio. `aplicar(dados)` só mexe no objeto que recebe (roda de novo a cada tentativa) e devolve `false` para não gravar; `chaves` atualiza a cópia parcial do painel. Nunca grave `update({dados})` direto: `tools/smoke/org-gravar.mjs` barra. (`adminSaveOrgKeys`, `projSaveOrg`, `cadSaveOrg` e os outros são adaptadores dele.)
 - Sem banco (`sb = null`), o app roda no **modo local**, com os dados no `localStorage` (`STORE_KEY`). É o modo que o preview usa.
 
 ## Convenções do código
