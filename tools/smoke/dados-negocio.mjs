@@ -212,7 +212,7 @@ async function admin(largura) {
   const s = await abrir(largura); const { pag } = s;
   await pag.click("#fsimBtn"); await pag.click("#fsimLidera"); await pag.waitForTimeout(1200);
   await pag.evaluate(() => { adminProjTab = "cadastro"; });
-  await pag.locator("#admin_listc > div", { hasText: "Restaurante Demo Brasa" }).first().click(); await pag.waitForTimeout(500);
+  await pag.locator("#cli_res [data-cli-id]", { hasText: "Restaurante Demo Brasa" }).first().click(); await pag.waitForTimeout(500);
   await pag.evaluate(() => { adminProjTab = "cadastro"; cadSub = "rel"; renderAdminMain(); }); await pag.waitForTimeout(300);
   checa(await pag.locator("#admin_main .pill-filter button", { hasText: "Dados do negócio" }).count() === 1, `${rot}: Cadastro sem a aba Dados do negócio`);
   await pag.locator("#admin_main .pill-filter button", { hasText: "Dados do negócio" }).click(); await pag.waitForTimeout(500);

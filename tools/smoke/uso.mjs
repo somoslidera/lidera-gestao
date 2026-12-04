@@ -209,7 +209,7 @@ async function painel(largura) {
   // as outras abas do painel continuam
   await pag.locator('#adminScreen [data-adm-nav="clientes"]').click();
   await pag.waitForTimeout(300);
-  checa(await pag.evaluate(() => document.querySelectorAll("#admin_listc > div").length === 6), `${largura}: lista de clientes sumiu depois do Uso`);
+  checa(await pag.evaluate(() => document.querySelectorAll("#cli_res [data-cli-id]").length === 6), `${largura}: lista de clientes sumiu depois do Uso`);
 
   checa(!erros.length, `${largura}: erro de JavaScript: ${erros[0]}`);
   checa(!banco.length, `${largura}: requisição ao Supabase: ${banco[0]}`);
@@ -230,7 +230,7 @@ async function caminho(largura) {
   checa(await usoAberto(), `${largura}: 2 cliques não abriram o painel Uso`);
   // painel → Clientes → Abrir app de um cliente → faixa "← Voltar ao painel" (1) → aba Uso (2)
   await pag.locator('#adminScreen [data-adm-nav="clientes"]').click(); await pag.waitForTimeout(300);
-  await pag.locator("#admin_listc > div", { hasText: "Pizzaria Exemplo" }).first().click(); await pag.waitForTimeout(400);
+  await pag.locator("#cli_res [data-cli-id]", { hasText: "Pizzaria Exemplo" }).first().click(); await pag.waitForTimeout(400);
   await pag.locator("#admin_main button", { hasText: "Abrir app" }).first().click(); await pag.waitForTimeout(800);
   const noCliente = await pag.evaluate(() => ({ admin: (document.getElementById("adminScreen") || {}).style?.display, faixa: (document.getElementById("cloudBanner") || {}).textContent || "" }));
   checa(noCliente.admin === "none" && /Pizzaria Exemplo/.test(noCliente.faixa) && /Voltar ao painel/.test(noCliente.faixa), `${largura}: Abrir app não entrou no cliente com a faixa (${JSON.stringify(noCliente)})`);

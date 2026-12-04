@@ -143,7 +143,7 @@ async function rodar(largura, modo) {
   await passo("config", "de Consultores não foi a Configurações"); await passo("uso", "de Configurações não foi a Uso"); await passo("inicio", "de Uso não foi ao Início");
   // Voltar com cliente aberto fecha o cliente e fica em Clientes
   await pag.click('#adminScreen [data-adm-nav="clientes"]'); await pag.waitForTimeout(400);
-  await pag.locator("#admin_listc > div").first().click(); await pag.waitForTimeout(500);
+  await pag.locator("#cli_res [data-cli-id]").first().click(); await pag.waitForTimeout(500);
   checa(await pag.evaluate(() => !!adminSel), `${rot}: não abriu um cliente da lista`);
   await pag.click("#adminScreen [data-adm-voltar]"); await pag.waitForTimeout(400);
   checa(await pag.evaluate(() => !adminSel && adminModo === "clientes"), `${rot}: Voltar com cliente aberto não voltou à lista`);
@@ -172,7 +172,7 @@ for (const largura of [1280, 1024, 390]) for (const modo of ["light", "dark"]) a
   const t = await pag.evaluate(() => ({ escuro: document.body.classList.contains("dark"), app: localStorage.getItem("flow_theme"), painel: localStorage.getItem("flow_theme_painel") }));
   checa(t.escuro && t.app !== "dark" && t.painel === null, `painel sem escolha: deveria nascer escuro sem mexer no tema do app (${JSON.stringify(t)})`);
   await pag.click('[data-adm-nav="clientes"]'); await pag.waitForTimeout(400);
-  await pag.locator("#admin_listc > div").first().click(); await pag.waitForTimeout(400);
+  await pag.locator("#cli_res [data-cli-id]").first().click(); await pag.waitForTimeout(400);
   await pag.locator("#admin_main button", { hasText: "Abrir app" }).first().click(); await pag.waitForTimeout(800);
   checa(await pag.evaluate(() => !document.body.classList.contains("dark")), "ao abrir o app do cliente pelo painel, o tema escuro do painel vazou para o app");
   await ctx.close(); }
