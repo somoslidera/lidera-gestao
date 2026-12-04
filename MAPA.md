@@ -185,13 +185,13 @@ src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: NOTA_TIPOS:6 eh
 src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: permutaFormaNome:69 permutaTem:70 permutaSaldos:71 permutaSaldoDe:75 lmPermutaRefresh:77 lmPermutaOk:88 permutaLancar:90 finPermutas:94
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:1 ===== CONTROLE DE CMV
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:15 ===== Controle de CMV: cálculo aberto e comparação de contagens
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:116 ===== CONTROLE DE DESPERDÍCIOS
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:240 ===== Controle de CMV: mesmo padrão da Lista de Compras. Subabas →
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:110 ===== CONTROLE DE DESPERDÍCIOS
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:234 ===== Controle de CMV: mesmo padrão da Lista de Compras. Subabas →
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: MESES_PT:2 semanaISO:3 fmtDataBR:4 cmvRegAberta:8 cmvRegCalc:9 cmvRegsFechadas:12 cmvCls:13 cmvClsCor:14 cmvSelId:17 cmvCalcCardHTML:19 CMV_CMP_N:39 cmvCmpContagens:40 cmvCustoNaData:42 cmvContQtd:43 cmvCmpDados:45 cmvCmpSet:70
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpCardHTML:71 DESP_MOTIVOS:117 despCurYM:119 fichaDom:120 despUnitItem:121 despItensFlat:128 despNome:132 despSearch:133 despPick:137 despRefresh:138 despAddItem:140 despDelDraft:145 renderDespDraft:146 registrarDesperdicio:157
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: delDesperdicio:163 despMotivosModal:164 despMotivosRows:172 despAddMotivo:173 despDelMotivo:174 viewDesperdicio:175 imprimirDesperdicio:222 CMV_EVO_N:247 cmvMesesAtras:248 cmvPerRange:250 cmvNoPer:256 CMV_PER_NOMES:257 cmvPerTxt:258
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvPerSet:260 cmvPerData:261 cmvAbaSet:262 cmvClsSet:263 cmvVis:269 cmvVisSet:270 cmvVisHTML:271 cmvSinal:273 cmvVarHTML:274 CMV_CONTAS:280 cmvDemHTML:281 cmvVisBar:300 cmvPerHTML:304 cmvKpisHTML:313 viewCMV:335 editCmvReg:386
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvAutoRefresh:423 updCmvPrev:432 saveCmvReg:442 delCmvReg:449
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpCardHTML:71 DESP_MOTIVOS:111 despCurYM:113 fichaDom:114 despUnitItem:115 despItensFlat:122 despNome:126 despSearch:127 despPick:131 despRefresh:132 despAddItem:134 despDelDraft:139 renderDespDraft:140 registrarDesperdicio:151
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: delDesperdicio:157 despMotivosModal:158 despMotivosRows:166 despAddMotivo:167 despDelMotivo:168 viewDesperdicio:169 imprimirDesperdicio:216 CMV_EVO_N:241 cmvMesesAtras:242 cmvPerRange:244 cmvNoPer:250 CMV_PER_NOMES:251 cmvPerTxt:252
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvPerSet:254 cmvPerData:255 cmvAbaSet:256 cmvClsSet:257 cmvVis:266 cmvVisSet:267 cmvVisBar:268 cmvSinal:274 cmvVarHTML:275 CMV_CONTAS:276 cmvDemHTML:278 cmvContaGraf:304 cmvPerHTML:317 cmvKpisHTML:326 viewCMV:348 editCmvReg:399
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvAutoRefresh:436 updCmvPrev:445 saveCmvReg:455 delCmvReg:462
 src/js/compras-estoque/04-estoque-compras.js:1 ===== ESTOQUE & COMPRAS
 src/js/compras-estoque/04-estoque-compras.js:17 ===== PORCIONADOS NO ESTOQUE
 src/js/compras-estoque/04-estoque-compras.js:168 ===== LISTA DE COMPRAS: decisão de quem compra

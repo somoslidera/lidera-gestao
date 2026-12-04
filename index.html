@@ -1886,6 +1886,30 @@ table.cmv-dem thead th.cmv-dem-sel{background:var(--blue-bg)}
 .cmv-cmp-var b{font-weight:700}
 .cmv-vis-bar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:10px 0 0;padding:2px 0}
 .cmv-vis-bar .cmv-av-nota{flex:1 1 260px;min-width:0;margin:0}
+.cmv-mostra{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cmv-mostra-rot{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px}
+.cmv-mostra button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:30px}
+.cmv-mostra button .ux-ic{width:13px;height:13px;margin:0}
+.cmv-mostra button.on{border-color:var(--navy);color:var(--navy);background:var(--blue-bg)}
+.cmv-mostra button:disabled{cursor:default;opacity:.85}
+table.cmv-dem th.cmv-dem-x,table.cmv-dem td.cmv-dem-x,table.cmv-cmp-tb .cmv-dem-x{min-width:64px!important;padding-left:6px!important;padding-right:10px!important;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--navy) 3%,var(--card))}
+table.cmv-dem thead th.cmv-dem-x{font-size:10.5px;vertical-align:bottom}
+.cmv-dem-cc{display:inline-flex;align-items:center;gap:6px}
+table.cmv-dem thead .cmv-dem-cc{justify-content:flex-end}
+.cmv-graf-b{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--soft);cursor:pointer;padding:0}
+.cmv-graf-b:hover{background:var(--blue-bg);color:var(--navy)}
+.cmv-graf-b .ux-ic{width:15px;height:15px;margin:0}
+table.cmv-dem-lin tbody th.cmv-dem-conta{min-width:120px}
+table.cmv-dem-lin tr.cmv-dem-tot>*{background:var(--bg)}
+.cmv-gm-res{font-size:13px;color:var(--muted);margin-bottom:12px}.cmv-gm-res b{color:var(--ink);font-family:var(--font-num)}
+.cmv-gm-g{position:relative;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.cmv-gm-c{flex:1 0 44px;display:flex;flex-direction:column;align-items:center;min-width:44px}
+.cmv-gm-v{height:18px;font-size:11px;color:var(--muted);font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmv-gm-bw{height:180px;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}
+.cmv-gm-bw i{display:block;width:70%;max-width:34px;border-radius:4px 4px 0 0}
+.cmv-gm-l{font-size:11px;color:var(--soft);margin-top:4px;white-space:nowrap;font-family:var(--font-num)}
+.cmv-gm-meta{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--ink);opacity:.5;pointer-events:none}
+.cmv-gm-leg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:8px}.cmv-gm-leg i{width:16px;border-top:1.5px dashed var(--ink);opacity:.6}
 #cmvCmp .cmv-vis-bar{margin:0 0 10px}
 .cmv-av-nota{font-size:12px;color:var(--soft);margin:6px 0 0}
 table.tc tfoot td.cmv-tot,table.tc tfoot tr.cmv-tot td{font-weight:700;background:var(--bg)}
@@ -11907,9 +11931,9 @@ function cmvCmpSet(k,v){cmvCmp[k]=v;if(k!=='todos')cmvCmp.todos=false;if(k==='ar
 function cmvCmpCardHTML(){const D=cmvCmpDados();if(!D)return '';const V=podeVerValores();const multi=estMultiArm();const setores=setoresSemPrincipal();
   const rotC=c=>ddmm(c.data)+'/'+c.data.slice(2,4)+(D.cs.filter(x=>x.data===c.data).length>1&&c.em?' '+c.em.slice(11,16):'')+' ('+(c.itens||[]).length+((c.naoContados||[]).length?', parcial':'')+')';
   const sel=(k,rot,ops,cur)=>`<label class="cmv-f"><span>${rot}</span><select class="input" data-f="${k}" onchange="cmvCmpSet('${k}',this.value)">${ops.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const VC=cmvVis('comparar'),AH=VC.a==='ah',AVP=VC.a==='av'&&VC.u==='pct'&&V;
+  const VC=cmvVis('comparar'),AVX=VC.av&&V,FI=VC.fi;
   const head=`<div class="section-head cmv-tb-head"><div><div class="ttl">Comparar contagens: inicial × final</div><div class="desc">Item a item, da Contagem física (Estoque). Consumo = contado na inicial + compras − contado na final${V?'; em R$, pelo custo do livro na data de cada contagem':''}.</div></div></div>`;
-  const visBar=D.falta?'':cmvVisBar('comparar',`${AH?`Análise horizontal: só a contagem inicial e a final, lado a lado, e quanto o estoque de cada item mudou de uma para a outra (${VC.u==='pct'?'em %, com o valor embaixo':V?'em R$, com o % embaixo':'na unidade do item, com o % embaixo'}).`:AVP?'Análise vertical em %: quanto cada item pesa no total de cada coluna (em R$).':V?'Análise vertical em R$: quantidade e valor de cada item.':'Análise vertical: quantidade de cada item (os valores em R$ ficam ocultos para o seu acesso).'}`);
+  const visBar=D.falta?'':cmvVisBar('comparar');
   const filtros=`<div class="cmv-filtros">${multi?sel('arm','Armazém',D.arms.map(a=>[a.id,a.nome]),cmvCmp.arm):''}
     ${D.falta?'':sel('ini','Contagem inicial',D.cs.map(c=>[c.id,rotC(c)]),cmvCmp.ini)+sel('fim','Contagem final',D.cs.map(c=>[c.id,rotC(c)]),cmvCmp.fim)}
     ${D.falta||!setores.length?'':sel('setor','Setor',[['','Todos'],...setores.map(a=>[a.id,a.nome])],cmvCmp.setor)}
@@ -11918,35 +11942,29 @@ function cmvCmpCardHTML(){const D=cmvCmpDados();if(!D)return '';const V=podeVerV
   const q=(v,u)=>v==null?'<span class="cmv-nc">não contado</span>':estQ(v,u);
   const temO=D.linhas.some(x=>x.qo);
   const vis=cmvCmp.todos?D.linhas:D.linhas.slice(0,CMV_CMP_N);
-  /* AV em %: participação do item no total da coluna (R$); a quantidade vai para a linha de baixo */
-  const sh=(v,t)=>v!=null&&t?fmtPct(v/t*100):'—';
-  const cel=(qtxt,v,t,forte)=>AVP?`${forte?'<b>':''}${sh(v,t)}${forte?'</b>':''}<div class="gp-mini">${qtxt}</div>`:`${forte?'<b>':''}${qtxt}${forte?'</b>':''}${V&&v!=null?`<div class="gp-mini">${fmtBRL(v)}</div>`:''}`;
+  /* AV % (opcional): cada item em % do total da coluna, em reais, numa coluna estreita logo depois da coluna */
+  const sh=(v,t)=>v!=null&&t?fmtPct(v/t*100):'<span style="color:var(--soft)">—</span>';
+  const avC=(v,t,l)=>AVX?`<td class="num cmv-dem-x" data-x="av" data-l="${l} · AV %">${sh(v,t)}</td>`:'';
+  const avH=()=>AVX?'<th class="num cmv-dem-x" data-x="av">AV %</th>':'';
+  const cel=(qtxt,v,forte)=>`${forte?'<b>':''}${qtxt}${forte?'</b>':''}${V&&v!=null?`<div class="gp-mini" data-v="${(+v).toFixed(2)}">${fmtBRL(v)}</div>`:''}`;
+  /* Final × inicial (opcional): quanto o estoque do item mudou, em reais (ou na unidade, sem acesso a valores), com o % embaixo */
   const varia=l=>{if(l.qi==null||l.qf==null)return '<span style="color:var(--soft)">—</span>';
-    if(VC.u==='pct')return cmvVarHTML(l.qi?(l.qf-l.qi)/Math.abs(l.qi)*100:null,x=>fmtPct(x),null);
-    return V&&l.vi!=null&&l.vf!=null?cmvVarHTML(l.vf-l.vi,fmtBRL,null):cmvVarHTML(estR(l.qf-l.qi,3),x=>estQ(x,l.uni),null);};
+    const p=l.qi?`<div class="gp-mini">${cmvSinal((l.qf-l.qi)/Math.abs(l.qi)*100,x=>fmtPct(x))}</div>`:'';
+    return `<b>${V&&l.vi!=null&&l.vf!=null?cmvVarHTML(l.vf-l.vi,fmtBRL,null):cmvVarHTML(estR(l.qf-l.qi,3),x=>estQ(x,l.uni),null)}</b>${p}`;};
   const rows=vis.map(l=>`<tr data-item="${esc(l.ins.id)}"><td><b>${esc(l.nome)}</b><div class="gp-mini">${esc(l.cat)}</div></td>
-    <td class="num" data-l="Inicial">${l.qi==null?q(null):cel(q(l.qi,l.uni),l.vi,D.T.vi)}</td>
-    <td class="num" data-l="Compras">${l.qc?cel(estQ(l.qc,l.uni),l.vc||null,D.T.vc):'—'}</td>
+    <td class="num" data-l="Inicial" data-c="ini">${l.qi==null?q(null):cel(q(l.qi,l.uni),l.vi)}</td>${avC(l.vi,D.T.vi,'Inicial')}
+    <td class="num" data-l="Compras">${l.qc?cel(estQ(l.qc,l.uni),l.vc||null):'—'}</td>${avC(l.vc||null,D.T.vc,'Compras')}
     ${temO?`<td class="num" data-l="Transf./produção">${l.qo?(l.qo>0?'+':'')+estQ(l.qo,l.uni):'—'}</td>`:''}
-    <td class="num" data-l="Final">${l.qf==null?q(null):cel(q(l.qf,l.uni),l.vf,D.T.vf)}</td>
-    <td class="num" data-l="Consumo">${l.ok?cel(estQ(l.qCons,l.uni),l.vCons,D.T.vCons,true):'<b>—</b>'}</td>
-    </tr>`).join('');
-  /* AH: a tabela vira inicial × final, com a variação na unidade escolhida e a outra embaixo */
-  const variaOutra=l=>{if(l.qi==null||l.qf==null)return '';const VCo=VC.u==='pct'?'rs':'pct';
-    if(VCo==='pct')return l.qi?`<div class="gp-mini">${cmvSinal((l.qf-l.qi)/Math.abs(l.qi)*100,x=>fmtPct(x))}</div>`:'';
-    return `<div class="gp-mini">${V&&l.vi!=null&&l.vf!=null?cmvSinal(l.vf-l.vi,fmtBRL):cmvSinal(estR(l.qf-l.qi,3),x=>estQ(x,l.uni))}</div>`;};
-  const rowsAH=vis.map(l=>`<tr data-item="${esc(l.ins.id)}"><td><b>${esc(l.nome)}</b><div class="gp-mini">${esc(l.cat)}</div></td>
-    <td class="num" data-l="Inicial" data-c="ini">${q(l.qi,l.uni)}${V&&l.vi!=null?`<div class="gp-mini" data-v="${(+l.vi).toFixed(2)}">${fmtBRL(l.vi)}</div>`:''}</td>
-    <td class="num" data-l="Final" data-c="fim">${q(l.qf,l.uni)}${V&&l.vf!=null?`<div class="gp-mini" data-v="${(+l.vf).toFixed(2)}">${fmtBRL(l.vf)}</div>`:''}</td>
-    <td class="num cmv-cmp-var" data-l="Final × inicial" data-c="var"><b>${varia(l)}</b>${variaOutra(l)}</td></tr>`).join('');
+    <td class="num" data-l="Final" data-c="fim">${l.qf==null?q(null):cel(q(l.qf,l.uni),l.vf)}</td>${avC(l.vf,D.T.vf,'Final')}
+    <td class="num" data-l="Consumo">${l.ok?cel(estQ(l.qCons,l.uni),l.vCons,true):'<b>—</b>'}</td>${avC(l.ok?l.vCons:null,D.T.vCons,'Consumo')}
+    ${FI?`<td class="num cmv-cmp-var" data-l="Final × inicial" data-c="var">${varia(l)}</td>`:''}</tr>`).join('');
   const pct=D.completo&&D.fat>0?D.T.vCons/D.fat*100:null;
   const resumo=V?`<div class="cmv-cmp-tot" data-cmv-cmp-tot>
       <span>Inicial <b data-t="vi">${fmtBRL(D.T.vi)}</b></span><span>+ Compras <b data-t="vc">${fmtBRL(D.T.vc)}</b></span>${Math.abs(D.T.vo)>=0.01?`<span>${D.T.vo>=0?'+':'−'} Transf./produção <b data-t="vo">${fmtBRL(Math.abs(D.T.vo))}</b></span>`:''}<span>− Final <b data-t="vf">${fmtBRL(D.T.vf)}</b></span><span>= Consumo <b data-t="vCons">${fmtBRL(D.T.vCons)}</b></span>
       <span>Faturamento ${ddmm(diasSoma(D.cI.data,1))} a ${ddmm(D.cF.data)} <b data-t="fat">${fmtBRL(D.fat)}</b></span><span>Consumo ÷ faturamento <b data-t="pct">${pct!=null?fmtPct(pct):'—'}</b></span></div>
     ${pct==null?`<div class="gp-mini" data-cmv-cmp-sem>${D.inv?'A contagem inicial é depois da final: troque as datas.':!D.completo?'O percentual só sai com todos os produtos CMV contados nas duas contagens e sem filtro de categoria ou setor'+(D.sem?` (${D.sem} item(ns) não contado(s) em uma delas ficam fora da soma)`:'')+'.':'Sem faturamento lançado entre as duas contagens.'}</div>`:''}`:'';
   return `<div class="card card-pad" id="cmvCmp" data-cmv-cmp="ok" style="margin:0 0 16px">${head}${filtros}${visBar}${resumo}
-    ${D.linhas.length?`<div class="scroll-x" style="margin-top:10px"><table class="tc cmv-cmp-tb" data-vis="${VC.a}-${VC.u}">${AH?`<thead><tr><th>Produto</th><th class="num">Inicial · ${ddmm(D.cI.data)}</th><th class="num">Final · ${ddmm(D.cF.data)}</th><th class="num">Final × inicial</th></tr></thead><tbody>${rowsAH}</tbody>`
-      :`<thead><tr><th>Produto</th><th class="num">Inicial · ${ddmm(D.cI.data)}</th><th class="num">Compras</th>${temO?'<th class="num">Transf./produção</th>':''}<th class="num">Final · ${ddmm(D.cF.data)}</th><th class="num">Consumo</th></tr></thead><tbody>${rows}</tbody>`}</table></div>${D.linhas.length>CMV_CMP_N?`<button class="btn btn-ghost btn-sm" data-cmv-cmp-todos style="margin-top:8px" onclick="cmvCmpSet('todos',${cmvCmp.todos?'false':'true'})">${cmvCmp.todos?'Mostrar só os '+CMV_CMP_N+' de maior consumo':'Mostrar todos os '+D.linhas.length+' itens'}</button>`:''}`
+    ${D.linhas.length?`<div class="scroll-x" style="margin-top:10px"><table class="tc cmv-cmp-tb" data-mostra="${['valor',...(AVX?['av']:[]),...(FI?['fi']:[])].join(',')}"><thead><tr><th>Produto</th><th class="num">Inicial · ${ddmm(D.cI.data)}</th>${avH()}<th class="num">Compras</th>${avH()}${temO?'<th class="num">Transf./produção</th>':''}<th class="num">Final · ${ddmm(D.cF.data)}</th>${avH()}<th class="num">Consumo</th>${avH()}${FI?'<th class="num">Final × inicial</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>${D.linhas.length>CMV_CMP_N?`<button class="btn btn-ghost btn-sm" data-cmv-cmp-todos style="margin-top:8px" onclick="cmvCmpSet('todos',${cmvCmp.todos?'false':'true'})">${cmvCmp.todos?'Mostrar só os '+CMV_CMP_N+' de maior consumo':'Mostrar todos os '+D.linhas.length+' itens'}</button>`:''}`
       :'<div style="font-size:13px;color:var(--soft);padding:10px 0">Nenhum produto com esses filtros.</div>'}</div>`;}
 
 /* ===================== CONTROLE DE DESPERDÍCIOS ===================== */
@@ -12097,45 +12115,64 @@ function cmvPerSet(k){cmvPer.k=k;if(k==='custom'&&!cmvPer.de&&!cmvPer.ate){const
 function cmvPerData(campo,v){cmvPer[campo]=v||'';cmvPer.k='custom';viewCMV();}
 function cmvAbaSet(k){cmvAba=k;viewCMV();const rol=innerWidth<=900?document.scrollingElement:document.querySelector('.content');if(rol)rol.scrollTop=0;}
 function cmvClsSet(c){cmvClsF=cmvClsF===c?'':c;cmvAba='contagens';viewCMV();}
-/* Análise vertical × horizontal (#221) nas tabelas do Controle de CMV, cada uma em R$ ou %. A escolha fica no aparelho, por tabela.
-   Vertical (AV): R$ = os valores; % = participação de cada linha no total do período (compras, vendas e consumo; estoque não
-   se soma entre períodos). Horizontal (AH): variação para o período anterior (a linha de baixo), em R$ ou em %; o CMV varia
-   em pontos percentuais. Os valores de base são os mesmos de sempre: a visão só muda a forma de mostrar. */
-let CMV_VIS=(function(){try{return JSON.parse(localStorage.getItem('flow_cmv_vis')||'{}')||{};}catch(e){return {};}})();
-function cmvVis(t){const v=CMV_VIS[t]||{};return {a:v.a==='ah'?'ah':'av',u:v.u==='pct'?'pct':'rs'};}
-function cmvVisSet(t,k,val){CMV_VIS[t]=Object.assign(cmvVis(t),{[k]:val});try{localStorage.setItem('flow_cmv_vis',JSON.stringify(CMV_VIS));}catch(e){}viewCMV();}
-function cmvVisHTML(t,o){o=o||{};const v=cmvVis(t);
-  return `<div class="cmv-vis no-print" data-cmv-vis="${t}">${visoesHTML([['av','Análise vertical','bars'],['ah','Análise horizontal','trend']],v.a,k=>`cmvVisSet('${t}','a','${k}')`)}<div class="cmv-un" role="group" aria-label="Mostrar em">${[['rs','R$'],['pct','%']].map(([k,l])=>`<button type="button" class="${v.u===k?'on':''}" aria-pressed="${v.u===k}" data-un="${k}" title="${k==='rs'?'Em reais':'Em porcentagem'}" onclick="cmvVisSet('${t}','u','${k}')">${l}</button>`).join('')}</div></div>`;}
+/* Como mostrar as tabelas do Controle de CMV (#221, 4ª rodada), no padrão dos demonstrativos (DRE/DFC) de análise financeira.
+   Tabelas temporais (Mês a mês e Contagens):
+   - orientação (visoesHTML): períodos em colunas (padrão; o mais recente à esquerda, logo depois das contas) ou períodos em linhas;
+   - o que mostrar (chips, várias ao mesmo tempo): Valor (sempre), AH % (variação sobre o período anterior, intercalada logo depois
+     de cada período; o CMV varia em p.p.; o período mais antigo fica sem AH) e AV % (% das vendas do mesmo período; vendas = 100%).
+   Comparar (item a item): Valor (sempre), AV % (cada item em % do total da coluna) e Final × inicial.
+   A escolha fica no aparelho, por tabela. Os valores de base são os mesmos de sempre: muda só a forma de mostrar. */
+let CMV_VIS=(function(){try{return JSON.parse(localStorage.getItem('flow_cmv_vis2')||'{}')||{};}catch(e){return {};}})();
+function cmvVis(t){const v=CMV_VIS[t]||{};return t==='comparar'?{av:!!v.av,fi:!!v.fi}:{o:v.o==='lin'?'lin':'col',ah:v.ah!==false,av:!!v.av};}
+function cmvVisSet(t,k,val){CMV_VIS[t]=Object.assign(cmvVis(t),{[k]:val});try{localStorage.setItem('flow_cmv_vis2',JSON.stringify(CMV_VIS));}catch(e){}viewCMV();}
+function cmvVisBar(t){const v=cmvVis(t);
+  const chip=(k,l,dica)=>`<button type="button" class="${v[k]?'on':''}" aria-pressed="${!!v[k]}" data-mostra="${k}" title="${dica}" onclick="cmvVisSet('${t}','${k}',${!v[k]})">${v[k]?UX_SVG(UX_P.check):''}${l}</button>`;
+  const chips=`<div class="cmv-mostra" role="group" aria-label="O que mostrar"><span class="cmv-mostra-rot">Mostrar</span><button type="button" class="on" aria-pressed="true" data-mostra="valor" disabled title="O valor aparece sempre">${UX_SVG(UX_P.check)}Valor</button>${t==='comparar'
+      ?chip('av','AV %','Cada item em % do total da coluna (em reais)')+chip('fi','Final × inicial','Quanto o estoque de cada item mudou da contagem inicial para a final')
+      :chip('ah','AH %','Análise horizontal: variação sobre o período anterior')+chip('av','AV %','Análise vertical: % das vendas do mesmo período')}</div>`;
+  return `<div class="cmv-vis-bar no-print" data-cmv-vis="${t}">${t==='comparar'?'':visoesHTML([['col','Períodos em colunas','colunas'],['lin','Períodos em linhas','list']],v.o,k=>`cmvVisSet('${t}','o','${k}')`)}${chips}</div>`;}
 function cmvSinal(v,fmt){return v>0.0049?'+'+fmt(v):v<-0.0049?'−'+fmt(-v):fmt(0);}
 function cmvVarHTML(v,fmt,ruimSobe){if(v==null||!isFinite(v))return '<span style="color:var(--soft)">—</span>';const c=ruimSobe==null||Math.abs(v)<0.005?'':(v>0)===!!ruimSobe?'cmv-sobe':'cmv-desce';return `<span class="${c}">${cmvSinal(v,fmt)}</span>`;}
-/* Demonstrativo (#221, 3ª rodada): as contas nas linhas e os períodos (meses ou contagens) nas colunas, do mais antigo para o mais
-   recente; a coluna das contas fica presa ao rolar de lado. Os valores de base são os mesmos de sempre: a visão muda só a leitura.
-   AV (vertical): R$ = os valores; % = cada conta como % das Vendas do mesmo período (Vendas = 100%; Consumo ÷ Vendas é o próprio CMV).
-   AH (horizontal): em cada coluna, a variação em relação à coluna anterior, em R$ ou %; a primeira é a base ("—"). O CMV varia em
-   pontos percentuais. A contagem em andamento fica fora da comparação. */
 const CMV_CONTAS=[['ei','Estoque inicial'],['co','Compras'],['ef','Estoque final'],['cons','Consumo'],['ve','Vendas'],['pct','CMV %']];
+let CMV_DEM={};   // colunas da última tabela desenhada, por tabela (o mini-gráfico lê daqui)
 function cmvDemHTML(t,cols,o){o=o||{};const v=cmvVis(t);const D='<span style="color:var(--soft)">—</span>';
-  const fech=cols.filter(c=>!c.aberta);const ant=c=>{const i=fech.indexOf(c);return i>0?fech[i-1]:null;};
+  CMV_DEM[t]=cols;
+  const fech=cols.filter(c=>!c.aberta);const ant=c=>{const i=fech.indexOf(c);return i>0?fech[i-1]:null;};   // cols: do mais antigo para o mais recente
   const pp=x=>fmtN(x,1)+' p.p.';
-  const total=v.a==='av'&&fech.length>1?(function(){const sm=k=>fech.reduce((a,c)=>a+(+c[k]||0),0);const ve=sm('ve'),cons=sm('cons'),pct=ve?cons/ve*100:0;
+  const total=fech.length>1?(function(){const sm=k=>fech.reduce((a,c)=>a+(+c[k]||0),0);const ve=sm('ve'),cons=sm('cons'),pct=ve?cons/ve*100:0;
     return {id:'_tot',total:true,co:sm('co'),ve,cons,pct,cls:pct<=cmvAlvoRef()?'Excelente':pct<=cmvUpRef()?'Aceitável':'Crítico'};})():null;
-  const cel=(c,k)=>{
+  const valor=(c,k)=>{
     if(c.total&&(k==='ei'||k==='ef'))return '<span style="color:var(--soft)" title="Estoque não se soma entre períodos">—</span>';
-    if(c.aberta){if(k==='pct')return '<span class="tag tag-amber">em andamento</span>';if(v.a==='av'&&v.u==='rs')return k==='ef'?'<span style="color:var(--soft)">falta contar</span>':k==='cons'?D:fmtBRL(+c[k]||0);return D;}
-    if(v.a==='av'){if(k==='pct')return `<span class="tag ${cmvCls(c.cls)}">${fmtPct(c.pct)}</span>`;return v.u==='rs'?fmtBRL(+c[k]||0):c.ve?fmtPct((+c[k]||0)/c.ve*100):D;}
-    const p=ant(c);if(!p)return '<span style="color:var(--soft)" title="Primeiro período: é a base da comparação">—</span>';
+    if(c.aberta){if(k==='pct')return '<span class="tag tag-amber">em andamento</span>';return k==='ef'?'<span style="color:var(--soft)">falta contar</span>':k==='cons'?D:fmtBRL(+c[k]||0);}
+    if(k==='pct')return `<span class="tag ${cmvCls(c.cls)}">${fmtPct(c.pct)}</span>`;return fmtBRL(+c[k]||0);};
+  const ah=(c,k)=>{if(c.total||c.aberta)return D;const p=ant(c);if(!p)return '<span style="color:var(--soft)" title="Período mais antigo: é a base da comparação">—</span>';
     if(k==='pct')return cmvVarHTML(c.pct-p.pct,pp,true);
-    const val=+c[k]||0,pv=+p[k]||0,ruim=k==='ei'||k==='ef'?null:k!=='ve';   /* estoque sem cor; vendas caindo e custos subindo em vermelho */
-    return v.u==='rs'?cmvVarHTML(val-pv,fmtBRL,ruim):cmvVarHTML(pv?(val-pv)/Math.abs(pv)*100:null,x=>fmtPct(x),ruim);};
-  const todas=total?[...cols,total]:cols;
-  const th=c=>c.total?`<th class="num cmv-dem-tot" data-col="_tot">Total<div class="gp-mini">${fech.length} ${o.nome||'períodos'}</div></th>`
-    :`<th class="num${c.sel?' cmv-dem-sel':''}" data-col="${esc(c.id)}"${c.js?` style="cursor:pointer" title="Ver o cálculo desta contagem" onclick="if(!event.target.closest('button')){${c.js}}"`:''}><span class="cmv-dem-p">${c.rot}</span>${c.sub?`<div class="gp-mini">${c.sub}</div>`:''}${c.acoes||''}</th>`;
-  return `<div class="scroll-x cmv-dem-rola"><table class="cmv-dem${o.cls?' '+o.cls:''}" data-vis="${v.a}-${v.u}"><thead><tr><th class="cmv-dem-conta">${v.a==='ah'?'Variação':'Conta'}</th>${todas.map(th).join('')}</tr></thead>
-    <tbody>${CMV_CONTAS.map(([k,l])=>`<tr data-conta="${k}"${k==='cons'||k==='pct'?' class="forte"':''}><th scope="row" class="cmv-dem-conta">${l}${v.a==='av'&&v.u==='pct'&&k==='cons'?' <span class="gp-mini">= CMV</span>':''}</th>${todas.map(c=>`<td class="num${c.total?' cmv-dem-tot':''}" data-c="${k}" data-col="${esc(c.id)}">${cel(c,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-/* barra das visões logo acima da tabela (como um filtro): seletor AV/AH, R$/% e uma linha dizendo o que a tabela mostra */
-function cmvVisBar(t,txt){const v=cmvVis(t);
-  return `<div class="cmv-vis-bar no-print">${cmvVisHTML(t)}<div class="cmv-av-nota" data-cmv-vis-nota>${txt||(v.a==='av'?(v.u==='rs'?'Análise vertical em R$: os valores de cada período, do mais antigo para o mais recente.':'Análise vertical em %: cada conta como % das vendas do mesmo período (vendas = 100%; consumo ÷ vendas = CMV).')
-    :(v.u==='rs'?'Análise horizontal em R$: em cada coluna, quanto mudou em relação à coluna anterior.':'Análise horizontal em %: em cada coluna, a variação em relação à coluna anterior.')+' O CMV varia em pontos percentuais; a primeira coluna é a base.')}</div></div>`;}
+    const val=+c[k]||0,pv=+p[k]||0;return cmvVarHTML(pv?(val-pv)/Math.abs(pv)*100:null,x=>fmtPct(x),k==='ei'||k==='ef'?null:k!=='ve');};   /* estoque sem cor; vendas caindo e custos subindo em vermelho */
+  const av=(c,k)=>{if(k==='pct'||c.aberta)return D;return c.ve?fmtPct((+c[k]||0)/c.ve*100):D;};
+  const mini=(k,l)=>`<button type="button" class="cmv-graf-b no-print" data-graf="${k}" aria-label="Evolução de ${l}" title="Ver a evolução de ${l}" onclick="event.stopPropagation();cmvContaGraf('${t}','${k}')">${UX_SVG(UX_P.trend)}</button>`;
+  const extras=[...(v.ah?[['ah','AH %',ah]]:[]),...(v.av?[['av','AV %',av]]:[])];
+  const recentes=cols.slice().reverse();const todas=total?[...recentes,total]:recentes;
+  const rotP=c=>c.total?`<span class="cmv-dem-p">Total</span><div class="gp-mini">${fech.length} ${o.nome||'períodos'}</div>`:`<span class="cmv-dem-p">${c.rot}</span>${c.sub?`<div class="gp-mini">${c.sub}</div>`:''}`;
+  if(v.o==='lin'){
+    const cab=`<tr><th class="cmv-dem-conta">${o.rotPer||'Período'}</th>${CMV_CONTAS.map(([k,l])=>`<th class="num" data-conta-col="${k}"><span class="cmv-dem-cc">${l}${mini(k,l)}</span></th>${extras.filter(([x])=>!(x==='av'&&k==='pct')).map(([x,lx])=>`<th class="num cmv-dem-x" data-x="${x}">${lx}</th>`).join('')}`).join('')}${o.acoes?'<th class="no-print"></th>':''}</tr>`;
+    const lin=c=>`<tr data-lin="${esc(c.id)}"${c.total?' class="cmv-dem-tot"':''}><th scope="row" class="cmv-dem-conta${c.sel?' cmv-dem-sel':''}"${c.js?` style="cursor:pointer" title="Ver o cálculo desta contagem" onclick="${c.js}"`:''}>${rotP(c)}</th>${CMV_CONTAS.map(([k])=>`<td class="num" data-c="${k}" data-col="${esc(c.id)}">${valor(c,k)}</td>${extras.filter(([x])=>!(x==='av'&&k==='pct')).map(([x,,f])=>`<td class="num cmv-dem-x" data-x="${x}" data-c="${k}" data-col="${esc(c.id)}">${f(c,k)}</td>`).join('')}`).join('')}${o.acoes?`<td class="no-print">${c.acoes||''}</td>`:''}</tr>`;
+    return `<div class="scroll-x cmv-dem-rola"><table class="cmv-dem cmv-dem-lin${o.cls?' '+o.cls:''}" data-o="lin" data-mostra="${['valor',...extras.map(e=>e[0])].join(',')}"><thead>${cab}</thead><tbody>${todas.map(lin).join('')}</tbody></table></div>`;}
+  const th=c=>`<th class="num${c.total?' cmv-dem-tot':''}${c.sel?' cmv-dem-sel':''}" data-col="${esc(c.id)}"${c.js?` style="cursor:pointer" title="Ver o cálculo desta contagem" onclick="if(!event.target.closest('button')){${c.js}}"`:''}>${rotP(c)}${c.acoes||''}</th>${c.total?'':extras.map(([x,lx])=>`<th class="num cmv-dem-x" data-x="${x}">${lx}</th>`).join('')}`;
+  return `<div class="scroll-x cmv-dem-rola"><table class="cmv-dem${o.cls?' '+o.cls:''}" data-o="col" data-mostra="${['valor',...extras.map(e=>e[0])].join(',')}"><thead><tr><th class="cmv-dem-conta">Conta</th>${todas.map(th).join('')}</tr></thead>
+    <tbody>${CMV_CONTAS.map(([k,l])=>`<tr data-conta="${k}"${k==='cons'||k==='pct'?' class="forte"':''}><th scope="row" class="cmv-dem-conta"><span class="cmv-dem-cc">${l}${mini(k,l)}</span></th>${todas.map(c=>`<td class="num${c.total?' cmv-dem-tot':''}" data-c="${k}" data-col="${esc(c.id)}">${valor(c,k)}</td>${c.total?'':extras.map(([x,,f])=>`<td class="num cmv-dem-x" data-x="${x}" data-c="${k}" data-col="${esc(c.id)}">${f(c,k)}</td>`).join('')}`).join('')}</tr>`).join('')}</tbody></table></div>`;}
+/* mini-gráfico de uma conta: a evolução nos períodos filtrados (do mais antigo para o mais recente), com a meta no CMV */
+function cmvContaGraf(t,k){const cols=(CMV_DEM[t]||[]).filter(c=>!c.aberta);const nome=(CMV_CONTAS.find(x=>x[0]===k)||[])[1]||'';const P=k==='pct';
+  const vals=cols.map(c=>P?+c.pct||0:+c[k]||0);const alvo=cmvAlvoRef();const max=Math.max(P?alvo+10:0,...vals.map(Math.abs),0.01);
+  const fmt=x=>P?fmtPct(x):fmtBRL(x);
+  const barras=cols.map((c,i)=>`<div class="cmv-gm-c" data-col="${esc(c.id)}" title="${esc(String(c.rot).replace(/<[^>]+>/g,''))}: ${fmt(vals[i])}"><div class="cmv-gm-v">${P?fmtN(vals[i],1)+'%':fmtN(vals[i]/1000,vals[i]>=10000?0:1)+' mil'}</div><div class="cmv-gm-bw"><i style="height:${Math.max(2,Math.abs(vals[i])/max*100).toFixed(1)}%;background:${P?cmvClsCor(c.cls):'var(--navy)'}"></i></div><div class="cmv-gm-l">${c.rotCurto||c.rot}</div></div>`).join('');
+  const ult=vals[vals.length-1],pri=vals[0];
+  modal(`<div class="modal-head"><h3>Evolução: ${esc(nome)}</h3><button class="x" aria-label="Fechar" onclick="closeModal()">${icoX}</button></div>
+  <div class="modal-body cmv-gm" data-cmv-graf="${k}">
+    ${cols.length?`<div class="cmv-gm-res">${cols.length} ${cols.length===1?'período':'períodos'} · último <b>${fmt(ult)}</b>${cols.length>1?` · ${P?'variação '+cmvVarHTML(ult-pri,x=>fmtN(x,1)+' p.p.',true):'variação '+cmvVarHTML(pri?(ult-pri)/Math.abs(pri)*100:null,x=>fmtPct(x),k==='ei'||k==='ef'?null:k!=='ve')} desde o primeiro`:''}</div>
+    <div class="cmv-gm-g">${barras}${P?`<s class="cmv-gm-meta" style="top:${(18+180*(1-alvo/max)).toFixed(1)}px" title="CMV alvo"></s>`:''}</div>
+    ${P?`<div class="cmv-gm-leg"><i></i>meta ${fmtN(alvo,alvo%1?1:0)}%</div>`:''}`:'<div class="cmv-vazio">Nenhum período fechado no filtro.</div>'}
+  </div>
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
 /* filtro de período: chips de atalho e, em "Escolher datas", de/até */
 function cmvPerHTML(n,regs){const anoAnt=String(+hojeISO().slice(0,4)-1);const temAnt=regs.some(r=>(r.data||'').slice(0,4)===anoAnt);
   const at=[['tudo','Tudo'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['ano','Este ano'],...(temAnt||cmvPer.k==='anoAnt'?[['anoAnt','Ano passado']]:[]),['custom','Escolher datas']];
@@ -12206,7 +12243,7 @@ function viewCMV(){
       ${lin.length?cmvDemHTML('contagens',lin.slice().reverse().map(r=>({...r,rot:fmtDataBR(r.data),
           sub:r.aberta?(r.de?'desde '+fmtDataBR(r.de):'em andamento'):esc(cmvRealPerTxt(cmvRealDetalhe({de:r.data,ate:r.data})))+' · sem. '+semanaISO(r.data),
           js:r.aberta?'':`cmvSel='${esc(r.id)}';cmvAbaSet('calculo')`,sel:!r.aberta&&r.id===selId,
-          acoes:`<div class="row-actions cmv-dem-acoes no-print"><button class="icon-btn" aria-label="Editar contagem de ${fmtDataBR(r.data)}" onclick="editCmvReg('${r.id}')">${icoEdit}</button><button class="icon-btn del" aria-label="Apagar contagem de ${fmtDataBR(r.data)}" onclick="delCmvReg('${r.id}')">${icoTrash}</button></div>`})),{cls:'cmv-regs',nome:'fechadas'})
+          rotCurto:fmtDataBR(r.data).slice(0,5),acoes:`<div class="row-actions cmv-dem-acoes no-print"><button class="icon-btn" aria-label="Editar contagem de ${fmtDataBR(r.data)}" onclick="editCmvReg('${r.id}')">${icoEdit}</button><button class="icon-btn del" aria-label="Apagar contagem de ${fmtDataBR(r.data)}" onclick="delCmvReg('${r.id}')">${icoTrash}</button></div>`})),{cls:'cmv-regs',nome:'fechadas',rotPer:'Contagem',acoes:true})
         :regs.length?`<div class="cmv-vazio">Nenhuma contagem ${cmvClsF?esc(cmvClsF)+' ':''}neste período. <a class="gp-link" onclick="cmvClsF='';cmvPerSet('tudo')">Ver todas as contagens</a></div>`
         :emptyState('Nenhuma contagem registrada','Registre a 1ª apuração de CMV com estoque inicial, compras, estoque final e vendas.','editCmvReg()')}
     </div>`;
@@ -12214,7 +12251,7 @@ function viewCMV(){
   else if(cmvAba==='comparar')corpo=cmvCmpCardHTML();
   else corpo=per+`<div class="card cmv-tb-card">
     <div class="card-pad" style="padding-bottom:0"><div class="section-head cmv-tb-head"><div><div class="ttl">Mês a mês</div><div class="desc">As contagens fechadas de cada mês somadas: estoque inicial da primeira, final da última.</div></div></div>${meses.length?cmvVisBar('mensal'):''}</div>
-    ${meses.length?cmvDemHTML('mensal',meses.slice().reverse().map(m=>({...m,id:m.ym,rot:MESES_PT[+m.ym.slice(5,7)-1].slice(0,3)+'/'+m.ym.slice(2,4),sub:`${m.n} ${m.n===1?'contagem':'contagens'}`})),{cls:'cmv-mensal',nome:'meses'})
+    ${meses.length?cmvDemHTML('mensal',meses.slice().reverse().map(m=>({...m,id:m.ym,rot:MESES_PT[+m.ym.slice(5,7)-1].slice(0,3)+'/'+m.ym.slice(2,4),sub:`${m.n} ${m.n===1?'contagem':'contagens'}`})),{cls:'cmv-mensal',nome:'meses',rotPer:'Mês'})
       :`<div class="cmv-vazio">Nenhuma contagem fechada neste período.</div>`}</div>`;
   $('#view').innerHTML=sub+kpis+corpo;
 }
