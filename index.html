@@ -2935,6 +2935,19 @@ body[data-tema=marinho]{--font-num:'Geist','Manrope',Inter,system-ui,sans-serif}
 .side-sair svg{width:17px;height:17px}
 .sair-topo{display:none!important}
 @media(min-width:901px){body.side-off .sair-topo{display:flex!important}}
+/* esconder o menu: o botão fica no menu lateral, no lugar que era do sol; com o menu escondido, o do topo traz de volta */
+.side-topo{display:none!important}
+@media(min-width:901px){body.side-off .side-topo{display:flex!important}}
+.brand-row{min-height:34px}   /* no celular o botão some; a gaveta mantém a altura */
+.brand .side-btn{width:34px;height:34px;margin:0;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.20);color:rgba(255,255,255,.88)}
+.brand .side-btn:hover{color:var(--gold);border-color:var(--gold-soft);background:rgba(255,255,255,.15)}
+.brand .side-btn:focus-visible{outline:2px solid var(--gold-soft)}
+/* topo no computador: título | ações da tela (filtros de data, botões) | Salvo · impressora · sino · sol (· Sair), no canto direito */
+@media(min-width:641px){
+  .topbar #topActions{order:1}
+  .topbar #saveStatus{order:2;margin-right:0!important}
+  .topbar #topRight{order:3}
+}
 /* rodapé (#104): logo · nome · engrenagem (dados do negócio) · Sair, numa linha */
 .side-foot .foot-org .side-sair{margin:0}
 .side-foot .foot-org #footName{flex:1 1 auto;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.2;overflow-wrap:break-word}
@@ -3094,7 +3107,7 @@ body.dark .pav-ph{background:hsl(var(--h) 30% 22%);color:hsl(var(--h) 60% 78%)}
   <div class="brand">
     <div class="brand-row">
       <div class="wm serif">Flow <span class="by">by Lidera</span></div>
-      <button id="themeBtn" class="theme-toggle" title="Alternar tema claro/escuro" onclick="toggleTheme()"></button>
+      <button type="button" class="side-btn no-print" id="sideBtn" onclick="sideAlterna()" aria-label="Esconder menu" title="Esconder menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></button>
     </div>
   </div>
   <nav class="nav" id="nav">
@@ -3132,12 +3145,12 @@ body.dark .pav-ph{background:hsl(var(--h) 30% 22%);color:hsl(var(--h) 60% 78%)}
 
 <div class="main">
   <header class="topbar">
-    <button type="button" class="side-btn no-print" id="sideBtn" onclick="sideAlterna()" aria-label="Esconder menu" aria-pressed="false" title="Esconder menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></button>
+    <button type="button" class="side-btn side-topo no-print" id="sideBtnTopo" onclick="sideAlterna()" aria-label="Mostrar menu" aria-pressed="true" title="Mostrar menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></button>
     <button class="menu-btn" onclick="toggleSidebar(true)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
     <div class="rota-setas no-print" id="rotaSetas" style="display:none"><button type="button" class="rn-b" id="rnVoltar" title="Voltar" aria-label="Voltar" onclick="rotaSeta(-1)">‹</button><button type="button" class="rn-b" id="rnAvancar" title="Avançar" aria-label="Avançar" onclick="rotaSeta(1)">›</button></div>
     <div class="tt-wrap"><h1 id="pageTitle">Dashboard</h1><nav class="rota-trilha no-print" id="rotaTrilha" aria-label="Caminho"></nav></div>
-    <div id="topRight"><button type="button" class="bell sair-topo no-print" id="sairTopo" data-sair onclick="sairConfirma()" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button><button class="bell" id="printBtn" title="Imprimir ou salvar em PDF esta tela" onclick="imprimirTela()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></button>
-    <div id="bellWrap" style="position:relative;display:none"><button class="bell" id="notifBell" title="Notificações" onclick="bellToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="n" id="notifN" style="display:none">0</span></button><div class="bell-pop" id="bellPop" style="display:none"></div></div></div>
+    <div id="topRight"><button class="bell" id="printBtn" title="Imprimir ou salvar em PDF esta tela" onclick="imprimirTela()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></button>
+    <div id="bellWrap" style="position:relative;display:none"><button class="bell" id="notifBell" title="Notificações" onclick="bellToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="n" id="notifN" style="display:none">0</span></button><div class="bell-pop" id="bellPop" style="display:none"></div></div><button type="button" id="themeBtn" class="bell theme-topo no-print" title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro" onclick="toggleTheme()"></button><button type="button" class="bell sair-topo no-print" id="sairTopo" data-sair onclick="sairConfirma()" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
     <div id="saveStatus" style="display:none;align-items:center;gap:5px;font-size:12px;font-weight:600;margin-right:10px;white-space:nowrap"></div>
     <div id="topActions"></div>
   </header>
@@ -4519,7 +4532,7 @@ function rotaNavAtualiza(){navSubAtualiza();try{
    sozinha e quem não pode abrir a aba não vê o subitem. A Folha é subitem do Financeiro (e continua como item em RH).
    Aberto/fechado: por aparelho (flow_menu_abertos). Subitens ocultos: por usuário e aparelho (flow_menu_ocultos_<id>), nunca no banco.
    Os itens de primeiro nível são obrigatórios: não somem nem podem ser ocultados (cadeado no modo de edição).
-   Menu escondido no computador: body.side-off, por aparelho (flow_menu_escondido), botão #sideBtn no topo e Ctrl/Cmd+B.
+   Menu escondido no computador: body.side-off, por aparelho (flow_menu_escondido), botão #sideBtn no menu lateral (esconde), #sideBtnTopo no topo (mostra) e Ctrl/Cmd+B.
    Contadores (#135): cada número fica no subitem a que pertence; o item de 1º nível mostra no máximo um ponto discreto. */
 const NAV_SUB={
   financeiro:()=>[...finTabsPermitidas(finTabsLista()).map(([k,l])=>({id:'financeiro:'+k,nome:l,ir:()=>{finTab=k;go('financeiro');},on:()=>current==='financeiro'&&finTab===k})),
@@ -4602,9 +4615,10 @@ function navSubClique(el){   // devolve true quando tratou o clique
   nav.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target.closest('.nav-chev,[data-sub]');if(!t)return;e.preventDefault();e.stopPropagation();navSubClique(t);},true);})();
 /* menu escondido no computador: o conteúdo ocupa a largura toda; depois da transição, as telas se reajustam (kpiFit, gráficos) pelo resize */
 function sideEscondido(){try{return localStorage.getItem('flow_menu_escondido')==='1';}catch(e){return false;}}
-function sideAplica(off){document.body.classList.toggle('side-off',!!off);const b=document.getElementById('sideBtn');if(!b)return;
+function sideAplica(off){document.body.classList.toggle('side-off',!!off);
   const at=/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘B':'Ctrl+B';
-  b.setAttribute('aria-pressed',off?'true':'false');b.setAttribute('aria-label',off?'Mostrar menu':'Esconder menu');b.title=(off?'Mostrar menu':'Esconder menu')+' ('+at+')';}
+  const b=document.getElementById('sideBtn');if(b)b.title='Esconder menu ('+at+')';   // no menu lateral
+  const t=document.getElementById('sideBtnTopo');if(t)t.title='Mostrar menu ('+at+')';}   // no topo, só com o menu escondido
 function sideAlterna(){const off=!document.body.classList.contains('side-off');try{localStorage.setItem('flow_menu_escondido',off?'1':'0');}catch(e){}sideAplica(off);
   const reduz=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   clearTimeout(window._sideT);window._sideT=setTimeout(()=>{try{window.dispatchEvent(new Event('resize'));}catch(e){}try{kpiFit(document.getElementById('view'));}catch(e){}},reduz?20:240);}
@@ -12071,9 +12085,7 @@ function uxFinTop(){const el=document.getElementById('topActions');if(!el)return
   else if(finTab==='pagar')h=`<button class="btn btn-primary" onclick="finAddConta('contasPagar')">${icoPlus} Nova conta</button>`;
   else if(finTab==='receber')h=`<button class="btn btn-primary" onclick="finAddConta('contasReceber')">${icoPlus} Nova conta a receber</button>`;
   else if(finTab==='permuta')h=`<button class="btn btn-primary" onclick="permutaLancar('',false)">${icoPlus} Compra em permuta</button>`;
-  // atalho para a Folha (que está no menu em FINANCEIRO e em RH): só na Visão Geral ou ao lado de um botão que já existe,
-  // para não criar uma linha a mais no topo das outras abas no celular. Só para quem tem a área Folha.
-  if(podeArea('folha')&&(finTab==='visao'||h))h+=`<button class="btn btn-ghost" data-atalho="folha" onclick="go('folha')" title="Salários, encargos e pagamentos do mês (entram no DRE em Mão-de-Obra)">${ICO_FOLHA}Folha de pagamento</button>`;
+  // sem atalho "Folha de pagamento" no topo (03/12/2026): era redundante, a Folha já está no menu (dentro do Financeiro e em RH)
   el.innerHTML=h;}
 
 /* ===================== CONTROLE DE CMV (Real por contagem) ===================== */
