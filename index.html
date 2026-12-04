@@ -2430,6 +2430,49 @@ body[data-tema=gala] #view .kpi-grid[style*="auto-fi"] .kpi{flex:1 1 180px}
 body.dark[data-tema] .input.ux-busca{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23939BB2' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M20 20l-4.2-4.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center;background-size:15px}
 @media(max-width:640px){body[data-tema=gala] .dsh-kpi{padding:16px 18px 14px}body[data-tema=gala] .dsh-kpi-val{font-size:27px}body[data-tema=gala] #view .kpi-grid .kpi{padding:14px 16px 13px}
   body[data-tema=gala] .dsh-head .ttl,body[data-tema=gala] .card-pad>.ttl,body[data-tema=gala] .section-head .ttl{font-size:18px}}
+/* --- Dashboard na Noite de gala (#45 fase 3): a meta vira um trilho (hoje, ritmo e as 3 metas), o CMV vira 3 linhas contra a meta,
+   barras mais finas nos 6 meses e o gráfico cresce ao abrir. Só com a Gala ligada: o tema padrão continua igual à main. --- */
+body[data-tema=gala] .dsh-pe-card .dsh-pe-body{align-items:stretch;justify-content:flex-start;text-align:left}
+body[data-tema=gala] .dsh-meta{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px;width:100%}
+body[data-tema=gala] .dsh-meta>*{flex-shrink:0}
+body[data-tema=gala] .dsh-meta-hero{min-width:0}
+body[data-tema=gala] .dsh-meta-hero .dsh-pe-n{display:block;font-size:clamp(38px,3.2vw,52px);font-weight:600;letter-spacing:-.045em;line-height:.95;white-space:nowrap}
+body[data-tema=gala] .dsh-meta-de{display:block;margin-top:6px;font-size:12.5px;color:var(--soft);line-height:1.45;min-width:0}
+body[data-tema=gala] .dsh-meta-de b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);white-space:nowrap}
+body[data-tema=gala] .dsh-trilho{position:relative;height:10px;border-radius:99px;background:var(--poco);box-shadow:inset 0 0 0 1px var(--hair);margin:4px 0 2px}
+body[data-tema=gala] .dsh-trilho-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transform-origin:0 50%}
+body[data-tema=gala] .dsh-trilho b{position:absolute;top:-5px;width:2px;height:20px;margin-left:-1px;border-radius:2px}
+body[data-tema=gala] .dsh-trilho-proj{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:99px;border:2px dashed var(--ink);background:var(--card);box-sizing:border-box;opacity:.75}
+body[data-tema=gala] .dsh-meta-tab{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0}
+body[data-tema=gala] .dsh-meta-tab>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--hair);padding:5px 0}
+body[data-tema=gala] .dsh-meta-tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body[data-tema=gala] .dsh-meta-tab>div:last-child{border-bottom:0}
+body[data-tema=gala] .dsh-meta-tab b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);white-space:nowrap}
+body[data-tema=gala] .dsh-meta-tab i{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:8px;vertical-align:0}
+body[data-tema=gala] .dsh-meta-tab .proj i{width:10px;height:10px;border:1.5px dashed var(--ink);background:none;box-sizing:border-box;opacity:.75;vertical-align:-1px}
+body[data-tema=gala] .dsh-meta .dsh-pe-txt{max-width:none;text-align:left;font-size:12.5px;line-height:1.45}
+body[data-tema=gala] .dsh-pe-card .dsh-foot.dsh-pe-base{text-align:left}
+@keyframes dshSobe{from{transform:scaleY(0)}}
+@keyframes dshAbre{from{transform:scaleX(0)}}
+body[data-tema=gala] .dsh-anim .dsh-chart:not(.dsh-chart-cmv) svg rect{transform-box:fill-box;transform-origin:50% 100%;animation:dshSobe .55s cubic-bezier(.22,1,.36,1) both}
+body[data-tema=gala] .dsh-anim .dsh-chart-cmv svg rect,body[data-tema=gala] .dsh-anim .dsh-trilho-fill,body[data-tema=gala] .dsh-anim .dsh-bullet i{transform-box:fill-box;transform-origin:0 50%;animation:dshAbre .6s cubic-bezier(.22,1,.36,1) both}
+@media(prefers-reduced-motion:reduce){body[data-tema=gala] .dsh-anim *{animation:none!important}}
+@media(max-width:640px){
+  body[data-tema=gala] .dsh-kpis{grid-template-columns:1fr 1fr}
+  body[data-tema=gala] .dsh-kpi{padding:14px 14px 12px}
+  body[data-tema=gala] .dsh-kpi-top{height:auto;flex-direction:column;align-items:flex-start;gap:1px}
+  body[data-tema=gala] .dsh-kpi-val{font-size:21px;margin-top:6px}
+  body[data-tema=gala] .dsh-kpi-foot{font-size:11.5px;line-height:1.35}
+  body[data-tema=gala] .dsh-kpi-vis svg{height:20px!important}
+  body[data-tema=gala] .topbar #topActions>div.per-sel{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;row-gap:12px;padding-top:7px}
+  body[data-tema=gala] .topbar #topActions .per-sel>select.input,body[data-tema=gala] .topbar #topActions .per-cmp select.input{height:44px!important;width:100%}
+  body[data-tema=gala] .topbar #topActions .per-cmp{position:relative;display:block}
+  body[data-tema=gala] .topbar #topActions .per-cmp>span{position:absolute;top:-7px;left:10px;z-index:1;padding:0 4px;font-size:10.5px;line-height:13px;color:var(--soft);background:var(--card);border-radius:4px}
+  body[data-tema=gala] .topbar #topActions .per-sel>input[type=date]{grid-column:auto;max-width:none!important;width:100%}
+  body[data-tema=gala] .topbar #topActions .per-sel>span{display:none}
+  body[data-tema=gala] .dsh-meta-hero{display:flex;align-items:flex-end;gap:14px}
+  body[data-tema=gala] .dsh-meta-hero .dsh-pe-n{font-size:44px}
+  body[data-tema=gala] .dsh-meta-de{margin-top:0;padding-bottom:2px}}
 /* --- abas: sublinhado de latão, como as seções de uma carta --- */
 body[data-tema=gala] .pill-filter.tabs{gap:0 22px;row-gap:0;box-shadow:inset 0 -1px 0 var(--hair)}
 body[data-tema=gala] .pill-filter.tabs button{background:none;border:0;border-radius:0;padding:9px 1px 13px;font-size:13.5px;font-weight:500;color:var(--muted);position:relative;transition:color .14s}
@@ -4671,9 +4714,9 @@ function dashBullet(val,meta,cor,extra){const esc_=Math.max(val,meta,extra||0)*1
 function dashArc(pct,cor){const r=78,cx=100,cy=100,len=Math.PI*r;const p=clamp(pct,0,100)/100;
   return `<svg viewBox="0 0 200 108" class="dsh-arc"><path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/><path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="${cor}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(len*p).toFixed(1)} ${len.toFixed(1)}"/><text x="100" y="88" text-anchor="middle" font-family="var(--font-num)" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="34" fill="${cor}">${fmtN(Math.min(pct,999),pct>=100?0:1)}%</text><text x="100" y="104" text-anchor="middle" font-size="10.5" fill="var(--soft)">da meta do período</text></svg>`;}
 /* barras dos últimos meses, com eixo e grade, no tamanho real do quadro */
-function dashSvgMeses(ms,W,H){W=W||520;H=H||200;const fs=clamp(Math.round(H/17),10,12.5),axL=Math.min(56,W*0.13),pad=8,top=fs+12,base=H-fs-8;
+function dashSvgMeses(ms,W,H,fino){W=W||520;H=H||200;const fs=clamp(Math.round(H/17),10,12.5),axL=Math.min(56,W*0.13),pad=8,top=fs+12,base=H-fs-8;
   const max0=Math.max(1,...ms.map(x=>Math.max(x.rec,x.desp,x.cmp?x.cmp.rec:0,x.cmp?x.cmp.desp:0)));const step=Math.pow(10,Math.floor(Math.log10(max0)));const nice=Math.ceil(max0/(step/2))*(step/2);const max=nice||1;
-  const slot=(W-axL-pad)/ms.length,bw=Math.min(slot*0.32,54);const y=v=>base-(v/max)*(base-top);const x=i=>axL+i*slot+slot/2;
+  const slot=(W-axL-pad)/ms.length,bw=fino?Math.min(slot*0.2,24):Math.min(slot*0.32,54);const y=v=>base-(v/max)*(base-top);const x=i=>axL+i*slot+slot/2;
   const grade=[0,.5,1].map(f=>`<line x1="${axL}" x2="${W-pad}" y1="${y(max*f).toFixed(1)}" y2="${y(max*f).toFixed(1)}" stroke="var(--line)" stroke-dasharray="${f?'3 4':'0'}"/><text x="${axL-6}" y="${(y(max*f)+3.5).toFixed(1)}" text-anchor="end" font-size="${fs-1.5}" fill="var(--soft)">${f?fmtMil(max*f).replace('R$ ',''):'0'}</text>`).join('');
   const fant=(xx,v,cor,tit)=>`<rect class="dsh-fantasma" x="${xx.toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(v)).toFixed(1)}" rx="4" fill="${cor}" opacity=".22"><title>${tit}</title></rect>`;
   const barras=ms.map((m,i)=>{const atual=i===ms.length-1,c=m.cmp;const tR=`${m.label}: receita ${fmtBRL(m.rec)}${c?` · ${c.label}: ${fmtBRL(c.rec)}`:''}`,tD=`${m.label}: despesas ${fmtBRL(m.desp)}${c?` · ${c.label}: ${fmtBRL(c.desp)}`:''}`;
@@ -4686,6 +4729,30 @@ function dashCmvBars(itens,meta,W,H){W=W||300;H=H||180;const fs=clamp(Math.round
     const fant=it.ant!=null?`<rect class="dsh-fantasma" x="${(x(i)-bw/2+bw*.28).toFixed(1)}" y="${y(it.ant).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(it.ant)).toFixed(1)}" rx="6" fill="var(--soft)" opacity=".3"><title>${tit}</title></rect>`:'';
     return `<g>${fant}${it.v!=null?`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(it.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,base-y(it.v)).toFixed(1)}" rx="6" fill="${cor}" opacity=".9"><title>${tit}</title></rect>`:`<rect x="${(x(i)-bw/2).toFixed(1)}" y="${y(meta*0.6).toFixed(1)}" width="${bw.toFixed(1)}" height="${(base-y(meta*0.6)).toFixed(1)}" rx="6" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`}<text x="${x(i).toFixed(1)}" y="${(it.v!=null?y(it.v):y(meta*0.6))-6}" text-anchor="middle" font-family="var(--font-num)" style="font-variant-numeric:tabular-nums" font-weight="700" font-size="${fs+6}" fill="${it.v!=null?cor:'var(--soft)'}">${it.v!=null?fmtPct(it.v):'—'}</text><text x="${x(i).toFixed(1)}" y="${H-1}" text-anchor="middle" font-size="${fs}" fill="var(--muted)">${it.n}</text></g>`;}).join('');
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><line x1="0" x2="${W}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity=".55"/>${barras}</svg>`;}
+/* Noite de gala (#45 fase 3): as três medidas de CMV em linhas horizontais contra a meta (linha tracejada).
+   Mesmo contrato de dashCmvBars: um <text> com o valor e logo depois o <text> com o rótulo; a comparação é .dsh-fantasma. */
+function dashCmvLinhas(itens,meta,W,H){W=W||300;H=H||180;const fs=clamp(Math.round(H/14),11,13);
+  const labW=Math.min(84,W*0.3),valW=Math.min(64,W*0.24),x0=labW,x1=W-valW-8;const max=Math.max(meta,...itens.map(i=>Math.max(i.v||0,i.ant||0)))*1.08||1;
+  const xv=v=>x0+clamp(v/max,0,1)*(x1-x0);const rowH=H/itens.length,th=clamp(rowH*0.2,8,14);const xm=xv(meta);
+  const linhas=itens.map((it,i)=>{const cy=rowH*i+rowH/2;const cor=it.v!=null?cmvCorRef(it.v):'var(--line)';
+    const tit=`CMV ${it.n.toLowerCase()}: ${it.v!=null?fmtPct(it.v):(it.semTxt||'sem dado')}${it.cmpRot?` · ${it.cmpRot}: ${it.ant!=null?fmtPct(it.ant):'sem base'}`:''}`;
+    const fant=it.ant!=null?`<rect class="dsh-fantasma" x="${x0}" y="${(cy+th/2+3).toFixed(1)}" width="${Math.max(2,xv(it.ant)-x0).toFixed(1)}" height="${Math.max(3,th*0.3).toFixed(1)}" rx="2" fill="var(--soft)" opacity=".45"><title>${tit}</title></rect>`:'';
+    const barra=it.v!=null?`<rect x="${x0}" y="${(cy-th/2).toFixed(1)}" width="${Math.max(3,xv(it.v)-x0).toFixed(1)}" height="${th.toFixed(1)}" rx="${(th/2).toFixed(1)}" fill="${cor}" opacity=".92"><title>${tit}</title></rect>`
+      :`<rect x="${x0}" y="${(cy-th/2).toFixed(1)}" width="${Math.max(3,xv(meta*0.6)-x0).toFixed(1)}" height="${th.toFixed(1)}" rx="${(th/2).toFixed(1)}" fill="none" stroke="var(--line)" stroke-dasharray="4 4"><title>${tit}</title></rect>`;
+    return `<g>${fant}${barra}<text x="${W}" y="${(cy+fs*0.38).toFixed(1)}" text-anchor="end" font-family="var(--font-num)" style="font-variant-numeric:tabular-nums" font-weight="600" font-size="${fs+5}" fill="${it.v!=null?cor:'var(--soft)'}">${it.v!=null?fmtPct(it.v):'—'}</text><text x="0" y="${(cy+fs*0.36).toFixed(1)}" font-size="${fs}" fill="var(--muted)">${it.n}</text></g>`;}).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><line x1="${xm.toFixed(1)}" x2="${xm.toFixed(1)}" y1="4" y2="${H-4}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="4 4" opacity=".5"/>${linhas}</svg>`;}
+/* Noite de gala: a meta como trilho. Hoje (preenchido), onde fecha no ritmo atual (anel tracejado) e as 3 metas (traços). */
+function dashMetaTrilho(o){const{fat,MT,metaRef,mPct}=o;const proj=o.emCurso&&o.projecao>0?o.projecao:0;
+  const cor=proj?(proj>=metaRef?'var(--green)':MT.minimo>0&&proj>=MT.minimo?'var(--amber)':'var(--red)'):o.mCor;
+  const escala=Math.max(fat,MT.desafiador||0,MT.realista||0,MT.minimo||0,proj,1)*1.06;const pos=v=>clamp(v/escala*100,0,100);
+  const marcos=[[META_NOME.minimo,MT.minimo,'var(--amber)'],[META_NOME.realista,MT.realista,'var(--navy)'],[META_NOME.desafiador,MT.desafiador,'var(--green)']].filter(x=>x[1]>0);
+  const nome=MT.realista?META_NOME.realista:META_NOME.minimo;
+  const txt=fat<metaRef&&MT.diasTrabRest>0?`Faltam <b>${fmtBRL((metaRef-fat)/MT.diasTrabRest)}</b> por dia nos ${MT.diasTrabRest} dias de funcionamento que restam.`:o.mTxt;
+  return `<div class="dsh-meta">
+    <div class="dsh-meta-hero"><span class="dsh-pe-n" style="color:${cor}">${fmtN(Math.min(mPct,999),mPct>=100?0:1)}%</span><span class="dsh-meta-de">da ${nome}<br><b>${fmtBRL(fat)}</b> de <b>${fmtBRL(metaRef)}</b></span></div>
+    <div class="dsh-trilho" role="img" aria-label="${esc(`Faturamento ${fmtBRL(fat)}${proj?`, no ritmo atual fecha em ${fmtBRL(proj)}`:''}; ${marcos.map(([n,v])=>`${n} ${fmtBRL(v)}`).join(', ')}`)}"><i class="dsh-trilho-fill" style="width:${pos(fat)}%;background:${cor}"></i>${marcos.map(([n,v,c])=>`<b style="left:${pos(v)}%;background:${c}" title="${n} ${fmtBRL(v)}"></b>`).join('')}${proj?`<u class="dsh-trilho-proj" style="left:${pos(proj)}%" title="No ritmo atual: ${fmtBRL(proj)}"></u>`:''}</div>
+    <div class="dsh-meta-tab">${marcos.map(([n,v,c])=>`<div><span><i style="background:${c}"></i>${n}</span><b>${fmtBRL(v)}</b></div>`).join('')}${proj?`<div class="proj" title="Faturamento por dia de funcionamento até hoje × dias de funcionamento do período"><span><i></i>No ritmo atual</span><b style="color:${cor}">${fmtBRL(proj)}</b></div>`:''}</div>
+    <div class="dsh-pe-txt">${txt}</div></div>`;}
 /* linha do CMV real no card (#151): o período (de qual contagem a qual) e a conta aberta no title; sem as duas contagens, o que falta */
 function dashCmvRealLinha(d){const V=podeVerValores();
   if(d.ok){const conta=`CMV real de ${fmtDataBR(d.de)||'—'} a ${fmtDataBR(d.ate)} (${cmvRealContTxt(d)})`+(V?`: estoque inicial ${fmtBRL(d.ei)} + compras ${fmtBRL(d.co)} − estoque final ${fmtBRL(d.ef)}${Math.abs(d.ajuste)>=0.01?` ${d.ajuste>0?'+':'−'} ajuste entre contagens ${fmtBRL(Math.abs(d.ajuste))}`:''} = consumo ${fmtBRL(d.consumo)} ÷ faturamento ${fmtBRL(d.ve)}`:'');
@@ -4694,6 +4761,7 @@ function dashCmvRealLinha(d){const V=podeVerValores();
   return `<div class="dsh-cmv-real falta" data-cmv-real="falta" title="${esc(cmvRealFaltaTxt(d)+(d.ultimo&&d.ultimo.pct!=null?` Último CMV real fechado: ${fmtPct(d.ultimo.pct)}, ${d.ultimo.de?ddmm(d.ultimo.de)+' a ':'até '}${ddmm(d.ultimo.ate)}.`:''))}">${icoWarn}<span>${txt}${d.ultimo&&d.ultimo.pct!=null?` · último: <b>${fmtPct(d.ultimo.pct)}</b> até ${ddmm(d.ultimo.ate)}`:''}</span></div>`;}
 function viewDashboard(){
   $('#topActions').innerHTML=periodoSeletor({dash:true});
+  const G=temaAtual()==='gala';   // Noite de gala (#45 fase 3): meta em trilho, CMV em linhas, barras finas e gráfico que cresce ao abrir
   const R=periodoRange();const t=totaisGerais(R);
   const despMes=(DB.desperdicios||[]).filter(d=>d.data>=R.de&&d.data<=R.ate).reduce((s,d)=>s+(d.custoTotal||0),0);
   const cmvTeorico=t.cmv,cmvRD=cmvRealDetalhe(R),cmvRealP=cmvRD.ok?cmvRD.pct:null,cmvLancO=cmvLancPeriodo(R),cmvLanc=cmvLancO&&cmvLancO.pct!=null?cmvLancO.pct:null;
@@ -4767,8 +4835,10 @@ function viewDashboard(){
   </div>
   <div class="dsh-3">
     <div class="card dsh-card dsh-pe-card">
-      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?META_NOME.minimo:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
-      ${metaRef>0?`<div class="dsh-pe-body">
+      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?META_NOME.minimo:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${G&&metaRef>0?` · ${MT.diasTrab} dias de funcionamento`:''}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0&&!G?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
+      ${metaRef>0&&G?`<div class="dsh-pe-body">${dashMetaTrilho({fat:t.faturamento,MT,metaRef,mPct,mCor,mTxt,projecao,emCurso:MT.diasTrabRest>0&&porDiaTrab>0})}</div>
+      <div class="dsh-foot dsh-pe-base">Faturamento = receitas lançadas no período. <a class="gp-link" onclick="prmIr('metasfat')">ajustar metas</a></div>`
+      :metaRef>0?`<div class="dsh-pe-body">
         ${dashArc(mPct,mCor)}
         <div class="dsh-pe-n">${fmtBRL(metaRef)}</div>
         <div class="dsh-marcos"><div class="dsh-marcos-bar"><i style="width:${clamp(t.faturamento/escala*100,0,100)}%;background:${mCor}"></i>${marcos.map(([n,v,c])=>`<b style="left:${clamp(v/escala*100,0,100)}%;background:${c}" title="${n} ${fmtBRL(v)}"></b>`).join('')}</div><div class="dsh-marcos-leg">${marcos.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fmtBRL(v)}</b></span>`).join('')}</div></div>
@@ -4779,19 +4849,21 @@ function viewDashboard(){
     </div>
     <div class="card dsh-card">
       <div class="dsh-head"><div><div class="ttl">Últimos 6 meses</div><div class="desc">Receita e despesas lançadas, com o resultado de cada mês</div></div><div class="dsh-legend"><span><i style="background:var(--navy)"></i>Receita</span><span><i style="background:var(--gold)"></i>Despesas</span>${cmp&&meses.some(m=>m.cmp&&(m.cmp.rec||m.cmp.desp))?`<span><i class="fantasma"></i>ano anterior</span>`:''}</div></div>
-      <div class="dsh-chart">${temHist?dashSvgMeses(meses):`<div class="dsh-vazio">Ainda não há histórico de lançamentos.</div>`}</div>
+      <div class="dsh-chart">${temHist?dashSvgMeses(meses,0,0,G):`<div class="dsh-vazio">Ainda não há histórico de lançamentos.</div>`}</div>
     </div>
     <div class="card dsh-card">
       <div class="dsh-head"><div><div class="ttl">CMV</div><div class="desc">Teórico (fichas) × real (contagem) × lançado (notas)</div></div><div class="dsh-legend"><span><i class="dash"></i>meta ${fmtPct(cmvMeta)}</span></div></div>
       ${cmp?`<div class="dsh-cmp dsh-cmp-card" data-cmp="cmv">${cmp.cmv} ${cmp.vs}</div>`:''}
       ${dashCmvRealLinha(cmvRD)}
-      <div class="dsh-chart dsh-chart-cmv">${dashCmvBars(cmvItens,cmvMeta)}</div>
+      <div class="dsh-chart dsh-chart-cmv">${(G?dashCmvLinhas:dashCmvBars)(cmvItens,cmvMeta)}</div>
       <div class="dsh-foot">${cmvRD.ok?(cmvGap>4?`Cada ponto acima do teórico é dinheiro que saiu do estoque sem virar venda.`:`Estoque e cardápio estão alinhados.`):cmvRD.falta==='duas'?`Registre a contagem inicial e a de fechamento para ver o CMV real.`:`O real sai quando a contagem de fechamento for registrada.`}${despMes>0?` Desperdício registrado: <b>${fmtBRL(despMes)}</b>.`:''} <a onclick="go('cmv')">Ver controle de CMV</a></div>
     </div>
   </div>
   </div>`;
-  const ajustaGrafico=()=>{const el=$('.dsh-chart:not(.dsh-chart-cmv)');if(el&&temHist){const w=el.clientWidth,h=el.clientHeight;if(w>40&&h>40)el.innerHTML=dashSvgMeses(meses,w,h);}
-    const ec=$('.dsh-chart-cmv');if(ec){const w=ec.clientWidth,h=ec.clientHeight;if(w>40&&h>40)ec.innerHTML=dashCmvBars(cmvItens,cmvMeta,w,h);}};
+  const ajustaGrafico=()=>{const el=$('.dsh-chart:not(.dsh-chart-cmv)');if(el&&temHist){const w=el.clientWidth,h=el.clientHeight;if(w>40&&h>40)el.innerHTML=dashSvgMeses(meses,w,h,G);}
+    const ec=$('.dsh-chart-cmv');if(ec){const w=ec.clientWidth,h=ec.clientHeight;if(w>40&&h>40)ec.innerHTML=(G?dashCmvLinhas:dashCmvBars)(cmvItens,cmvMeta,w,h);}};
+  // Gala: as barras crescem ao abrir e ao trocar de período (transform só; com "reduzir movimento", nada se mexe)
+  if(G){const fit=$('#view .dsh-fit');if(fit){fit.classList.add('dsh-anim');clearTimeout(window._dshAnimT);window._dshAnimT=setTimeout(()=>{const f=$('#view .dsh-fit');if(f)f.classList.remove('dsh-anim');},900);}}
   requestAnimationFrame(ajustaGrafico);setTimeout(ajustaGrafico,80);
   window._dshAjusta=ajustaGrafico;   // o resize redesenha com o período e a comparação de agora, não os da 1ª abertura
   if(!window._dshResize){window._dshResize=true;window.addEventListener('resize',()=>{if(current==='dashboard'&&window._dshAjusta)requestAnimationFrame(window._dshAjusta);});}
