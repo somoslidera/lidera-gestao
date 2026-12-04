@@ -435,6 +435,21 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .lc-fcol-h b{font-size:14px}
 .lc-fcol-s{font-size:12px;color:var(--muted);margin-top:2px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
 .lc-fcol-b{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* Checklists (#222): a lista rola por dentro a partir de 641 px (chkListaAltura); subtítulos de seção são sanfonas */
+.chk-card{max-width:940px}
+.chk-lista.chk-rola{overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:0 10px 4px}
+.chk-sanf-acoes{display:flex;gap:6px;justify-content:flex-end;margin:-6px 0 4px}
+.chk-sec{margin-top:12px}
+.chk-sec-h{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;background:var(--card);border:0;padding:4px 2px;margin-bottom:4px;cursor:pointer;font:inherit;text-align:left;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;border-radius:6px}
+.chk-sec-h:hover .chk-sec-t{color:var(--ink)}
+.chk-sec-h:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.chk-sec-h .ux-ic{width:16px;height:16px;flex:none;color:var(--soft);transition:transform .15s}
+.chk-sec.fechada .chk-sec-h .ux-ic{transform:rotate(-90deg)}
+.chk-sec.fechada .chk-sec-l{display:none}
+.chk-sec-n{display:none;margin-left:auto;color:var(--soft);font-weight:600;letter-spacing:0;text-transform:none;font-size:12px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.chk-sec.fechada .chk-sec-n{display:inline}
+.chk-lista.chk-rola .chk-sec-h{position:sticky;top:0;z-index:1}
+@media(max-width:640px){.chk-sec-h{min-height:44px}.chk-sanf-acoes{justify-content:flex-start;margin:0 0 4px}}
 .lc-fcol-vazio{font-size:12.5px;color:var(--soft);padding:10px 6px}
 .lc-fcol-mais{font-size:12.5px;padding:4px 6px}
 .lc-fc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
@@ -3609,36 +3624,87 @@ function viewChecklists(){
   if(!chkSel||!DB.checklists.find(c=>c.id===chkSel))chkSel=DB.checklists[0].id;
   if(!chkPrintYM)chkPrintYM=hojeISO().slice(0,7);
   const cl=DB.checklists.find(c=>c.id===chkSel);
-  $('#topActions').innerHTML=`<button class="btn btn-primary btn-sm" onclick="chkImprimir()">🖨 Imprimir</button><button class="btn btn-ghost btn-sm" onclick="chkNova()">${icoPlus} Nova checklist</button><button class="btn ${chkEdit?'btn-primary':'btn-ghost'} btn-sm" onclick="chkEdit=!chkEdit;viewChecklists()">${chkEdit?'✓ Concluir edição':'✎ Editar tarefas'}</button>`;
-  const pills=DB.checklists.map(c=>`<button class="${c.id===chkSel?'on':''}" onclick="chkSel='${c.id}';viewChecklists()">${esc(c.setor)}</button>`).join('');
+  $('#topActions').innerHTML=`<button class="btn btn-primary btn-sm" onclick="chkImprimir()">${UX_SVG(UX_P.print)} Imprimir</button><button class="btn btn-ghost btn-sm" onclick="chkNova()">${icoPlus} Nova checklist</button>${chkEdit?`<button class="btn btn-ghost btn-sm chk-ed-cancelar" onclick="chkEditCancelar()">Cancelar</button><button class="btn btn-primary btn-sm chk-ed-concluir" onclick="chkEditConcluir()">${UX_SVG(UX_P.check)} Concluir edição</button>`:`<button class="btn btn-ghost btn-sm chk-ed-entrar" onclick="chkEditEntrar()">${icoEdit} Editar tarefas</button>`}`;
+  /* setores: subaba padrão (visão dentro da tela), filha direta do #view, para ficar presa no topo ao rolar (#222) */
+  const pills=subabasHTML(DB.checklists.map(c=>[c.id,esc(c.setor)]),chkSel,k=>`chkSel='${k}';viewChecklists()`,{cls:'chk-setores',rot:'Setores das checklists'});
   const nTar=(cl.secoes||[]).reduce((n,s)=>n+(s.tarefas||[]).length,0);
   $('#view').innerHTML=`
-   ${DB.checklists.length>6?`<div style="margin-bottom:14px">${mselHTML('chkSelDd',{rot:'Checklist',semTodos:true,sel:chkSel,ops:DB.checklists.map(c=>({k:c.id,label:c.setor})),cb:'chkSelSet',buscaPh:'Buscar checklist…'})}</div>`:`<div class="pill-filter" style="margin-bottom:14px;flex-wrap:wrap">${pills}</div>`}
-   <div class="card card-pad" style="max-width:940px">
+   ${DB.checklists.length>6?`<div style="margin-bottom:14px">${mselHTML('chkSelDd',{rot:'Checklist',semTodos:true,sel:chkSel,ops:DB.checklists.map(c=>({k:c.id,label:c.setor})),cb:'chkSelSet',buscaPh:'Buscar checklist…'})}</div>`:pills}
+   <div class="card card-pad chk-card">
      <div class="section-head" style="align-items:flex-start">
        <div style="flex:1;min-width:0">
          ${chkEdit?`<input class="input" style="font-size:17px;font-weight:700;max-width:420px" value="${esc(cl.setor)}" onchange="chkRenChecklist('${cl.id}',this.value)">`:`<div class="ttl">${esc(cl.setor)}</div>`}
          ${chkEdit?`<div class="desc">edite os nomes, adicione ou remova tarefas e seções</div>`:''}
        </div>
-       ${chkEdit?`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="chkExcluirChecklist('${cl.id}')">🗑 Excluir checklist</button>`:`<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+       ${chkEdit?`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="chkExcluirChecklist('${cl.id}')">${icoTrash} Excluir checklist</button>`:`<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
          <label style="font-size:11px;color:var(--soft);display:flex;flex-direction:column;gap:3px;text-transform:uppercase;letter-spacing:.4px">Colunas de controle<select class="input" style="min-width:190px" onchange="chkPeriodo=this.value;viewChecklists()"><option value="mensal" ${chkPeriodo!=='semanal'?'selected':''}>Mensal (1–31)</option><option value="semanal" ${chkPeriodo==='semanal'?'selected':''}>Semanal (Seg–Dom)</option></select></label>
        </div>`}
      </div>
+     ${!chkEdit&&(cl.secoes||[]).length>1?`<div class="chk-sanf-acoes"><button type="button" class="btn btn-ghost btn-sm" onclick="chkSanfTodas(true)">Recolher tudo</button><button type="button" class="btn btn-ghost btn-sm" onclick="chkSanfTodas(false)">Expandir tudo</button></div>`:''}
+     <div class="chk-lista">
      ${(cl.secoes||[]).map(sec=>chkSecaoHTML(cl,sec)).join('')}
      ${chkEdit?`<button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="chkAddSecao('${cl.id}')">${icoPlus} Adicionar seção</button>`:''}
+     </div>
    </div>`;
+  chkListaAltura();
 }
+/* Edição com Cancelar: as funções de edição gravam a cada mudança (save), então ao entrar guardamos uma cópia das checklists e,
+   ao cancelar, devolvemos registro por registro (pelo id) e gravamos de novo. Só mexe nas checklists que mudaram (as de outra
+   pessoa que chegaram pela nuvem e não mudaram aqui ficam como estão) e nos registros de marcação das que foram excluídas. */
+let chkSnap=null;
+function chkSnapTirar(){chkSnap={lista:JSON.parse(JSON.stringify(DB.checklists||[])),reg:JSON.parse(JSON.stringify(DB.checklistReg||{})),sel:chkSel};}
+function chkEditEntrar(){chkSnapTirar();chkSnapCriadas.clear();chkEdit=true;viewChecklists();}
+function chkEditConcluir(){chkEdit=false;chkSnap=null;chkSnapCriadas.clear();viewChecklists();}
+function chkEditMudou(){if(!chkSnap)return false;return JSON.stringify(DB.checklists||[])!==JSON.stringify(chkSnap.lista);}
+function chkEditRestaurar(){const s=chkSnap;if(!s)return;
+  const atual=new Map((DB.checklists||[]).map(c=>[c.id,c])),ids=new Set(s.lista.map(c=>c.id));
+  // as do retrato voltam como estavam (na ordem de antes); as criadas nesta edição saem; outras que chegaram de outra pessoa ficam
+  const novas=s.lista.map(c=>{const a=atual.get(c.id);return a&&JSON.stringify(a)===JSON.stringify(c)?a:JSON.parse(JSON.stringify(c));});
+  (DB.checklists||[]).forEach(c=>{if(!ids.has(c.id)&&!chkSnapCriadas.has(c.id))novas.push(c);});
+  DB.checklists=novas;
+  DB.checklistReg=DB.checklistReg||{};s.lista.forEach(c=>{if(!DB.checklistReg[c.id]&&s.reg[c.id])DB.checklistReg[c.id]=JSON.parse(JSON.stringify(s.reg[c.id]));});
+  chkSel=DB.checklists.find(c=>c.id===s.sel)?s.sel:(DB.checklists[0]&&DB.checklists[0].id);
+  chkSnap=null;chkSnapCriadas.clear();chkEdit=false;save();viewChecklists();}
+const chkSnapCriadas=new Set();   // checklists criadas durante a edição (Nova checklist): o Cancelar tira
+function chkEditCancelar(){
+  if(!chkEditMudou()){chkSnap=null;chkSnapCriadas.clear();chkEdit=false;viewChecklists();return;}
+  uxConfirma({titulo:'Descartar as mudanças?',texto:'Tudo o que você mudou nas checklists desde que clicou em Editar tarefas volta a ser como era.',sim:'Descartar mudanças',nao:'Continuar editando',perigo:true},chkEditRestaurar);}
+/* Sanfonas: o subtítulo da seção recolhe e expande as tarefas dele. Aberto/fechado fica no aparelho (flow_chk_fechadas, pelo id
+   da seção). A folha impressa sai sempre com tudo, porque é montada dos dados, não da tela. */
+const CHK_CHEV='<path d="m6 9 6 6 6-6"/>';
+function chkFechadas(){try{const v=JSON.parse(localStorage.getItem('flow_chk_fechadas'));return v&&typeof v==='object'?v:{};}catch(e){return {};}}
+function chkFechadasGrava(v){try{localStorage.setItem('flow_chk_fechadas',JSON.stringify(v));}catch(e){}}
+function chkSanf(sid,btn){const f=chkFechadas(),sec=btn.closest('.chk-sec'),fechar=!sec.classList.contains('fechada');
+  if(fechar)f[sid]=1;else delete f[sid];chkFechadasGrava(f);sec.classList.toggle('fechada',fechar);btn.setAttribute('aria-expanded',String(!fechar));}
+function chkSanfTodas(fechar){const f=chkFechadas();document.querySelectorAll('#view .chk-sec[data-sec]').forEach(sec=>{const sid=sec.dataset.sec;
+  if(fechar)f[sid]=1;else delete f[sid];sec.classList.toggle('fechada',fechar);const b=sec.querySelector('.chk-sec-h');if(b)b.setAttribute('aria-expanded',String(!fechar));});chkFechadasGrava(f);}
+/* Rolagem por dentro (como o Funil da Lista de Compras): a partir de 641 px, título, setores e filtro ficam parados e só a lista
+   rola. A lista ganha a altura que sobra da área visível. No celular a página continua rolando, com os setores presos. */
+function chkListaAltura(){const v=document.getElementById('view'),l=v&&v.querySelector(':scope>.chk-card .chk-lista');if(!l)return;
+  if(innerWidth<=640){if(l.classList.contains('chk-rola')){l.classList.remove('chk-rola');l.style.height='';}return;}
+  const pag=innerWidth<=900,rol=pag?document.scrollingElement:v.closest('.content');if(!rol)return;
+  const st=l.scrollTop,vis=pag?innerHeight:rol.clientHeight,top0=pag?0:rol.getBoundingClientRect().top;
+  if(!l.classList.contains('chk-rola'))l.classList.add('chk-rola');
+  const h0=l.style.height;l.style.height=(vis*2)+'px';   // passa da tela por um instante: assim scrollHeight mostra o que vem depois da lista
+  const r=l.getBoundingClientRect(),topoDoc=r.top-top0+rol.scrollTop,depois=Math.max(0,rol.scrollHeight-(r.bottom-top0+rol.scrollTop));
+  const h=Math.max(240,Math.floor(vis-topoDoc-depois-2))+'px';l.style.height=h0;if(l.style.height!==h)l.style.height=h;l.scrollTop=st;}
 function chkSecaoHTML(cl,sec){
   const linhas=(sec.tarefas||[]).map((t,i)=>{
     if(chkEdit)return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:5px"><span style="width:24px;text-align:right;color:var(--soft);font-size:12px">${i+1}</span><input class="input" style="flex:1" value="${esc(t.nome)}" onchange="chkRenTarefa('${cl.id}','${sec.id}','${t.id}',this.value)"><button class="icon-btn del" title="Remover tarefa" onclick="chkDelTarefa('${cl.id}','${sec.id}','${t.id}')">${icoX}</button></div>`;
     return `<div style="display:flex;gap:12px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13.5px"><span style="width:24px;text-align:right;color:var(--soft);font-size:12px">${i+1}</span><span>${esc(t.nome)}</span></div>`;
   }).join('')||(chkEdit?'<div style="font-size:12.5px;color:var(--soft);padding:2px 0 6px">Sem tarefas — use “Adicionar tarefa”.</div>':'<div style="font-size:12.5px;color:var(--soft);padding:2px 0 8px">Sem tarefas nesta seção.</div>');
-  return `<div style="margin-top:16px">
+  if(chkEdit)return `<div class="chk-sec chk-sec-ed">
      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-       ${chkEdit?`<input class="input" style="font-weight:700;max-width:340px" value="${esc(sec.titulo)}" onchange="chkRenSecao('${cl.id}','${sec.id}',this.value)"><button class="icon-btn del" title="Remover seção" onclick="chkDelSecao('${cl.id}','${sec.id}')">${icoX}</button>`:`<div style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--gold)">${esc(sec.titulo)}</div>`}
+       <input class="input" style="font-weight:700;max-width:340px" value="${esc(sec.titulo)}" onchange="chkRenSecao('${cl.id}','${sec.id}',this.value)"><button class="icon-btn del" title="Remover seção" onclick="chkDelSecao('${cl.id}','${sec.id}')">${icoX}</button>
      </div>
      ${linhas}
-     ${chkEdit?`<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="chkAddTarefa('${cl.id}','${sec.id}')">${icoPlus} Adicionar tarefa</button>`:''}
+     <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="chkAddTarefa('${cl.id}','${sec.id}')">${icoPlus} Adicionar tarefa</button>
+   </div>`;
+  // fora da edição o subtítulo é a sanfona (na edição fica tudo aberto, para editar)
+  const fechada=!!chkFechadas()[sec.id],n=(sec.tarefas||[]).length;
+  return `<div class="chk-sec${fechada?' fechada':''}" data-sec="${esc(sec.id)}">
+     <button type="button" class="chk-sec-h" aria-expanded="${!fechada}" onclick="chkSanf('${esc(sec.id)}',this)">${UX_SVG(CHK_CHEV)}<span class="chk-sec-t">${esc(sec.titulo)}</span><span class="chk-sec-n">${n} ${n===1?'item':'itens'}</span></button>
+     <div class="chk-sec-l">${linhas}</div>
    </div>`;
 }
 function chkCycle(tid,btn){
@@ -3653,7 +3719,7 @@ function chkCycle(tid,btn){
   if(p)p.textContent=s.ok+'/'+s.tot; if(pe)pe.textContent=s.pend; if(bar)bar.style.width=(s.tot?Math.round(s.ok/s.tot*100):0)+'%';
   save();
 }
-function chkNova(){DB.checklists=DB.checklists||[];DB.checklists.push({id:uid(),setor:'Nova checklist',periodicidade:'Diária',secoes:[{id:uid(),titulo:'TAREFAS',tarefas:[{id:uid(),nome:'Nova tarefa'}]}]});chkSel=DB.checklists[DB.checklists.length-1].id;chkEdit=true;save();viewChecklists();}
+function chkNova(){DB.checklists=DB.checklists||[];if(!chkEdit||!chkSnap){chkSnapTirar();chkSnapCriadas.clear();}DB.checklists.push({id:uid(),setor:'Nova checklist',periodicidade:'Diária',secoes:[{id:uid(),titulo:'TAREFAS',tarefas:[{id:uid(),nome:'Nova tarefa'}]}]});chkSel=DB.checklists[DB.checklists.length-1].id;chkSnapCriadas.add(chkSel);chkEdit=true;save();viewChecklists();}
 function chkRenChecklist(cid,v){const c=DB.checklists.find(x=>x.id===cid);if(c){c.setor=(v||'').trim()||c.setor;save();}}
 function chkExcluirChecklist(cid){const c=DB.checklists.find(x=>x.id===cid);if(!c)return;if(!confirm('Excluir a checklist "'+c.setor+'" e todo o histórico dela? Não pode ser desfeito.'))return;DB.checklists=DB.checklists.filter(x=>x.id!==cid);if(DB.checklistReg)delete DB.checklistReg[cid];chkSel=DB.checklists[0]&&DB.checklists[0].id;chkEdit=false;save();viewChecklists();}
 function chkAddSecao(cid){const c=DB.checklists.find(x=>x.id===cid);if(!c)return;c.secoes=c.secoes||[];c.secoes.push({id:uid(),titulo:'NOVA SEÇÃO',tarefas:[]});save();viewChecklists();}
@@ -11575,7 +11641,7 @@ function abasFixasAjusta(){const v=document.getElementById('view');if(!v)return;
   const r=document.documentElement,c=v.closest('.content');
   if(pag){const a=(topo+alt)+'px';if(r.style.getPropertyValue('--abas-alt-pag')!==a)r.style.setProperty('--abas-alt-pag',a);if(c)c.style.removeProperty('--abas-alt');}
   else{if(c&&c.style.getPropertyValue('--abas-alt')!==alt+'px')c.style.setProperty('--abas-alt',alt+'px');r.style.removeProperty('--abas-alt-pag');}
-  abasPresas();lcFunilAltura(v,pag,pag?topo+alt:alt);}
+  abasPresas();lcFunilAltura(v,pag,pag?topo+alt:alt);chkListaAltura();}
 /* fundo da barra presa só com a página rolada (quem rola: o .content no computador, a página até 900 px) */
 function abasPresas(){const v=document.getElementById('view');if(!v)return;const bs=v.querySelectorAll(':scope>.aba-fixa');if(!bs.length)return;
   const rol=innerWidth<=900?document.scrollingElement:v.closest('.content'),presa=!!rol&&rol.scrollTop>0;
