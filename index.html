@@ -537,8 +537,9 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .hc-acoes-it b{white-space:nowrap}
 @media(max-width:640px){
   .hc-bar>select.hc-per,.hc-bar>.msel{flex:1 1 0!important;width:0!important;min-width:0;max-width:none!important}
-  .hc-bar>.msel{flex-grow:1.35!important}
-  #view table.hc-tab .c-prods{order:6}
+  .hc-bar>select.hc-per{flex-grow:.8!important}
+  .hc-bar>.msel{flex-grow:1.4!important}
+  #view table.hc-tab td.c-prods{order:6}
   .hc-datas{flex:1 1 100%}.hc-datas .input{flex:1 1 0;min-width:0;width:0}
   .hc-limpar{flex:1 1 100%;min-height:44px}
   #view table.hc-tab thead{display:none}
@@ -12965,7 +12966,7 @@ const EST_ABAS=[['contagem','Posição'],['mov','Movimentações'],['contar','Co
 let estHist={sub:'compras',visao:'notas',q:'',forn:'',per:'90',de:'',ate:'',alta:false};
 try{const s=JSON.parse(localStorage.getItem('flow_hist')||'null');if(s&&(s.visao==='notas'||s.visao==='itens'))estHist.visao=s.visao;}catch(e){}
 let HC_ULT=null;   // linhas da última tela desenhada: o menu ⋯ de cada linha aponta pelo índice
-const HC_PER=[['30','Últimos 30 dias'],['90','Últimos 90 dias'],['365','Últimos 12 meses'],['mes','Este mês'],['mesant','Mês passado'],['pers','Escolher datas']];
+const HC_PER=[['30','30 dias'],['90','90 dias'],['365','12 meses'],['mes','Este mês'],['mesant','Mês passado'],['pers','Escolher datas']];
 function hcIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function estHistPeriodo(){const h=hojeISO(),p=estHist.per;
   if(p==='mes')return {de:h.slice(0,8)+'01',ate:h};
