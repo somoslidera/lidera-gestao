@@ -114,7 +114,7 @@ async function dashboard(pag, L) {
 }
 
 async function controle(pag, L) {
-  await pag.evaluate(() => go("cmv")); await pag.waitForTimeout(500);
+  await pag.evaluate(() => { cmvAba = "calculo"; go("cmv"); }); await pag.waitForTimeout(500);   // #221: o cálculo e a comparação são subabas
   // 5) Cálculo do CMV real: cada parcela, soma bate com o consumo e o CMV % com consumo ÷ faturamento
   const k = await pag.evaluate(() => {
     const el = document.querySelector("#cmvCalc"); if (!el) return null;
@@ -138,6 +138,7 @@ async function controle(pag, L) {
     checa(/a 30\/11|a \d\d\/\d\d\/\d{4}/.test(d2), `${L} Cálculo: trocar a contagem não muda o período`); }
 
   // 6) Comparar contagens: as duas contagens completas de fim de mês (inicial × final), item a item
+  await pag.evaluate(() => cmvAbaSet("comparar")); await pag.waitForTimeout(400);
   const cmp0 = await pag.evaluate(() => { const el = document.querySelector("#cmvCmp"); return el ? el.dataset.cmvCmp : null; });
   checa(cmp0 === "ok", `${L} Controle de CMV: falta "Comparar contagens: inicial × final" (${cmp0})`);
   if (cmp0 === "ok") {

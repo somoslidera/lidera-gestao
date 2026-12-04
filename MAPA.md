@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2547 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2565 símbolos.
 
 ## nucleo
 
@@ -186,11 +186,13 @@ src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: NOTA_TIPOS:6 eh
 src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: permutaFormaNome:69 permutaTem:70 permutaSaldos:71 permutaSaldoDe:75 lmPermutaRefresh:77 lmPermutaOk:88 permutaLancar:90 finPermutas:94
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:1 ===== CONTROLE DE CMV
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:15 ===== Controle de CMV: cálculo aberto e comparação de contagens
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:99 ===== CONTROLE DE DESPERDÍCIOS
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: MESES_PT:2 semanaISO:3 fmtDataBR:4 cmvRegAberta:8 cmvRegCalc:9 cmvRegsFechadas:12 cmvCls:13 cmvClsCor:14 cmvSelId:17 cmvIrCalc:18 cmvCalcCardHTML:20 CMV_CMP_N:40 cmvCmpContagens:41 cmvCustoNaData:43 cmvContQtd:44 cmvCmpDados:46
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpSet:71 cmvCmpCardHTML:72 DESP_MOTIVOS:100 despCurYM:102 fichaDom:103 despUnitItem:104 despItensFlat:111 despNome:115 despSearch:116 despPick:120 despRefresh:121 despAddItem:123 despDelDraft:128 renderDespDraft:129
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: registrarDesperdicio:140 delDesperdicio:146 despMotivosModal:147 despMotivosRows:155 despAddMotivo:156 despDelMotivo:157 viewDesperdicio:158 imprimirDesperdicio:205 viewCMV:224 cmvChartAjusta:299 editCmvReg:303 cmvAutoRefresh:340
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: updCmvPrev:349 saveCmvReg:359 delCmvReg:366
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:110 ===== CONTROLE DE DESPERDÍCIOS
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:234 ===== Controle de CMV: mesmo padrão da Lista de Compras. Subabas →
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: MESES_PT:2 semanaISO:3 fmtDataBR:4 cmvRegAberta:8 cmvRegCalc:9 cmvRegsFechadas:12 cmvCls:13 cmvClsCor:14 cmvSelId:17 cmvCalcCardHTML:19 CMV_CMP_N:39 cmvCmpContagens:40 cmvCustoNaData:42 cmvContQtd:43 cmvCmpDados:45 cmvCmpSet:70
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpCardHTML:71 DESP_MOTIVOS:111 despCurYM:113 fichaDom:114 despUnitItem:115 despItensFlat:122 despNome:126 despSearch:127 despPick:131 despRefresh:132 despAddItem:134 despDelDraft:139 renderDespDraft:140 registrarDesperdicio:151
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: delDesperdicio:157 despMotivosModal:158 despMotivosRows:166 despAddMotivo:167 despDelMotivo:168 viewDesperdicio:169 imprimirDesperdicio:216 CMV_EVO_N:241 cmvMesesAtras:242 cmvPerRange:244 cmvNoPer:250 CMV_PER_NOMES:251 cmvPerTxt:252
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvPerSet:254 cmvPerData:255 cmvAbaSet:256 cmvClsSet:257 cmvVis:266 cmvVisSet:267 cmvVisBar:268 cmvSinal:274 cmvVarHTML:275 CMV_CONTAS:276 cmvDemHTML:278 cmvContaGraf:304 cmvPerHTML:317 cmvKpisHTML:326 viewCMV:348 editCmvReg:399
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvAutoRefresh:436 updCmvPrev:445 saveCmvReg:455 delCmvReg:462
 src/js/compras-estoque/04-estoque-compras.js:1 ===== ESTOQUE & COMPRAS
 src/js/compras-estoque/04-estoque-compras.js:17 ===== PORCIONADOS NO ESTOQUE
 src/js/compras-estoque/04-estoque-compras.js:168 ===== LISTA DE COMPRAS: decisão de quem compra
@@ -337,14 +339,14 @@ src/css/04-ficha-tecnica-modal-em-2-paineis.css:104 ===== Impressão da planilha
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:281 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
 src/css/05-parametros-painel-de-configuracoes.css:1 ===== Parâmetros
 src/css/05-parametros-painel-de-configuracoes.css:31 ===== Dashboard
-src/css/05-parametros-painel-de-configuracoes.css:99 ===== Buffet do dia
-src/css/05-parametros-painel-de-configuracoes.css:153 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
-src/css/05-parametros-painel-de-configuracoes.css:223 ===== Mapa do Buffet: bancada escura e cubas de inox
-src/css/06-programacao-da-semana-buffet.css:1 ===== Programação da semana
-src/css/06-programacao-da-semana-buffet.css:22 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
-src/css/06-programacao-da-semana-buffet.css:103 ===== TEMA VISUAL OPCIONAL
-src/css/06-programacao-da-semana-buffet.css:142 ===== base comum às 3 direções
-src/css/06-programacao-da-semana-buffet.css:185 ===== 1. NOITE DE GALA
+src/css/05-parametros-painel-de-configuracoes.css:224 ===== Buffet do dia
+src/css/05-parametros-painel-de-configuracoes.css:278 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:1 ===== Mapa do Buffet: bancada escura e cubas de inox
+src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:86 ===== Programação da semana
+src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:107 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
+src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:188 ===== TEMA VISUAL OPCIONAL
+src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:227 ===== base comum às 3 direções
+src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:270 ===== 1. NOITE DE GALA
 src/css/07-2-linho.css:1 ===== 2. LINHO
 src/css/07-2-linho.css:70 ===== 3. MARINHO MODERNO
 src/css/07-2-linho.css:132 ===== paleta de dados
