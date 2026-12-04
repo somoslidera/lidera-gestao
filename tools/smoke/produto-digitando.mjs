@@ -33,6 +33,9 @@ const falhas = [];
 const nav = await chromium.launch();
 await mkdir(resolve(dirname(fileURLToPath(import.meta.url)), "prints"), { recursive: true });
 function checa(cond, msg) { if (!cond) falhas.push(msg); return cond; }
+// A janela abre com a animação pop (sobe 8 px em 0,18 s). Medir a lista antes de a janela parar dá falso "a lista mudou de lugar":
+// no CI as primeiras teclas caíam dentro da animação (208 → 202 → 200 px, #164).
+const janelaParada = (pag) => pag.waitForFunction(() => { const m = document.querySelector("#modalRoot .modal"); return !!m && m.getAnimations().length === 0; });
 
 const JANELAS = [
   { nome: "transferência", abrir: () => { go("estoque"); estTransfDraft = null; estTransfModal(); }, n: ".tr-n", q: ".tr-q", draft: "estTransfDraft" },
@@ -93,6 +96,7 @@ async function rodar(largura) {
     checa((await pag.inputValue(`${J.q} >> nth=0`)) === "7", `${tag}: quantidade após sair do campo não ficou`);
     // 4) lista de produtos própria: fica parada logo abaixo do campo enquanto digita; clicar escolhe; setas + Enter escolhem; Esc fecha só a lista
     await pag.evaluate(J.abrir);
+    await janelaParada(pag);
     await pag.click(`${J.n} >> nth=0`);
     const posicoes = [];
     for (const ch of alvo.nome.slice(0, 4)) {
@@ -138,6 +142,7 @@ async function rodar(largura) {
     });
     if (checa(cfg, `${tag}: sem armazém/produto de teste no restaurante de exemplo`)) {
       await pag.evaluate(() => estReqAddItem("rq_teste"));
+      await janelaParada(pag);
       await pag.click("#ra_prod");
       const pos = [];
       for (const ch of cfg.nome.slice(0, 3)) {

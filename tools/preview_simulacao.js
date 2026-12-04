@@ -145,7 +145,7 @@
       nomes[uid]=ui===0?'Sócio '+(oi+1):ui===1?'Colaborador '+(oi+1):'Gerente Demo '+(oi+1);
       var ap=aparelhos[(oi+ui)%aparelhos.length];
       for(var d=59;d>=0;d--){if(rnd()>=(d<31?pu[0]:pu[1]))continue;   // 31: o dia 30 cai metade na janela dos últimos 30 dias
-        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay();if(wd===1&&rnd()<.6)continue;   // segunda mais fraca
+        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay(),rSeg=rnd();if(wd===1&&rSeg<.6)continue;   // segunda mais fraca; o sorteio roda todo dia, senão o dia da semana de hoje muda a sequência inteira (e o smoke uso falhava às quintas e sextas, #164)
         var n=3+Math.floor(rnd()*6);
         var h0=ui===0?(rnd()<.5?9:20):ui===1?(rnd()<.6?14:10):(rnd()<.5?11:16);
         for(var k=0;k<n;k++){var h=Math.min(23,h0+Math.floor(rnd()*3)),m=Math.floor(rnd()*60);var t=dia.getTime()+h*3600000+m*60000;if(t>Date.now())t=Date.now()-(n-k)*60000;
