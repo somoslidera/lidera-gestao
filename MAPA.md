@@ -23,7 +23,7 @@ src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 n
 src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 toggleTheme:310 TEMAS:314 TEMAS_OPCIONAIS:318 temaAtual:319 temaFonte:320 aplicarTema:321 temaEscolher:325 temaCardHtml:326 toastHtml:335 toast:336 modal:337 closeModal:338
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js:1 ===== AJUSTES DE INTERFACE
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: UX_SVG:7 UX_P:8 UX_EMOJI:22 UX_RE:23 UX_GEAR:24 uxIcones:25 uxTabelas:29 kpiFit:37 uxAplicar:44 uxAgendar:46 THF_ANIM:57 THF_RAIZ:58 thfCab:62 thfTabelas:66 thfOv:69 thfEhRolador:71 THF_CAMPOS:80 thfTemCampos:82 thfBarras:84 thfFundo:97
-src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPresas:114 lcFunilAltura:120 abasAltPara:127 thfAjusta:131 thfFaixa:167 thfSombra:169 thfAgendar:176 uxConfirma:184 uxFinTop:195
+src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPresas:114 lcFunilAltura:120 abasAltPara:127 thfAjusta:133 thfFaixa:169 thfSombra:171 thfAgendar:178 uxConfirma:186 uxFinTop:197
 src/js/nucleo/04-helpers.js:1 ===== HELPERS
 src/js/nucleo/04-helpers.js:5 ===== SAAS: AUTH + NUVEM + ADMIN
 src/js/nucleo/04-helpers.js:23 ===== Notificações internas. Ficam no JSON do restaurante; cada sessão puxa a nuvem a cada 45 s.

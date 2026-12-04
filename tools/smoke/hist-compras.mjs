@@ -7,6 +7,8 @@
 //  - busca filtra as linhas sem redesenhar (e refaz a contagem); período e fornecedor mudam as linhas;
 //  - menu ⋯ da linha abre o detalhe e "Ver todas as compras deste produto" filtra o Item a item;
 //  - Sem produto lista os lançamentos de CMV sem produto do período;
+//  - no computador, o cabeçalho de cada tabela (Notas, Item a item, Produtos, Fornecedores, Sem produto) fica preso logo abaixo
+//    da pilha presa ao rolar até o meio dela;
 //  - sem emoji, sem fonte serifada nos números, sem rolagem lateral e sem erro de JS. Prints em prints/hist-compras-*.png.
 //
 //   python3 ../preview_build.py && node hist-compras.mjs
@@ -39,9 +41,9 @@ const nav = await chromium.launch();
 const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{23F0}-\u{23FF}]/u;
 const lado = (pag) => pag.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const linhas = (pag) => pag.evaluate(() => [...document.querySelectorAll("#view table.hc-tab tbody tr")].filter((tr) => tr.style.display !== "none").length);
-const tela = async (pag, js) => { await pag.evaluate(js); await pag.waitForTimeout(350); };
+const tela = async (pag, js, arg) => { await pag.evaluate(js, arg); await pag.waitForTimeout(350); };
 
-for (const w of [1280, 390]) {
+for (const w of (process.env.HC_LARGURAS || "1280,1024,390").split(",").map(Number)) {
   const mob = w < 600;
   const ctx = await nav.newContext({ viewport: { width: w, height: mob ? 844 : 900 }, hasTouch: mob, isMobile: mob });
   const pag = await ctx.newPage();
@@ -98,6 +100,33 @@ for (const w of [1280, 390]) {
   await pag.reload({ waitUntil: "load" }); await pag.waitForFunction(() => typeof go === "function" && DB); await pag.waitForTimeout(1200);
   await tela(pag, () => { estoqueTab = "historico"; go("estoque"); });
   checa(await pag.evaluate(() => estHist.visao === "itens" && !!document.querySelector("#view table.hc-itens")), `${w}: a visão Item a item não ficou lembrada depois de recarregar`);
+
+  // ---- cabeçalho da tabela preso (#125, pedido na homologação): no computador, rolando até o meio da tabela, o thead fica
+  //      visível logo abaixo da pilha presa (abas, subabas e indicadores), por cima das linhas; vale para toda subaba e visão
+  //      cuja tabela é mais alta que a área livre. No celular as linhas são cartões (sem cabeçalho).
+  if (!mob) {
+    let presas = 0;
+    for (const [s, v] of [["compras", "notas"], ["compras", "itens"], ["produtos"], ["fornecedores"], ["semproduto"]]) {
+      await tela(pag, ([s, v]) => { estHist.sub = s; if (v) estHist.visao = v; viewEstoque(); }, [s, v]);
+      const H = await pag.evaluate(async () => {
+        const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content");
+        const t = document.querySelector("#view table.hc-tab"), r0 = t.getBoundingClientRect(), base = innerWidth <= 900 ? 0 : rol.getBoundingClientRect().top;
+        rol.scrollTop = rol.scrollTop + (r0.top - base) + r0.height / 2; await new Promise((ok) => setTimeout(ok, 500));
+        const pilha = Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0)));   // os indicadores cobrem também a folga de baixo
+        const h = t.tHead.getBoundingClientRect(), tb = t.getBoundingClientRect(), el = document.elementFromPoint(h.left + 40, h.top + h.height / 2);
+        const r = { alta: tb.top < pilha - 50 && tb.bottom > h.bottom + 100, cab: Math.round(h.top), pilha: Math.round(pilha), porCima: !!(el && t.tHead.contains(el)), preso: t.classList.contains("thf-preso"),
+          rotulos: [...t.tHead.rows[0].cells].filter((c) => c.offsetParent).map((c) => c.textContent.trim()).filter(Boolean).join(" · ") };
+        return r; });
+      const R = `${w} ${s}${v ? "/" + v : ""}`;
+      if (s === "compras" && v === "notas") await pag.screenshot({ path: join(PRINTS, `hist-compras-cabecalho-${w}.png`) });
+      await tela(pag, () => { (innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content")).scrollTop = 0; });
+      if (!H.alta) continue;   // tabela curta: a página não rola o bastante para o cabeçalho descolar
+      presas++;
+      checa(Math.abs(H.cab - H.pilha) <= 2 && H.porCima && H.preso, `${R}: cabeçalho (${H.rotulos}) não ficou preso logo abaixo da pilha ${JSON.stringify(H)}`);
+    }
+    checa(presas >= 3, `${w}: só ${presas} tabela(s) alta(s) o bastante para conferir o cabeçalho preso`);
+    await tela(pag, () => { estHist.sub = "compras"; estHist.visao = "itens"; viewEstoque(); });
+  }
 
   // ---- busca: filtra sem redesenhar ----
   const alvo = await pag.evaluate(() => estHistLinhas()[0].ins.nome);

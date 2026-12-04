@@ -507,6 +507,9 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .hc-soft{color:var(--soft)}
 /* telas médias (641 a 1180 px): saem as colunas de apoio (o detalhe continua no menu ⋯ e nas outras subabas) */
 @media(min-width:641px) and (max-width:1180px){#view table.hc-tab .c-opc{display:none}}
+/* cabeçalho preso (#125, pedido na homologação do #226): além do <thead> sticky do padrão, cada <th> também gruda no mesmo topo
+   (--thf-top, que thfAjusta calcula com a pilha de abas, subabas e indicadores presos). Navegador que não prende o <thead> prende as células. */
+@media screen and (min-width:641px){#view table.hc-tab>thead>tr>th{position:sticky;top:var(--thf-top,0px);z-index:3}}
 @media(min-width:641px) and (max-width:1279px){#view table.hc-produtos .c-opc{display:none}}
 @media(min-width:641px) and (max-width:760px){#view table.hc-itens .c-qtd,#view table.hc-fornecedores .c-data{display:none}.hc-part{min-width:90px}}
 .hc-var{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
@@ -11589,7 +11592,9 @@ function lcFunilAltura(v,pag,pilha){const f=v.querySelector('.lc-funil');if(!f)r
 /* quanto o cabeçalho de tabela / barra de filtro precisa descer: o topo preso (quando a página rola) + as abas presas acima da tabela */
 function abasAltPara(t,rol){let a=0;
   if(!rol){const tb=document.querySelector('.topbar');if(tb&&tb.offsetParent!==null&&getComputedStyle(tb).position==='sticky'&&!t.closest('.modal,#adminScreen,#consScreen,#formAdminScreen'))a+=tb.offsetHeight;}
-  const v=document.getElementById('view');if(v&&v.contains(t))v.querySelectorAll(':scope>.aba-fixa').forEach(b=>{if(b.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)a+=b.offsetHeight;});
+  /* indicadores presos (.kpi-sec.aba-fixa): o fundo deles cobre também a folga de baixo (margin-bottom, clip-path da .aba-presa);
+     o cabeçalho e a barra de filtro param abaixo dessa folga, senão ficam escondidos atrás dela (homologação do #226) */
+  const v=document.getElementById('view');if(v&&v.contains(t))v.querySelectorAll(':scope>.aba-fixa').forEach(b=>{if(b.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)a+=b.offsetHeight+(b.classList.contains('kpi-sec')?(parseFloat(getComputedStyle(b).marginBottom)||0):0);});
   return a;}
 function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=640)return;
   const presas=new Set();
