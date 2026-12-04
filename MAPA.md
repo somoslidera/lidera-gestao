@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2521 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2533 símbolos.
 
 ## nucleo
 
@@ -156,8 +156,9 @@ src/js/inicio/03-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVi
 ## equipe
 
 src/js/equipe/01-checklists.js:1 ===== CHECKLISTS
-src/js/equipe/01-checklists.js: CHK_ST:2 CHK_ORDER:9 CHK_RAW:10 _chkSlug:295 chkBuildDefaults:296 chkReg:307 chkStats:308 viewChecklists:309 chkSecaoHTML:333 chkCycle:346 chkNova:358 chkRenChecklist:359 chkExcluirChecklist:360 chkAddSecao:361 chkRenSecao:362 chkDelSecao:363 chkAddTarefa:364
-src/js/equipe/01-checklists.js: chkRenTarefa:365 chkDelTarefa:366 chkInjectPrintCss:368 chkImprimir:414
+src/js/equipe/01-checklists.js: CHK_ST:2 CHK_ORDER:9 CHK_RAW:10 _chkSlug:295 chkBuildDefaults:296 chkReg:307 chkStats:308 viewChecklists:309 chkSnapTirar:342 chkEditEntrar:343 chkEditConcluir:344 chkEditMudou:345 chkEditRestaurar:346 chkEditCancelar:356 CHK_CHEV:361 chkFechadas:362
+src/js/equipe/01-checklists.js: chkFechadasGrava:363 chkSanf:364 chkSanfTodas:366 chkListaAltura:370 chkSecaoHTML:378 chkCycle:397 chkNova:409 chkRenChecklist:410 chkExcluirChecklist:411 chkAddSecao:412 chkRenSecao:413 chkDelSecao:414 chkAddTarefa:415 chkRenTarefa:416 chkDelTarefa:417
+src/js/equipe/01-checklists.js: chkInjectPrintCss:419 chkImprimir:465
 src/js/equipe/02-rh-descricoes-de-cargo.js:1 ===== RH · DESCRIÇÕES DE CARGO
 src/js/equipe/03-rh-descricoes-de-cargo.js:203 ===== RH · POPS
 src/js/equipe/03-rh-descricoes-de-cargo.js: cargoBuildDefaults:1 cargoCss:3 viewCargos:72 cargoToggleEdit:108 cargoSetCampo:112 cargoFmt:113 docLinhaTabela:115 docRowTools:137 docRowLigar:146 docRowSumir:161 docRowAcao:162 cargoNovo:189 cargoDuplicar:190 cargoExcluir:191 cargoImprimir:192
