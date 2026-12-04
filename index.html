@@ -3285,8 +3285,13 @@ function custosEstruturais(){const f=DB.fin;let t=0;
   (f.veiculos||[]).forEach(v=>t+=(v.parcela||0)+((v.ipvaAnual||0)/12)+((v.seguroAnual||0)/12)+(v.combustivel||0));
   const mk=f.marketing||{};t+=(mk.agencia||0)+((mk.canais||[]).reduce((s,c)=>s+(c.valor||0),0))+((mk.brindeUnit||0)*(mk.brindeQtd||0));
   return t;}
+/* Custos Fixos ARQUIVADO (04/12/2026): a aba saiu do Financeiro e o cadastro deixou de gerar contas a pagar e de entrar nos cálculos
+   (ponto de equilíbrio, resultado estimado). Os cadastros continuam guardados em DB.fin.custosFixos, intactos, e as contas já geradas
+   ficam em Contas a Pagar. Para religar, troque para false. Todo cálculo lê por custosFixosAtivos(), nunca DB.fin.custosFixos direto. */
+const CUSTOS_FIXOS_ARQUIVADO=true;
+function custosFixosAtivos(){return CUSTOS_FIXOS_ARQUIVADO?[]:(DB.fin.custosFixos||[]);}
 function custosFixosTotais(){
-  const desp=(DB.fin.custosFixos||[]).reduce((s,d)=>s+(d.valor||0),0);
+  const desp=custosFixosAtivos().reduce((s,d)=>s+(d.valor||0),0);
   const prov=(DB.fin.provisoes||[]).reduce((s,d)=>s+(d.valor||0),0);
   return desp+folhaTotal()+prov; // folhaTotal já inclui sócios; estruturais espelhados em custosFixos
 }
@@ -3381,7 +3386,7 @@ function totaisGerais(R){
   const impostoRS=DB.fin.mei?impostoMensal(faturamento)*nm:impostoMensal(faturamento);
   const taxaCartaoRS=recDireto*(taxaMediaRec()/100);   // média das bandeiras cadastradas
   const custosVar=cmvRS+comissaoRS+impostoRS+taxaCartaoRS;
-  const fixosBase=((DB.fin.custosFixos||[]).reduce((s,d)=>s+(d.valor||0),0))*nm; // estruturais já espelhados em custosFixos
+  const fixosBase=(custosFixosAtivos().reduce((s,d)=>s+(d.valor||0),0))*nm; // estruturais já espelhados em custosFixos
   const provisoesRS=(DB.fin.provisoes||[]).reduce((s,d)=>s+(d.valor||0),0)*nm;
   const folha=folhaTotal()*nm, prol=proLaboreTotal()*nm; // prol é subconjunto de folha (só p/ exibição)
   const fixos=fixosBase+folha+provisoesRS; // folha já inclui sócios
@@ -4704,7 +4709,7 @@ function viewDashboard(){
   // ponto de equilíbrio
   const pe=t.faturamentoEq,peOk=isFinite(pe)&&pe>0;const gpct=peOk?t.faturamento/pe*100:0;const falta=peOk?pe-t.faturamento:0;
   const peDia=peOk?pe/dias:0;const ritmoDias=peOk&&porDia>0?pe/porDia:Infinity;const peCor=gpct>=100?'var(--green)':gpct>=80?'var(--amber)':'var(--red)';
-  const peTxt=!peOk?(t.peSemFixos?'Nenhuma despesa fixa encontrada no período (lançamentos, contas a pagar, folha ou custos fixos). Registre as despesas para o Flow calcular quanto você precisa vender.':t.faturamento<=0?'Sem receita no período: lance as vendas para o Flow medir o CMV, os impostos e as taxas e calcular quanto precisa vender.':'A margem de contribuição está zerada ou negativa: CMV, impostos, taxas e comissões consomem toda a receita.')
+  const peTxt=!peOk?(t.peSemFixos?'Nenhuma despesa fixa encontrada no período (lançamentos, contas a pagar ou folha). Registre as despesas para o Flow calcular quanto você precisa vender.':t.faturamento<=0?'Sem receita no período: lance as vendas para o Flow medir o CMV, os impostos e as taxas e calcular quanto precisa vender.':'A margem de contribuição está zerada ou negativa: CMV, impostos, taxas e comissões consomem toda a receita.')
     :gpct>=100?`Cada real vendido daqui em diante deixa cerca de <b>${fmtPct(t.mcPctEq)}</b> de margem.`
     :decorr<dias&&porDia>0?`No ritmo atual (${fmtBRL(porDia)}/dia) o empate chega no <b>dia ${Math.ceil(ritmoDias)}</b>${ritmoDias>dias?', depois do fim do período':''}.`
     :`Faltou vender <b>${fmtBRL(falta)}</b> para pagar todas as contas do período.`;
@@ -6559,7 +6564,7 @@ function dreCustosDetalhe(){
   const brindes=(mk.brindeUnit||0)*(mk.brindeQtd||0);if(brindes)market.push(['Brindes',brindes]);
   if(market.length)g.push(['Marketing e vendas',market]);
   const outros=[];
-  (f.custosFixos||[]).forEach(x=>{if(x.valor)outros.push([x.nome||'Custo fixo',x.valor]);});
+  custosFixosAtivos().forEach(x=>{if(x.valor)outros.push([x.nome||'Custo fixo',x.valor]);});
   (f.provisoes||[]).forEach(x=>{if(x.valor)outros.push([x.nome||'Provisão',x.valor]);});
   if(outros.length)g.push(['Outros custos e provisões',outros]);
   return g;
@@ -6689,7 +6694,8 @@ function finSoLanc(){return !!MEMBRO_PERMS&&!pode('fin_completo');}   // membro 
 function finTabsPermitidas(tabs){if(!finSoLanc())return tabs;const ok=['lanc'];if(MEMBRO_PERMS.includes('dre'))ok.push('dre');return tabs.filter(t=>ok.includes(t[0]));}
 /* abre o DRE de verdade: área DRE marcada, ou Financeiro com todas as abas (mesma regra de finTabsPermitidas) */
 function podeAbrirDre(){return podeArea('dre')||(podeArea('financeiro')&&!finSoLanc());}
-function finTabAjustar(){if(!finSoLanc())return;const ok=finTabsPermitidas([['lanc'],['dre']]).map(t=>t[0]);if(!ok.includes(finTab))finTab='lanc';}
+function finTabAjustar(){if(CUSTOS_FIXOS_ARQUIVADO&&finTab==='custosfixos')finTab='visao';   // endereço ou favorito antigo de Custos Fixos abre a Visão Geral
+  if(!finSoLanc())return;const ok=finTabsPermitidas([['lanc'],['dre']]).map(t=>t[0]);if(!ok.includes(finTab))finTab='lanc';}
 function liqCobr(x){return +((+x.valor||0)+(+x.juros||0)+(+x.multa||0)-(+x.desconto||0)).toFixed(2);}
 function liqExtras(x){return !!(x&&((+x.juros||0)||(+x.multa||0)||(+x.desconto||0)));}
 /* situação de pagamento de uma parcela (pago + data em que foi paga + conciliação com o banco): precisa sobreviver ao editar a nota */
@@ -8945,7 +8951,7 @@ function finList(key,cols){
     <button class="mini-del" onclick="DB.fin['${key}'].splice(${i},1);save();viewFinanceiro()">${icoX}</button></div>`).join(''):`<div style="font-size:13px;color:var(--soft);padding:6px 0 4px">Nenhum registro.</div>`}
   <button class="btn btn-ghost btn-sm" onclick="finAdd('${key}')" style="margin-top:6px">${icoPlus} Adicionar</button>`;
 }
-function finTabsLista(){return [['visao','Visão Geral'],['lanc','Lançamentos'],['pagar','Contas a Pagar'],['receber','Contas a Receber'],...(permutaTem()?[['permuta','Permutas']]:[]),['fluxo','Fluxo de Caixa'],['dre','DRE'],['conc','Conciliação'],['custosfixos','Custos Fixos'],['param','Parâmetros']];}   // abas do Financeiro: a tela e o menu lateral (NAV_SUB) usam a mesma lista
+function finTabsLista(){return [['visao','Visão Geral'],['lanc','Lançamentos'],['pagar','Contas a Pagar'],['receber','Contas a Receber'],...(permutaTem()?[['permuta','Permutas']]:[]),['fluxo','Fluxo de Caixa'],['dre','DRE'],['conc','Conciliação'],...(CUSTOS_FIXOS_ARQUIVADO?[]:[['custosfixos','Custos Fixos']]),['param','Parâmetros']];}   // abas do Financeiro: a tela e o menu lateral (NAV_SUB) usam a mesma lista
 function finTabsHTML(tabs){tabs=finTabsPermitidas(tabs||finTabsLista());
   if(tabs.length<2)return '';
   return abasHTML(tabs.map(([k,l])=>k==='param'?[k,l,{cls:'tab-conf',pre:UX_GEAR}]:[k,l]),finTab,k=>`finTab='${k}';viewFinanceiro()`,{cls:'no-print',rot:'Abas do Financeiro'});}
@@ -9544,7 +9550,7 @@ function gerarRecorrentesMes(ym){
     if(ate&&ym>ate)return;     // recorrência encerrada a partir de certo mês
     DB.fin.contasPagar.push({id:uid(),descricao:nome,grupo,sub,vencimento:ym+'-'+pad2(Math.min(last,Math.max(1,dia||5))),valor:valor||0,pago:false,fromRec:src,mesRef:ym,forma:forma||''});
     DB.fin.recGerados[k]=true;novo=true;};
-  (DB.fin.custosFixos||[]).forEach(c=>{if(c.diaVenc>0)add('cf_'+c.id,c.nome||'Custo fixo',c.grupo||'Despesas Gerais',c.sub||'',c.diaVenc,c.valor,c.desde,c.ate,c.forma);});
+  custosFixosAtivos().forEach(c=>{if(c.diaVenc>0)add('cf_'+c.id,c.nome||'Custo fixo',c.grupo||'Despesas Gerais',c.sub||'',c.diaVenc,c.valor,c.desde,c.ate,c.forma);});
   // funcionários NÃO geram conta a pagar automática — gestão é feita na aba Folha de Pagamento
   return novo;
 }
@@ -9851,8 +9857,8 @@ function prmRecebimentoHTML(){return `<div class="card card-pad" style="max-widt
 function prmFormasHTML(){return `<div class="card card-pad" style="max-width:820px">
     <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Formas de pagamento</div><div class="desc">São as opções do menu "Forma" ao lançar uma receita ou despesa. Cada bandeira cadastrada em Meios de recebimento já entra aqui sozinha; use esta lista para o que não é bandeira (boleto, transferência, permuta…).</div></div></div>
     ${finFormasInner()}
-    ${prmOnde(['Lançamentos','Contas a pagar e a receber','Custos fixos'])}</div>${prmSepHTML()}`;}
-function prmCategoriasHTML(){return `${finCategorias()}<div style="max-width:880px">${prmOnde(['Lançamentos (Grupo → Subcategoria)','DRE (linhas e centros PLL)','Custos fixos','Leitura de nota por IA'])}</div>`;}
+    ${prmOnde(['Lançamentos','Contas a pagar e a receber'])}</div>${prmSepHTML()}`;}
+function prmCategoriasHTML(){return `${finCategorias()}<div style="max-width:880px">${prmOnde(['Lançamentos (Grupo → Subcategoria)','DRE (linhas e centros PLL)','Leitura de nota por IA'])}</div>`;}
 function prmMetasHTML(){const fin=DB.fin;const regua=reguaCentros();const custom=!!Object.keys(reguaPLL()).length;
   const NOMES={cmv:'CMV',cmo:'CMO (pessoal)',fixas:'Despesas fixas e operacionais',impostos:'Impostos',taxas:'Taxas de cartão',mkt:'Marketing',manut:'Manutenção'};
   const inp=(id,campo,v)=>`<input class="input" type="number" step="0.5" min="0" max="100" value="${v==null?'':v}" style="width:74px;padding:5px 8px;text-align:right" onchange="reguaSet('${id}','${campo}',this.value)">`;
@@ -17678,7 +17684,7 @@ const DN_SECOES=[
      fTxt('fin.operadorasCartao.'+i+'.operadora','Operadora','','Ex.: Maquininha 1')
      +`<div class="grid-2">`+fNum('fin.operadorasCartao.'+i+'.taxaDebito','Taxa débito','%')+fNum('fin.operadorasCartao.'+i+'.taxaCredito','Taxa crédito','%')+`</div>`,'fin.operadorasCartao',i)).join(''):dnNada('Nenhuma operadora.'))
    +dnBtnAdd('fin.operadorasCartao',{operadora:'',taxaDebito:0,taxaCredito:0},'Adicionar operadora');}},
- {id:'outros-fixos',g:'Marketing e vendas',t:'Outros custos fixos',ctx:'Qualquer outro custo fixo mensal que não foi listado. Eles aparecem em Financeiro → Custos Fixos (as linhas que as seções acima geram sozinhas ficam só lá).',campos:[],listas:[{p:'fin.custosFixos',f:x=>!x.auto}],body:()=>{
+ {id:'outros-fixos',g:'Marketing e vendas',t:'Outros custos fixos',ctx:'Qualquer outro custo fixo mensal que não foi listado.',campos:[],listas:[{p:'fin.custosFixos',f:x=>!x.auto}],body:()=>{
    const a=dnV('fin.custosFixos')||[];const its=a.map((c,i)=>({c,i})).filter(x=>x.c&&!x.c.auto);
    return (its.length?its.map(({c,i},n)=>subBox('Custo '+(n+1),
      `<div class="grid-2">`+fTxt('fin.custosFixos.'+i+'.nome','Descrição','','Ex.: Manutenção predial')+fMoney('fin.custosFixos.'+i+'.valor','Valor mensal')+`</div>`,'fin.custosFixos',i)).join(''):dnNada('Nenhum custo extra.'))

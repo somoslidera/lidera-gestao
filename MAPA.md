@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2533 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2535 símbolos.
 
 ## nucleo
 
@@ -49,7 +49,8 @@ src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js:98 ===== 
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: REV_DOSE_RE:9 revendaNomeQtd:10 embNomeQtd:17 revendaQtdBase:25 revendaSemConteudo:26 revendaComps:27 fRev:29 fichaDoseDe:30 fichaDoseCandidata:32 revendaDoseNome:33 revendaDoseSync:34 fichaRevendaDe:45 fichaRevendaCandidata:47
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: revendaSync:48 revendaDesfazer:57 revendaNormalizar:58 updRevenda:66 updDose:76 custoFicha:81 custoProduto:84 pesoFichaKg:87 custoPorKgFicha:91 impostoVarPct:95 impostoMensal:96 regimeLabel:97 CANAIS_MAX:103 canaisVenda:104
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: canalPorId:105 canalMix:106 canalTaxa:107 mixDelivery:108 mixBalcao:109 precoDoCanal:110 metricasCanal:111 metricasFicha:123 cmvAlvoRef:140 cmvUpRef:141 cmvClasse:142 cmvCorRef:143 healthFicha:144 fichasVendaveis:145
-src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: INSS_FAIXAS_2026:147 inssFaixas:148 inssProgressivo:149 folhaCampos:152 funcExtras:153 custoFuncionario:157 PROV_13:176 folhaTotal:177 custoSocio:178 proLaboreTotal:179 custosEstruturais:180 custosFixosTotais:191
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: INSS_FAIXAS_2026:147 inssFaixas:148 inssProgressivo:149 folhaCampos:152 funcExtras:153 custoFuncionario:157 PROV_13:176 folhaTotal:177 custoSocio:178 proLaboreTotal:179 custosEstruturais:180 CUSTOS_FIXOS_ARQUIVADO:194
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: custosFixosAtivos:195 custosFixosTotais:196
 src/js/cardapio-producao/02-fichas-tecnicas.js:1 ===== FICHAS TÉCNICAS
 src/js/cardapio-producao/02-fichas-tecnicas.js:101 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
 src/js/cardapio-producao/02-fichas-tecnicas.js:136 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
@@ -98,17 +99,17 @@ src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:1 ===== Categorias +
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:40 ===== período livre do Financeiro · vale para Lançamentos, Contas a Pagar/Receber e Fluxo
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:98 ===== COMPETÊNCIA × CAIXA
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:114 ===== FISCAL × FINANCEIRO · pagamento definido depois da nota
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:205 ===== BOLETOS · leitura da linha digitável e do código de barras, sem IA e sem serviço externo
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:206 ===== BOLETOS · leitura da linha digitável e do código de barras, sem IA e sem serviço externo
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: CMV_SUBS_PADRAO:2 CMV_SUBS_ANTIGAS:3 migrarSubsCMV:4 DRE_DEFAULT:18 FORMAS_DEFAULT:33 hojeISO:34 ymOf:35 fmtDataBR:36 ymLabel:37 finRangeAtivo:42 finRange:43 finSetDe:44 finSetAte:45 finLimparPeriodo:46 finAtalho:47 finPeriodoHTML:49
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: finFiltroAtivo:57 finFiltroOk:58 finFiltroBarHTML:59 liqDoPeriodo:66 lancSetFiltro:68 lancSetFiltroData:69 lancLimparFiltro:70 NF_INT_RE:75 nfInterna:76 nfKey:77 nfProximaInterna:78 lmNumerarSemNF:83 nfJaLancada:90 curYM:93 ymNow:94
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: ymMinus1:95 grupoTipo:96 lancMes:97 diasSoma:104 mesesSoma:106 liqValor:111 sepAtivo:119 podeFinPagto:120 podeFinNota:121 finSoLanc:122 finTabsPermitidas:123 podeAbrirDre:125 finTabAjustar:126 liqCobr:127 liqExtras:128 liqPagoDe:130
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqExtrasDe:131 liqExtrasTxt:132 pagtoPendentes:133 pagtoNavBadge:138 pagtoPendHTML:139 pagtoDefinirModal:154 pagtoSalvar:161 lmParcCancelar:167 prmSepSet:168 prmSepHTML:169 liqDe:174 liqDoMes:181 liqAtrasadasAntes:191 liqNome:196
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqAgrupar:199 BOL_BANCOS:209 BOL_SEGMENTOS:210 bolDig:211 bolMod10:212 bolMod11Banco:213 bolMod11Arrec:214 bolISO:215 bolVencDoFator:217 bolCodParaLinha:219 bolLinhaParaCod:221 bolLer:224 bolLinhaFmt:241 bolAcharNoTexto:244 BOL_ITF:251
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolITFModulos:252 bolITFSvg:253 BOL_BUCKET:260 bolMapa:263 bolPode:264 bolNuvem:265 bolChaveG:266 bolDeG:267 bolDeConta:269 bolAlvoG:270 bolAlvoConta:271 bolAlvoRasc:272 bolAlvoRec:273 bolAlvoInfo:277 bolLimpaVazio:280 bolNomeRec:281
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolOndeEsta:283 bolTam:284 bolH:285 bolSelo:287 bolConfere:289 bolSecHTML:293 bolSecRender:326 viewFinanceiroSoLista:327 bolMsg:329 bolInput:330 bolAplicar:335 bolRemoverLinha:341 bolCopiarTxt:342 bolCopiar:344 bolAmpliar:345
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolAmpliarFechar:350 bolB64Blob:352 bolAnexar:353 bolAbrirAnexo:377 bolRemoverAnexo:382 bolScript:387 bolDetector:388 bolDetectar:392 bolCanvasDe:394 bolImgDe:396 bolLerImagem:397 bolLerPdf:399 bolLerArquivo:408 bolLerDeArquivo:409
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolCamera:412 bolCamMsg:424 bolCamAbrir:425 bolCamLuz:446 bolCamZoom:447 bolCamFoto:448 bolCamFechar:450 bolGruposAbertos:452 bolDias:453 bolCandidatos:454 bolBuscarModal:460 bolBuscaInput:474 bolBuscaLer:477 bolBuscaMostrar:478
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolIrPara:489 bolGravarEm:490 bolBuscaVincular:491 bolBuscaAvulsa:498 bolSecG:503
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: ymMinus1:95 grupoTipo:96 lancMes:97 diasSoma:104 mesesSoma:106 liqValor:111 sepAtivo:119 podeFinPagto:120 podeFinNota:121 finSoLanc:122 finTabsPermitidas:123 podeAbrirDre:125 finTabAjustar:126 liqCobr:128 liqExtras:129 liqPagoDe:131
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqExtrasDe:132 liqExtrasTxt:133 pagtoPendentes:134 pagtoNavBadge:139 pagtoPendHTML:140 pagtoDefinirModal:155 pagtoSalvar:162 lmParcCancelar:168 prmSepSet:169 prmSepHTML:170 liqDe:175 liqDoMes:182 liqAtrasadasAntes:192 liqNome:197
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqAgrupar:200 BOL_BANCOS:210 BOL_SEGMENTOS:211 bolDig:212 bolMod10:213 bolMod11Banco:214 bolMod11Arrec:215 bolISO:216 bolVencDoFator:218 bolCodParaLinha:220 bolLinhaParaCod:222 bolLer:225 bolLinhaFmt:242 bolAcharNoTexto:245 BOL_ITF:252
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolITFModulos:253 bolITFSvg:254 BOL_BUCKET:261 bolMapa:264 bolPode:265 bolNuvem:266 bolChaveG:267 bolDeG:268 bolDeConta:270 bolAlvoG:271 bolAlvoConta:272 bolAlvoRasc:273 bolAlvoRec:274 bolAlvoInfo:278 bolLimpaVazio:281 bolNomeRec:282
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolOndeEsta:284 bolTam:285 bolH:286 bolSelo:288 bolConfere:290 bolSecHTML:294 bolSecRender:327 viewFinanceiroSoLista:328 bolMsg:330 bolInput:331 bolAplicar:336 bolRemoverLinha:342 bolCopiarTxt:343 bolCopiar:345 bolAmpliar:346
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolAmpliarFechar:351 bolB64Blob:353 bolAnexar:354 bolAbrirAnexo:378 bolRemoverAnexo:383 bolScript:388 bolDetector:389 bolDetectar:393 bolCanvasDe:395 bolImgDe:397 bolLerImagem:398 bolLerPdf:400 bolLerArquivo:409 bolLerDeArquivo:410
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolCamera:413 bolCamMsg:425 bolCamAbrir:426 bolCamLuz:447 bolCamZoom:448 bolCamFoto:449 bolCamFechar:451 bolGruposAbertos:453 bolDias:454 bolCandidatos:455 bolBuscarModal:461 bolBuscaInput:475 bolBuscaLer:478 bolBuscaMostrar:479
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolIrPara:490 bolGravarEm:491 bolBuscaVincular:492 bolBuscaAvulsa:499 bolSecG:504
 src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:1 ===== Detalhe da parcela / boleto: de Contas a Pagar/Receber, clicar na parcela mostra vencimen…
 src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:27 ===== CNPJ do beneficiário e pagamento em lote pelo DDA
 src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:121 ===== Baixa com a forma e a data reais
