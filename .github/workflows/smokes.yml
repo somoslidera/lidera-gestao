@@ -6,6 +6,11 @@ name: Smokes do preview
 on:
   pull_request:
     branches: [main]
+    # PR só de documentação não muda o app: não roda a suíte (CI mais rápido).
+    # Se o PR mexer em qualquer outro arquivo junto, roda normalmente.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -47,6 +52,9 @@ jobs:
       - name: Rodar os smokes (decide pelo código de saída)
         env:
           TZ: America/Sao_Paulo
+          # 2 smokes ao mesmo tempo: cada um sobe o seu servidor numa porta livre (listen(0)) e a máquina do
+          # GitHub tem 4 núcleos. Na máquina local, sobrecarregada, o padrão continua 1 (CI mais rápido).
+          SMOKE_PARALELO: "2"
         run: node tools/smoke/rodar.mjs
 
       - name: Guardar saída e prints
