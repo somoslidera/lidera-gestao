@@ -127,7 +127,7 @@ for (const w of [1280, 390]) {
     const c = cards.sort((a, b) => b.offsetHeight - a.offsetHeight)[0];   // o fornecedor com mais itens
     // rola até o cartão começar um pouco acima do fim das barras presas (abas, subabas e, no computador, os indicadores)
     r.scrollTop += 2000; await new Promise((ok) => setTimeout(ok, 300)); r.scrollTop = 0; await new Promise((ok) => setTimeout(ok, 300));
-    const fim0 = () => Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom));
+    const fim0 = () => Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0)));   // indicadores presos: abaixo da folga que o fundo deles cobre
     r.scrollTop += c.getBoundingClientRect().top - fim0() + 60; await new Promise((ok) => setTimeout(ok, 300));
     r.scrollTop += c.getBoundingClientRect().top - fim0() + 60;
     await new Promise((ok) => setTimeout(ok, 450));
