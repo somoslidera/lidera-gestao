@@ -52,7 +52,7 @@ const MEDE = () => {
     ultimaVisivel: !!(ru && rg && ru.left >= rg.left - 1 && ru.right <= rg.right + 1 && ru.height > 0),
     evoInteira: !!(re && re.left >= -0.5 && re.right <= de.clientWidth + 0.5),
     classifInteira: !!(rc && rc.left >= -0.5 && rc.right <= de.clientWidth + 0.5),
-    ladoALado: !!(rc && re && Math.abs(rc.top - re.top) < 2 && rc.left > re.right - 1),
+    ladoALado: !!(rc && re && rc.top >= re.top - 1 && rc.bottom <= re.bottom + 1 && rc.left > re.right - 1),   // #221: Evolução nas 2 linhas da coluna 1; Classificação na 2ª linha, à direita dela
   };
 };
 
