@@ -4345,20 +4345,25 @@ const PROD_ABA_DO_SLUG=Object.fromEntries(PROD_ABAS.map(a=>[a[2],a[0]])),PROD_AB
 let prodAba='ordens';
 const ROTA_ABAS={
   estoque:{contagem:'posicao',mov:'movimentacoes',contar:'contar',producao:'producao',requisicoes:'requisicoes',vendas:'baixa-por-vendas',vendaspdv:'vendas-por-produto',compras:'lista-de-compras',porcoes:'quanto-comprar',historico:'historico-de-compras'},
-  financeiro:{visao:'visao-geral',lanc:'lancamentos',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'}};
+  financeiro:{visao:'visao-geral',lanc:'lancamentos',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'},
+  conta:{conta:'conta',negocio:'dados-do-negocio',seg:'seguranca',plano:'plano-e-cobranca',priv:'privacidade',aparencia:'aparencia',menu:'menu-lateral'}};
+/* sub-abas de Financeiro › Lançamentos: #/financeiro/lancamentos/<sub> */
+const LANC_SUB_SLUG={novo:'novo',feitos:'realizados'},LANC_SUB_DO_SLUG={novo:'novo',realizados:'feitos'};
 function rotaInv(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));}
-const ROTA_DO_SLUG=rotaInv(ROTA_SLUG),ROTA_ABA_DO_SLUG={estoque:rotaInv(ROTA_ABAS.estoque),financeiro:rotaInv(ROTA_ABAS.financeiro)};
+const ROTA_DO_SLUG=rotaInv(ROTA_SLUG),ROTA_ABA_DO_SLUG=Object.fromEntries(Object.keys(ROTA_ABAS).map(k=>[k,rotaInv(ROTA_ABAS[k])]));
 function rotaLer(h){const m=/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/?$/.exec(String(h||'').toLowerCase());if(!m)return null;
   const rota=ROTA_DO_SLUG[m[1]];if(!rota||!ROUTES[rota])return null;
-  const aba=(m[2]&&ROTA_ABA_DO_SLUG[rota])?(ROTA_ABA_DO_SLUG[rota][m[2]]||null):null;const sub=(rota==='estoque'&&aba==='producao')?(PROD_ABA_DO_SLUG[m[3]]||'ordens'):null;return {rota,aba,sub};}
+  const aba=(m[2]&&ROTA_ABA_DO_SLUG[rota])?(ROTA_ABA_DO_SLUG[rota][m[2]]||null):null;const sub=(rota==='estoque'&&aba==='producao')?(PROD_ABA_DO_SLUG[m[3]]||'ordens'):(rota==='financeiro'&&aba==='lanc'&&LANC_SUB_DO_SLUG[m[3]])||null;return {rota,aba,sub};}
 let ROTA_PEND={alvo:rotaLer(location.hash)},ROTA_ON=false,ROTA_GO=false,HIST_I=(history.state&&history.state.flow)?(+history.state.i||0):0;
 function rotaAplicaAba(a){if(!a||!a.aba)return;
   if(a.rota==='estoque'&&a.aba!==estoqueTab){estoqueTab=a.aba;estReqSel=null;}
   if(a.rota==='estoque'&&a.aba==='producao'&&a.sub)prodAba=a.sub;
-  else if(a.rota==='financeiro')finTab=a.aba;}
+  else if(a.rota==='financeiro'){finTab=a.aba;if(a.aba==='lanc'&&a.sub)lancAba=a.sub;}
+  else if(a.rota==='conta')contaTab=a.aba;}
 function rotaHashDe(rota){const s=ROTA_SLUG[rota];if(!s)return '';let h='#/'+s;
   try{if(rota==='estoque'&&ROTA_ABAS.estoque[estoqueTab]&&estAbasPermitidas().some(([k])=>k===estoqueTab)){h+='/'+ROTA_ABAS.estoque[estoqueTab];if(estoqueTab==='producao'&&PROD_ABA_SLUG[prodAba])h+='/'+PROD_ABA_SLUG[prodAba];}
-    else if(rota==='financeiro'&&ROTA_ABAS.financeiro[finTab])h+='/'+ROTA_ABAS.financeiro[finTab];}catch(e){}
+    else if(rota==='financeiro'&&ROTA_ABAS.financeiro[finTab]){h+='/'+ROTA_ABAS.financeiro[finTab];if(finTab==='lanc'&&LANC_SUB_SLUG[lancAba])h+='/'+LANC_SUB_SLUG[lancAba];}
+    else if(rota==='conta'&&ROTA_ABAS.conta[contaTab])h+='/'+ROTA_ABAS.conta[contaTab];}catch(e){}
   return h;}
 function rotaModalAberto(){return !!(document.querySelector('#modalRoot .modal-overlay')||document.getElementById('uxConfirm')||document.getElementById('catpick'));}
 function rotaAppVisivel(){return ROTA_ON&&rotaTelaVisivel();}
@@ -4498,7 +4503,7 @@ function rotaSync(modo){try{
   else rotaPush(rotaSt(++HIST_I,0),'',rotaUrl(h));
 }catch(e){}}
 // troca de aba chama viewEstoque/viewFinanceiro direto (sem go): o endereço acompanha depois de desenhar
-['viewEstoque','viewFinanceiro','viewDRE'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);if(ROTA_ON&&!ROTA_GO&&rotaAppVisivel())rotaSync('push');if(!ROTA_GO){rotaNavAtualiza();usoReg('abrir');}return r;};});
+['viewEstoque','viewFinanceiro','viewDRE','viewConta'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);if(ROTA_ON&&!ROTA_GO&&rotaAppVisivel())rotaSync('push');if(!ROTA_GO){rotaNavAtualiza();usoReg('abrir');}return r;};});
 // modal abriu: empilha uma entrada (mesmo endereço) para o voltar do celular fechar o modal em vez de sair da tela
 function rotaModalVer(){try{if(!rotaModalAberto()||!rotaAppVisivel())return;const st=history.state;if(st&&st.flow&&st.m)return;
   rotaPush(rotaSt(++HIST_I,1),'',location.href);}catch(e){}}
