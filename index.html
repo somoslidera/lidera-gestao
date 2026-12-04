@@ -11395,9 +11395,7 @@ function uxFinTop(){const el=document.getElementById('topActions');if(!el)return
   else if(finTab==='pagar')h=`<button class="btn btn-primary" onclick="finAddConta('contasPagar')">${icoPlus} Nova conta</button>`;
   else if(finTab==='receber')h=`<button class="btn btn-primary" onclick="finAddConta('contasReceber')">${icoPlus} Nova conta a receber</button>`;
   else if(finTab==='permuta')h=`<button class="btn btn-primary" onclick="permutaLancar('',false)">${icoPlus} Compra em permuta</button>`;
-  // atalho para a Folha (que está no menu em FINANCEIRO e em RH): só na Visão Geral ou ao lado de um botão que já existe,
-  // para não criar uma linha a mais no topo das outras abas no celular. Só para quem tem a área Folha.
-  if(podeArea('folha')&&(finTab==='visao'||h))h+=`<button class="btn btn-ghost" data-atalho="folha" onclick="go('folha')" title="Salários, encargos e pagamentos do mês (entram no DRE em Mão-de-Obra)">${ICO_FOLHA}Folha de pagamento</button>`;
+  // sem atalho "Folha de pagamento" no topo (03/12/2026): era redundante, a Folha já está no menu (dentro do Financeiro e em RH)
   el.innerHTML=h;}
 
 /* ===================== CONTROLE DE CMV (Real por contagem) ===================== */
