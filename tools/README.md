@@ -104,7 +104,21 @@ Nenhum arquivo passa de 1.000 linhas (fora `dados/`, e só como aviso: o check n
 
 **Montar** junta os arquivos de `src/index.parts` na ordem, sem acrescentar nem tirar nenhum caractere. Falha se faltar um arquivo da lista, se a lista apontar para fora de `src/` ou se houver arquivo em `src/` que a lista não cita (o código dele sumiria do app; arquivos ocultos e de editor são ignorados).
 
-**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, corta o `index.html` da branch, monta de novo e compara com `cmp`. Diferença de um byte = check vermelho.
+**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, corta o `index.html` da branch, monta de novo e compara com `cmp`, e confere o `MAPA.md`. Diferença de um byte ou mapa desatualizado = check vermelho. Roda também a cada push na `main`, para um mapa velho na `main` aparecer logo.
+
+### `MAPA.md` (`mapa.py`, #201)
+
+```bash
+python3 tools/mapa.py              # corta o index.html (sem gravar src/) e grava o MAPA.md na raiz
+python3 tools/mapa.py --conferir   # falha se o MAPA.md não for o que o index.html de hoje gera
+python3 tools/test_mapa.py         # testes do mapa
+```
+
+O mapa lista, por módulo e por arquivo de `src/`, os banners de seção, as funções de nível superior (`function`, `async function`, `const nome=(…)=>`) e as constantes em maiúsculas, cada um com a linha dentro do arquivo. Toda linha começa com o caminho do arquivo, então um `grep` pelo nome já devolve arquivo e linha. Os textos de `src/dados/` entram só pelo nome. Nenhuma linha passa de 300 caracteres e o arquivo fica bem abaixo de 100 KB.
+
+Quem regenera: `mapa.py`, o `preview_build.py` (no fim do build, para quem testa local) e o `montar.py` (quando monta o `index.html` do repo, com as linhas das partes de `src/`; `--mapa` grava em outro lugar). No CI o `preview_build.py` não mexe no mapa. O `MAPA.md` não entra no `index.html`. Qualquer mudança que desloca uma função pede o mapa novo no mesmo PR; conflito no `MAPA.md` entre PRs se resolve rodando `python3 tools/mapa.py` de novo, nunca à mão.
+
+O `.ignore` da raiz tira `src/dados/` da busca do ripgrep (Grep do Claude Code, Codex). `rg --no-ignore-dot` busca lá também.
 
 ## Rodar todos os smokes e o check do PR (`smoke/rodar.mjs`)
 

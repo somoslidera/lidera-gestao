@@ -4784,7 +4784,7 @@ function saveInsumo(id){const nome=$('#i_nome').value.trim();if(!nome)return toa
   if(obj.revenda){const fcat=(($('#i_fcat')||{}).value||'').trim();revendaSync(DB.insumos[obj.id],{precoVenda:moneyVal('i_pv')||0,codPdv:(($('#i_codpdv')||{}).value||'').trim(),cat:fcat});
     revendaDoseSync(DB.insumos[obj.id],{precoVenda:$('#i_dose_pv')?moneyVal('i_dose_pv')||0:0,codPdv:(($('#i_dose_cod')||{}).value||'').trim(),cat:fcat});}else if(eraRevenda)revendaDesfazer(obj.id);
   save();closeModal();viewInsumos();toast(obj.revenda?(obj.doseMl>0?'Produto de revenda salvo · fichas da unidade e da dose atualizadas':'Produto de revenda salvo · ficha técnica espelho atualizada'):id?'Insumo atualizado':'Insumo adicionado');}
-/* ===== INGREDIENTE APAGADO E TROCA DE UNIDADE (10/11/2026, caso Mania Caseira)
+/* ===== INGREDIENTE APAGADO E TROCA DE UNIDADE (10/11/2026, caso do cliente piloto)
    Receita guarda comps=[insumoId, qtd na unidade-base, unidade de exibição]. Produto apagado deixava a linha órfã e o custo a
    ignorava em silêncio; unidade trocada de dimensão (peso/volume ↔ un) deixava a quantidade valendo outra coisa.
    Agora: apagar produto em uso abre a troca por outro em todas as receitas (insTrocaModal); quem apaga sem trocar deixa o nome
@@ -5527,7 +5527,7 @@ function fichaCard(f,fixosPct){
       {k:'excluir',l:'Excluir',ic:icoTrash,on:`delFicha('${f.id}')`,perigo:true}])}</div>
   </div>`;
 }
-/* ===== PORÇÃO do preparado (09/11/2026, pedido da Mania Caseira): quanto é uma porção (na unidade-base g/ml/un) e como se chama
+/* ===== PORÇÃO do preparado (09/11/2026, pedido do cliente piloto): quanto é uma porção (na unidade-base g/ml/un) e como se chama
    (porção, unidade, bolinho). Opcional e só de leitura: estoque, custo e produção continuam na unidade do preparado; a porção é
    uma conversão por cima. Vazio = tudo como antes. Base para a ordem de produção em porções. */
 function prepPorcao(p){const b=+((p||{}).porcaoBase)||0;if(!(b>0))return null;const nome=prepPorcaoNomeOk(p.porcaoNome)||'porção';return {base:b,nome};}
@@ -11971,7 +11971,7 @@ function lmQtdNaUnidade(r,ins){const q=+r.qtd||0;if(!(q>0)||!ins)return null;con
   if(!ru||ru===ins.uni)return q;
   return null;}                                                          // ex.: nota em UN, produto em kg e sem embalagem
 function embDatalist(){return `<datalist id="emb_dl">${EMB_SUGESTOES.map(x=>`<option value="${x}"></option>`).join('')}</datalist>`;}
-/* ===================== PORCIONADOS NO ESTOQUE (Mania Caseira, reunião de 23/11/2026) =====================
+/* ===================== PORCIONADOS NO ESTOQUE (cliente piloto, reunião de 23/11/2026) =====================
    Contar, pedir, produzir e comprar em porções; a necessidade de compra do bruto soma o que falta dos porcionados feitos dele. */
 function prepPorcaoNomeOk(n){n=((n==null?'':n)+'').trim();return /^[\d\s.,]*$/.test(n)?'':n;}   // "1" ou "600" no nome da porção virava "1s produzidas"
 function estEhPorc(ins){return !!(ins&&ins.tipo==='preparado'&&prepPorcao(ins));}
@@ -13322,7 +13322,7 @@ function estContagemDel(id){if(!confirm('Excluir esta contagem e desfazer os aju
 
 /* ----- aba Produção (subprodutos porcionados) ----- */
 let estProdDraft=null;
-/* ===== ORDEM DE PRODUÇÃO (09/11/2026, pedido da Mania Caseira) =====
+/* ===== ORDEM DE PRODUÇÃO (09/11/2026, pedido do cliente piloto) =====
    Planeja a produção da semana em porções (ou na unidade do preparado), calcula receitas e insumos pela ficha, gera a requisição
    ao estoque (fluxo de Requisições que já existe) e, quando a produção volta, registra o produzido pelo modal de produção normal,
    que dá entrada no preparado. DB.ordensProducao=[{id,data,para,status:aberta|requisitada|producao|concluida|cancelada,itens:[{subId,qtdUni,produzido,producoes[]}],reqId,obs,por}]. */

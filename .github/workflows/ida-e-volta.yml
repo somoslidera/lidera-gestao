@@ -1,9 +1,11 @@
 # Corta o index.html da branch em src/ e monta de novo (#200, decisão 0001 do PR #198).
-# Exige o mesmo arquivo, byte a byte. Check rápido, separado dos smokes; sem dependência nova.
+# Exige o mesmo arquivo, byte a byte, e o MAPA.md em dia (#201). Check rápido, separado dos smokes; sem dependência nova.
 name: Ida e volta do src/
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -21,8 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Testes do corte e da montagem
-        run: python3 tools/test_cortar.py
+      - name: Testes do corte, da montagem e do mapa
+        run: |
+          python3 tools/test_cortar.py
+          python3 tools/test_mapa.py
 
       - name: Cortar o index.html em src/
         run: python3 tools/cortar.py --saida "$RUNNER_TEMP/src"
@@ -38,3 +42,6 @@ jobs:
             exit 1
           fi
           echo "Idêntico byte a byte."
+
+      - name: MAPA.md em dia
+        run: python3 tools/mapa.py --conferir
