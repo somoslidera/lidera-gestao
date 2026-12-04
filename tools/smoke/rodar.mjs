@@ -7,6 +7,7 @@
 //   node tools/smoke/rodar.mjs --sem-build      # usa o _site/ que já existe
 //   node tools/smoke/rodar.mjs --tempo=900      # tempo-limite por smoke, em segundos (padrão 600)
 //   node tools/smoke/rodar.mjs --paralelo=2     # quantos smokes ao mesmo tempo (padrão 1; mais que isso pode dar falso vermelho por lentidão)
+//   node tools/smoke/rodar.mjs --parte=2/4      # só a 2ª de 4 partes da lista (o CI divide a suíte em máquinas paralelas)
 //
 // A saída completa de cada smoke fica em tools/smoke/logs/<nome>.log. No fim, imprime
 //   smokes=N falharam=M -> lista
@@ -33,6 +34,17 @@ const todos = (await readdir(AQUI)).filter((f) => f.endsWith(".mjs") && !f.start
 const desconhecidos = PEDIDOS.filter((p) => !todos.includes(p + ".mjs"));
 if (desconhecidos.length) { console.error(`rodar: smoke não encontrado: ${desconhecidos.join(", ")}`); process.exit(2); }
 const lista = (PEDIDOS.length ? PEDIDOS.map((p) => p + ".mjs") : todos).filter((f) => !PULAR.has(f.replace(/\.mjs$/, "")));
+// --parte=i/n: fica com 1 a cada n smokes da lista em ordem alfabética, começando no i-ésimo. As n partes juntas
+// cobrem a lista inteira, sem repetir. Com --parte omitido, roda a lista toda (uso local e agente noturno).
+const PARTE = opt("parte", "");
+if (PARTE) {
+  const m = /^(\d+)\/(\d+)$/.exec(PARTE);
+  const i = m ? Number(m[1]) : 0, n = m ? Number(m[2]) : 0;
+  if (!m || n < 1 || i < 1 || i > n) { console.error(`rodar: --parte inválida: ${PARTE} (use i/n, ex.: 2/4)`); process.exit(2); }
+  const minha = lista.filter((_, k) => k % n === i - 1);
+  lista.length = 0; lista.push(...minha);
+  console.log(`parte ${i}/${n}: ${lista.length} smoke(s)`);
+}
 if (!lista.length) { console.error("rodar: nenhum smoke para rodar"); process.exit(2); }
 
 // ---------- 1. todo goto diz qual demo abre ----------
