@@ -154,8 +154,9 @@
     linhas.sort(function(a,b){return a.criado_em<b.criado_em?1:-1;});
     return {linhas:linhas,nomes:nomes};}
   /* no preview o Sair abre a tela de login (#100); para sair do painel de mentira, um botão que recarrega o app de demonstração */
-  function voltarAppBtn(){var b=document.querySelector('#adminScreen .admin-wrap button[onclick="logout()"]');if(!b||document.getElementById('fsimVoltarApp'))return;
-    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.textContent='← App de demonstração';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);}
+  /* o botão fica na barra canônica do painel (redesenhada a cada troca de tela), à esquerda do Sair */
+  function voltarAppBtn(){var b=document.querySelector('#adminScreen [data-adm-sair]');if(!b||document.querySelector('#adminScreen #fsimVoltarApp'))return;
+    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.title='← App de demonstração';v.textContent='← App';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);if(typeof admTopoAjusta==='function')admTopoAjusta();}
   function painelLidera(modo){
     var alvo=(typeof modo==='string')?modo:'clientes';   // 'uso' abre direto na aba 📈 Uso (#82)
     fechar();
@@ -195,8 +196,10 @@
        "← Voltar ao painel", o mesmo bannerCloud/voltarAdmin do app). Os dados continuam os da demonstração deste navegador. */
     window.abrirCliente=function(id){var x=acha(id);if(!x)return toast('Erro ao abrir');try{ORG={id:x.id,nome:x.nome};ADMIN_MODE=true;MEMBRO_PERMS=null;}catch(e){}
       hideAdmin();bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+    if(!window.__fsimTopo&&typeof admTopoRender==='function'){window.__fsimTopo=admTopoRender;window.admTopoRender=function(){window.__fsimTopo();voltarAppBtn();};}
     if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     try{IS_SUPER=true;}catch(e){}
+    try{if(!PERFIL||!PERFIL.nome)PERFIL=Object.assign({},PERFIL||{},{nome:'Sócio Demo',email:'socio.demo@exemplo.com',papel:'admin'});}catch(e){}   // saudação do Início com o primeiro nome
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
       try{adminModo=alvo;adminSel=null;}catch(e){}
       try{renderAdmin();}catch(e){try{renderAdminList();renderAdminMain();}catch(e2){}}
@@ -372,10 +375,10 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
-  /* link direto: ?painel=uso (ou ?painel=clientes) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
-  (function(){var m=/[?&]painel=(uso|clientes|1)(?:&|$)/.exec(location.search);if(!m)return;
+  /* link direto: ?painel=uso (ou ?painel=clientes, ?painel=inicio) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
+  (function(){var m=/[?&]painel=(uso|clientes|inicio|1)(?:&|$)/.exec(location.search);if(!m)return;
     try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
-    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':'clientes');},300);})();
+    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':m[1]==='inicio'?'inicio':'clientes');},300);})();
   // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
   var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
   if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}
