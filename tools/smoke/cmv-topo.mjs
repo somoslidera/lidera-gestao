@@ -86,6 +86,20 @@ for (const w of [1280, 390]) {
   await pag.screenshot({ path: join(PRINTS, `cmv-topo-${w}.png`) });
   if (movel) await pag.screenshot({ path: join(PRINTS, `cmv-topo-${w}-inteira.png`), fullPage: true });
 
+  // ---- trocar o tema com a tela aberta: a faixa presa da tabela acompanha (antes ficava clara no escuro até redesenhar) ----
+  if (!movel) {
+    const FAIXA = () => { const b = document.querySelector("#view .cmv-tb-card .thf-barra"); return b ? getComputedStyle(b).backgroundColor : ""; };
+    const f0 = await pag.evaluate(FAIXA);
+    checa(!!f0, `${w}: a faixa de Contagens devia ficar presa no topo da tabela (thf-barra)`);
+    for (const modo of ["dark", "light"]) {
+      await pag.evaluate((m) => applyTheme(m, true), modo); await pag.waitForTimeout(300);
+      const trocada = await pag.evaluate(FAIXA);
+      await pag.evaluate(() => go("cmv")); await pag.waitForTimeout(400);
+      const redesenhada = await pag.evaluate(FAIXA);
+      checa(trocada === redesenhada, `${w}: depois de trocar para ${modo}, a faixa ficou ${trocada}; redesenhada, ${redesenhada}`);
+    }
+  }
+
   // ---- indicadores: Evolução na coluna 1 ocupando as 2 linhas; 3 números em cima; Classificação (2 colunas) e Em andamento embaixo ----
   const K = await pag.evaluate(() => { const o = {}; document.querySelectorAll("#view .cmv-kpis>.kpi").forEach((k) => { const r = k.getBoundingClientRect(); o[k.dataset.kpi] = { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), w: Math.round(r.width) }; });
     const g = document.querySelector("#view .cmv-kpi-evo .cmv-evo"); o.graf = g ? Math.round(g.getBoundingClientRect().height) : 0; o.meta = ((document.querySelector("#view .cmv-evo-leg") || {}).textContent || ""); return o; });
