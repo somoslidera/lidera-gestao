@@ -49,7 +49,8 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 
 | Caminho | O que é |
 |---|---|
-| `index.html` | O Flow inteiro: HTML, CSS e JS puro num arquivo só (~13,6 mil linhas), sem build nem framework. Bibliotecas por CDN (supabase-js, pdf.js, xlsx). |
+| `index.html` | O Flow inteiro: HTML, CSS e JS puro num arquivo só (~17 mil linhas, 2,4 MB), sem build nem framework. Bibliotecas por CDN (supabase-js, pdf.js, xlsx). Vai ser dividido em `src/` e montado, sem mudar o que vai ao ar: veja `docs/decisoes/0001-codigo-em-src-montado.md` (corte até 09/12). |
+| `docs/decisoes/` | Decisões de arquitetura do código, uma por arquivo. |
 | `pdv/index.html`, `pdv/sw.js` | Flow PDV (PWA). O `index.html` é gerado a partir de fontes que ainda não estão no repo (`parte1.html`, `parte2.js`, `parte3.js`, `parte4.js` e `montar.py`). Até entrarem, não edite o `pdv/index.html` à mão. |
 | `versao.json` | Data da última versão maior (veja acima). |
 | `CNAME` | Domínio do GitHub Pages. Não mexer. |
