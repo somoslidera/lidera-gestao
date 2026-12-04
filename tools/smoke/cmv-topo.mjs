@@ -1,5 +1,5 @@
-// Teste do Controle de CMV no padrão da Lista de Compras (#221): subabas (Contagens · Cálculo · Comparar · Mês a mês) →
-// indicadores (presos no topo no computador; no celular rolam com a página) → filtro de período → tabela.
+// Teste do Controle de CMV no padrão da Lista de Compras (#221): subabas presas (Contagens · Cálculo · Comparar · Mês a mês) →
+// indicadores em 2 linhas de 3 (rolam com a página) → filtro de período → tabela. Análise vertical/horizontal em R$ ou % nas tabelas.
 // A Evolução do CMV e a Classificação estão nos indicadores e batem com as contagens fechadas do período; clicar numa classe
 // filtra as Contagens e "Ver todas" limpa. O filtro de período (chips 3/6/12 meses, Este ano, Tudo e Escolher datas) muda a
 // lista e os indicadores pelo mesmo cálculo. O indicador "CMV real · última" e a linha da tabela abrem o Cálculo daquela
@@ -85,15 +85,19 @@ for (const w of [1280, 390]) {
   await pag.screenshot({ path: join(PRINTS, `cmv-topo-${w}.png`) });
   if (movel) await pag.screenshot({ path: join(PRINTS, `cmv-topo-${w}-inteira.png`), fullPage: true });
 
-  // ---- indicadores presos (computador), logo abaixo das subabas; no celular, rolam com a página ----
+  // ---- indicadores em 2 linhas de 3 no computador (no celular, 2 colunas) ----
+  const lin = await pag.evaluate(() => [...document.querySelectorAll("#view .cmv-kpis>.kpi")].map((k) => ({ id: k.dataset.kpi, top: Math.round(k.getBoundingClientRect().top) })));
+  checa(lin.length === 6, `${w}: devia haver 6 indicadores ${JSON.stringify(lin)}`);
+  if (!movel) checa(lin[0].top === lin[1].top && lin[1].top === lin[2].top && lin[3].top === lin[4].top && lin[4].top === lin[5].top && lin[3].top > lin[0].top,
+    `${w}: indicadores deviam ficar em 2 linhas de 3 ${JSON.stringify(lin)}`);
+  // ---- só as subabas ficam presas; os indicadores (2 andares) rolam com a página ----
   const kp = await pag.evaluate(async () => { const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content"); rol.scrollTop = 3000; await new Promise((ok) => setTimeout(ok, 450));
     const k = document.querySelector("#view>.kpi-sec.cmv-kpi-sec"), sub = document.querySelector("#view>.pill-filter.subabas");
     const r = { rolou: rol.scrollTop > 0, fixa: k.classList.contains("aba-fixa"), subFixa: sub.classList.contains("aba-fixa"), kTop: Math.round(k.getBoundingClientRect().top), subFim: Math.round(sub.getBoundingClientRect().bottom) };
     rol.scrollTop = 0; await new Promise((ok) => setTimeout(ok, 200)); return r; });
   checa(kp.rolou, `${w}: a tela não rolou (o teste dos indicadores presos não vale) ${JSON.stringify(kp)}`);
   checa(kp.subFixa, `${w}: as subabas não ficaram presas ${JSON.stringify(kp)}`);
-  if (!movel) checa(kp.fixa && Math.abs(kp.kTop - kp.subFim) <= 2, `${w}: indicadores não ficaram presos abaixo das subabas ${JSON.stringify(kp)}`);
-  else checa(!kp.fixa && kp.kTop < kp.subFim, `${w}: no celular os indicadores deviam rolar com a página ${JSON.stringify(kp)}`);
+  checa(!kp.fixa && kp.kTop < kp.subFim, `${w}: os indicadores deviam rolar com a página ${JSON.stringify(kp)}`);
 
   // ---- Classificação filtra as Contagens ----
   const classe = Object.entries(E.cls).sort((a, b) => b[1] - a[1])[0][0];
@@ -149,6 +153,54 @@ for (const w of [1280, 390]) {
   checa(T.meses === E.meses && T.meses > 0 && T.ordem, `${w}: Mês a mês com ${T.meses} meses, esperado ${E.meses}`);
   checa((await lado(pag)) <= 1, `${w}: rolagem lateral em Mês a mês`);
   checa(!EMO.test(await pag.locator("#view").innerText()), `${w}: emoji em Mês a mês`);
+
+  // ---- análise vertical × horizontal, em R$ ou % (Mês a mês, Contagens e Comparar) ----
+  const LE = (sel) => pag.evaluate((sel) => { const n = (t) => { t = (t || "").replace(/−/g, "-").replace(/[^-0-9,.]/g, "").replace(/\./g, "").replace(",", "."); return t === "" || t === "-" ? null : +t; };
+    return [...document.querySelectorAll(sel + " tbody tr")].map((tr) => { const o = { aberta: !!tr.querySelector(".tag-amber") }; tr.querySelectorAll("td[data-c]").forEach((td) => { const x = td.cloneNode(true); x.querySelectorAll(".gp-mini").forEach((m) => m.remove()); o[td.dataset.c] = n(x.textContent); }); return o; }); }, sel);
+  const VIS = async (t, a, u) => { await pag.locator(`#view [data-cmv-vis="${t}"] .visoes button[data-visao="${a}"]`).click(); await pag.waitForTimeout(250);
+    await pag.locator(`#view [data-cmv-vis="${t}"] .cmv-un button[data-un="${u}"]`).click(); await pag.waitForTimeout(250); };
+  const perto = (a, b, tol) => a != null && b != null && Math.abs(a - b) <= tol;
+  for (const [t, aba, sel] of [["mensal", "mensal", "table.cmv-mensal"], ["contagens", "contagens", "table.cmv-regs"]]) {
+    await pag.locator(`#view .cmv-abas button[data-aba="${aba}"]`).click(); await pag.waitForTimeout(300);
+    checa(await pag.evaluate((sel) => document.querySelector("#view " + sel).dataset.vis, sel) === "av-rs", `${w} ${t}: a visão padrão devia ser vertical em R$`);
+    const base = (await LE("#view " + sel)).filter((r) => !r.aberta);
+    const tot = (k) => base.reduce((s, r) => s + r[k], 0);
+    checa(base.length >= 2 && base.every((r) => perto(r.ei + r.co - r.ef, r.cons, 0.05)), `${w} ${t}: consumo ≠ inicial + compras − final ${JSON.stringify(base[0])}`);
+    await VIS(t, "av", "pct");
+    let x = (await LE("#view " + sel)).filter((r) => !r.aberta);
+    checa(x.every((r, i) => perto(r.co, base[i].co / tot("co") * 100, 0.06) && perto(r.ve, base[i].ve / tot("ve") * 100, 0.06) && r.ei == null), `${w} ${t}: vertical em % não é a participação no total ${JSON.stringify(x[0])}`);
+    checa(await pag.locator(`#view ${sel} tfoot [data-cmv-tot]`).count() === 1, `${w} ${t}: vertical sem a linha de total`);
+    if (t === "mensal" && !movel) { await pag.evaluate(() => { const rol = document.querySelector(".content"); rol.scrollTop = 0; }); await pag.screenshot({ path: join(PRINTS, `cmv-topo-mensal-av-pct-${w}.png`) }); }
+    await VIS(t, "ah", "rs");
+    x = (await LE("#view " + sel)).filter((r) => !r.aberta);
+    checa(perto(x[0].ve, base[0].ve - base[1].ve, 0.02) && perto(x[0].co, base[0].co - base[1].co, 0.02) && perto(x[0].pct, base[0].pct - base[1].pct, 0.06) && x[x.length - 1].ve == null,
+      `${w} ${t}: horizontal em R$ não é a variação para o período anterior ${JSON.stringify({ x0: x[0], b0: base[0], b1: base[1] })}`);
+    checa(await pag.locator(`#view ${sel} tfoot`).count() === 0, `${w} ${t}: horizontal não leva linha de total`);
+    if (t === "mensal") await pag.screenshot({ path: join(PRINTS, `cmv-topo-mensal-ah-rs-${w}.png`) });
+    await VIS(t, "ah", "pct");
+    x = (await LE("#view " + sel)).filter((r) => !r.aberta);
+    checa(perto(x[0].ve, (base[0].ve - base[1].ve) / base[1].ve * 100, 0.06), `${w} ${t}: horizontal em % não bate ${JSON.stringify({ x0: x[0].ve })}`);
+    checa((await lado(pag)) <= 1 && !EMO.test(await pag.locator("#view").innerText()), `${w} ${t}: rolagem lateral ou emoji nas visões`);
+  }
+  // a escolha fica no aparelho, por tabela
+  await pag.reload({ waitUntil: "load" }); await pag.waitForFunction(() => typeof go === "function" && DB && DB._previewMock); await pag.waitForTimeout(900);
+  await pag.evaluate(() => { cmvAba = "mensal"; go("cmv"); }); await pag.waitForTimeout(400);
+  checa(await pag.evaluate(() => document.querySelector("#view table.cmv-mensal").dataset.vis) === "ah-pct", `${w}: a visão do Mês a mês não ficou lembrada no aparelho`);
+  await pag.evaluate(() => cmvAbaSet("comparar")); await pag.waitForTimeout(400);
+  const c0 = await pag.evaluate(() => ({ ths: [...document.querySelectorAll("#cmvCmp thead th")].map((t) => t.textContent), vis: !!document.querySelector('#view [data-cmv-vis="comparar"]') }));
+  checa(c0.vis && !c0.ths.some((t) => /Final × inicial/.test(t)), `${w} Comparar: a visão padrão devia ser a tabela de sempre ${JSON.stringify(c0)}`);
+  const cb = await pag.evaluate(() => [...document.querySelectorAll("#cmvCmp tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => (td.querySelector(".gp-mini") || {}).textContent || "")));
+  await VIS("comparar", "ah", "rs");
+  const ca = await pag.evaluate(() => ({ ths: [...document.querySelectorAll("#cmvCmp thead th")].map((t) => t.textContent), v: [...document.querySelectorAll('#cmvCmp tbody td[data-c="var"]')].map((td) => td.textContent) }));
+  const num = (t) => +((t || "").replace(/−/g, "-").replace(/[^-0-9,]/g, "").replace(",", "."));
+  const iF = ca.ths.findIndex((t) => /^Final ·/.test(t)), okRows = cb.map((r, i) => [r, ca.v[i]]).filter(([r, v]) => r[1] && r[iF] && /\d/.test(v));
+  checa(ca.ths.some((t) => /Final × inicial/.test(t)) && okRows.length > 0 && okRows.every(([r, v]) => perto(num(v), num(r[iF]) - num(r[1]), 0.02)),
+    `${w} Comparar: horizontal em R$ devia mostrar final − inicial ${JSON.stringify(okRows.slice(0, 2))}`);
+  await VIS("comparar", "av", "pct");
+  const cp = await pag.evaluate(() => [...document.querySelectorAll("#cmvCmp tbody td[data-l='Consumo'] b")].map((b) => b.textContent));
+  checa(cp.length > 0 && cp.filter((t) => /\d/.test(t)).every((t) => /%$/.test(t.trim())), `${w} Comparar: vertical em % devia mostrar a participação ${JSON.stringify(cp.slice(0, 3))}`);
+  checa((await lado(pag)) <= 1, `${w} Comparar: rolagem lateral nas visões`);
+  await VIS("comparar", "av", "rs");
 
   // ---- sem contagens: nada quebra ----
   await pag.evaluate(() => { DB.cmvRegistros = []; cmvAba = "contagens"; viewCMV(); }); await pag.waitForTimeout(250);
