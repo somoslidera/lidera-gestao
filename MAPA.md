@@ -238,8 +238,8 @@ src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js:8 ===== FERIADO
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js:41 ===== META REPETIDA
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: META_NOME:5 DIAS_TRAB_PADRAO:6 diasTrabalho:7 feriadosCfg:11 pascoa:12 feriadosNacionais:13 feriadosDoAno:16 feriadosFechados:21 feriadoFechado:22 feriadosEntre:23 feriadosPadraoSet:24 feriadoAbreToggle:25 feriadoAdd:26 feriadoDel:27
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: feriadoRestaurar:28 prmFeriadosHTML:29 metasAno:36 metaRefLancada:37 metasDoMes:38 META_REPETE_MESES:48 ymAnterior:49 ymCurto:50 metaRepetidaDe:51 metaRepetidaTag:53 podeMetas:54 metaMesCru:55 metasRepetirMesAtual:56 diasTrabEntre:64
-src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: diasTrabMes:65 metaPeriodo:67 metasFatSet:73 diasTrabToggle:74 prmMetasFatHTML:76 semanaAtual:98 semanaCompras:100 ddmm:102 metaCompraSemana:105 vendasSemana:111 CP_COR_FLOW:116 reguaCentros:117 reguaLucro:120 reguaSet:121
-src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:125 dreCentroDe:126 dreCentros:134 dreCentroStatus:138 dreToggleCentro:145 dreToggle:147 viewDRE:148 lancSubRefresh:197
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: diasTrabMes:65 metaPeriodo:67 metasFatSet:73 diasTrabToggle:74 prmMetasFatHTML:76 semanaAtual:100 semanaCompras:102 ddmm:104 metaCompraSemana:107 vendasSemana:113 CP_COR_FLOW:118 reguaCentros:119 reguaLucro:122 reguaSet:123
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:127 dreCentroDe:128 dreCentros:136 dreCentroStatus:140 dreToggleCentro:147 dreToggle:149 viewDRE:150 lancSubRefresh:199
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js:1 ===== PARÂMETROS · painel de configurações
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: PRM_ICO:5 PRM_SECOES:16 prmIr:28 prmBuscar:29 prmBuscaEnter:33 prmResumo:34 prmOnde:37 finParamCompleto:38 prmImpostosHTML:46 prmCanaisHTML:73 prmRecebimentoHTML:76 prmFormasHTML:78 prmCategoriasHTML:82 prmMetasHTML:83 prmContasHTML:109
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: prmEstoqueHTML:113
@@ -335,16 +335,16 @@ src/css/03-ux-v2-polimento-premium-gradientes-navy.css:297 ===== Impressão da p
 src/css/04-gestao-de-projetos-admin-componentes-do.css:1 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
 src/css/04-gestao-de-projetos-admin-componentes-do.css:207 ===== Parâmetros
 src/css/04-gestao-de-projetos-admin-componentes-do.css:237 ===== Dashboard
-src/css/04-gestao-de-projetos-admin-componentes-do.css:297 ===== Buffet do dia
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:1 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:71 ===== Mapa do Buffet: bancada escura e cubas de inox
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:156 ===== Programação da semana
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:177 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:258 ===== TEMA VISUAL OPCIONAL
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:297 ===== base comum às 3 direções
-src/css/06-1-noite-de-gala-carro-chefe.css:1 ===== 1. NOITE DE GALA
-src/css/06-1-noite-de-gala-carro-chefe.css:159 ===== 2. LINHO
-src/css/06-1-noite-de-gala-carro-chefe.css:228 ===== 3. MARINHO MODERNO
-src/css/06-1-noite-de-gala-carro-chefe.css:290 ===== paleta de dados
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:1 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:86 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
+src/css/05-buffet-do-dia-registro-diario-abertura.css:1 ===== Buffet do dia
+src/css/05-buffet-do-dia-registro-diario-abertura.css:55 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/05-buffet-do-dia-registro-diario-abertura.css:125 ===== Mapa do Buffet: bancada escura e cubas de inox
+src/css/05-buffet-do-dia-registro-diario-abertura.css:210 ===== Programação da semana
+src/css/05-buffet-do-dia-registro-diario-abertura.css:231 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:1 ===== TEMA VISUAL OPCIONAL
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:40 ===== base comum às 3 direções
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:83 ===== 1. NOITE DE GALA
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:241 ===== 2. LINHO
+src/css/07-3-marinho-moderno.css:1 ===== 3. MARINHO MODERNO
+src/css/07-3-marinho-moderno.css:63 ===== paleta de dados
+src/css/07-3-marinho-moderno.css:85 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
+src/css/07-3-marinho-moderno.css:170 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
