@@ -21,9 +21,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  smokes:
+  # A suíte é dividida em 4 partes, cada uma numa máquina do GitHub ao mesmo tempo (~22 min -> ~7 min).
+  # As 4 partes juntas cobrem todos os smokes (tools/smoke/rodar.mjs --parte=i/4). Repo público: sem custo.
+  partes:
+    name: smokes ${{ matrix.parte }}/4
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,15 +62,27 @@ jobs:
           # 2 smokes ao mesmo tempo: cada um sobe o seu servidor numa porta livre (listen(0)) e a máquina do
           # GitHub tem 4 núcleos. Na máquina local, sobrecarregada, o padrão continua 1 (CI mais rápido).
           SMOKE_PARALELO: "2"
-        run: node tools/smoke/rodar.mjs
+        run: node tools/smoke/rodar.mjs --parte=${{ matrix.parte }}/4
 
       - name: Guardar saída e prints
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smokes-logs
+          name: smokes-logs-${{ matrix.parte }}
           path: |
             tools/smoke/logs/
             tools/smoke/prints/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Check único com o nome de sempre ("smokes"): é ele que a proteção da main vai exigir.
+  # Fica verde só se as 4 partes passaram.
+  smokes:
+    needs: partes
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: As 4 partes passaram?
+        run: |
+          echo "resultado das partes: ${{ needs.partes.result }}"
+          test "${{ needs.partes.result }}" = "success"
