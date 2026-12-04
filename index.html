@@ -3532,18 +3532,19 @@ function viewChecklists(){
   if(!chkSel||!DB.checklists.find(c=>c.id===chkSel))chkSel=DB.checklists[0].id;
   if(!chkPrintYM)chkPrintYM=hojeISO().slice(0,7);
   const cl=DB.checklists.find(c=>c.id===chkSel);
-  $('#topActions').innerHTML=`<button class="btn btn-primary btn-sm" onclick="chkImprimir()">🖨 Imprimir</button><button class="btn btn-ghost btn-sm" onclick="chkNova()">${icoPlus} Nova checklist</button><button class="btn ${chkEdit?'btn-primary':'btn-ghost'} btn-sm" onclick="chkEdit=!chkEdit;viewChecklists()">${chkEdit?'✓ Concluir edição':'✎ Editar tarefas'}</button>`;
-  const pills=DB.checklists.map(c=>`<button class="${c.id===chkSel?'on':''}" onclick="chkSel='${c.id}';viewChecklists()">${esc(c.setor)}</button>`).join('');
+  $('#topActions').innerHTML=`<button class="btn btn-primary btn-sm" onclick="chkImprimir()">${UX_SVG(UX_P.print)} Imprimir</button><button class="btn btn-ghost btn-sm" onclick="chkNova()">${icoPlus} Nova checklist</button><button class="btn ${chkEdit?'btn-primary':'btn-ghost'} btn-sm" onclick="chkEdit=!chkEdit;viewChecklists()">${chkEdit?UX_SVG(UX_P.check)+' Concluir edição':icoEdit+' Editar tarefas'}</button>`;
+  /* setores: subaba padrão (visão dentro da tela), filha direta do #view, para ficar presa no topo ao rolar (#222) */
+  const pills=subabasHTML(DB.checklists.map(c=>[c.id,esc(c.setor)]),chkSel,k=>`chkSel='${k}';viewChecklists()`,{cls:'chk-setores',rot:'Setores das checklists'});
   const nTar=(cl.secoes||[]).reduce((n,s)=>n+(s.tarefas||[]).length,0);
   $('#view').innerHTML=`
-   ${DB.checklists.length>6?`<div style="margin-bottom:14px">${mselHTML('chkSelDd',{rot:'Checklist',semTodos:true,sel:chkSel,ops:DB.checklists.map(c=>({k:c.id,label:c.setor})),cb:'chkSelSet',buscaPh:'Buscar checklist…'})}</div>`:`<div class="pill-filter" style="margin-bottom:14px;flex-wrap:wrap">${pills}</div>`}
+   ${DB.checklists.length>6?`<div style="margin-bottom:14px">${mselHTML('chkSelDd',{rot:'Checklist',semTodos:true,sel:chkSel,ops:DB.checklists.map(c=>({k:c.id,label:c.setor})),cb:'chkSelSet',buscaPh:'Buscar checklist…'})}</div>`:pills}
    <div class="card card-pad" style="max-width:940px">
      <div class="section-head" style="align-items:flex-start">
        <div style="flex:1;min-width:0">
          ${chkEdit?`<input class="input" style="font-size:17px;font-weight:700;max-width:420px" value="${esc(cl.setor)}" onchange="chkRenChecklist('${cl.id}',this.value)">`:`<div class="ttl">${esc(cl.setor)}</div>`}
          ${chkEdit?`<div class="desc">edite os nomes, adicione ou remova tarefas e seções</div>`:''}
        </div>
-       ${chkEdit?`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="chkExcluirChecklist('${cl.id}')">🗑 Excluir checklist</button>`:`<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+       ${chkEdit?`<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="chkExcluirChecklist('${cl.id}')">${icoTrash} Excluir checklist</button>`:`<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
          <label style="font-size:11px;color:var(--soft);display:flex;flex-direction:column;gap:3px;text-transform:uppercase;letter-spacing:.4px">Colunas de controle<select class="input" style="min-width:190px" onchange="chkPeriodo=this.value;viewChecklists()"><option value="mensal" ${chkPeriodo!=='semanal'?'selected':''}>Mensal (1–31)</option><option value="semanal" ${chkPeriodo==='semanal'?'selected':''}>Semanal (Seg–Dom)</option></select></label>
        </div>`}
      </div>

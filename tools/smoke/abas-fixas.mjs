@@ -33,6 +33,7 @@ const nav = await chromium.launch();
 await mkdir(PRINTS, { recursive: true });
 const checa = (cond, msg) => { if (!cond) falhas.push(msg); };
 const AUDITA = process.argv.includes("--auditar");
+const OBRIGATORIAS = ["checklists"];   // telas que tinham fileira própria e passaram para subabasHTML/abasHTML: a barra presa é obrigatória
 
 // mede: rola até o fim e confere onde cada barra presa ficou
 const medir = () => {
@@ -94,6 +95,8 @@ for (const largura of [1280, 390]) {
     await pag.waitForTimeout(450);
     const m = await pag.evaluate(medir);
     if (m.fora) foraDoPadrao.add(`${t.r}: "${m.fora}"`);
+    // telas já convertidas para o componente padrão (#222): a fileira tem de existir e ficar presa
+    if (OBRIGATORIAS.includes(t.r) && !t.js) { checa(!m.fora, `${rot}: abre com fileira fora do padrão ("${m.fora}")`); checa(m.n >= 1, `${rot}: sem barra presa (subabas/abas)`); checa(m.rolou, `${rot}: a tela não rolou (não dá para conferir a barra presa)`); }
     if (!m.n) continue;
     comBarra++;
     if (!m.rolou) continue;   // tela curta: nada a conferir
@@ -102,6 +105,7 @@ for (const largura of [1280, 390]) {
     m.thead.filter((h) => h.presa).forEach((h) => checa(h.top >= m.fundo - 2, `${rot}: cabeçalho de tabela preso atrás das abas (${h.top}px < ${m.fundo}px)`));
     if (largura < 600) checa(m.topoPreso === 0, `${rot}: o topo não ficou preso no celular (${m.topoPreso}px)`);
     checa(m.lado <= 1, `${rot}: rolagem lateral (${m.lado}px)`);
+    if (rot.endsWith(" checklists")) await pag.screenshot({ path: join(PRINTS, `abas-fixas-${largura}-checklists.png`) });
     if (["estoque [estoqueTab='contagem']", "financeiro [finTab='lanc']", "buffet [buffetSub='dia']"].some((x) => rot.endsWith(x)))
       await pag.screenshot({ path: join(PRINTS, `abas-fixas-${largura}-${t.r}.png`) });
   }

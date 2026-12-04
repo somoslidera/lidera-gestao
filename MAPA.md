@@ -156,8 +156,8 @@ src/js/inicio/03-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVi
 ## equipe
 
 src/js/equipe/01-checklists.js:1 ===== CHECKLISTS
-src/js/equipe/01-checklists.js: CHK_ST:2 CHK_ORDER:9 CHK_RAW:10 _chkSlug:295 chkBuildDefaults:296 chkReg:307 chkStats:308 viewChecklists:309 chkSecaoHTML:333 chkCycle:346 chkNova:358 chkRenChecklist:359 chkExcluirChecklist:360 chkAddSecao:361 chkRenSecao:362 chkDelSecao:363 chkAddTarefa:364
-src/js/equipe/01-checklists.js: chkRenTarefa:365 chkDelTarefa:366 chkInjectPrintCss:368 chkImprimir:414
+src/js/equipe/01-checklists.js: CHK_ST:2 CHK_ORDER:9 CHK_RAW:10 _chkSlug:295 chkBuildDefaults:296 chkReg:307 chkStats:308 viewChecklists:309 chkSecaoHTML:334 chkCycle:347 chkNova:359 chkRenChecklist:360 chkExcluirChecklist:361 chkAddSecao:362 chkRenSecao:363 chkDelSecao:364 chkAddTarefa:365
+src/js/equipe/01-checklists.js: chkRenTarefa:366 chkDelTarefa:367 chkInjectPrintCss:369 chkImprimir:415
 src/js/equipe/02-rh-descricoes-de-cargo.js:1 ===== RH · DESCRIÇÕES DE CARGO
 src/js/equipe/03-rh-descricoes-de-cargo.js:203 ===== RH · POPS
 src/js/equipe/03-rh-descricoes-de-cargo.js: cargoBuildDefaults:1 cargoCss:3 viewCargos:72 cargoToggleEdit:108 cargoSetCampo:112 cargoFmt:113 docLinhaTabela:115 docRowTools:137 docRowLigar:146 docRowSumir:161 docRowAcao:162 cargoNovo:189 cargoDuplicar:190 cargoExcluir:191 cargoImprimir:192
