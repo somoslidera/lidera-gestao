@@ -140,7 +140,6 @@
     K.feijoada=prep('mock-feijoada','Feijoada (base)','Molhos','Grãos','kg',12,[['feijao',2500],['linguica',1500],['costela',2000],['bacon',600],['cebola',500],['alho',120],['oleo',150],['sal',60],['cheiro',4]],{estocavel:true,porcaoBase:400,porcaoNome:'porção',tempoPreparo:'3 h'});
     K.molho=prep('mock-molho','Molho de tomate da casa','Molhos','Molhos','kg',5,[['tomate',4000],['extrato',800],['cebola',400],['alho',60],['oleo',100],['sal',30],['acucar',40]],{estocavel:true,porcaoBase:150,porcaoNome:'concha',tempoPreparo:'1 h'});
     K.maminha=prep('mock-maminha','Maminha porção 360 g','Carnes','Carnes','un',10,[['frango',3600]],{estocavel:true,unG:360});
-    estMov('ajuste','mock-maminha',0,{delta:50,custo:estCustoAtual(K.maminha),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});
     K.vinagrete=prep('mock-vinagrete','Vinagrete','Molhos','Hortifruti','g',900,[['tomate',500],['cebola',250],['cheiro',1],['limao',150]]);
     /* setores com produtos ligados (#130): as subcategorias de comida ficam na Produção e as Bebidas no Bar;
        laranja, limão e açúcar vão para os dois (sucos e drinques), pelo "Disponível nos setores" do produto */
@@ -201,6 +200,7 @@
     var D0=diasSoma(EST_INI,-1);
     Object.values(DB.insumos).forEach(function(i){if(!estEstocavel(i)||!uso[i.id]||i.tipo==='preparado')return;var r=ROTA[i._f];var q=r3(uso[i.id]*(r?r.cob:4)*rnd(0.6,0.9));if(i.uni==='un')q=Math.ceil(q);
       estMov('ajuste',i.id,0,{delta:q,custo:custoUnitCompra(i),arm:estArmEntradaDe(i),data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});});
+    estMov('ajuste','mock-maminha',0,{delta:50,custo:estCustoAtual(K.maminha),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});
     ['estrog','feijoada','molho'].forEach(function(k){var s=K[k];if(!s||!uso[s.id])return;var q=r3(uso[s.id]*2);estMov('ajuste',s.id,0,{delta:q,custo:estCustoAtual(s),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});});
 
     var valorEstoque=function(){var s=0;Object.values(DB.insumos).forEach(function(i){if(!estEstocavel(i))return;s+=(+i.estoqueAtual||0)*estCustoAtual(i);});return r2(s);};
