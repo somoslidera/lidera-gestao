@@ -177,6 +177,23 @@
       var segs=['Restaurante à la carte','Buffet por quilo','Pizzaria','Hamburgueria','Cafeteria'];
       for(var k=ORGS.length;k<n;k++){var nn=('0'+(k+1)).slice(-2);ORGS.push({id:'00000000-0000-4000-8000-0000000001'+nn,nome:'Restaurante Demo '+nn,status:'ativo',consultor_id:null,responsavel:'Sócio '+(k+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
         dados:{conta:{restaurante:'Restaurante Demo '+nn,logo:'',tema:''},_cadastro:{segmento:segs[k%segs.length]}}});}})();
+    /* Painel › Clientes (04/12/2026): resultados do mês fictícios (organizacoes.kpis), entradas espalhadas no tempo, um
+       suspenso, um arquivado e duas contas esperando vínculo, para a página de Clientes abrir com números e filtros úteis */
+    (function(){var h=new Date(),ym=h.toISOString().slice(0,7),fr=h.getDate()/new Date(h.getFullYear(),h.getMonth()+1,0).getDate();
+      var r=function(i,n){var x=Math.sin((i+1)*97.13+n*13.7)*10000;return x-Math.floor(x);};
+      var dias=function(n){var d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);};
+      ORGS.forEach(function(o,i){var fat=Math.round((60000+r(i,1)*330000)*fr/100)*100,cmv=+(25+r(i,2)*15).toFixed(1),vendas=Math.round(fat/(38+r(i,3)*60));
+        var temMeta=r(i,4)>.12,meta=temMeta?Math.round(fat/Math.max(.05,fr)*(.78+r(i,5)*.42)/1000)*1000:null;
+        o.kpis={fat:fat,cmv:cmv,real:r(i,6)>.35?+(cmv+(r(i,7)-.4)*5).toFixed(1):null,lucro:Math.round(fat*(.04+r(i,8)*.14)),nf:20+Math.round(r(i,9)*60),ni:60+Math.round(r(i,10)*200),
+          vendas:vendas,ticket:vendas?+(fat/vendas).toFixed(2):0,meta:meta,est:Math.round(6000+r(i,11)*52000),alvo:30,mes:ym,em:h.toISOString(),
+          saude:{total:r(i,12)>.72?1+Math.round(r(i,13)*5):0}};
+        if(i>=6)o.criado_em=i%7===2?dias(4+i):dias(40+Math.round(r(i,14)*560));});
+      if(ORGS.length>8)ORGS[7].status='suspenso';
+      if(ORGS.length>6)ORGS.push({id:'00000000-0000-4000-8000-000000000199',nome:'Restaurante Demo Arquivado',status:'ativo',consultor_id:null,responsavel:'Sócio 99',criado_em:dias(400),atualizado_em:h.toISOString(),kpis:{},
+        dados:{_arquivado:true,conta:{restaurante:'Restaurante Demo Arquivado',logo:'',tema:''},_cadastro:{segmento:'Pizzaria'}}});})();   // a mais, para a carteira continuar com N
+    var PEND_MOCK=alvo!=='clientes'?[]:[{id:'pend-1',email:'socio.novo@exemplo.com',nome:'Sócio Novo',criado_em:new Date().toISOString()},{id:'pend-2',email:'gerente@exemplo.com',nome:'',criado_em:new Date(Date.now()-3*864e5).toISOString()}];
+    if(typeof window.crmCarregar==='function'){var _crm=window.crmCarregar;window.crmCarregar=function(){if(!ADMIN_PEND.length&&PEND_MOCK.length)ADMIN_PEND=PEND_MOCK.slice();return _crm.apply(this,arguments);};}
+    window.vincularPerfil=function(id,orgId){if(!orgId)return Promise.resolve();PEND_MOCK=PEND_MOCK.filter(function(p){return p.id!==id;});ADMIN_PEND=ADMIN_PEND.filter(function(p){return p.id!==id;});toast('Conta ligada ao restaurante (só neste navegador)');renderAdmin();return Promise.resolve();};
     /* o sb do app é const (null no preview): em vez de banco falso, as funções do painel que leem e gravam trabalham em memória */
     var acha=function(id){return ORGS.find(function(x){return x.id===id;});};
     var salvo=function(){var st=document.getElementById('cad_status');if(st){st.textContent='Salvo ✓ (só neste navegador)';st.style.color='var(--green)';}};

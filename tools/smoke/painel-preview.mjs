@@ -42,13 +42,13 @@ async function rodar(largura) {
   await pag.click("#fsimBtn");
   await pag.click("#fsimLidera");
   await pag.waitForTimeout(1200);
-  const lista = await pag.evaluate(() => { const el = document.getElementById("admin_listc"); if (!el) return { n: 0 }; const rows = [...el.children]; return { n: rows.length, img: el.querySelectorAll(".org-av img").length, ini: [...el.querySelectorAll(".org-av")].filter((a) => !a.querySelector("img")).map((a) => a.textContent) }; });
+  const lista = await pag.evaluate(() => { const el = document.getElementById("cli_res"); if (!el) return { n: 0 }; const rows = [...el.querySelectorAll("[data-cli-id]")]; return { n: rows.length, img: el.querySelectorAll(".org-av img").length, ini: [...el.querySelectorAll(".org-av")].filter((a) => !a.querySelector("img")).map((a) => a.textContent) }; });
   checa(lista.n === 6 && lista.img === 4 && lista.ini.length === 2, `${largura}: lista do painel (${JSON.stringify(lista)})`);
   await pag.screenshot({ path: join(PRINTS, `painel-preview-lista-${largura}.png`) });
 
   // abre um cliente com logo, na aba Cadastro
   await pag.evaluate(() => { adminProjTab = "cadastro"; });
-  await pag.locator("#admin_listc > div", { hasText: "Cantina Fictícia" }).first().click();
+  await pag.locator("#cli_res [data-cli-id]", { hasText: "Cantina Fictícia" }).first().click();
   await pag.waitForTimeout(500);
   await pag.evaluate(() => { adminProjTab = "cadastro"; renderAdminMain(); });
   await pag.waitForTimeout(300);
@@ -59,7 +59,7 @@ async function rodar(largura) {
   const png = await pag.evaluate(() => { const c = document.createElement("canvas"); c.width = 300; c.height = 120; const g = c.getContext("2d"); g.fillStyle = "#1a7a3a"; g.fillRect(0, 0, 300, 120); return c.toDataURL("image/png").split(",")[1]; });
   await pag.setInputFiles('input[type=file][onchange^="cadLogoArquivo"]', { name: "nova.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
   await pag.waitForTimeout(900);
-  const troca = await pag.evaluate(() => { const o = ADMIN_ORGS.find((x) => x.id === adminSel); return { ref: ((o.dados.conta || {}).logo || "").slice(0, 22), lista: !!document.querySelector('#admin_listc .org-av img[src^="data:image/png"]') }; });
+  const troca = await pag.evaluate(() => { const o = ADMIN_ORGS.find((x) => x.id === adminSel); return { ref: ((o.dados.conta || {}).logo || "").slice(0, 22), lista: !!document.querySelector('#admin_main .card .org-av img[src^="data:image/png"]') }; });
   checa(troca.ref === "data:image/png;base64," && troca.lista, `${largura}: trocar a logo no painel (${JSON.stringify(troca)})`);
   await pag.screenshot({ path: join(PRINTS, `painel-preview-cadastro-${largura}.png`) });
 

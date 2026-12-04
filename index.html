@@ -1539,6 +1539,123 @@ thead th{letter-spacing:.7px}
 .gp-pag-n{font-weight:600;color:var(--ink)}
 .gp-pag-nav{display:flex;align-items:center;gap:8px;margin-left:auto}
 .gp-pag-nav .icon-btn{width:32px;height:32px;font-size:18px;line-height:1}
+/* Painel › Clientes (04/12/2026): indicadores da carteira numa faixa só (cada um filtra ou ordena), filtros, Lista e Grade */
+.cli-pagina{display:flex;flex-direction:column;gap:14px}
+.cli-ind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));padding:0!important;overflow:hidden}
+@media(min-width:1101px){.cli-ind{grid-template-columns:repeat(8,minmax(0,1fr))}.cli-ind [data-cli-kpi=cmv]{grid-column:span 2}}
+.cli-kpi{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:16px 18px 15px;text-align:left;
+  background:none;border:0;border-radius:0;color:inherit;font:inherit;box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line)}
+button.cli-kpi{cursor:pointer;transition:background-color .12s}
+button.cli-kpi:hover{background:color-mix(in srgb,var(--navy) 5%,transparent)}
+button.cli-kpi:active{background:color-mix(in srgb,var(--navy) 10%,transparent)}
+body.dark button.cli-kpi:hover{background:rgba(255,255,255,.04)}
+body.dark button.cli-kpi:active{background:rgba(255,255,255,.08)}
+button.cli-kpi:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.cli-kpi.on{box-shadow:-1px 0 0 var(--line),0 -1px 0 var(--line),inset 0 -3px 0 var(--gold)}
+.cli-kpi-l{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.2}
+.cli-kpi-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--ink);line-height:1.05;white-space:nowrap}
+.cli-kpi-s{font-size:12px;color:var(--soft);line-height:1.35}
+.cli-kpi-s b{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.cli-dist{display:flex;gap:2px;width:100%;height:6px;border-radius:3px;overflow:hidden}
+.cli-dist i{display:block;height:100%}
+.cli-dist .ok{background:var(--green)}.cli-dist .perto{background:var(--amber)}.cli-dist .acima{background:var(--red)}
+.cli-leg{display:flex;flex-wrap:wrap;gap:2px 2px;margin:0 -6px}
+.cli-leg button{display:inline-flex;align-items:center;gap:5px;padding:3px 6px;border-radius:999px;border:1px solid transparent;font-size:11.5px;font-weight:600;
+  font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--muted);cursor:pointer;transition:background-color .12s}
+.cli-leg button::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.cli-leg .ok{color:var(--green)}.cli-leg .perto{color:var(--amber)}.cli-leg .acima{color:var(--red)}
+.cli-leg button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.cli-leg button.on{border-color:currentColor;background:color-mix(in srgb,currentColor 13%,transparent)}
+/* medidor: barra até o valor, traço no alvo (CMV) ou no ritmo esperado do mês (meta) */
+.cli-medidor{position:relative;display:block;width:100%;max-width:120px;height:5px;border-radius:3px;background:var(--line)}
+.cli-kpi .cli-medidor{max-width:none;height:6px}
+.cli-medidor i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--navy)}
+.cli-medidor s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink);opacity:.6}
+.cli-cmv.ok i,.cli-meta.acima i,.cli-medidor.acima i{background:var(--green)}
+.cli-cmv.perto i,.cli-meta.abaixo i,.cli-medidor.abaixo i{background:var(--amber)}
+.cli-cmv.acima i{background:var(--red)}
+.cli-cmv,.cli-meta{min-width:104px}
+.cli-cmv b,.cli-meta b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;color:var(--ink)}
+.cli-cmv small{margin-left:6px;font-size:11px;color:var(--soft)}
+.cli-cmv .cli-medidor,.cli-meta .cli-medidor{margin-top:6px}
+.cli-cor-ok,.cli-cor-m-acima{color:var(--green)!important}
+.cli-cor-perto,.cli-cor-m-abaixo{color:var(--amber)!important}
+.cli-cor-acima{color:var(--red)!important}
+/* filtros */
+.cli-filtros-card{padding:0!important}
+.cli-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px}
+.cli-busca{flex:1 1 300px;min-width:220px}
+.cli-filtros .gp-fsel{flex:0 0 auto;width:150px}
+.cli-fim .gp-fsel{width:178px}
+.cli-fim{display:flex;align-items:center;gap:8px;margin-left:auto}
+.cli-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 14px 12px;font-size:12.5px;color:var(--muted)}
+.cli-chips:empty{display:none}
+.cli-conta b{font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.cli-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--blue-bg);color:var(--navy);font-weight:600}
+body.dark .cli-chip{color:#C9D4F2}
+.cli-chip button{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;color:inherit}
+.cli-chip button:hover{background:color-mix(in srgb,currentColor 14%,transparent)}
+.cli-chip svg{width:12px;height:12px}
+.cli-abas .cli-n{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11.5px;opacity:.7;margin-left:2px}
+.cli-abas .cli-n.alerta{opacity:1;color:#fff;background:var(--amber);border-radius:999px;padding:0 6px}
+.cli-demo{display:flex;gap:8px;flex-wrap:wrap}
+.cli-vazio{padding:22px!important;font-size:13.5px;color:var(--muted)}
+/* lista */
+.cli-tbl{min-width:1020px}
+.cli-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cli-sub{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cli-sub b{font-weight:600;color:var(--muted)}
+.cli-tbl thead th{padding:0;white-space:nowrap}
+.cli-th{display:inline-flex;align-items:center;gap:4px;width:100%;padding:11px 13px;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;cursor:pointer;background:none;border:0}
+.cli-th:hover,.cli-th.on{color:var(--ink)}
+.cli-th:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.cli-seta{display:inline-block;min-width:10px;color:var(--gold)}
+.cli-tbl th.n .cli-th{justify-content:flex-end}
+.cli-tbl tbody tr{vertical-align:middle}
+.cli-tbl tbody td{padding:11px 13px;vertical-align:middle}
+.cli-tbl td.n{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.cli-tbl tbody tr:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.cli-tbl tbody tr:active{background:color-mix(in srgb,var(--navy) 7%,transparent)}
+.cli-nome{display:flex;align-items:center;gap:12px;min-width:210px}
+.cli-nome .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.cli-dono{font-weight:600;color:var(--ink);white-space:nowrap}
+.cli-corta{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cli-desde{font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cli-acao{text-align:right;white-space:nowrap}
+.cli-acao .btn{opacity:.88}
+.cli-tbl tbody tr:hover .cli-acao .btn,.cli-acao .btn:focus-visible{opacity:1}
+/* grade */
+.cli-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:12px}
+.cli-cartao{display:flex;flex-direction:column;gap:14px;padding:16px!important;cursor:pointer;transition:transform .1s ease-out,border-color .12s}
+.cli-cartao:hover{border-color:var(--gold-soft)}
+.cli-cartao:active{transform:scale(.985)}
+.cli-cartao:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.cli-cartao-top{display:flex;align-items:flex-start;gap:12px}
+.cli-cartao-top .nm{font-weight:700;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cli-cartao-n{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.8fr);gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.cli-cartao-n span{display:block;font-size:11.5px;color:var(--soft)}
+.cli-cartao-n b{display:block;margin-top:2px;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cli-cartao-sit{min-width:0;display:flex;flex-wrap:wrap;gap:4px}
+.cli-cartao-pe{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cli-pag-solta{margin-top:12px;padding:0!important}
+.cli-pag-solta .gp-pag{border-top:0}
+/* novos cadastros */
+.cli-novos{padding:16px 18px!important}
+.cli-novo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.cli-novo .input{max-width:300px}
+@media(max-width:900px){.cli-fim{margin-left:0}}
+@media(max-width:640px){
+  .cli-ind{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cli-kpi{padding:13px 14px}
+  .cli-kpi-v{font-size:21px}
+  .cli-filtros{padding:10px 12px}
+  .cli-busca{flex:1 1 100%;min-width:0}
+  .cli-filtros .gp-fsel{flex:1 1 calc(50% - 4px);min-width:0;width:auto}
+  .cli-fim{width:100%}.cli-fim .gp-fsel{flex:1 1 auto}
+  .cli-grade{grid-template-columns:1fr}
+  .cli-novo{flex-direction:column;align-items:stretch}.cli-novo .input{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){.cli-cartao,button.cli-kpi{transition:none}.cli-cartao:active{transform:none}}
 .gp-pag-nav .icon-btn:disabled{opacity:.35;cursor:default}
 @media(max-width:640px){.gp-pag{padding:10px 12px}.gp-pag-nav{margin-left:0}.gp-pag-nav .icon-btn{width:44px;height:44px}}
 .gp-kb-col{flex:0 0 268px;width:268px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
@@ -14971,11 +15088,13 @@ function adminKpis(o){if(!o)return {fat:0,cmv:0,real:null,lucro:0,nf:0,ni:0};
 async function adminKpisBuscar(o){if(!o||_adminKpiBusca.has(o.id)||!(typeof sb!=='undefined'&&sb))return;_adminKpiBusca.add(o.id);   // org sem kpis gravados: baixa o JSON dela UMA vez, calcula e grava a coluna
   try{const r=await sb.from('organizacoes').select('dados').eq('id',o.id).maybeSingle();const d=r.data&&r.data.dados;if(!d)return;const k=kpisDe(d);k.em=new Date().toISOString();try{k.saude=withDB(d,saudeDados);}catch(e){}o.kpis=k;
     try{await sb.from('organizacoes').update({kpis:k}).eq('id',o.id);}catch(e){}
-    clearTimeout(_adminKpiT);_adminKpiT=setTimeout(()=>{try{if(document.getElementById('admin_main'))renderAdminMain();if(document.getElementById('admin_listc'))renderAdminList();}catch(e){}},400);}catch(e){}}
+    clearTimeout(_adminKpiT);_adminKpiT=setTimeout(()=>{try{if(!adminSel&&document.getElementById('cli_res'))cliResultados();else if(document.getElementById('admin_main'))renderAdminMain();}catch(e){}},400);}catch(e){}}
 async function adminCarregarOrgs(){   // lista leve (view organizacoes_admin: só as chaves que o admin usa + kpis); cai para a tabela inteira se a view não existir
   try{const r=await sb.from('organizacoes_admin').select('*').order('nome',{ascending:true});if(!r.error&&Array.isArray(r.data))return r.data;}catch(e){}
   try{return (await sb.from('organizacoes').select('*').order('nome',{ascending:true})).data||[];}catch(e){return [];}}
-function kpisDe(dados){return withDB((dados&&dados.insumos)?dados:emptyDB(),()=>{const t=totaisGerais();const regs=cmvRegsFechadas().sort((a,b)=>(b.data||'').localeCompare(a.data||''));return {fat:t.faturamento,cmv:t.cmv,real:regs.length?regs[0].pct:null,lucro:t.lucro,nf:Object.keys(DB.fichas).length,ni:Object.keys(DB.insumos).length};});}
+function kpisDe(dados){return withDB((dados&&dados.insumos)?dados:emptyDB(),()=>{const t=totaisGerais();const regs=cmvRegsFechadas().sort((a,b)=>(b.data||'').localeCompare(a.data||''));const mes=hojeISO().slice(0,7);let meta=null,est=null,alvo=null;   // Painel › Clientes (04/12/2026): meta do mês, estoque e alvo de CMV
+    try{const m=metaMesCru(mes);meta=(m&&+m.realista>0)?+m.realista:null;}catch(e){}try{est=+estoqueValorTotal().toFixed(2);}catch(e){}try{const c=reguaCentros().find(x=>x.id==='cmv');alvo=c?+c.max:null;}catch(e){}
+    return {fat:t.faturamento,cmv:t.cmv,real:regs.length?regs[0].pct:null,lucro:t.lucro,nf:Object.keys(DB.fichas).length,ni:Object.keys(DB.insumos).length,vendas:t.vendas||0,ticket:t.ticket||0,meta,est,alvo,mes};});}
 /* ---- ADMIN · estado e projetos ---- */
 let adminSel=null, adminBusca='', adminProjTab='dados';
 let ADMIN_ORGS=[], ADMIN_PEND=[];
@@ -15019,11 +15138,170 @@ async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b
 function consNome(id){if(!id)return 'Lidera';const c=CONSULTORES.find(x=>x.id===id);return c?(c.nome||c.email||'Consultor'):(IS_SUPER?'Lidera · grupo '+donoNome(id):'Lidera');}
 function renderAdmin(){
   const hub=adminModo==='inicio'&&!adminSel;const scr=document.getElementById('adminScreen');if(scr)scr.classList.toggle('hub-on',hub);
-  const gestao=((adminModo==='gestao'||adminModo==='uso'||adminModo==='config'||adminModo==='inicio')&&!adminSel);const escondeLista=gestao||(ehMobile()&&!!adminSel);
-  const mo=$('#admin_modo');if(mo)mo.innerHTML=hub?'':`${adminErrosHTML()}${adminCertsHTML()}`;
+  const cli=!['gestao','uso','config','inicio'].includes(adminModo)&&!adminSel;   // Clientes (04/12/2026): a página inteira em #admin_main, sem a lista lateral
+  const mo=$('#admin_modo');if(mo)mo.innerHTML=hub?'':`${cli?cliAbasHTML():''}${adminErrosHTML()}${adminCertsHTML()}`;
   const cb=$('#admin_cab');if(cb)cb.innerHTML=hub?'':admCabModo();
-  const sd=$('#admin_side');if(sd)sd.style.display=escondeLista?'none':'';
-  renderAdminSide();renderAdminMain();admTopoRender();}
+  const sd=$('#admin_side');if(sd)sd.style.display='none';
+  renderAdminMain();admTopoRender();}
+/* Painel › Clientes (04/12/2026): título, indicadores da carteira (que também filtram e ordenam), filtros e a lista em duas
+   visões, Lista e Grade. Arquivados, Demonstrações e Novos cadastros são subabas próprias na faixa de submenu. Clicar no
+   cliente abre a ficha dele na largura toda (Voltar ou o X volta à lista); "Abrir app" fica em cada linha e cartão.
+   Os números vêm de organizacoes.kpis (kpisDe, gravado a cada save do cliente): mês corrente na hora do último save. */
+const CLI_DEF={q:'',seg:'',sit:'',cmv:'',fat:'',meta:'',ent:'',rev:'',cons:'',ord:'nome',dir:1};
+let CLI=Object.assign({},CLI_DEF,{view:(function(){try{return localStorage.getItem('flow_cli_view')==='grade'?'grade':'lista';}catch(e){return 'lista';}})(),pp:25}),CLI_PAG=0;
+const CLI_NOMES={seg:'Segmento',sit:'Projeto',cmv:'CMV',fat:'Faturamento',meta:'Meta',ent:'Entrada',rev:'Dados',cons:'Consultor'};
+const CLI_OPS={
+  sit:[['critico','Crítico'],['atencao','Atenção'],['ok','Em dia'],['concluido','Concluído'],['suspenso','Suspenso']],
+  cmv:[['ok','No alvo ou abaixo'],['perto','Até 5 pontos acima do alvo'],['acima','Mais de 5 pontos acima'],['sem','Sem CMV']],
+  fat:[['a','Até R$ 50 mil'],['b','R$ 50 a 150 mil'],['c','R$ 150 a 300 mil'],['d','Acima de R$ 300 mil'],['z','Sem faturamento no mês']],
+  meta:[['acima','No ritmo da meta'],['abaixo','Abaixo do ritmo'],['sem','Sem meta no mês']],
+  ent:[['30','Entraram nos últimos 30 dias'],['90','Entraram nos últimos 90 dias'],['ano','Entraram este ano']],
+  rev:[['1','Com dados para revisar']]};
+const CLI_ORDS=[['nome','Nome'],['fat','Maior faturamento'],['cmv','Maior CMV'],['meta','Meta: pior ritmo'],['desde','Mais recentes'],['sit','Projeto mais crítico']];
+function cliBRLc(v){if(!(Math.abs(v)>=1000))return fmtBRL(v||0);return 'R$ '+new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(v);}
+function cliBRL0(v){return 'R$ '+fmtN(Math.round(v||0),0);}
+function cliFrac(){const d=new Date();const dias=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return Math.min(1,d.getDate()/dias);}
+/* números de um cliente; o cliente-grupo soma as unidades (CMV ponderado pelo faturamento) */
+function cliK(o){
+  if(ehGrupo(o)){const us=grupoUnidades(o).map(cliK);const s=f=>us.reduce((a,x)=>a+(x[f]||0),0);const fat=s('fat'),vendas=s('vendas');
+    const cm=us.filter(x=>x.cmv!=null&&x.fat>0),pf=cm.reduce((a,x)=>a+x.fat,0);const mt=us.filter(x=>x.meta>0);
+    return {fat,vendas,ticket:vendas>0?fat/vendas:null,cmv:pf>0?cm.reduce((a,x)=>a+x.cmv*x.fat,0)/pf:null,cmvTipo:cm.length?'das unidades':'',alvo:(us.find(x=>x.alvo)||{}).alvo||30,
+      meta:mt.length?mt.reduce((a,x)=>a+x.meta,0):null,metaFat:mt.reduce((a,x)=>a+x.fat,0),est:us.some(x=>x.est!=null)?s('est'):null,rev:s('rev'),em:''};}
+  const k=adminKpis(o)||{};const fat=+k.fat||0;const real=(k.real!=null&&isFinite(+k.real)&&+k.real>0)?+k.real:null;const teo=+k.cmv>0?+k.cmv:null;
+  const vendas=+k.vendas||0;const ticket=+k.ticket>0?+k.ticket:null;const meta=+k.meta>0?+k.meta:null;
+  return {fat,vendas,ticket,cmv:real!=null?real:teo,cmvTipo:real!=null?'real':teo!=null?'teórico':'',alvo:+k.alvo>0?+k.alvo:30,meta,metaFat:meta?fat:0,
+    est:(k.est!=null&&isFinite(+k.est))?+k.est:null,rev:(k.saude&&+k.saude.total)||0,em:k.em||''};}
+function cliFaixaCmv(k){if(k.cmv==null)return 'sem';const d=k.cmv-k.alvo;return d<=0?'ok':d<=5?'perto':'acima';}
+function cliFaixaFat(k){const f=k.fat||0;return f<=0?'z':f<50000?'a':f<150000?'b':f<300000?'c':'d';}
+function cliRitmo(k){return k.meta>0?k.metaFat/(k.meta*cliFrac()):null;}
+function cliFaixaMeta(k){const r=cliRitmo(k);return r==null?'sem':r>=0.97?'acima':'abaixo';}
+function cliHa(d){const n=gpDias(d,hojeISO());if(n==null)return '';if(n<1)return 'hoje';if(n<60)return 'há '+n+' dia'+(n===1?'':'s');const m=Math.round(n/30.4);return m<24?'há '+m+' meses':'há '+Math.round(m/12)+' anos';}
+/* base da subaba: carteira (ativos, sem as unidades de grupo), arquivados ou demonstrações; o consultor filtra todas */
+function cliBase(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo);
+  let l=adminTab==='demo'?ADMIN_ORGS.filter(dem):adminTab==='arquivados'?ADMIN_ORGS.filter(o=>arqd(o)&&!dem(o)&&!(grupoDe(o)&&arqd(grupoDe(o)))):ADMIN_ORGS.filter(o=>!arqd(o)&&!dem(o)&&!grupoDe(o));
+  if(IS_SUPER&&CLI.cons)l=CLI.cons==='__lidera__'?l.filter(o=>!orgDeConsultor(o)):l.filter(o=>o.consultor_id===CLI.cons);
+  return l.map(o=>{const c=cadDe(o);return {o,k:cliK(o),i:gpInfo(o),ing:cadIngresso(o),seg:c.segmento||'',dono:(o.responsavel||'').trim(),socios:cadSociosLinha(c),nome:orgNomeExib(o)||o.nome||''};});}
+function cliFiltrar(rs){const q=lmNorm(CLI.q);const h=hojeISO();
+  return rs.filter(r=>{const k=r.k,c=cadDe(r.o);
+    if(q&&!lmNorm([r.nome,r.o.nome,r.dono,r.socios,r.seg,c.email,c.cidade,c.whatsapp,IS_SUPER?consNome(r.o.consultor_id):''].join(' ')).includes(q))return false;
+    if(CLI.seg&&r.seg!==CLI.seg)return false;
+    if(CLI.sit&&r.i.sit!==CLI.sit)return false;
+    if(CLI.cmv&&cliFaixaCmv(k)!==CLI.cmv)return false;
+    if(CLI.fat&&cliFaixaFat(k)!==CLI.fat)return false;
+    if(CLI.meta&&cliFaixaMeta(k)!==CLI.meta)return false;
+    if(CLI.ent){const d=r.ing?gpDias(r.ing,h):null;if(d==null||d<0)return false;if(CLI.ent==='30'&&d>30)return false;if(CLI.ent==='90'&&d>90)return false;if(CLI.ent==='ano'&&r.ing.slice(0,4)!==h.slice(0,4))return false;}
+    if(CLI.rev&&!(k.rev>0))return false;
+    return true;});}
+const CLI_CHAVE={nome:r=>lmNorm(r.nome),dono:r=>r.dono?lmNorm(r.dono):null,fat:r=>r.k.fat>0?r.k.fat:null,ticket:r=>r.k.ticket,cmv:r=>r.k.cmv,meta:r=>cliRitmo(r.k),est:r=>r.k.est,
+  sit:r=>({critico:0,atencao:1,ok:2,concluido:3,suspenso:4})[r.i.sit],desde:r=>r.ing||null};
+const CLI_DIR={nome:1,dono:1,fat:-1,ticket:-1,cmv:-1,meta:1,est:-1,sit:1,desde:-1};
+function cliOrdenar(rs){const f=CLI_CHAVE[CLI.ord]||CLI_CHAVE.nome,d=CLI.dir||1;
+  return rs.slice().sort((a,b)=>{const x=f(a),y=f(b);if(x==null&&y==null)return lmNorm(a.nome).localeCompare(lmNorm(b.nome));if(x==null)return 1;if(y==null)return -1;   // sem dado fica no fim, nos dois sentidos
+    return (x<y?-1:x>y?1:0)*d||lmNorm(a.nome).localeCompare(lmNorm(b.nome));});}
+/* indicadores da carteira: cada um filtra ou ordena a lista (o ativo ganha o traço dourado) */
+function cliIndHTML(rs){const ks=rs.map(r=>r.k),h=hojeISO(),n=rs.length;const soma=(a,f)=>a.reduce((s,k)=>s+(+f(k)||0),0);
+  const novos=rs.filter(r=>r.ing&&gpDias(r.ing,h)>=0&&gpDias(r.ing,h)<=30).length;
+  const fat=soma(ks,k=>k.fat),comFat=ks.filter(k=>k.fat>0).length;
+  const comV=ks.filter(k=>k.vendas>0&&k.fat>0),vend=soma(comV,k=>k.vendas),ticket=vend>0?soma(comV,k=>k.fat)/vend:null;
+  const cm=ks.filter(k=>k.cmv!=null&&k.fat>0),pf=soma(cm,k=>k.fat),cmvM=pf>0?cm.reduce((s,k)=>s+k.cmv*k.fat,0)/pf:null;
+  const dist={ok:0,perto:0,acima:0};ks.forEach(k=>{const f=cliFaixaCmv(k);if(f in dist)dist[f]++;});const nD=dist.ok+dist.perto+dist.acima;
+  const mt=ks.filter(k=>k.meta>0),metaT=soma(mt,k=>k.meta),metaF=soma(mt,k=>k.metaFat),pctM=metaT>0?metaF/metaT*100:null,abaixo=ks.filter(k=>cliFaixaMeta(k)==='abaixo').length,fr=cliFrac()*100;
+  const est=soma(ks,k=>k.est),comEst=ks.filter(k=>k.est>0).length,rev=ks.filter(k=>k.rev>0).length;
+  const on=(k,v)=>CLI[k]===v,ordOn=o=>CLI.ord===o;
+  const cel=(id,lbl,val,sub,acao,ativo,extra)=>`<${acao?'button type="button"':'div'} class="cli-kpi${ativo?' on':''}" data-cli-kpi="${id}"${acao?` onclick="${acao}" aria-pressed="${!!ativo}"`:''}><span class="cli-kpi-l">${lbl}</span><span class="cli-kpi-v">${val}</span>${extra||''}<span class="cli-kpi-s">${sub}</span></${acao?'button':'div'}>`;
+  const leg=(f,l)=>`<button type="button" class="${f}${on('cmv',f)?' on':''}" data-cli-cmv="${f}" onclick="event.stopPropagation();cliSet('cmv',CLI.cmv==='${f}'?'':'${f}')" aria-pressed="${on('cmv',f)}">${dist[f]} ${l}</button>`;
+  const cmvBox=`<div class="cli-kpi${CLI.cmv&&CLI.cmv!=='sem'?' on':''}" data-cli-kpi="cmv"><span class="cli-kpi-l">CMV médio</span><span class="cli-kpi-v">${cmvM!=null?fmtN(cmvM,1)+'%':'—'}</span>
+    ${nD?`<span class="cli-dist" aria-hidden="true">${['ok','perto','acima'].map(f=>dist[f]?`<i class="${f}" style="flex:${dist[f]}"></i>`:'').join('')}</span>`:''}
+    <span class="cli-leg">${leg('ok','no alvo')}${leg('perto','perto')}${leg('acima','acima')}</span></div>`;
+  return `<section class="card cli-ind" id="cli_ind" aria-label="Visão geral da carteira">
+    ${cel('n','Restaurantes ativos',fmtN(n,0),novos?`<b>${novos}</b> entraram nos últimos 30 dias`:'nenhum entrou nos últimos 30 dias',novos?`cliSet('ent',CLI.ent==='30'?'':'30')`:'',on('ent','30'))}
+    ${cel('fat','Faturamento do mês',cliBRLc(fat),comFat?`média de <b>${cliBRLc(fat/comFat)}</b> por restaurante`:'nenhum faturamento lançado no mês',`cliOrdena('fat',-1)`,ordOn('fat'))}
+    ${cel('ticket','Ticket médio',ticket!=null?fmtBRL(ticket):'—',comV.length?`em <b>${comV.length}</b> com vendas baixadas`:'sem vendas baixadas no mês',ticket!=null?`cliOrdena('ticket',-1)`:'',ordOn('ticket'))}
+    ${cmvBox}
+    ${cel('meta','Meta do mês',pctM!=null?fmtN(pctM,0)+'%':'—',mt.length?(abaixo?`<b>${abaixo}</b> abaixo do ritmo · esperado hoje ${fmtN(fr,0)}%`:`todos no ritmo · esperado hoje ${fmtN(fr,0)}%`):'nenhum restaurante com meta no mês',abaixo?`cliSet('meta',CLI.meta==='abaixo'?'':'abaixo')`:'',on('meta','abaixo'),
+      pctM!=null?`<span class="cli-medidor ${pctM>=fr*0.97?'acima':'abaixo'}" aria-hidden="true"><i style="width:${Math.min(100,pctM)}%"></i><s style="left:${fr}%"></s></span>`:'')}
+    ${cel('est','Estoque',comEst?cliBRLc(est):'—',comEst?`em <b>${comEst}</b> restaurante${comEst===1?'':'s'}`:'nenhum estoque com valor',comEst?`cliOrdena('est',-1)`:'',ordOn('est'))}
+    ${cel('rev','Dados para revisar',fmtN(rev,0),rev?'lançamento, ficha ou estoque com erro':'nenhum restaurante com erro de cadastro',rev?`cliSet('rev',CLI.rev?'':'1')`:'',on('rev','1'))}
+  </section>`;}
+function cliCmvHTML(k){if(k.cmv==null)return '<span class="gp-mini">sem CMV</span>';const f=cliFaixaCmv(k),max=Math.max(45,k.alvo+15),p=v=>Math.min(100,Math.max(0,v/max*100));
+  return `<div class="cli-cmv ${f}" title="CMV ${k.cmvTipo} de ${fmtN(k.cmv,1)}%. Alvo do restaurante: até ${fmtN(k.alvo,0)}%."><b>${fmtN(k.cmv,1)}%</b><small>${esc(k.cmvTipo)}</small><span class="cli-medidor" aria-hidden="true"><i style="width:${p(k.cmv)}%"></i><s style="left:${p(k.alvo)}%"></s></span></div>`;}
+function cliMetaHTML(k){if(!(k.meta>0))return '<span class="gp-mini">sem meta</span>';const pct=k.metaFat/k.meta*100,fr=cliFrac()*100;
+  return `<div class="cli-meta ${cliFaixaMeta(k)}" title="${cliBRL0(k.metaFat)} de ${cliBRL0(k.meta)} (Meta de Referência). No ritmo do mês, o esperado hoje é ${fmtN(fr,0)}%."><b>${fmtN(pct,0)}%</b><span class="cli-medidor" aria-hidden="true"><i style="width:${Math.min(100,pct)}%"></i><s style="left:${fr}%"></s></span></div>`;}
+function cliSitHTML(r){return r.o.status==='suspenso'?'<span class="tag tag-gray">Suspenso</span>':gpSitTag(r.i);}
+function cliAbrirBtn(o,cls){if(ehGrupo(o))return `<button type="button" class="btn btn-ghost btn-sm ${cls||''}" onclick="event.stopPropagation();adminSelOrg('${o.id}')" title="Ver as unidades do grupo">Unidades</button>`;
+  return `<button type="button" class="btn btn-primary btn-sm ${cls||''}" data-cli-app="${o.id}" onclick="event.stopPropagation();abrirCliente('${o.id}')" title="Entrar no Flow deste restaurante">Abrir app</button>`;}
+function cliLinhaHTML(r){const o=r.o,k=r.k;
+  return `<tr data-cli-id="${o.id}" tabindex="0" onclick="adminSelOrg('${o.id}')" onkeydown="if(event.key==='Enter'&&event.target===this)adminSelOrg('${o.id}')">
+    <td><div class="cli-nome">${orgAvatar(o,38)}<div style="min-width:0"><div class="nm">${esc(r.nome)}</div><div class="gp-mini cli-sub" title="${esc([r.dono,r.socios&&r.socios!==r.dono?'sócios: '+r.socios:'',IS_SUPER&&orgDeConsultor(o)?'consultor: '+consNome(o.consultor_id):''].filter(Boolean).join(' · '))}">${r.dono?`<b>${esc(r.dono)}</b> · `:''}${esc(ehGrupo(o)?'Grupo de '+grupoUnidades(o).length+' unidades':(r.seg||'sem segmento'))}</div></div></div></td>
+    <td class="n">${k.fat>0?cliBRL0(k.fat):'<span class="gp-mini">—</span>'}</td>
+    <td class="n">${k.ticket?fmtBRL(k.ticket):'<span class="gp-mini">—</span>'}</td>
+    <td>${cliCmvHTML(k)}</td>
+    <td>${cliMetaHTML(k)}</td>
+    <td class="n">${k.est!=null?cliBRL0(k.est):'<span class="gp-mini">—</span>'}</td>
+    <td>${cliSitHTML(r)}<div class="gp-mini cli-corta" style="margin-top:4px">${esc(r.i.etapa||'')}</div></td>
+    <td><div class="cli-desde">${r.ing?fmtDataBR(r.ing):'—'}</div>${r.ing?`<div class="gp-mini">${esc(cliHa(r.ing))}</div>`:''}</td>
+    <td class="cli-acao">${cliAbrirBtn(o)}</td></tr>`;}
+function cliCartaoHTML(r){const o=r.o,k=r.k,mt=k.meta>0?k.metaFat/k.meta*100:null;
+  return `<article class="card cli-cartao" data-cli-id="${o.id}" tabindex="0" role="button" aria-label="${esc(r.nome)}" onclick="adminSelOrg('${o.id}')" onkeydown="if(event.key==='Enter'&&event.target===this)adminSelOrg('${o.id}')">
+    <div class="cli-cartao-top">${orgAvatar(o,44)}<div style="min-width:0;flex:1"><div class="nm">${esc(r.nome)}</div><div class="gp-mini cli-sub">${r.dono?`<b>${esc(r.dono)}</b> · `:''}${esc(ehGrupo(o)?'Grupo de '+grupoUnidades(o).length+' unidades':(r.seg||'sem segmento'))}</div><div class="gp-mini">${r.ing?'Cliente desde '+fmtDataBR(r.ing):'Sem data de entrada'}</div></div></div>
+    <div class="cli-cartao-n">
+      <div><span>Faturamento</span><b>${k.fat>0?cliBRLc(k.fat):'—'}</b></div>
+      <div><span>CMV</span><b class="cli-cor-${cliFaixaCmv(k)}">${k.cmv!=null?fmtN(k.cmv,1)+'%':'—'}</b></div>
+      <div><span>Meta</span><b class="cli-cor-m-${cliFaixaMeta(k)}">${mt!=null?fmtN(mt,0)+'%':'—'}</b></div></div>
+    <div class="cli-cartao-pe"><div class="cli-cartao-sit">${cliSitHTML(r)}</div>${cliAbrirBtn(o)}</div></article>`;}
+function cliPagHTML(total,ini,fim){const pp=CLI.pp||25,np=Math.max(1,Math.ceil(total/pp)),pg=Math.min(CLI_PAG,np-1);
+  return `<div class="gp-pag" data-cli-pag><span class="gp-pag-n">${total?`${ini+1}–${fim} de ${total}`:'0'} restaurante${total===1?'':'s'}</span>
+    <div class="gp-pag-nav"><button type="button" class="icon-btn" data-cli-pag-ant ${pg<=0?'disabled':''} onclick="cliPagIr(${pg-1})" title="Página anterior" aria-label="Página anterior">‹</button><span>Página ${pg+1} de ${np}</span><button type="button" class="icon-btn" data-cli-pag-prox ${pg>=np-1?'disabled':''} onclick="cliPagIr(${pg+1})" title="Próxima página" aria-label="Próxima página">›</button>
+    <select class="gp-fsel" onchange="CLI.pp=+this.value;CLI_PAG=0;cliResultados()" title="Restaurantes por página">${[25,50,100].map(n=>`<option value="${n}" ${pp===n?'selected':''}>${n} por página</option>`).join('')}</select></div></div>`;}
+function cliPagIr(n){CLI_PAG=Math.max(0,n);cliResultados();const b=document.querySelector('#cli_res [data-gp-rol]');if(b)b.scrollTop=0;}
+function cliTh(k,l,cls){const on=CLI.ord===k;return `<th class="${cls||''}" aria-sort="${on?(CLI.dir>0?'ascending':'descending'):'none'}"><button type="button" class="cli-th${on?' on':''}" data-cli-ord="${k}" onclick="cliOrdena('${k}')">${l}<span class="cli-seta" aria-hidden="true">${on?(CLI.dir>0?'↑':'↓'):''}</span></button></th>`;}
+function cliResultados(){const el=document.getElementById('cli_res');if(!el)return;
+  const base=cliBase();const ind=document.getElementById('cli_ind');if(ind&&adminTab==='ativos')ind.outerHTML=cliIndHTML(base);
+  const todos=cliOrdenar(cliFiltrar(base));cliChipsRender(todos.length,base.length);
+  const pp=CLI.pp||25,np=Math.max(1,Math.ceil(todos.length/pp));if(CLI_PAG>np-1)CLI_PAG=np-1;
+  const ini=CLI_PAG*pp,fim=Math.min(todos.length,ini+pp),list=todos.slice(ini,fim),pag=cliPagHTML(todos.length,ini,fim);
+  if(!base.length){el.innerHTML=`<div class="card cli-vazio">${adminTab==='demo'?'Nenhum restaurante de demonstração.':adminTab==='arquivados'?'Nenhum restaurante arquivado.':'Nenhum cliente na carteira ainda. Cadastre o primeiro em <b>Novo cliente</b>.'}</div>`;return;}
+  if(!todos.length){el.innerHTML=`<div class="card cli-vazio">Nenhum restaurante com esses filtros. <a class="gp-link" onclick="cliLimpar()">Limpar filtros</a> para ver a carteira inteira.</div>`;return;}
+  if(CLI.view==='grade'||ehMobile()){el.innerHTML=`<div class="cli-grade">${list.map(cliCartaoHTML).join('')}</div><div class="card cli-pag-solta">${pag}</div>`;return;}
+  el.innerHTML=`<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl cli-tbl"><thead><tr>${cliTh('nome','Restaurante e dono')}${cliTh('fat','Faturamento','n')}${cliTh('ticket','Ticket médio','n')}${cliTh('cmv','CMV')}${cliTh('meta','Meta do mês')}${cliTh('est','Estoque','n')}${cliTh('sit','Projeto')}${cliTh('desde','Cliente desde')}<th class="cli-acao"><span class="cli-sr">Abrir app</span></th></tr></thead><tbody>${list.map(cliLinhaHTML).join('')}</tbody></table></div>${pag}</div>`;
+  gpRolAjusta();setTimeout(gpRolAjusta,350);}
+function cliChipsRender(nFilt,nBase){const el=document.getElementById('cli_chips');if(!el)return;
+  const ops=k=>(CLI_OPS[k]||[]).concat(k==='cons'?[['__lidera__','Lidera']].concat(CONSULTORES.map(c=>[c.id,c.nome||c.email||'Consultor'])):[]);
+  const chips=Object.keys(CLI_NOMES).filter(k=>CLI[k]).map(k=>{const v=CLI[k];const l=(ops(k).find(x=>x[0]===v)||[v,v])[1];return `<span class="cli-chip" data-cli-chip="${k}">${esc(CLI_NOMES[k])}: ${esc(l)}<button type="button" onclick="cliSet('${k}','')" aria-label="Tirar o filtro ${esc(CLI_NOMES[k])}">${icoX}</button></span>`;});
+  const filtrado=chips.length||CLI.q;
+  el.innerHTML=`<span class="cli-conta">${filtrado?`<b>${nFilt}</b> de ${nBase} restaurantes`:`<b>${nBase}</b> restaurante${nBase===1?'':'s'}`}</span>${chips.join('')}${filtrado?`<a class="gp-link" data-cli-limpar onclick="cliLimpar()">Limpar filtros</a>`:''}`;}
+function cliFiltrosHTML(base){const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'pt'));const mob=ehMobile();
+  const sel=(k,rot,ops)=>`<select class="gp-fsel ${CLI[k]?'on':''}" data-cli-f="${k}" onchange="cliSet('${k}',this.value)" title="${rot}" aria-label="${rot}"><option value="">${rot}</option>${ops.map(([v,l])=>`<option value="${esc(v)}" ${CLI[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const segs=uniq(base.map(r=>r.seg));
+  return `<div class="card cli-filtros-card"><div class="cli-filtros">
+    <div class="gp-search cli-busca">${icoGpSearch}<input class="input" id="cli_q" value="${esc(CLI.q)}" placeholder="${mob?'Buscar restaurante, dono, sócio…':'Buscar por restaurante, dono, sócio, segmento ou e-mail'}" oninput="cliBusca(this.value)" style="padding-right:36px" aria-label="Buscar restaurante"><button type="button" class="clr" id="cli_qclr" style="display:${CLI.q?'':'none'}" onclick="cliBusca('');$('#cli_q').value='';$('#cli_q').focus()" title="Limpar busca">${icoX}</button></div>
+    ${segs.length?sel('seg','Segmento',segs.map(x=>[x,x])):''}${sel('fat','Faturamento',CLI_OPS.fat)}${sel('cmv','CMV',CLI_OPS.cmv)}${sel('meta','Meta',CLI_OPS.meta)}${sel('sit','Projeto',CLI_OPS.sit)}${sel('ent','Entrada',CLI_OPS.ent)}
+    ${(IS_SUPER&&CONSULTORES.length)?sel('cons','Consultor',[['__lidera__','Lidera']].concat(CONSULTORES.map(c=>[c.id,c.nome||c.email||'Consultor']))):''}
+    <div class="cli-fim">
+      <select class="gp-fsel" data-cli-ordsel onchange="cliOrdena(this.value,CLI_DIR[this.value]||1)" title="Ordem da lista" aria-label="Ordem da lista">${CLI_ORDS.map(([v,l])=>`<option value="${v}" ${CLI.ord===v?'selected':''}>${l}</option>`).join('')}${CLI_ORDS.some(x=>x[0]===CLI.ord)?'':`<option selected>Ordem da tabela</option>`}</select>
+      ${mob?'':`<div class="gp-seg" role="group" aria-label="Visão"><button type="button" class="${CLI.view==='lista'?'on':''}" data-cli-view="lista" onclick="cliVisao('lista')" aria-pressed="${CLI.view==='lista'}">${icoCliLista}Lista</button><button type="button" class="${CLI.view==='grade'?'on':''}" data-cli-view="grade" onclick="cliVisao('grade')" aria-pressed="${CLI.view==='grade'}">${icoCliGrade}Grade</button></div>`}
+    </div></div><div class="cli-chips" id="cli_chips"></div></div>`;}
+const icoCliLista='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
+const icoCliGrade='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>';
+function cliSet(k,v){CLI[k]=v;CLI_PAG=0;if(k==='cons')adminConsFiltro=v;const s=document.querySelector(`#admin_main [data-cli-f="${k}"]`);if(s){s.value=v;s.classList.toggle('on',!!v);}cliResultados();}
+function cliBusca(v){CLI.q=v;CLI_PAG=0;const c=$('#cli_qclr');if(c)c.style.display=v?'':'none';cliResultados();}
+function cliOrdena(k,dir){if(dir)CLI.dir=dir;else CLI.dir=CLI.ord===k?-CLI.dir:(CLI_DIR[k]||1);CLI.ord=k;CLI_PAG=0;const s=document.querySelector('#admin_main [data-cli-ordsel]');if(s&&CLI_ORDS.some(x=>x[0]===k))s.value=k;cliResultados();}
+function cliVisao(v){CLI.view=v;try{localStorage.setItem('flow_cli_view',v);}catch(e){}document.querySelectorAll('#admin_main [data-cli-view]').forEach(b=>{const on=b.dataset.cliView===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});cliResultados();}
+function cliLimpar(){const keep={view:CLI.view,pp:CLI.pp,ord:CLI.ord,dir:CLI.dir};CLI=Object.assign({},CLI_DEF,keep);adminConsFiltro='';CLI_PAG=0;cliRender();}
+function cliAba(t){adminTab=t;CLI_PAG=0;adminSel=null;renderAdmin();}
+function cliAbasHTML(){const arqd=o=>!!(o.dados&&o.dados._arquivado),dem=o=>!!(o.dados&&o.dados._demo);
+  const nA=ADMIN_ORGS.filter(o=>!arqd(o)&&!dem(o)&&!grupoDe(o)).length,nR=ADMIN_ORGS.filter(o=>arqd(o)&&!dem(o)&&!(grupoDe(o)&&arqd(grupoDe(o)))).length,nD=ADMIN_ORGS.filter(dem).length;
+  const it=[['ativos','Carteira',nA],['arquivados','Arquivados',nR]].concat(IS_SUPER?[['demo','Demonstrações',nD]]:[]).concat([['novos','Novos cadastros',ADMIN_PEND.length]]);
+  return subabasHTML(it.map(([k,l,n])=>[k,l,{pos:` <span class="cli-n${k==='novos'&&n?' alerta':''}">${n}</span>`}]),adminTab,k=>`cliAba('${k}')`,{rot:'Clientes',cls:'cli-abas'});}
+function cliNovosHTML(){if(!ADMIN_PEND.length)return `<div class="card cli-vazio">Nenhum cadastro esperando vínculo. Quem cria a conta pelo site aparece aqui até ser ligado a um restaurante.</div>`;
+  const ops=ADMIN_ORGS.filter(o=>!(o.dados&&(o.dados._demo||o.dados._arquivado))).slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));
+  return `<div class="card cli-novos"><p class="gp-mini" style="margin:0 0 6px">Ligue cada conta nova ao restaurante dela. Depois de ligada, a pessoa entra direto no Flow do restaurante.</p>${ADMIN_PEND.map(p=>`<div class="cli-novo"><div style="min-width:0"><b>${esc(p.email||'(sem e-mail)')}</b>${p.nome?`<div class="gp-mini">${esc(p.nome)}</div>`:''}${p.criado_em?`<div class="gp-mini">conta criada em ${fmtDataBR(String(p.criado_em).slice(0,10))}</div>`:''}</div><select class="input" onchange="vincularPerfil('${p.id}',this.value)" aria-label="Restaurante de ${esc(p.email||'')}"><option value="">Ligar a um restaurante…</option>${ops.map(o=>`<option value="${o.id}">${esc(o.nome)}</option>`).join('')}</select></div>`).join('')}</div>`;}
+/* a página inteira (sem cliente aberto) */
+function cliPaginaHTML(){if(adminTab==='novos')return `<div class="cli-pagina">${cliNovosHTML()}</div>`;
+  const base=cliBase();
+  const demo=IS_SUPER&&adminTab==='demo'?`<div class="cli-demo"><button class="btn btn-primary btn-sm" onclick="criarDemos()">${icoPlus} Gerar restaurantes demo</button><button class="btn btn-ghost btn-sm" onclick="atualizarDemos()">↻ Atualizar demos existentes</button></div>`:'';
+  return `<div class="cli-pagina">${adminTab==='ativos'?cliIndHTML(base):''}${demo}${cliFiltrosHTML(base)}<div id="cli_res"></div></div>`;}
+function cliRender(){const el=$('#admin_main');if(!el)return;el.innerHTML=cliPaginaHTML();cliResultados();}
 function renderAdminSide(){const el=$('#admin_side');if(!el)return;
   const arqd=o=>!!(o.dados&&o.dados._arquivado), dem=o=>!!(o.dados&&o.dados._demo);
   const ativos=ADMIN_ORGS.filter(o=>!arqd(o)&&!dem(o)&&!grupoDe(o)), arq=ADMIN_ORGS.filter(o=>arqd(o)&&!dem(o)&&!(grupoDe(o)&&arqd(grupoDe(o)))), demos=ADMIN_ORGS.filter(dem);
@@ -15035,7 +15313,7 @@ function renderAdminSide(){const el=$('#admin_side');if(!el)return;
    <div id="admin_listc" class="card" style="padding:6px;max-height:68vh;overflow:auto"></div>`;
   renderAdminList();
 }
-function renderAdminList(){const el=$('#admin_listc');if(!el)return;
+function renderAdminList(){if(!adminSel&&document.getElementById('cli_res'))cliResultados();const el=$('#admin_listc');if(!el)return;
   const arqd=o=>!!(o.dados&&o.dados._arquivado), dem=o=>!!(o.dados&&o.dados._demo);
   let lista=adminTab==='demo'?ADMIN_ORGS.filter(dem):adminTab==='arquivados'?ADMIN_ORGS.filter(o=>arqd(o)&&!dem(o)):ADMIN_ORGS.filter(o=>!arqd(o)&&!dem(o));
   if(IS_SUPER&&adminConsFiltro){if(adminConsFiltro==='__lidera__')lista=lista.filter(o=>!orgDeConsultor(o));else lista=lista.filter(o=>o.consultor_id===adminConsFiltro);}
@@ -15060,12 +15338,12 @@ function renderAdminList(){const el=$('#admin_listc');if(!el)return;
 async function adminSelOrg(id){adminSel=id;adminProjTab='dados';
   const o=ADMIN_ORGS.find(x=>x.id===id);let mudou=false;
   if(o){const antes=JSON.stringify((o.dados&&o.dados._projeto)||null);projEnsure(o);mudou=JSON.stringify(o.dados._projeto)!==antes;}
-  renderAdminList();renderAdminMain();
+  renderAdmin();const scr=document.getElementById('adminScreen');if(scr)scr.scrollTop=0;
   if(o&&mudou)await projSaveOrg(o);}
 function renderAdminMain(){const el=$('#admin_main');if(!el)return;
-  if(!adminSel){if(adminModo==='inicio'){el.innerHTML=hubHTML();return;}if(adminModo==='config'){el.innerHTML=adminConfigHTML();return;}if(adminModo==='gestao'){renderGestao();return;}if(adminModo==='uso'){usoRender();return;}el.innerHTML=adminOverviewHTML();return;}
+  if(!adminSel){if(adminModo==='inicio'){el.innerHTML=hubHTML();return;}if(adminModo==='config'){el.innerHTML=adminConfigHTML();return;}if(adminModo==='gestao'){renderGestao();return;}if(adminModo==='uso'){usoRender();return;}cliRender();return;}
   const o=ADMIN_ORGS.find(x=>x.id===adminSel);
-  if(!o){adminSel=null;el.innerHTML=adminOverviewHTML();return;}
+  if(!o){adminSel=null;cliRender();return;}
   const k=adminKpis(o);const susp=o.status==='suspenso';const arq=!!(o.dados&&o.dados._arquivado);const nm=(o.nome||'').replace(/'/g,'');
   const cad=cadDe(o);const i=gpInfo(o);const mob=ehMobile();
   const opAb=gpTarefasOp(o).filter(t=>!t.feito).length;const grp=ehGrupo(o),unidDe=grupoDe(o);
@@ -15081,7 +15359,7 @@ function renderAdminMain(){const el=$('#admin_main');if(!el)return;
        <div class="gp-mini" style="font-size:12px;margin-top:2px">${esc(cadDesdeLabel(o))}${cad.email?' · '+esc(cad.email):''}${cad.whatsapp?' · '+esc(cad.whatsapp):''}</div>
        ${cadAtalhosHTML(o)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${cadAtalhosHTML(o)}</div>`:''}
        ${unidDe?`<div class="gp-mini" style="margin-top:4px">Unidade do cliente <a class="gp-link" onclick="adminSelOrg('${unidDe.id}')">${esc(unidDe.nome||'')}</a> · reuniões, plano de guerra e demandas ficam no cliente</div>`:''}</div>
-       <div style="display:flex;gap:6px;flex:0 0 auto">${(mob||unidDe)?'':`<button class="btn btn-ghost btn-sm" onclick="gpReuniaoModal('${o.id}')">${icoGpCal} Registrar reunião</button>`}<button class="icon-btn" title="Fechar" onclick="adminSel=null;renderAdmin()">${icoX}</button></div>
+       <div style="display:flex;gap:6px;flex:0 0 auto;align-items:center">${(mob||unidDe)?'':`<button class="btn btn-ghost btn-sm" onclick="gpReuniaoModal('${o.id}')">${icoGpCal} Registrar reunião</button>`}${grp?'':`<button class="btn btn-primary btn-sm" data-cli-app-ficha onclick="abrirCliente('${o.id}')" title="Entrar no Flow deste restaurante">Abrir app</button>`}<button class="icon-btn" title="Fechar" onclick="adminSel=null;renderAdmin()">${icoX}</button></div>
      </div>
      ${unidDe?'':gpResumoClienteHTML(o,i)}
      <div class="pill-filter" style="margin:14px 0 0">${tabs.map(([v,l])=>`<button class="${adminProjTab===v?'on':''}" onclick="adminProjTab='${v}';renderAdminMain()">${l}</button>`).join('')}</div>
@@ -15780,7 +16058,7 @@ function admCabModo(){const novo=`<button type="button" class="btn btn-primary b
   if(adminModo==='gestao')return admCabHTML('Gestão de projetos','Etapas, reuniões e tarefas de cada cliente no Programa');
   if(adminModo==='uso')return admCabHTML('Uso do Flow','Quem está usando o Flow, e quanto');
   if(adminModo==='config')return admCabHTML('Configurações','Ajustes do painel. As configurações de cada restaurante ficam dentro do app dele.');
-  return admCabHTML('Clientes',IS_SUPER?'Restaurantes, unidades, acessos e cadastro':`Seus clientes${MY_LIMITE?` · limite ${MY_LIMITE}`:''}`,novo);}
+  return admCabHTML('Clientes',IS_SUPER?'Carteira da Lidera: resultados do mês, filtros e o cadastro de cada restaurante':`Seus clientes${MY_LIMITE?` · limite ${MY_LIMITE}`:''}`,novo);}
 function admTema(){const t=document.body.classList.contains('dark')?'light':'dark';try{localStorage.setItem('flow_theme_painel',t);}catch(e){}applyTheme(t,true);admTopoRender();if(admTelaAtual()==='config'&&!adminSel)renderAdmin();}
 async function admIr(dest,semPilha){const atual=admTelaAtual();
   if(dest===atual&&!adminSel&&dest!=='educacao'&&dest!=='consultores'){renderAdmin();return;}
@@ -16173,7 +16451,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
     +(donosIds.length?sel('grupo','Grupo',donosIds.map(id=>[id,donoNome(id)+' ('+infos.filter(i=>orgDonoId(i.o)===id).length+' un.)'])):'')
     +sel('resp','Responsável da tarefa',resps.map(x=>[x,x]).concat([['__sem__','(sem responsável)']]));
   el.innerHTML=`
-  ${ADMIN_PEND.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${ADMIN_PEND.length}</b> novo(s) cadastro(s) aguardando vínculo. <a class="gp-link" onclick="adminSetModo('clientes')">Ver em Clientes</a></div></div>`:''}
+  ${ADMIN_PEND.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${ADMIN_PEND.length}</b> novo(s) cadastro(s) aguardando vínculo. <a class="gp-link" onclick="adminTab='novos';adminSetModo('clientes')">Ver em Clientes</a></div></div>`:''}
   ${semPlano.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${semPlano.length}</b> unidade(s) da carteira Lidera sem plano de projeto (${esc(semPlano.slice(0,4).map(i=>i.o.nome).join(', '))}${semPlano.length>4?'…':''}). <a class="gp-link" onclick="gpAplicarPlanoPadrao()">Aplicar o Onboarding</a></div></div>`:''}
   <div id="gp_kpis">${gpStatsHTML(infos)}</div>
   <div class="card" style="margin-top:12px;padding:${mob?'10px 12px':'12px 14px'}">
@@ -16210,11 +16488,11 @@ function gpPagHTML(total,ini,fim){const pp=GP.pp||25,np=Math.max(1,Math.ceil(tot
     <div class="gp-pag-nav"><button type="button" class="icon-btn" data-gp-pag-ant ${pg<=0?'disabled':''} onclick="gpPagIr(${pg-1})" title="Página anterior" aria-label="Página anterior">‹</button><span>Página ${pg+1} de ${np}</span><button type="button" class="icon-btn" data-gp-pag-prox ${pg>=np-1?'disabled':''} onclick="gpPagIr(${pg+1})" title="Próxima página" aria-label="Próxima página">›</button></div>
     <select class="gp-fsel" onchange="gpSet('pp',+this.value)" title="Clientes por página">${[25,50,100].map(n=>`<option value="${n}" ${pp===n?'selected':''}>${n} por página</option>`).join('')}</select></div>`;}
 function gpPagIr(n){GP_PAG=Math.max(0,n);gpRenderResultados();const b=document.querySelector('#gp_res [data-gp-rol]');if(b)b.scrollTop=0;}
-function gpRolAjusta(){document.querySelectorAll('#gp_res [data-gp-rol]').forEach(el=>{
+function gpRolAjusta(){document.querySelectorAll('#gp_res [data-gp-rol],#cli_res [data-gp-rol]').forEach(el=>{
   const prop=el.classList.contains('gp-rol-kb')?'height':'maxHeight';   // kanban estica as colunas; lista só limita
   if(innerWidth<=640||!el.offsetParent){el.style.height='';el.style.maxHeight='';el.classList.remove('on');return;}
   const scr=el.closest('#adminScreen')||document.documentElement;const rs=scr.getBoundingClientRect?scr.getBoundingClientRect():{top:0};
-  const res=document.getElementById('gp_res');el.style.height='';el.style.maxHeight='';
+  const res=el.closest('#gp_res,#cli_res');el.style.height='';el.style.maxHeight='';
   const depois=res?Math.max(0,res.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom):0;
   const topo=el.getBoundingClientRect().top-rs.top+(scr.scrollTop||0);
   const faixa=(document.getElementById('flowPreviewFaixa')||{}).offsetHeight||0;
