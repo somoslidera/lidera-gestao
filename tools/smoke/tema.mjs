@@ -60,8 +60,9 @@ const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { encoding: "utf8"
 let ref = process.env.FLOW_TEMA_BASE;
 if (!ref) { try { ref = git("merge-base", "HEAD", "origin/main"); } catch { ref = "origin/main"; } }
 const TMP = await mkdtemp(join(tmpdir(), "flow-tema-"));
-// leva todo tools/preview_* que existir na referência (o preview_mock.js do #56 passou a ser exigido pelo build)
-const prev = git("ls-tree", "-r", "--name-only", ref, "tools/").split("\n").filter((p) => /^tools\/preview_[^/]+$/.test(p));
+// leva todo tools/preview_* que existir na referência (o preview_mock.js do #56 passou a ser exigido pelo build) e o que o build
+// importa: desde o #201 o preview_build.py atualiza o MAPA.md (tools/mapa.py, que usa o cortar.py e o montar.py)
+const prev = git("ls-tree", "-r", "--name-only", ref, "tools/").split("\n").filter((p) => /^tools\/(preview_[^/]+|mapa\.py|cortar\.py|montar\.py)$/.test(p));
 const tar = execFileSync("git", ["-C", RAIZ, "archive", ref, "index.html", "pdv", "versao.json", ...prev], { maxBuffer: 256 * 1024 * 1024 });
 execFileSync("tar", ["-x", "-C", TMP], { input: tar });
 execFileSync("python3", [join(TMP, "tools/preview_build.py"), "--out", join(TMP, "_site")], { stdio: "ignore" });
@@ -136,7 +137,7 @@ async function difPixels(pa, pb) {
     }, [pa.toString("base64"), pb.toString("base64")]);
   } finally { await pg.close(); }
 }
-const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel"));
+const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")));
 async function retrato(pag) {
   return pag.evaluate(([props, sel, fn]) => {
     const els = new Function("return (" + fn + ")()")();
@@ -155,9 +156,13 @@ const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Fun
 // mais larga que a tela, o thead desce com a rolagem (animação ligada à rolagem); a barra de filtros logo acima da tabela também
 // ficou presa (thf-barra), assim como a linha de títulos sem <thead> (thf-cab-linha) e a das listas em grade (thf-cab).
 // Na comparação com a main, esses efeitos são
-// desfeitos na página daqui (um <style> não entra no retrato); todo o resto continua tendo de bater.
+// desfeitos nas DUAS páginas (um <style> não entra no retrato); todo o resto continua tendo de bater. Desde que o #138 entrou,
+// a main de comparação também tem o cabeçalho fixo: desfazer só aqui fazia a Posição diferir da própria main (#164).
 const neutro125 = (pag) => pag.evaluate(() => {
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
+  // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
+  // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.
+  document.querySelectorAll('.nav-sa[data-sub="financeiro:custosfixos"]').forEach((e) => e.remove());
   document.querySelectorAll(".thf-barra").forEach((e) => { e.classList.remove("thf-barra", "thf-barra-estreita"); e.style.top = ""; e.style.removeProperty("--thf-lados"); e.style.removeProperty("--thf-fundo"); });
   if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
   st.textContent = "@media screen and (min-width:641px){#view table.thf-larga{border-collapse:collapse!important}#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}#view tr.thf-cab-linha>*{position:static!important;background-color:transparent!important;box-shadow:none!important}#view .thf-cab{position:static!important;background-color:transparent!important;box-shadow:none!important}}"; document.head.appendChild(st); });
@@ -168,15 +173,25 @@ async function compararModo(largura, modo) {
   const checa = (cond, msg) => { if (!cond) f.push(msg); };
   const a = await abrir(atual.url, largura, modo, "");
   const b = await abrir(base.url, largura, modo, "");
+  // Topo novo (03/12/2026): ações da tela antes de Salvo · impressora · sino · sol, e o esconder-menu no lugar do sol.
+  // Enquanto a main de comparação ainda tem o topo antigo (sem #sideBtnTopo), a barra do topo e o cabeçalho do menu
+  // ficam fora da comparação nas DUAS páginas (o resto da tela continua tendo de bater). Com a main nova, volta tudo.
+  if (!(await b.pag.evaluate(() => !!document.getElementById("sideBtnTopo"))))
+    for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semMoldura = true; const st = document.createElement("style"); st.textContent = ".topbar,#sidebar .brand{visibility:hidden!important}"; document.head.appendChild(st); });
   for (const tela of TELAS) {
-    await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await a.pag.waitForTimeout(100);
+    await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);
     const nome = `desligado ${largura} ${modo} ${tela}`;
     checa(ra.tema === null, `${nome}: body ganhou data-tema="${ra.tema}"`);
     checa(ra.fontes === 0, `${nome}: carregou fonte do tema sem ninguém escolher`);
     checa(/^'?Inter/.test(ra.token), `${nome}: na aparência Atual o --font-num deveria ser Inter (${ra.token})`);
     checa(ra.linhas.length === rb.linhas.length, `${nome}: ${ra.linhas.length} elementos aqui, ${rb.linhas.length} na main`);
-    const ehNum = new Set(ra.num);
+    // sem serifa (03/12/2026): o que na main sai em serifa (títulos em Fraunces) passa a sair em sans; nesses
+    // elementos a fonte e a caixa do texto podem mudar, como nos números, e o print os esconde nas duas páginas
+    const famI = PROPS.indexOf("font-family") + 1;
+    const exSerifa = rb.linhas.map((m, k) => (m && SERIFA.test(m[famI]) && ra.linhas[k] && !SERIFA.test(ra.linhas[k][famI]) ? k : -1)).filter((k) => k >= 0);
+    const ehNum = new Set([...ra.num, ...exSerifa]);
+    ra.linhas.forEach((l, k) => checa(!SERIFA.test(l[famI]), `${nome}: ${l[0]} ainda em serifa (${l[famI]})`));
     const difs = [];
     ra.linhas.forEach((l, k) => {
       const m = rb.linhas[k]; if (!m) return;
@@ -196,7 +211,7 @@ async function compararModo(largura, modo) {
     });
     nums += ra.num.length;
     if (tela === "dashboard" && largura === 1280 && modo === "light") { await a.pag.screenshot({ path: join(PRINTS, "fonte-atual-dashboard-depois.png") }); await b.pag.screenshot({ path: join(PRINTS, "fonte-atual-dashboard-antes.png") }); }
-    await esconder(a.pag, ra.num); await esconder(b.pag, ra.num);
+    await esconder(a.pag, [...ehNum]); await esconder(b.pag, [...ehNum]);
     const pa = await a.pag.screenshot(), pb = await b.pag.screenshot();
     const npx = await difPixels(pa, pb);
     checa(npx <= PIX_TOL, `${nome}: fora dos números, o print difere da main (${npx === Infinity ? "tamanho diferente" : npx + " pixels; tolerância " + PIX_TOL})`);
@@ -383,7 +398,7 @@ if (LIGADOS) for (const largura of LARGURAS) {
 // Em cada aparência (Atual e as 3 direções), nas telas principais: todo KPI (NUM_SEL) e todo número de tabela
 // (td.num) usa a fonte do token --font-num; e nenhum texto que é só número (valor, %, quantidade) sai em serifa.
 const TELAS_FONTE = [["dashboard", () => go("dashboard")], ["financeiro", () => { finTab = "visao"; go("financeiro"); }], ["dre", () => { finTab = "dre"; go("financeiro"); }],
-  ["fluxo", () => { finTab = "fluxo"; go("financeiro"); }], ["custos-fixos", () => { finTab = "custosfixos"; go("financeiro"); }], ["posicao", () => { estoqueTab = "contagem"; go("estoque"); }],
+  ["fluxo", () => { finTab = "fluxo"; go("financeiro"); }], ["posicao", () => { estoqueTab = "contagem"; go("estoque"); }],
   ["lista-de-compras", () => { estoqueTab = "compras"; go("estoque"); }], ["cmv", () => go("cmv")], ["folha", () => go("folha")], ["engenharia", () => go("engenharia")],
   ["desperdicio", () => go("desperdicio")], ["buffet", () => go("buffet")], ["fichas", () => go("fichas")]];
 let numsFonte = 0;

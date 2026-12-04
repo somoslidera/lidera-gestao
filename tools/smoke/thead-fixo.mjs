@@ -9,7 +9,7 @@
 // Telas obrigatórias (têm de ter tabela comprida no restaurante fictício): Posição, Movimentações, Produtos, Lançamentos realizados
 // (cabeçalho de 2 linhas, com filtros), Fluxo de Caixa, Histórico de compras e Folha. As outras entram se tiverem tabela comprida.
 // Listas que não são <table> com <thead>: grade de <div> com linha de títulos .mob-head (Contas a Pagar, Contas a Receber,
-// Custos Fixos, Buffet do dia) e tabela sem <thead> com 1ª linha de títulos (DRE): a linha de títulos fica presa (com a barra de
+// Buffet do dia) e tabela sem <thead> com 1ª linha de títulos (DRE): a linha de títulos fica presa (com a barra de
 // filtros, se houver). Em janela com rolagem própria (detalhe da contagem física), o thead fica no topo da janela.
 // Também: na barra presa, "Só CMV" filtra a Posição, o seletor Categoria abre por cima da tabela e a busca de Produtos filtra,
 // com a barra e o thead no lugar; Posição ordena clicando no cabeçalho grudado; tabela dentro de tabela não gruda; impressão com thead comum;
@@ -52,7 +52,7 @@ async function abrir(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/");
+  await pag.goto(BASE + "/");   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => document.querySelector("#view") && document.querySelector("#view").children.length, null, { timeout: 30000 });
   await pag.waitForTimeout(1500);
   await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });
@@ -78,6 +78,8 @@ const MEDE = (raizSel) => {
   if (r && getComputedStyle(r).overflowY === "visible") r = null;
   if (!r) r = document.body;
   const vis = r && r !== document.body ? r.getBoundingClientRect() : { top: 0 };
+  /* abas presas no topo (abas-fixas.mjs): o topo útil da área começa embaixo delas */
+  function abasFim(x) { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0))(ab[ab.length - 1]) : -1e9; }   /* indicadores presos: abaixo da folga que o fundo deles cobre */
   const h = t.tHead.getBoundingClientRect(), tb = t.getBoundingClientRect();
   const ths = [...t.tHead.rows[t.tHead.rows.length - 1].cells];
   const linha = [...t.tBodies].flatMap((b) => [...b.rows]).find((tr) => { const b = tr.getBoundingClientRect(); return b.top >= h.bottom - 1 && tr.cells.length === ths.length && tr.offsetParent; });
@@ -90,7 +92,7 @@ const MEDE = (raizSel) => {
   const barraPorCima = barras.every((b) => { const e = document.elementFromPoint(Math.min(b.left + 20, innerWidth - 2), b.top + b.height / 2); return !!(e && e.closest(".thf-barra")); });
   return {
     barras: barras.length, barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barraPorCima,
-    alturaTab: Math.round(tb.height), visTop: Math.round(vis.top), cabTop: Math.round(h.top), tabTop: Math.round(tb.top),
+    alturaTab: Math.round(tb.height), visTop: Math.round(Math.max(vis.top, abasFim(t))), cabTop: Math.round(h.top), tabTop: Math.round(tb.top),
     cabPorCima: !!(el && t.tHead.contains(el)), noPonto: el ? el.tagName + "." + String(el.className).slice(0, 40) : "nada",
     preso: t.classList.contains("thf-preso"), larga: t.classList.contains("thf-larga"), desalinhadas,
     fundo: getComputedStyle(ths[0]).backgroundColor, card, rola: r && r !== document.body ? (r.id || r.className) : "página",
@@ -137,7 +139,7 @@ const TELAS = [
   ["#/financeiro/lancamentos", "Financeiro › Lançamentos realizados", OBRIG, "lancAba='feitos';viewFinanceiro()"],
   ["#/financeiro/contas-a-pagar", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", "Financeiro › Contas a Receber"],
   ["#/financeiro/fluxo-de-caixa", "Financeiro › Fluxo de Caixa", OBRIG], ["#/financeiro/dre", "Financeiro › DRE"],
-  ["#/financeiro/custos-fixos", "Financeiro › Custos Fixos"], ["#/financeiro/conciliacao", "Financeiro › Conciliação"],
+  ["#/financeiro/conciliacao", "Financeiro › Conciliação"],
   ["#/folha", "Folha de Pagamento", OBRIG], ["#/cmv", "Controle de CMV"], ["#/desperdicios", "Desperdícios"], ["#/engenharia-de-menu", "Engenharia de Menu"],
   ["#/buffet", "Buffet"], ["#/equipe", "Equipe"], ["#/checklists", "Checklists"],
 ];
@@ -237,7 +239,7 @@ for (const largura of [1280, 1728, 1024]) {
 // Listas em grade (.mob-head) e linha de títulos sem <thead> (DRE)
 for (const largura of [1280, 1728]) {
   const { ctx, pag, erros } = await abrir(largura);
-  for (const [h, sel, nome] of [["#/financeiro/contas-a-pagar", ".comp-row.mob-head", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", ".comp-row.mob-head", "Financeiro › Contas a Receber"], ["#/financeiro/custos-fixos", ".comp-row.mob-head", "Financeiro › Custos Fixos"], ["#/buffet", ".bd-head.mob-head", "Buffet do dia"]]) {
+  for (const [h, sel, nome] of [["#/financeiro/contas-a-pagar", ".comp-row.mob-head", "Financeiro › Contas a Pagar"], ["#/financeiro/contas-a-receber", ".comp-row.mob-head", "Financeiro › Contas a Receber"], ["#/buffet", ".bd-head.mob-head", "Buffet do dia"]]) {
     await tela(pag, h);
     const ok0 = await pag.evaluate((sel) => { const c = document.querySelector("#view " + sel); return c ? { marcada: c.classList.contains("thf-cab"), pos: getComputedStyle(c).position, altura: c.parentElement.offsetHeight, vista: document.getElementById("view").clientHeight } : null; }, sel);
     checa(ok0 && ok0.marcada && ok0.pos === "sticky", `${largura} ${nome}: linha de títulos não ficou fixa (${JSON.stringify(ok0)})`);
@@ -248,10 +250,10 @@ for (const largura of [1280, 1728]) {
     let m = null;
     for (let i = 0; i < 60; i++) {
       await pag.mouse.wheel(0, 120); await pag.waitForTimeout(30);
-      m = await pag.evaluate((sel) => { const v = document.getElementById("view"), c = document.querySelector("#view " + sel), pa = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
+      m = await pag.evaluate((sel) => { const abasFim = (x) => { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0))(ab[ab.length - 1]) : -1e9; }   /* indicadores presos: abaixo da folga que o fundo deles cobre */; const v = document.getElementById("view"), c = document.querySelector("#view " + sel), pa = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
         const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(c)).map((b) => b.getBoundingClientRect()).sort((a, b) => a.top - b.top);
         const e = document.elementFromPoint(r.left + 30, r.top + r.height / 2), n = c.nextElementSibling;
-        return { visTop: Math.round(v.getBoundingClientRect().top), cabTop: Math.round(r.top), paiTop: Math.round(pa.top), barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barras: barras.length, porCima: !!(e && c.contains(e)), preso: c.classList.contains("thf-preso"), fim: v.scrollTop >= v.scrollHeight - v.clientHeight - 1, nTop: n ? Math.round(n.getBoundingClientRect().top) : 0 }; }, sel);
+        return { visTop: Math.round(Math.max(v.getBoundingClientRect().top, abasFim(c))), cabTop: Math.round(r.top), paiTop: Math.round(pa.top), barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barras: barras.length, porCima: !!(e && c.contains(e)), preso: c.classList.contains("thf-preso"), fim: v.scrollTop >= v.scrollHeight - v.clientHeight - 1, nTop: n ? Math.round(n.getBoundingClientRect().top) : 0 }; }, sel);
       if (m.nTop < m.cabTop - 150 || m.fim) break;   // as linhas já passaram 150 px por baixo da linha de títulos
     }
     await pag.waitForTimeout(250);
@@ -327,7 +329,7 @@ for (const [tema, escuro] of [["", false], ["", true], ["gala", false], ["gala",
       sticky: [...document.querySelectorAll("#view table")].filter((t) => t.tHead && (getComputedStyle(t.tHead).position === "sticky" || getComputedStyle(t.tHead).animationName !== "none")).length,
       tcCab: [...document.querySelectorAll("#view table.tc")].filter((t) => t.tHead && getComputedStyle(t.tHead).display !== "none").length,
       sx: [...document.querySelectorAll("#view .scroll-x")].filter((e) => getComputedStyle(e).overflowX !== "auto").length,
-      barra: [...document.querySelectorAll("#view *")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky" && !e.closest("table") && !e.matches(".ec-falta-cab,.prm-nav,.gp-side .card")).length,
+      barra: [...document.querySelectorAll("#view *")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky" && !e.closest("table") && !e.matches(".ec-falta-cab,.prm-nav,.gp-side .card,.aba-fixa")).length,   // as abas presas (abas-fixas.mjs) são de propósito; filtro continua solto no celular
       cabTr: [...document.querySelectorAll("#view tr.thf-cab-linha>*")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky").length,
       lateral: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }));

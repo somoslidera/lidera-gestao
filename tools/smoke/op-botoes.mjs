@@ -72,10 +72,10 @@ async function rodar(largura) {
     checa(sobra <= 1, `${L} ${onde}: rolagem lateral (${sobra}px)`);
   };
 
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof DB === "object" && DB._previewMock, null, { timeout: 15000 }).catch(() => {});
   await espera(1500);
-  await pag.goto(BASE + "/#/estoque/producao/ordens", { waitUntil: "load" });
+  await pag.goto(BASE + "/#/estoque/producao/ordens", { waitUntil: "load" });   // demo: mesma sessão (restaurante fictício já montado)
   await espera(1200);
   const livro0 = await pag.evaluate(() => (DB.estoqueMov || []).length);
   const ids = await pag.evaluate(() => estOrdens().map((o) => o.id + ":" + o.status));

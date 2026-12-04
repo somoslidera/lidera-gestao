@@ -74,7 +74,10 @@ async function rodar(largura) {
   // ---- marcar A pela Lista, com o mini-form ----
   await pag.evaluate(() => { estoqueTab = "compras"; LC_Q = ""; viewEstoque(); });
   await pag.waitForTimeout(300);
-  const btnA = pag.locator(`button[onclick="estCompraModal('${A.id}')"]`);
+  // "Marcar como comprado…" fica no menu da linha (⋯) da Lista (lista-subabas.mjs)
+  const maisA = pag.locator(`#view tr[data-id="${A.id}"] .lc-mais-bt`);
+  if (await maisA.count()) { await maisA.click(); await pag.waitForTimeout(200); }
+  const btnA = pag.locator(".lc-acoes-m button", { hasText: "Marcar como comprado" });
   checa(await btnA.count() === 1, `${largura}: falta "Marcar como comprado" na Lista para ${A.nome}`);
   if (await btnA.count()) {
     await btnA.click();
@@ -94,12 +97,15 @@ async function rodar(largura) {
   // B sem previsão
   await pag.evaluate((id) => { estCompraModal(id); document.getElementById("cp_d").value = ""; estCompraSalvar(id); }, B.id);
   await pag.waitForTimeout(300);
+  // os comprados ficam na subaba Comprados da Lista (lista-subabas.mjs)
+  await pag.evaluate(() => { LC.sub = "comprados"; viewEstoque(); }); await pag.waitForTimeout(250);
   const lista = await pag.locator("#view").innerText();
   checa(/2 comprados aguardando chegada/.test(lista), `${largura}: Lista não mostra "2 comprados aguardando chegada"`);
   checa(/Comprado · chega \d\d\/\d\d/.test(lista), `${largura}: Lista sem "Comprado · chega dd/mm"`);
   checa(/Comprado em \d\d\/\d\d/.test(lista), `${largura}: Lista sem "Comprado em dd/mm"`);
   checa(/atualizado em/.test(lista), `${largura}: Lista sem "atualizado em"`);
-  checa(await pag.locator(`button[onclick="estCompraModal('${A.id}')"]`).count() === 0, `${largura}: ${A.nome} continua entre os itens para comprar`);
+  await pag.evaluate(() => { LC.sub = "comprar"; viewEstoque(); }); await pag.waitForTimeout(250);
+  checa(await pag.locator(`#view .lc-ped tr[data-id="${A.id}"]`).count() === 0, `${largura}: ${A.nome} continua entre os itens para comprar`);
   await pag.screenshot({ path: join(PRINTS, `compra-lista-${largura}.png`), fullPage: largura < 600 });
   await semRolagem(pag, largura, "Lista");
 

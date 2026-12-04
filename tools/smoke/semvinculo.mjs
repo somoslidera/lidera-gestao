@@ -51,7 +51,7 @@ async function rodar(largura) {
                  mk({ grupo: outro, desc: "Gás", qtd: 1, vun: 120 })];
     if (extra === "permuta") Object.assign(lancDraft[2], { forma: permutaFormaNome(), fornecedor: "" });
     if (extra === "bonif") lmTipoNota = "bonif";
-    lmPagtoModo = "depois"; renderLmRows();
+    lmPagtoModo = "depois"; lmParcPerguntou = true; renderLmRows();   // a pergunta "é parcelada?" tem smoke próprio (parcelada.mjs)
     return { n: DB.lancamentos.length };
   }, extra || "");
   const salvar = pag.locator(".modal-foot .btn-primary");

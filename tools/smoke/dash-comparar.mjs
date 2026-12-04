@@ -59,7 +59,7 @@ async function abrir(ctx) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB && DB._previewMock);
   await pag.evaluate(() => go("dashboard"));
   await pag.waitForTimeout(500);
@@ -157,6 +157,10 @@ async function computador() {
   }
 
   // 5) uma tela sem rolagem no computador, nos 3 modos e com o período mais longo
+  // O espaço no fim da tela da faixa PREVIEW (html.fsim-faixa, #84/#111) só existe no preview e soma 42 px embaixo do
+  // Dashboard; a regra "sem rolagem" é do app, então a medida é feita sem ele (como o tema.mjs faz ao comparar com a main).
+  await pag.evaluate(() => { document.documentElement.classList.remove("fsim-faixa"); window.dispatchEvent(new Event("resize")); });
+  await pag.waitForTimeout(300);
   for (const [p, c] of [["mesAtual", "nada"], ["mesAtual", "anterior"], ["ano", "ano"], ["ult30", "anterior"]]) {
     await escolhe(pag, p, c);
     const r = await pag.evaluate(rolagem);

@@ -40,6 +40,14 @@ function checa(cond, msg) { if (!cond) falhas.push(msg); }
 const linhas = (pag) => pag.evaluate(() => [...document.querySelectorAll("#catLista>[data-n]")]
   .map((r) => ({ n: r.dataset.n, vis: r.style.display !== "none" })));
 const visiveis = async (pag) => (await linhas(pag)).filter((x) => x.vis).map((x) => x.n);
+// Fornecedores: a lista é filtrada na hora, mas a conferência espera até 3 s por folga; se a busca não filtrar,
+// continua falhando com a lista que viu.
+const visiveisQuando = async (pag, esperado, ms = 3000) => {
+  const fim = Date.now() + ms;
+  let v = await visiveis(pag);
+  while (JSON.stringify(v) !== esperado && Date.now() < fim) { await pag.waitForTimeout(100); v = await visiveis(pag); }
+  return v;
+};
 // clica no checkbox do setor numa linha (matriz ou cartão)
 const marcaCelula = (pag, sub, setor) => pag.evaluate(([sub, setor]) => {
   const r = [...document.querySelectorAll("#catLista>[data-s]")].find((x) => x.dataset.s === sub);
@@ -57,7 +65,7 @@ async function rodar(largura, altura, celular) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForTimeout(2500);
   await pag.evaluate(() => go("insumos"));   // a 1ª visita monta o restaurante fictício e abre o Dashboard
   await pag.waitForTimeout(400);
@@ -163,22 +171,31 @@ async function rodar(largura, altura, celular) {
   if (!celular) {
     const col = (s) => pag.evaluate((s) => { const b = [...document.querySelectorAll(".cat-mat thead .cm-col")].find((x) => x.dataset.nome === s); b.click(); }, s);
     const nCol = (s) => pag.evaluate((s) => { const b = [...document.querySelectorAll(".cat-mat thead .cm-col")].find((x) => x.dataset.nome === s); return +b.querySelector(".cm-n").textContent; }, s);
+    // o preview já liga as subcategorias de comida à Produção (#130, #142): Salão SOMA ao que já está marcado e não tira nada
+    const PROT = ["Proteína - Aves", "Proteína - Bovina", "Proteína - Frutos do Mar", "Proteína - Suína"];
+    const setoresDe = (subs) => pag.evaluate((subs) => subs.map((s) => (DB.fin.catSetores || {})["CMV|" + s] || []), subs);
+    const antesSal = await setoresDe(PROT);
+    const graosAntes = await gravado(pag, "Grãos");
+    checa(antesSal.every((l) => !l.includes("salao")), `${tag}: Salão já vinha marcado nas proteínas (${JSON.stringify(antesSal)})`);
     await col("Salão");
-    const sal = await pag.evaluate(() => ["Proteína - Aves", "Proteína - Bovina", "Proteína - Frutos do Mar", "Proteína - Suína"].map((s) => (DB.fin.catSetores || {})["CMV|" + s]));
-    checa(sal.every((l) => JSON.stringify(l) === '["salao"]'), `${tag}: marcar a coluna Salão gravou ${JSON.stringify(sal)}`);
+    const sal = await setoresDe(PROT);
+    const esperadoSal = antesSal.map((l) => l.concat(["salao"]));
+    checa(JSON.stringify(sal) === JSON.stringify(esperadoSal), `${tag}: marcar a coluna Salão gravou ${JSON.stringify(sal)} (esperado ${JSON.stringify(esperadoSal)})`);
     checa(await nCol("Salão") === 4, `${tag}: contagem da coluna Salão ${await nCol("Salão")} (esperado 4)`);
     const outras = await gravado(pag, "Grãos");
-    checa(outras === undefined, `${tag}: marcar a coluna mexeu em subcategoria fora da busca (Grãos = ${JSON.stringify(outras)})`);
+    checa(JSON.stringify(outras) === JSON.stringify(graosAntes), `${tag}: marcar a coluna mexeu em subcategoria fora da busca (Grãos ${JSON.stringify(graosAntes)} → ${JSON.stringify(outras)})`);
     await col("Salão");
     await pag.waitForTimeout(200);
     const conf = await pag.evaluate(() => { const d = document.getElementById("uxConfirm"); return d ? d.textContent : ""; });
     checa(/Desmarcar Salão em 4/.test(conf), `${tag}: desmarcar a coluna inteira devia pedir confirmação ("${conf.slice(0, 80)}")`);
-    const ainda = await gravado(pag, "Proteína - Aves");
-    checa(JSON.stringify(ainda) === '["salao"]', `${tag}: desmarcou antes de confirmar (${JSON.stringify(ainda)})`);
+    const ainda = await setoresDe(PROT);
+    checa(JSON.stringify(ainda) === JSON.stringify(esperadoSal), `${tag}: desmarcou antes de confirmar (${JSON.stringify(ainda)})`);
     await pag.evaluate(() => document.querySelector('#uxConfirm [data-a="1"]').click());
     await pag.waitForTimeout(150);
-    const sal2 = await pag.evaluate(() => ["Proteína - Aves", "Proteína - Suína"].map((s) => (DB.fin.catSetores || {})["CMV|" + s]));
-    checa(sal2.every((l) => l === undefined), `${tag}: confirmar não desmarcou a coluna (${JSON.stringify(sal2)})`);
+    // confirmar tira só o Salão: cada subcategoria volta ao que tinha antes (sem chave quando não tinha setor)
+    const sal2 = await pag.evaluate((subs) => subs.map((s) => (DB.fin.catSetores || {})["CMV|" + s]), PROT);
+    const esperado2 = antesSal.map((l) => (l.length ? l : undefined));
+    checa(JSON.stringify(sal2) === JSON.stringify(esperado2), `${tag}: confirmar não desmarcou a coluna (${JSON.stringify(sal2)}, esperado ${JSON.stringify(esperado2)})`);
     checa(await nCol("Salão") === 0, `${tag}: contagem da coluna Salão não voltou a 0`);
   }
   await pag.fill("#catBusca", "zzz-nada");
@@ -214,13 +231,13 @@ async function rodar(largura, altura, celular) {
   const salvoKey = t2.salvo && t2.salvo.fin && t2.salvo.fin.catSetores ? t2.salvo.fin.catSetores["CMV|Vinhos"] : null;
   checa(JSON.stringify(salvoKey) === '["bar"]', `${tag}: não ficou salvo no aparelho (${JSON.stringify(salvoKey)})`);
 
-  // a janela redesenhada mantém busca e filtro
-  await pag.fill("#catBusca", "vin");
+  // a janela redesenhada mantém busca e filtro ("vinh": "vin" também acha "Proteína - Bo-vin-a", marcada na Produção desde o #142)
+  await pag.fill("#catBusca", "vinh");
   await pag.evaluate(() => gerenciarCategorias("insumo"));
   await pag.waitForTimeout(150);
   const r1 = await pag.evaluate(() => ({ q: document.getElementById("catBusca").value, so: document.querySelector("#catFiltro button.on").textContent }));
   const l4 = await visiveis(pag);
-  checa(r1.q === "vin" && /Só marcadas/.test(r1.so) && JSON.stringify(l4) === '["Vinhos"]', `${tag}: ao redesenhar perdeu busca/filtro (${JSON.stringify(r1)}, ${JSON.stringify(l4)})`);
+  checa(r1.q === "vinh" && /Só marcadas/.test(r1.so) && JSON.stringify(l4) === '["Vinhos"]', `${tag}: ao redesenhar perdeu busca/filtro (${JSON.stringify(r1)}, ${JSON.stringify(l4)})`);
   await pag.fill("#catBusca", "");
   await pag.evaluate(() => catSoMarc(false));
 
@@ -231,10 +248,16 @@ async function rodar(largura, altura, celular) {
   const f0 = await pag.evaluate(() => ({ n: document.querySelectorAll("#catLista>[data-n]").length, busca: !!document.getElementById("catBusca"), filtro: !!document.getElementById("catFiltro") }));
   checa(f0.busca && !f0.filtro, `${tag}: Fornecedores devia ter busca e não o filtro de marcadas (${JSON.stringify(f0)})`);
   checa(f0.n >= 15, `${tag}: o preview devia ter uma lista longa de fornecedores (tem ${f0.n})`);
+  // gerenciarCategorias() põe o foco em "Novo fornecedor" 30 ms depois de abrir a janela. No CI, mais lento, esse foco
+  // às vezes chegava no meio do fill e o texto ia parar em "Novo fornecedor", não na busca (falso vermelho em 390,
+  // 1280 e 1440). Espera o foco chegar lá antes de digitar na busca.
+  await pag.waitForFunction(() => document.activeElement && document.activeElement.id === "cat_new");
   await pag.fill("#catBusca", "hortifruti");
-  checa(JSON.stringify(await visiveis(pag)) === '["Hortifrúti Demo"]', `${tag}: busca "hortifruti" em Fornecedores mostrou ${JSON.stringify(await visiveis(pag))}`);
+  const fh = await visiveisQuando(pag, '["Hortifrúti Demo"]');
+  checa(JSON.stringify(fh) === '["Hortifrúti Demo"]', `${tag}: busca "hortifruti" em Fornecedores mostrou ${JSON.stringify(fh)}`);
   await pag.fill("#catBusca", "000191");
-  checa(JSON.stringify(await visiveis(pag)) === '["Gelo Demo"]', `${tag}: busca pelo CNPJ mostrou ${JSON.stringify(await visiveis(pag))}`);
+  const fc = await visiveisQuando(pag, '["Gelo Demo"]');
+  checa(JSON.stringify(fc) === '["Gelo Demo"]', `${tag}: busca pelo CNPJ mostrou ${JSON.stringify(fc)}`);
   await pag.fill("#catBusca", "exemplo");
   await pag.waitForTimeout(3500);   // o aviso (toast) e a animação da janela somem antes do print
   await pag.screenshot({ path: join(PRINTS, `prod-tags-4-fornecedores-${tag}.png`) });

@@ -11,7 +11,7 @@
      Math.random solto). Os ids (uid()) variam, os valores não.
    - Grava pelos caminhos oficiais do app: estMov / estEntradaDeLanc / estBaixaVendas / estProduzir /
      estTransferir / estPerdaDeDesp (saldo sempre pelo livro, via estAplicaSaldo), aplicarLiquidacoes,
-     gerarRecorrentesMes + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
+     contasFixasMes (cópia de gerarRecorrentesMes) + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
    - Só nomes inventados e genéricos (Colaborador 1, Sócio 1, Distribuidora Exemplo, Hortifrúti Demo…).
    - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview. */
 (function(){
@@ -283,9 +283,11 @@
         if(parcial&&!ehZera&&R()<0.25){if(teo>0)nao.push({insumoId:i.id,teorico:teo,trat:'mantido'});return;}
         if(teo<=0&&!ehZera)return;
         var cont=ehZera?0:r3(teo*rnd(0.955,1.01));if(i.uni==='un'||(i.tipo!=='preparado'&&insEmb(i)&&i.uni==='un'))cont=Math.round(cont);
-        var dif=r3(cont-teo);itens.push({insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*estCustoAtual(i))});});
+        var dif=r3(cont-teo),cu=estCustoAtual(i),it={insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*cu)};if(parcial)it.valorCont=r2(cont*cu);itens.push(it);});
       var c={id:uid(),data:data,arm:arm,itens:itens,obs:parcial?'Contagem de hoje (parte do estoque)':'Contagem de fim de mês',totalDif:r2(itens.reduce(function(s,x){return s+x.valorDif;},0)),por:'Colaborador 7',em:emISO(data,parcial?'09:40':'16:30')};
       if(nao.length)c.naoContados=nao;
+      /* a de hoje já guarda o total contado (como o app salva desde 04/12/2026); a de fim do mês passado fica sem, e a lista mostra a estimativa com "~" */
+      if(parcial)c.totalCont=r2(itens.reduce(function(s,x){return s+(x.valorCont||0);},0));
       itens.forEach(function(x){if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm:arm,origem:'contagem',refId:c.id,data:data,hora:parcial?'09:40':'16:30',motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
       DB.contagens.push(c);return c;}
 
@@ -293,6 +295,13 @@
     f.custosFixos=(f.custosFixos||[]).map(function(c){return Object.assign(c,{desde:YM0});});
     [['Internet e telefone',189,'Utilidades','Telefonia / Internet',8],['Dedetização',280,'Terceiros','Limpeza / Higiene',12],['Sistema do PDV',199,'Terceiros','Informática / TI',5],['IPTU (parcela)',420,'Despesas Prediais','IPTU',20]]
       .forEach(function(a,i){f.custosFixos.push({id:'mock-cf-'+(i+1),nome:a[0],valor:a[1],grupo:a[2],sub:a[3],diaVenc:a[4],desde:YM0,forma:'Boleto'});});
+
+    /* Custos Fixos foi arquivado (CUSTOS_FIXOS_ARQUIVADO no index.html) e o app não gera mais as contas do mês. A Demo mostra o que
+       um cliente de verdade tem: as contas CUSTO FIXO criadas antes do arquivamento continuam em Contas a Pagar (mesmo formato de gerarRecorrentesMes). */
+    function contasFixasMes(ym){f.contasPagar=f.contasPagar||[];f.recGerados=f.recGerados||{};var last=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+      (f.custosFixos||[]).forEach(function(c){var src='cf_'+c.id,k=src+'|'+ym;if(!(c.diaVenc>0)||f.recGerados[k]||(c.desde&&ym<c.desde)||(c.ate&&ym>c.ate))return;
+        f.contasPagar.push({id:uid(),descricao:c.nome||'Custo fixo',grupo:c.grupo||'Despesas Gerais',sub:c.sub||'',vencimento:ym+'-'+pad2(Math.min(last,Math.max(1,c.diaVenc))),valor:c.valor||0,pago:false,fromRec:src,mesRef:ym,forma:c.forma||''});
+        f.recGerados[k]=true;});}
 
     /* ---------- folha: 8 colaboradores CLT + sócio ---------- */
     var CARGOS=[['Cozinheiro(a) chefe','Cozinha',3800],['Cozinheiro(a)','Cozinha',2900],['Auxiliar de cozinha','Cozinha',2200],['Auxiliar de cozinha','Cozinha',2100],['Atendente de caixa','Salão',2050],['Garçom / garçonete','Salão',2150],['Estoquista','Estoque',2350],['Auxiliar de limpeza','Apoio',1850]];
@@ -311,7 +320,7 @@
     for(var d=INI;d<=HOJE;d=diasSoma(d,1)){
       var ym=ymDe(d),w=dow(d);
       if(ym!==mesAtual){mesAtual=ym;eiMes[ym]=eiMes[ym]!=null?eiMes[ym]:valorEstoque();
-        gerarRecorrentesMes(ym);(f.contasPagar||[]).forEach(function(c){if(c.mesRef===ym&&/Energia|Água|Gás/.test(c.descricao||''))c.valor=r2(c.valor*rnd(0.92,1.1));});
+        contasFixasMes(ym);(f.contasPagar||[]).forEach(function(c){if(c.mesRef===ym&&/Energia|Água|Gás/.test(c.descricao||''))c.valor=r2(c.valor*rnd(0.92,1.1));});
         folhaMes(ym);}
       /* receita do dia, um lançamento por meio */
       var mesIdx=MESES.indexOf(ym);var tot=RECEITA_DIA*FATOR_DIA[w]*(1+0.015*mesIdx)*rnd(0.9,1.1);receitaMes[ym]=(receitaMes[ym]||0)+tot;

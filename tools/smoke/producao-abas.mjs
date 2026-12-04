@@ -58,10 +58,10 @@ async function rodar(largura) {
     checa(sobra <= 1, `${L} ${onde}: rolagem lateral (${sobra}px)`);
   };
 
-  await pag.goto(BASE + "/", { waitUntil: "load" });   // 1ª visita monta o restaurante fictício
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview): 1ª visita monta o restaurante fictício
   await pag.waitForFunction(() => typeof DB === "object" && DB._previewMock, null, { timeout: 15000 }).catch(() => {});
   await espera(1500);
-  await pag.goto(BASE + "/#/estoque/producao", { waitUntil: "load" });
+  await pag.goto(BASE + "/#/estoque/producao", { waitUntil: "load" });   // demo: mesma sessão (restaurante fictício já montado)
   await espera(1200);
   const livro0 = await pag.evaluate(() => (DB.estoqueMov || []).length);
 
@@ -243,7 +243,7 @@ async function rodar(largura) {
   await pag.evaluate(() => history.back()); await espera(500);
   e = await pag.evaluate(() => ({ h: location.hash, aba: prodAba }));
   checa(e.h === "#/estoque/producao/porcionamento" && e.aba === "porcionamento", `${L}: voltar deu ${JSON.stringify(e)}`);
-  await pag.goto(BASE + "/#/estoque/producao/requisitado-x-devolvido", { waitUntil: "load" }); await espera(1200);
+  await pag.goto(BASE + "/#/estoque/producao/requisitado-x-devolvido", { waitUntil: "load" }); await espera(1200);   // demo: mesma sessão (restaurante fictício já montado)
   e = await pag.evaluate(() => ({ on: (document.querySelector("#view .prod-abas button.on") || {}).dataset?.aba, t: document.querySelector("#view").innerText }));
   checa(e.on === "comparacao" && /Requisitado × devolvido/.test(e.t), `${L}: endereço da aba Requisitado × devolvido abriu ${e.on}`);
   await lateral("requisitado × devolvido");
