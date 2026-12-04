@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2474 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2486 símbolos.
 
 ## nucleo
 
@@ -20,7 +20,7 @@ src/js/nucleo/02-roteador.js:94 ===== Menu lateral com subpáginas, subitens ocu
 src/js/nucleo/02-roteador.js: ROUTES:2 go:25 toggleSidebar:34 ROTA_SLUG:41 PROD_ABAS:43 PROD_ABA_DO_SLUG:44 ROTA_ABAS:46 rotaInv:49 ROTA_DO_SLUG:50 rotaLer:51 rotaAplicaAba:55 rotaHashDe:59 rotaModalAberto:63 rotaAppVisivel:64 rotaTelaVisivel:65 rotaUrl:68 rotaSt:69 rotaSairDoApp:70 rotaPush:75
 src/js/nucleo/02-roteador.js: rotaSoModalAntes:77 rotaSeta:78 ROTA_FIN_NOMES:79 rotaPodeTela:80 rotaIrTela:81 rotaTrilhaHTML:82 rotaNavAtualiza:89 NAV_SUB:102 ICO_CHEV:106 ICO_OLHO:107 ICO_OLHO_OFF:108 ICO_CADEADO:109 ICO_LAPIS:110 navLer:112 navGrava:113 navOcultosChave:114 navOcultos:115
 src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 navSubAtualiza:126 navSubAlterna:161 navEditar:162 navOcultoSet:163 navRestaurar:165 navSubClique:166 sideEscondido:182 sideAplica:183 sideAlterna:186 rotaSync:193 rotaModalVer:203 fecharTopo:208 normData:230 footNome:304
-src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 toggleTheme:310 TEMAS:314 TEMAS_OPCIONAIS:318 temaAtual:319 temaFonte:320 aplicarTema:321 temaEscolher:325 temaCardHtml:326 toastHtml:335 toast:336 modal:337 closeModal:338
+src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 temaPainel:311 temaApp:312 toggleTheme:313 TEMAS:317 TEMAS_OPCIONAIS:321 temaAtual:322 temaFonte:323 aplicarTema:324 temaEscolher:328 temaCardHtml:329 toastHtml:338 toast:339 modal:340 closeModal:341
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js:1 ===== AJUSTES DE INTERFACE
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: UX_SVG:7 UX_P:8 UX_EMOJI:22 UX_RE:23 UX_GEAR:24 uxIcones:25 uxTabelas:29 kpiFit:37 uxAplicar:44 uxAgendar:46 THF_ANIM:57 THF_RAIZ:58 thfCab:62 thfTabelas:66 thfOv:69 thfEhRolador:71 THF_CAMPOS:80 thfTemCampos:82 thfBarras:84 thfFundo:97
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: thfAjusta:98 thfFaixa:134 thfSombra:136 thfAgendar:143 uxConfirma:151 uxFinTop:162
@@ -288,27 +288,28 @@ src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projPortaoToggle
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projTplSeg:167 projTplAplicar:168 projRecConcluir:179 projRecPrazo:182 projRecCampo:183 projRecDel:184 projRecAdd:185 projRecAddSave:194 projRecorrentesHTML:197 projetoHTML:215 adminOverviewHTML:286
 src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:1 ===== GESTÃO DE PROJETOS · cockpit da carteira
 src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:13 ===== Painel Lidera → Início: a tela de entrada depois do login de admin/consultor.
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:60 ===== Painel: barra canônica. A mesma barra em TODAS as telas do painel (Início, Gestão, Client…
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:255 ===== Demandas do dia a dia, separadas do Plano de Guerra.
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GP_DIAS_ATENCAO:4 GP_AGUARDA:5 gpFaseParaTarefa:6 GP_TIPOS_REUNIAO:7 GP_DEF:10 gpPersist:12 HUB_ICO:16 hubContagem:23 hubSaudacao:25 hubCards:26 hubPrimeiroNome:35 hubHTML:37 adminConfigHTML:50 ADM_ICO:65 admOv:68 admTelaAtual:69
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: admNav:70 admPodeVoltar:71 admTopoHTML:72 admTopoAjusta:79 admTopoRender:84 admCabHTML:86 admCabModo:87 admTema:92 admIr:93 admVoltar:103 adminSetModo:110 gpDias:111 gpHa:112 gpEm:113 orgDeConsultor:117 orgDonoId:118 ehGrupo:121
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: grupoDe:122 grupoUnidades:125 unidadeVinculadaPorId:126 orgNomeExib:127 gpGrupo:128 donoNome:129 crmCarregar:130 gpCrm:135 gpReunioes:136 gpReunioesGrupo:137 crmSalvar:138 adminSaveOrgKeys:147 adminSaveKeys:153 gpI:157 GP_LINKS:178
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpLinksHTML:179 gpGcalLink:180 N8N_AGENDA_URL:187 GCAL_PADRAO_ID:188 GCAL_MODELO_DEF:189 gcalModelo:190 gcalAgendas:191 gpN8n:192 gpAgendasCarregar:198 gcalCorAgenda:203 gcalEmails:204 gcalChips:205 gcalMin:206 gcalHora:207
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gcalIniMudou:209 gcalFimMudou:210 gcalDuracao:211 gcalLerForm:212 gcalSalvarModelo:217 gcalFormHTML:219 gcalFormInit:248 gpAgendaGoogle:250 GP_QUEM:257 gpTarefasOp:258 gpOpNova:259 gpSubs:261 gpSubsInfo:262 gpOpPrazo:263 gpSubAbrir:265
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpSubToggle:266 gpSubsHTML:272 gpOpLinhas:276 gpOpCriarDeTexto:277 gpOpToggle:278 gpOpDel:279 gpOpAddRapido:280 gpOpQuem:282 gtSubsHTML:284 gtSubsLer:290 gtSubsDesenhar:291 gtSubAdd:292 gtSubDel:294 gtSubFeito:295 gpOpModal:296
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpOpSalvar:316 gpOpRowHTML:323 gpPlanoRowHTML:328 tarefasClienteHTML:333 gpTarefasHTML:343 gpAcaoTarefa:362 gpAplicarPlanoPadrao:367 gpInfo:374 GP_SIT:417 gpCarteira:418 gpFiltrar:419 gpSet:445 gpLimpar:446 gpAtalho:447 gpAbrir:448
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpVivo:450 gpToggleFiltros:452 gpStatsHTML:453 renderGestao:465 gpRenderResultados:503 gpSitTag:513 gpMotivosHTML:514 gpEtapaHTML:516 gpTarefaHTML:520 gpUltReuniaoHTML:526 gpProxReuniaoHTML:529 gpReunioesCelHTML:533 gpCardHTML:540
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpTabelaHTML:550 gpKanbanHTML:561 gpAgendaHTML:567 gpRefresh:598 gpConcluir:599 gpDesfazer:602 gpConfirmarReuniao:603 gpReuniaoModal:606 gpReuniaoDia:640 gpReuniaoPassos:642 grPassosInicial:645 grPassosLer:649 grPassosHTML:650
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: grPassosDesenhar:656 grPassoAdd:657 grPassoDel:659 grPassosColher:660 gpOpCriarItens:662 gpReuniaoModo:670 gpReuniaoSalvar:675 gpReuniaoDel:697 gpNotas:700 gpEtapaManual:702 gpHistBusca:705 gpContexto:707 gpTimelineHTML:709
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: reunioesHTML:729 gpExportCSV:746
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js:1 ===== Importar plano de projeto de um PDF
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: PROJ_RE_ETAPA:5 PROJ_RE_BULLET:6 PROJ_RE_DATA:7 PROJ_RE_LIXO:8 projPdfData:9 projPdfLimpa:13 projPdfEhEtapa:15 projPdfParsePLL:25 projPdfParse:48 projImportarPdf:70 projImportModal:77 projImpDelFase:102 projImpDelTarefa:103
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projImportAplicar:105 projToggle:117 projRespFase:120 projResp:127 projPrazo:128 projFeitoEm:129 projRename:130 projRenameFase:131 projDragStart:133 projDragEnd:134 projDragOver:135 projDragLeave:136 projReorderFases:137 projDropTask:138
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projDropFase:142 projDelFase:146 projDel:154 projAdd:155 projAddSave:165 formBox:169 showFormacaoAdmin:170 fecharFormacaoAdmin:179 renderFormAdmin:180 moduloEditorHTML:186 videoEditorHTML:197 formModField:215 formModMove:216
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: formModDel:217 formAddModulo:218 formAddVideo:219 formVidField:220 formVidYt:221 formVidMove:222 formVidDel:223 formAddMat:224 formMatField:225 formMatDel:226 formSaveSoon:227 formSaveNow:228 arquivarOrgDados:229 arquivarCliente:231
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: excluirCliente:244 clientesDe:251 novoCliente:252 doNovoCliente:271 vincularPerfil:289 donoModal:291 donoVincular:315 donoDesvincular:323 FLOW_API_BASE:329 apiModal:330 apiCopiar:351 apiGerar:352 apiRevogar:358 toggleStatus:363
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: admOrgAberta:365 admOrgLembra:366 abrirCliente:367 voltarAdmin:370 consBox:373 fecharConsultores:374 showConsultores:375 renderConsultores:383 verClientesCons:397 novoConsultor:398 doNovoConsultor:408 consEditarLimite:422 consRemover:424
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: demoFunc:429 demoFoto:430 buildDemoDados:439 DEMO_SPECS:465 criarDemos:622 atualizarDemos:632
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:98 ===== Painel: barra canônica. A mesma barra em TODAS as telas do painel (Início, Gestão, Client…
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:293 ===== Demandas do dia a dia, separadas do Plano de Guerra.
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GP_DIAS_ATENCAO:4 GP_AGUARDA:5 gpFaseParaTarefa:6 GP_TIPOS_REUNIAO:7 GP_DEF:10 gpPersist:12 HUB_ICO:16 hubContagem:23 hubSaudacao:25 isoSemana:29 hubAno:31 hubTempoHTML:33 hubCalNav:48 hubCalVai:49 hubCalTroca:51 hubCalHTML:52
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: hubCards:64 hubPrimeiroNome:73 hubHTML:75 adminConfigHTML:88 ADM_ICO:103 admOv:106 admTelaAtual:107 admNav:108 admPodeVoltar:109 admTopoHTML:110 admTopoAjusta:117 admTopoRender:122 admCabHTML:124 admCabModo:125 admTema:130 admIr:131
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: admVoltar:141 adminSetModo:148 gpDias:149 gpHa:150 gpEm:151 orgDeConsultor:155 orgDonoId:156 ehGrupo:159 grupoDe:160 grupoUnidades:163 unidadeVinculadaPorId:164 orgNomeExib:165 gpGrupo:166 donoNome:167 crmCarregar:168 gpCrm:173
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpReunioes:174 gpReunioesGrupo:175 crmSalvar:176 adminSaveOrgKeys:185 adminSaveKeys:191 gpI:195 GP_LINKS:216 gpLinksHTML:217 gpGcalLink:218 N8N_AGENDA_URL:225 GCAL_PADRAO_ID:226 GCAL_MODELO_DEF:227 gcalModelo:228 gcalAgendas:229
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpN8n:230 gpAgendasCarregar:236 gcalCorAgenda:241 gcalEmails:242 gcalChips:243 gcalMin:244 gcalHora:245 gcalIniMudou:247 gcalFimMudou:248 gcalDuracao:249 gcalLerForm:250 gcalSalvarModelo:255 gcalFormHTML:257 gcalFormInit:286
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpAgendaGoogle:288 GP_QUEM:295 gpTarefasOp:296 gpOpNova:297 gpSubs:299 gpSubsInfo:300 gpOpPrazo:301 gpSubAbrir:303 gpSubToggle:304 gpSubsHTML:310 gpOpLinhas:314 gpOpCriarDeTexto:315 gpOpToggle:316 gpOpDel:317 gpOpAddRapido:318
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpOpQuem:320 gtSubsHTML:322 gtSubsLer:328 gtSubsDesenhar:329 gtSubAdd:330 gtSubDel:332 gtSubFeito:333 gpOpModal:334 gpOpSalvar:354 gpOpRowHTML:361 gpPlanoRowHTML:366 tarefasClienteHTML:371 gpTarefasHTML:381 gpAcaoTarefa:400
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpAplicarPlanoPadrao:405 gpInfo:412 GP_SIT:455 gpCarteira:456 gpFiltrar:457 gpSet:483 gpLimpar:484 gpAtalho:485 gpAbrir:486 gpVivo:488 gpToggleFiltros:490 gpStatsHTML:491 renderGestao:503 gpRenderResultados:541
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js:1 ===== Gestão de projetos: rolagem dentro da área de dados. No computador, a caixa [data-gp-rol]…
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js:263 ===== Importar plano de projeto de um PDF
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: gpPagHTML:5 gpPagIr:9 gpRolAjusta:10 gpSitTag:24 gpMotivosHTML:25 gpEtapaHTML:27 gpTarefaHTML:31 gpUltReuniaoHTML:37 gpProxReuniaoHTML:40 gpReunioesCelHTML:44 gpCardHTML:51 gpTabelaHTML:61 gpKanbanHTML:73 gpAgendaHTML:79 gpRefresh:110
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: gpConcluir:111 gpDesfazer:114 gpConfirmarReuniao:115 gpReuniaoModal:118 gpReuniaoDia:152 gpReuniaoPassos:154 grPassosInicial:157 grPassosLer:161 grPassosHTML:162 grPassosDesenhar:168 grPassoAdd:169 grPassoDel:171 grPassosColher:172
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: gpOpCriarItens:174 gpReuniaoModo:182 gpReuniaoSalvar:187 gpReuniaoDel:209 gpNotas:212 gpEtapaManual:214 gpHistBusca:217 gpContexto:219 gpTimelineHTML:221 reunioesHTML:241 gpExportCSV:258 PROJ_RE_ETAPA:267 PROJ_RE_BULLET:268
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: PROJ_RE_DATA:269 PROJ_RE_LIXO:270 projPdfData:271 projPdfLimpa:275 projPdfEhEtapa:277 projPdfParsePLL:287 projPdfParse:310 projImportarPdf:332 projImportModal:339 projImpDelFase:364 projImpDelTarefa:365 projImportAplicar:367
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: projToggle:379 projRespFase:382 projResp:389 projPrazo:390 projFeitoEm:391 projRename:392 projRenameFase:393 projDragStart:395 projDragEnd:396 projDragOver:397 projDragLeave:398 projReorderFases:399 projDropTask:400 projDropFase:404
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: projDelFase:408 projDel:416 projAdd:417 projAddSave:427 formBox:431 showFormacaoAdmin:432 fecharFormacaoAdmin:441 renderFormAdmin:442 moduloEditorHTML:448 videoEditorHTML:459 formModField:477 formModMove:478 formModDel:479
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: formAddModulo:480 formAddVideo:481 formVidField:482 formVidYt:483 formVidMove:484 formVidDel:485 formAddMat:486 formMatField:487 formMatDel:488 formSaveSoon:489 formSaveNow:490 arquivarOrgDados:491 arquivarCliente:493 excluirCliente:506
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: clientesDe:513 novoCliente:514 doNovoCliente:533 vincularPerfil:551 donoModal:553 donoVincular:577 donoDesvincular:585 FLOW_API_BASE:591 apiModal:592 apiCopiar:613 apiGerar:614 apiRevogar:620 toggleStatus:625 admOrgAberta:627
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: admOrgLembra:628 abrirCliente:629 voltarAdmin:632 consBox:635 fecharConsultores:636 showConsultores:637 renderConsultores:645 verClientesCons:659 novoConsultor:660 doNovoConsultor:670 consEditarLimite:684 consRemover:686 demoFunc:691
+src/js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js: demoFoto:692 buildDemoDados:701 DEMO_SPECS:727 criarDemos:884 atualizarDemos:894
 
 ## dados
 
@@ -320,26 +321,26 @@ src/dados/POP_DEFAULTS.js: POP_DEFAULTS:1
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:1 ===== CELULAR: a maioria dos clientes usa o Flow pelo telefone
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:94 ===== Auth / Admin
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:118 ===== Painel: barra canônica, cabeçalho de página e faixa de submenu
-src/css/02-celular-a-maioria-dos-clientes-usa-o.css:176 ===== Painel Lidera → Início: fundo orbital e cards amplos
-src/css/02-celular-a-maioria-dos-clientes-usa-o.css:248 ===== marca Flow + botão de tema
-src/css/02-celular-a-maioria-dos-clientes-usa-o.css:260 ===== TEMA ESCURO
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:1 ===== UX v2, polimento premium
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:176 ===== Ficha técnica, modal em 2 painéis
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:247 ===== Impressão da ficha técnica
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:279 ===== Impressão da planilha de desperdícios
-src/css/04-gestao-de-projetos-admin-componentes-do.css:1 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
-src/css/04-gestao-de-projetos-admin-componentes-do.css:207 ===== Parâmetros
-src/css/04-gestao-de-projetos-admin-componentes-do.css:237 ===== Dashboard
-src/css/04-gestao-de-projetos-admin-componentes-do.css:297 ===== Buffet do dia
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:1 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:71 ===== Mapa do Buffet: bancada escura e cubas de inox
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:156 ===== Programação da semana
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:177 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:256 ===== TEMA VISUAL OPCIONAL
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:295 ===== base comum às 3 direções
-src/css/06-1-noite-de-gala-carro-chefe.css:1 ===== 1. NOITE DE GALA
-src/css/06-1-noite-de-gala-carro-chefe.css:159 ===== 2. LINHO
-src/css/06-1-noite-de-gala-carro-chefe.css:228 ===== 3. MARINHO MODERNO
-src/css/06-1-noite-de-gala-carro-chefe.css:290 ===== paleta de dados
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:1 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:86 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:189 ===== Painel Lidera → Início: fundo orbital e cards amplos
+src/css/03-marca-flow-botao-de-tema.css:1 ===== marca Flow + botão de tema
+src/css/03-marca-flow-botao-de-tema.css:13 ===== TEMA ESCURO
+src/css/03-marca-flow-botao-de-tema.css:203 ===== UX v2, polimento premium
+src/css/04-ficha-tecnica-modal-em-2-paineis.css:1 ===== Ficha técnica, modal em 2 painéis
+src/css/04-ficha-tecnica-modal-em-2-paineis.css:72 ===== Impressão da ficha técnica
+src/css/04-ficha-tecnica-modal-em-2-paineis.css:104 ===== Impressão da planilha de desperdícios
+src/css/04-ficha-tecnica-modal-em-2-paineis.css:281 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
+src/css/05-parametros-painel-de-configuracoes.css:1 ===== Parâmetros
+src/css/05-parametros-painel-de-configuracoes.css:31 ===== Dashboard
+src/css/05-parametros-painel-de-configuracoes.css:91 ===== Buffet do dia
+src/css/05-parametros-painel-de-configuracoes.css:145 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/05-parametros-painel-de-configuracoes.css:215 ===== Mapa do Buffet: bancada escura e cubas de inox
+src/css/05-parametros-painel-de-configuracoes.css:300 ===== Programação da semana
+src/css/06-ajustes-de-interface-19-11-2026-celular.css:1 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
+src/css/06-ajustes-de-interface-19-11-2026-celular.css:80 ===== TEMA VISUAL OPCIONAL
+src/css/06-ajustes-de-interface-19-11-2026-celular.css:119 ===== base comum às 3 direções
+src/css/06-ajustes-de-interface-19-11-2026-celular.css:162 ===== 1. NOITE DE GALA
+src/css/07-2-linho.css:1 ===== 2. LINHO
+src/css/07-2-linho.css:70 ===== 3. MARINHO MODERNO
+src/css/07-2-linho.css:132 ===== paleta de dados
+src/css/07-2-linho.css:154 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
+src/css/07-2-linho.css:239 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
