@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2469 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2479 símbolos.
 
 ## nucleo
 
@@ -184,11 +184,12 @@ src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: NOTA_TIPOS:6 eh
 src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: permutaFormaNome:69 permutaTem:70 permutaSaldos:71 permutaSaldoDe:75 lmPermutaRefresh:77 lmPermutaOk:88 permutaLancar:90 finPermutas:94
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:1 ===== CONTROLE DE CMV
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:15 ===== Controle de CMV: cálculo aberto e comparação de contagens
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:99 ===== CONTROLE DE DESPERDÍCIOS
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: MESES_PT:2 semanaISO:3 fmtDataBR:4 cmvRegAberta:8 cmvRegCalc:9 cmvRegsFechadas:12 cmvCls:13 cmvClsCor:14 cmvSelId:17 cmvIrCalc:18 cmvCalcCardHTML:20 CMV_CMP_N:40 cmvCmpContagens:41 cmvCustoNaData:43 cmvContQtd:44 cmvCmpDados:46
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpSet:71 cmvCmpCardHTML:72 DESP_MOTIVOS:100 despCurYM:102 fichaDom:103 despUnitItem:104 despItensFlat:111 despNome:115 despSearch:116 despPick:120 despRefresh:121 despAddItem:123 despDelDraft:128 renderDespDraft:129
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: registrarDesperdicio:140 delDesperdicio:146 despMotivosModal:147 despMotivosRows:155 despAddMotivo:156 despDelMotivo:157 viewDesperdicio:158 imprimirDesperdicio:205 viewCMV:224 cmvChartAjusta:299 editCmvReg:303 cmvAutoRefresh:340
-src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: updCmvPrev:349 saveCmvReg:359 delCmvReg:366
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:98 ===== CONTROLE DE DESPERDÍCIOS
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:222 ===== Controle de CMV: mesmo padrão da Lista de Compras. Subabas →
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: MESES_PT:2 semanaISO:3 fmtDataBR:4 cmvRegAberta:8 cmvRegCalc:9 cmvRegsFechadas:12 cmvCls:13 cmvClsCor:14 cmvSelId:17 cmvCalcCardHTML:19 CMV_CMP_N:39 cmvCmpContagens:40 cmvCustoNaData:42 cmvContQtd:43 cmvCmpDados:45 cmvCmpSet:70
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpCardHTML:71 DESP_MOTIVOS:99 despCurYM:101 fichaDom:102 despUnitItem:103 despItensFlat:110 despNome:114 despSearch:115 despPick:119 despRefresh:120 despAddItem:122 despDelDraft:127 renderDespDraft:128 registrarDesperdicio:139
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: delDesperdicio:145 despMotivosModal:146 despMotivosRows:154 despAddMotivo:155 despDelMotivo:156 viewDesperdicio:157 imprimirDesperdicio:204 CMV_EVO_N:229 cmvMesesAtras:230 cmvPerRange:232 cmvNoPer:238 CMV_PER_NOMES:239 cmvPerTxt:240
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvPerSet:242 cmvPerData:243 cmvAbaSet:244 cmvClsSet:245 cmvPerHTML:247 cmvKpisHTML:256 viewCMV:275 editCmvReg:331 cmvAutoRefresh:368 updCmvPrev:377 saveCmvReg:387 delCmvReg:394
 src/js/compras-estoque/04-estoque-compras.js:1 ===== ESTOQUE & COMPRAS
 src/js/compras-estoque/04-estoque-compras.js:17 ===== PORCIONADOS NO ESTOQUE
 src/js/compras-estoque/04-estoque-compras.js:168 ===== LISTA DE COMPRAS: decisão de quem compra
@@ -326,16 +327,16 @@ src/css/03-ux-v2-polimento-premium-gradientes-navy.css:297 ===== Impressão da p
 src/css/04-gestao-de-projetos-admin-componentes-do.css:1 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
 src/css/04-gestao-de-projetos-admin-componentes-do.css:207 ===== Parâmetros
 src/css/04-gestao-de-projetos-admin-componentes-do.css:237 ===== Dashboard
-src/css/04-gestao-de-projetos-admin-componentes-do.css:297 ===== Buffet do dia
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:1 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:71 ===== Mapa do Buffet: bancada escura e cubas de inox
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:156 ===== Programação da semana
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:177 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:258 ===== TEMA VISUAL OPCIONAL
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:297 ===== base comum às 3 direções
-src/css/06-1-noite-de-gala-carro-chefe.css:1 ===== 1. NOITE DE GALA
-src/css/06-1-noite-de-gala-carro-chefe.css:159 ===== 2. LINHO
-src/css/06-1-noite-de-gala-carro-chefe.css:228 ===== 3. MARINHO MODERNO
-src/css/06-1-noite-de-gala-carro-chefe.css:290 ===== paleta de dados
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:1 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
-src/css/07-menu-lateral-subpaginas-estilo-vercel.css:86 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
+src/css/05-buffet-do-dia-registro-diario-abertura.css:1 ===== Buffet do dia
+src/css/05-buffet-do-dia-registro-diario-abertura.css:55 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/05-buffet-do-dia-registro-diario-abertura.css:125 ===== Mapa do Buffet: bancada escura e cubas de inox
+src/css/05-buffet-do-dia-registro-diario-abertura.css:210 ===== Programação da semana
+src/css/05-buffet-do-dia-registro-diario-abertura.css:231 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:1 ===== TEMA VISUAL OPCIONAL
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:40 ===== base comum às 3 direções
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:83 ===== 1. NOITE DE GALA
+src/css/06-tema-visual-opcional-45-prototipo-de-3.css:241 ===== 2. LINHO
+src/css/07-3-marinho-moderno.css:1 ===== 3. MARINHO MODERNO
+src/css/07-3-marinho-moderno.css:63 ===== paleta de dados
+src/css/07-3-marinho-moderno.css:85 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
+src/css/07-3-marinho-moderno.css:170 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
