@@ -177,7 +177,12 @@ async function compararModo(largura, modo) {
     checa(ra.fontes === 0, `${nome}: carregou fonte do tema sem ninguém escolher`);
     checa(/^'?Inter/.test(ra.token), `${nome}: na aparência Atual o --font-num deveria ser Inter (${ra.token})`);
     checa(ra.linhas.length === rb.linhas.length, `${nome}: ${ra.linhas.length} elementos aqui, ${rb.linhas.length} na main`);
-    const ehNum = new Set(ra.num);
+    // sem serifa (03/12/2026): o que na main sai em serifa (títulos em Fraunces) passa a sair em sans; nesses
+    // elementos a fonte e a caixa do texto podem mudar, como nos números, e o print os esconde nas duas páginas
+    const famI = PROPS.indexOf("font-family") + 1;
+    const exSerifa = rb.linhas.map((m, k) => (m && SERIFA.test(m[famI]) && ra.linhas[k] && !SERIFA.test(ra.linhas[k][famI]) ? k : -1)).filter((k) => k >= 0);
+    const ehNum = new Set([...ra.num, ...exSerifa]);
+    ra.linhas.forEach((l, k) => checa(!SERIFA.test(l[famI]), `${nome}: ${l[0]} ainda em serifa (${l[famI]})`));
     const difs = [];
     ra.linhas.forEach((l, k) => {
       const m = rb.linhas[k]; if (!m) return;
@@ -197,7 +202,7 @@ async function compararModo(largura, modo) {
     });
     nums += ra.num.length;
     if (tela === "dashboard" && largura === 1280 && modo === "light") { await a.pag.screenshot({ path: join(PRINTS, "fonte-atual-dashboard-depois.png") }); await b.pag.screenshot({ path: join(PRINTS, "fonte-atual-dashboard-antes.png") }); }
-    await esconder(a.pag, ra.num); await esconder(b.pag, ra.num);
+    await esconder(a.pag, [...ehNum]); await esconder(b.pag, [...ehNum]);
     const pa = await a.pag.screenshot(), pb = await b.pag.screenshot();
     const npx = await difPixels(pa, pb);
     checa(npx <= PIX_TOL, `${nome}: fora dos números, o print difere da main (${npx === Infinity ? "tamanho diferente" : npx + " pixels; tolerância " + PIX_TOL})`);

@@ -9,6 +9,7 @@ Junta os arquivos na ordem de `src/index.parts` (um caminho por linha, relativo 
 src/; linha vazia e linha começando com # são ignoradas), byte a byte: não acrescenta
 nem tira nenhum caractere, nem quebra de linha. Falha se faltar um arquivo da lista
 ou se houver arquivo em src/ que a lista não cita (código que sumiria do app).
+Montando o index.html do repo, grava também o MAPA.md da raiz (tools/mapa.py); --mapa escolhe outro.
 
 Só usa a biblioteca padrão do Python 3.
 """
@@ -79,14 +80,29 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--src", default=str(RAIZ / "src"), help="pasta das partes (padrão: src/)")
     ap.add_argument("--saida", default=str(RAIZ / "index.html"), help="arquivo gerado (padrão: index.html)")
+    ap.add_argument("--mapa", default=None,
+                    help="onde gravar o MAPA.md (padrão: MAPA.md da raiz, só quando a saída é o index.html do repo)")
     args = ap.parse_args(argv)
     try:
-        dados = montar(Path(args.src))
-        Path(args.saida).write_bytes(dados)
-    except (ErroMontagem, OSError) as e:
+        src = Path(args.src)
+        dados = montar(src)
+        saida = Path(args.saida)
+        # MAPA.md (#201), com as linhas das partes de src/: só para o index.html do repo ou com --mapa
+        mapa_arq = Path(args.mapa) if args.mapa else (
+            RAIZ / "MAPA.md" if saida.resolve() == (RAIZ / "index.html").resolve() else None
+        )
+        texto_mapa = None
+        if mapa_arq is not None:
+            import mapa  # aqui dentro: mapa.py importa cortar.py, que importa este arquivo
+            texto_mapa = mapa.gerar_mapa([(p, (src / p).read_bytes()) for p in ler_indice(src)])
+        saida.write_bytes(dados)
+        if texto_mapa is not None:
+            mapa_arq.write_bytes(texto_mapa.encode("utf-8"))
+    except (ErroMontagem, OSError, UnicodeDecodeError) as e:
         print(f"montar.py: ERRO: {e}", file=sys.stderr)
         return 1
-    print(f"montar.py: {args.saida} montado ({len(dados)} bytes)")
+    extra = f" e {mapa_arq}" if texto_mapa is not None else ""
+    print(f"montar.py: {args.saida} montado ({len(dados)} bytes){extra}")
     return 0
 
 

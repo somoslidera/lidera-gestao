@@ -145,7 +145,7 @@
       nomes[uid]=ui===0?'Sócio '+(oi+1):ui===1?'Colaborador '+(oi+1):'Gerente Demo '+(oi+1);
       var ap=aparelhos[(oi+ui)%aparelhos.length];
       for(var d=59;d>=0;d--){if(rnd()>=(d<31?pu[0]:pu[1]))continue;   // 31: o dia 30 cai metade na janela dos últimos 30 dias
-        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay();if(wd===1&&rnd()<.6)continue;   // segunda mais fraca
+        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay(),rSeg=rnd();if(wd===1&&rSeg<.6)continue;   // segunda mais fraca; o sorteio roda todo dia, senão o dia da semana de hoje muda a sequência inteira (e o smoke uso falhava às quintas e sextas, #164)
         var n=3+Math.floor(rnd()*6);
         var h0=ui===0?(rnd()<.5?9:20):ui===1?(rnd()<.6?14:10):(rnd()<.5?11:16);
         for(var k=0;k<n;k++){var h=Math.min(23,h0+Math.floor(rnd()*3)),m=Math.floor(rnd()*60);var t=dia.getTime()+h*3600000+m*60000;if(t>Date.now())t=Date.now()-(n-k)*60000;
@@ -262,7 +262,7 @@
     '#fsimBg{position:fixed;inset:0;z-index:1160;background:rgba(16,32,63,.35)}',
     '#fsimPainel{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100vw;z-index:1170;background:#fff;color:#1b2540;box-shadow:-8px 0 30px rgba(16,32,63,.25);display:flex;flex-direction:column;font:13px/1.4 Inter,system-ui,sans-serif}',
     '#fsimPainel .fs-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e6e8ef}',
-    '#fsimPainel .fs-h b{font:700 16px/1.2 Fraunces,Georgia,serif;color:#1D3573}',
+    '#fsimPainel .fs-h b{font:700 16px/1.2 Inter,system-ui,sans-serif;color:#1D3573}',
     '#fsimPainel .fs-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:#5b6478;padding:4px 8px}',
     '#fsimPainel .fs-c{overflow-y:auto;padding:12px 16px 24px;flex:1}',
     '#fsimPainel .fs-aviso{background:#fdf3e1;border:1px solid #e9c98d;color:#7a4b06;border-radius:10px;padding:8px 10px;font-weight:600;margin-bottom:12px}',

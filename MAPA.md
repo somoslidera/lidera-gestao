@@ -1,0 +1,341 @@
+# MAPA do código do Flow
+
+Gerado por `python3 tools/mapa.py` a partir do corte do `index.html` em `src/` (#201). Não edite à mão.
+Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um banner de seção na
+linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
+Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
+`index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
+`src/dados/` (textos fixos) aparece só pelo nome. 2469 símbolos.
+
+## nucleo
+
+src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js:1 ===== LIDERA GESTÃO v2, gestão financeira p/ restaurante
+src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js:131 ===== MOTOR DE CÁLCULO
+src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js: STORE_KEY:5 fmtBRL:6 fmtN:7 fmtPct:8 fmtMoneyInput:10 fmtUnitInput:12 lmVunInput:13 lmVunBlur:14 moneyMask:15 moneyVal:16 uid:17 $:18 clamp:19 UNIDADES:21 BASE:22 TO_BASE:23 USYM:24 BSYM:25 ULABEL:26 uSym:27 bSym:28 DEF_CAT_INSUMO:29
+src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js: DEF_CAT_PRATO:30 CAT_INSUMO:31 dbCats:32 ordPt:33 catPratoEmUso:34 catPratoSync:35 catList:36 isCatPadrao:37 subOptionsCMV:38 catOptions:39 fornOptions:40 fornDatalist:41 ensureFornecedor:42 load:45 save:46 saveNow:48 seed:60
+src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js: custoInsumoBase:132
+src/js/nucleo/02-roteador.js:1 ===== ROTEADOR
+src/js/nucleo/02-roteador.js:35 ===== Endereço por tela e voltar/avançar do navegador
+src/js/nucleo/02-roteador.js:94 ===== Menu lateral com subpáginas, subitens ocultáveis e menu escondido no computador
+src/js/nucleo/02-roteador.js: ROUTES:2 go:25 toggleSidebar:34 ROTA_SLUG:41 PROD_ABAS:43 PROD_ABA_DO_SLUG:44 ROTA_ABAS:46 rotaInv:49 ROTA_DO_SLUG:50 rotaLer:51 rotaAplicaAba:55 rotaHashDe:59 rotaModalAberto:63 rotaAppVisivel:64 rotaTelaVisivel:65 rotaUrl:68 rotaSt:69 rotaSairDoApp:70 rotaPush:75
+src/js/nucleo/02-roteador.js: rotaSoModalAntes:77 rotaSeta:78 ROTA_FIN_NOMES:79 rotaPodeTela:80 rotaIrTela:81 rotaTrilhaHTML:82 rotaNavAtualiza:89 NAV_SUB:102 ICO_CHEV:106 ICO_OLHO:107 ICO_OLHO_OFF:108 ICO_CADEADO:109 ICO_LAPIS:110 navLer:112 navGrava:113 navOcultosChave:114 navOcultos:115
+src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 navSubAtualiza:126 navSubAlterna:161 navEditar:162 navOcultoSet:163 navRestaurar:165 navSubClique:166 sideEscondido:182 sideAplica:183 sideAlterna:186 rotaSync:193 rotaModalVer:203 fecharTopo:208 normData:230 footNome:304
+src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 toggleTheme:310 TEMAS:314 TEMAS_OPCIONAIS:318 temaAtual:319 temaFonte:320 aplicarTema:321 temaEscolher:325 temaCardHtml:326 toastHtml:335 toast:336 modal:337 closeModal:338
+src/js/nucleo/03-ajustes-de-interface-19-11-2026.js:1 ===== AJUSTES DE INTERFACE
+src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: UX_SVG:7 UX_P:8 UX_EMOJI:22 UX_RE:23 UX_GEAR:24 uxIcones:25 uxTabelas:29 kpiFit:37 uxAplicar:44 uxAgendar:46 THF_ANIM:57 THF_RAIZ:58 thfCab:62 thfTabelas:66 thfOv:69 thfEhRolador:71 THF_CAMPOS:80 thfTemCampos:82 thfBarras:84 thfFundo:97
+src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPresas:114 lcFunilAltura:120 abasAltPara:127 thfAjusta:131 thfFaixa:167 thfSombra:169 thfAgendar:176 uxConfirma:184 uxFinTop:195
+src/js/nucleo/04-helpers.js:1 ===== HELPERS
+src/js/nucleo/04-helpers.js:5 ===== SAAS: AUTH + NUVEM + ADMIN
+src/js/nucleo/04-helpers.js:23 ===== Notificações internas. Ficam no JSON do restaurante; cada sessão puxa a nuvem a cada 45 s.
+src/js/nucleo/04-helpers.js:285 ===== Mesclagem 3-way
+src/js/nucleo/04-helpers.js: filtrarLinhas:2 emptyState:3 SUPA_URL:6 pode:10 podeArea:12 meusSetores:13 setorPermitido:14 podeIdeal:16 souDoPrincipal:17 podeVerValores:19 armazensPermitidos:20 quemSou:21 meuEmail:22 notifs:25 notificar:26 notifParaMim:28 notifMinhas:31 notifLida:32 renderBell:33
+src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOTIF_AREAS:43 notifIco:44 notifSwitchHTML:47 notifItemHTML:49 bellListaHTML:51 NTF_MOV:57 ntfSaiDaLista:59 ntfSome:60 ntfSwipeInit:64 notifQuando:73 pgWrap:76 prLimpo:77 prEnxuga:79 prVazios:87 estPosImprimir:89
+src/js/nucleo/04-helpers.js: imprimirTela:120 ddMais:163 ddToggle:164 ddFora:165 ddFechar:166 topFit:172 topFitAgenda:196 topFitIniciar:197 bellToggle:201 bellFora:202 bellLerTodas:204 bellRedesenha:211 bellVerTodas:212 notifDiaRot:215 notifListaFiltrada:216 notifListaInner:219 notifListaPag:222
+src/js/nucleo/04-helpers.js: viewNotificacoes:223 bellMarcar:233 bellDesmarcarTodas:237 bellAbrir:238 iniciarPoll:246 cloudPoll:248 cloudPollUma:249 emptyDB:259 dbDaOrg:261 localBackupKey:262 setSaveStatus:263 pushCloud:277 _cloneDB:286 _eq:287 _isRec:288 _isIdMap:289 _mergeArr:290 _mergeUnion:304
+src/js/nucleo/04-helpers.js: _mergeObj:309 merge3:317 cloudCommit:324 cloudFlush:342 scheduleRetry:353 avisarConflito:358 conflitoRecarregar:369 conflitoSobrescrever:370 reRenderVista:378 chamarFn:384 bootApp:387 afterAuth:394 entrarClienteRouter:407 showUnidades:419 abrirUnidade:429 acessoLogin:434
+src/js/nucleo/04-helpers.js: entrarComoCliente:438 checarBackupPendente:474 descartarBackup:488 restaurarBackup:489 aplicarAcessoMembro:495 OLHO_ICO:505 senhaCampo:508 senhaOlhoSegura:511 senhaOlhoEstado:512 senhaOlho:513 senhaEsconder:518 LOGIN_ARTE:529 authHTML:533 authBox:541 showLogin:542
+src/js/nucleo/04-helpers.js: hideLogin:552 authErr:553 doLogin:554 doSignup:556 sairConfirma:560 logout:564 secMsg:567 trocarSenha:569 telaEsqueci:583 doEsqueci:594 telaNovaSenha:607 doNovaSenha:617 telaMensagem:628 bannerCloud:631 adminBox:635 hideAdmin:636 withDB:637
+src/js/nucleo/05-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
+src/js/nucleo/05-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
+src/js/nucleo/05-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 verAtualizar:70 verAviso:71 NOVIDADES:77 novChave:89 novVista:90 novFechar:91 novChecar:92
+src/js/nucleo/06-rascunho-no-aparelho-e-tela-estavel-29.js:1 ===== Rascunho no aparelho e tela estável
+src/js/nucleo/06-rascunho-no-aparelho-e-tela-estavel-29.js: RASC_DIAS:8 RASC_FEM:9 RASC_NOMES:10 rascUsuario:11 rascOrg:12 rascChave:13 rascLer:14 rascLimpar:15 rascNaoTerminado:16 RASC_ULT:17 rascPreenchido:18 rascEstado:20 rascResumo:34 rascQuando:43 rascTick:46 rascBarHTML:52 rascOferecerModal:53
+src/js/nucleo/06-rascunho-no-aparelho-e-tela-estavel-29.js: rascContinuar:56 rascAvisoInicial:80 telaEmAndamento:91 telaRedesenhar:99 telaAvisoNovidades:103 telaDepoisDaNuvem:107
+
+## cardapio-producao
+
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js:1 ===== REVENDA: produto vendido como chega.
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js:98 ===== CANAIS DE VENDA
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: REV_DOSE_RE:9 revendaNomeQtd:10 embNomeQtd:17 revendaQtdBase:25 revendaSemConteudo:26 revendaComps:27 fRev:29 fichaDoseDe:30 fichaDoseCandidata:32 revendaDoseNome:33 revendaDoseSync:34 fichaRevendaDe:45 fichaRevendaCandidata:47
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: revendaSync:48 revendaDesfazer:57 revendaNormalizar:58 updRevenda:66 updDose:76 custoFicha:81 custoProduto:84 pesoFichaKg:87 custoPorKgFicha:91 impostoVarPct:95 impostoMensal:96 regimeLabel:97 CANAIS_MAX:103 canaisVenda:104
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: canalPorId:105 canalMix:106 canalTaxa:107 mixDelivery:108 mixBalcao:109 precoDoCanal:110 metricasCanal:111 metricasFicha:123 cmvAlvoRef:140 cmvUpRef:141 cmvClasse:142 cmvCorRef:143 healthFicha:144 fichasVendaveis:145
+src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: INSS_FAIXAS_2026:147 inssFaixas:148 inssProgressivo:149 folhaCampos:152 funcExtras:153 custoFuncionario:157 PROV_13:176 folhaTotal:177 custoSocio:178 proLaboreTotal:179 custosEstruturais:180 custosFixosTotais:191
+src/js/cardapio-producao/02-fichas-tecnicas.js:1 ===== FICHAS TÉCNICAS
+src/js/cardapio-producao/02-fichas-tecnicas.js:101 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
+src/js/cardapio-producao/02-fichas-tecnicas.js:136 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
+src/js/cardapio-producao/02-fichas-tecnicas.js:260 ===== FICHA MODULAR
+src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:46 subprodLotePreps:48 subprodLoteVisivel:49 subprodLoteVisiveis:50 subprodLoteFora:52 subprodLoteAbrir:54 subprodLoteModal:55 subprodLoteToggle:66 subprodLoteFiltrar:68 subprodLoteMarcar:70 subprodLoteMudancas:72
+src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:73 subprodLoteAplicar:75 fichasArmLoteModal:88 fichasArmLoteVisiveis:98 fichasArmLoteMarcar:99 fichasArmLoteAplicar:100 FC_HUES:104 fcHue:105 fcFotoOk:107 fcFotoHTML:108 fcNumHTML:110 fcActsHTML:111 fichaImprimirCard:113
+src/js/cardapio-producao/02-fichas-tecnicas.js: fichaNovaCard:114 fichaCard:116 prepPorcao:139 prepPlural:140 prepPorcoesDe:141 prepPorcaoTxt:142 prepCustoPorcao:143 preparadoCard:144 duplicarFicha:161 filtrarCards:162 novoPreparado:163 prepTab:164 updPrepPreview:165 fxResumo:172 editPreparado:174
+src/js/cardapio-producao/02-fichas-tecnicas.js: renderRendForn:242 savePreparado:245 duplicarPreparado:258 opcaoCusto:263 custoLink:264 custoModular:265 linkOpts:269 modOptRow:270 modularModalHTML:279 editModular:307 modRerender:312 modUpdCusto:313 modAddModulo:314 modDelModulo:315 modAddOpcao:316
+src/js/cardapio-producao/02-fichas-tecnicas.js: modDelOpcao:317 modSetPadrao:318 modToggleLink:319 saveModular:323 modularFichaCard:327 duplicarModular:340 delModular:341 simularPreco:343 simRecalc:363 fichaAOA:379 baixarModeloFichas:387 exportFichas:392 importarFichas:397 aplicarImportFichas:401
+src/js/cardapio-producao/02-fichas-tecnicas.js: editFicha:420 fichaTab:505 renderFichaFoto:510 fichaFoto:513 nNum:517 renderInsumosPanel:518 fichaCompQty:560 fichaCompUnit:565 fichaInsumoSearch:566 addCompById:573 toggleNovoInsumo:575 salvarNovoInsumoFicha:592 renderModoList:600 addModo:606
+src/js/cardapio-producao/02-fichas-tecnicas.js: fichaCustoAtual:607 recalcFicha:608 coletarPrecosCanais:640 coletarFichaForm:644 saveFicha:652 delFicha:657 imprimirFicha:658 imprimirPreparado:689
+src/js/cardapio-producao/03-engenharia-de-menu.js:1 ===== ENGENHARIA DE MENU
+src/js/cardapio-producao/03-engenharia-de-menu.js: engSetCat:7 engSetModo:8 classificar:9 ENG_COR:26 ENG_GLYPH:27 ENG_GUIA:28 ENG_GUIA_MC:29 ENG_QUAD_CMV:30 ENG_QUAD_MC:31 engTag:32 viewEngenharia:33
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js:1 ===== MAPA DO BUFFET
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js:129 ===== BUFFET DO DIA
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: CMV_ALVO_BUFFET:2 custoPorKgItem:4 buffetData:9 buffetNormCubas:26 cubaHTML:28 buffetArea:29 buffetLegenda:30 prMapa:32 cubaCol:35 viewBuffet:39 buffetAddCuba:103 buffetUpdCuba:107 buffetDelCuba:108 buffetRot:109
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: buffetDeselect:110 buffetCubaDown:111 buffetCubaMove:118 buffetCubaUp:124 BD_SEM:138 bdDias:139 bdCurData:140 bdIso:141 bdIsoAdd:142 bdSem:143 bdCurto:144 bdN:145 bdInp:146 bdKg:147 bdKgN:148 bdPct:149 bdHtml:150 bdNumIn:152
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdPk:154 bdPl:155 bdRef:156 bdNome:157 bdCuba:158 bdCubasOrdem:159 bdCusto:160 bdInsZero:161 bdItemCalc:162 bdDiaCalc:173 bdTocar:200 bdNovoItem:204 bdCriar:205 bdApagarDia:211 bdIr:213 bdItem:214 bdAdd:215 bdDel:217
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdSetPrato:220 bdSetNome:225 bdLista:226 bdSet:227 bdSetExtra:229 bdAcabou:233 bdMais:234 bdRepPadrao:235 bdRepAdd:236 bdRepDel:240 bdSetDia:241 bdFoco:249 bdAbrirDia:250 bdRelDoDia:251 bdRefresh:253 bdResHTML:258 bdRepsHTML:263
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdKpisHTML:266 bdTotHTML:272 bdRecTxt:278 bdFechHTML:279 bdBoardHTML:290 buffetTabsHTML:298 bdOpcoesPratos:299 bdRowHTML:302 bdViewDia:323 bdPeriodo:384 bdPerIr:389 bdSimVal:393 bdRel:394 bdRelSimReceita:418 bdRelLead:419
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdRelNums:430 bdRelAchados:433 bdRelPend:457 bdRelSecs:472 bdPerBarHTML:525 bdViewHist:535 bdRelImprimir:550 bdFolhaModal:570 bdFolha:583 BD_DOW:611 bdSemKey:612 bdTemPeso:613 bdTemPratos:614 bdDiaTemFech:615 bdProxAberto:616
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdItensCopia:618 bdCopiarDia:621 bdCopiarModal:623 bdCopiarPara:641 bdCopiarResto:645 bdCopiarDe:647 bdSemDias:652 bdSemLinhasDe:653 bdSemCalc:657 bdSemMedias:669 bdSemIr:673 bdSemAdd:674 bdSemPendDel:676 bdSemEscolhe:677
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdSemPendNome:681 bdSemPendCusto:684 bdSemSet:685 bdSemLimparDia:696 bdSemDiaAcao:699 bdSemCopiarAnterior:705 bdSemDoMapa:707 bdSemLimpar:711 bdSemKpisHTML:713 bdSemFootHTML:721 bdSemCatHTML:730 bdSemRefresh:733 bdViewSem:736
+src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdSemImprimir:792
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js:1 ===== ORDEM DE PRODUÇÃO
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js:109 ===== #126: a tela Produção em sub-abas, ordens em cartões resumidos com
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estOrdens:5 OP_STATUS:6 opStatusTag:7 opArmPadrao:8 opQtdUni:9 opQtdTxt:10 opInsumos:11 opAchar:17 opGrava:18 opNova:19 opSalvarNova:20 opEditar:26 opFootNovoHTML:47 opPrincipal:52 opFootGravadaHTML:58 opDuplicar:68 opSet:71
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: opAddItem:72 opSetQtd:73 opDelItem:74 opCancelar:75 opGerarRequisicao:77 opProduzirMenu:83 opProduzir:85 opRegistrar:88 opImprimir:91 OP_ORD_STATUS:113 opNums:115 opFechadaSt:116 opContaSt:117 opFiltradas:118 opCartaoHTML:127
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: opListaHTML:137 opFiltro:141 opLimparFiltros:143 opSecaoHTML:144 PROD_ORDS:158 prodPrefChave:160 prodPref:161 prodPrefSet:162 PROD_HUES:163 prodHue:164 prodAvatarHTML:166 prodQtd:167 prodQtdCel:169 prodLinhas:170 prodOrdena:178
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodPillsHTML:184 prodAcoesHTML:186 prodListaHTML:187 prodListaRender:206 prodTodosAlterna:207 prodVis:208 prodPorcHTML:209 prodSemSubHTML:218 prodRegistradasHTML:219 prodAbasHTML:225 prodTopHTML:226 estProducaoHTML:229
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estProdComparacaoHTML:234 EST_PROD_RET:252 estProdRetDe:253 estProdParaMuda:254 estProdRetHint:255 estProdIdsPermitidos:256 estProdArmsDoMembro:257 PROD_MEDIA_LIMITE:267 prodMedia:268 prodForaMedia:270 prodQtdMediaTxt:272
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodForaMediaTxt:273 prodMediaAviso:274 estProducaoModal:278 estProdFornPadrao:300 estProdEsperado:301 estProdPiso:303 estProdAprovHTML:304 estProdPorcoes:308 estProdRecalc:309 estProducaoSalvar:320 estProducaoVer:341
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: REQ_TURNOS:347 REQ_STATUS:349 estReqStatusTag:350 estReqEditavel:351 estReqEmFila:352 estReqConcluida:353 estReqHoras:354 estReqTetoDe:355 estReqTeto:356 estReqAcimaTeto:357 estReqEnviar:358 estReqIniciar:365 estReqPronta:366
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCancelar:370 estReqConcluirModal:375 estReqConcluir:387 estReqConfirmar:396 estReqDestinoPadrao:398 estRequisicoesHTML:399 estArmCozinhaRapido:413 estReqSetoresDestino:414 estReqDestinoOk:416 estReqMinha:417 estReqNova:418
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqAbrir:422 estReqDel:423 estReqArredonda:429 estQReq:437 estQReqOrig:438 estReqDiaSemana:442 estReqMediaVendas:444 estReqEditorHTML:447 estReqImprimir:488 estReqSet:502 estReqInsRel:507 estReqSetoresDosComps:513
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCompsRel:516 estReqSetoresDaFicha:519 estReqInsLigado:521 estReqSetorFiltra:524 estReqNoSetor:526 estReqPrepsHTML:530 estReqPratosDoSetor:536 estReqInsHTML:538 estReqPrato:541 estReqPreencherMedia:542 estReqComMargem:546
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqMargemPratos:547 estReqMargem:549 estReqMargemHTML:550 estReqCopiarUltima:556 estReqGerar:558 estReqQtd:567 estReqRemItem:568 estReqAvulsoEscolher:570 estReqAddItem:571 estReqConfirmar:574
+
+## financeiro
+
+src/js/financeiro/01-espelhar-custos-fixos-da-anamnese-aba.js:1 ===== Espelhar custos fixos da anamnese → aba Custos Fixos
+src/js/financeiro/01-espelhar-custos-fixos-da-anamnese-aba.js: anamneseFixosItens:2 syncAnamneseCustosFixos:36
+src/js/financeiro/02-faturamento.js:1 ===== FATURAMENTO
+src/js/financeiro/02-faturamento.js: viewFaturamento:2 editMixIfood:38 saveMixIfood:47
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:1 ===== Categorias + Lançamentos
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:40 ===== período livre do Financeiro · vale para Lançamentos, Contas a Pagar/Receber e Fluxo
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:98 ===== COMPETÊNCIA × CAIXA
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:114 ===== FISCAL × FINANCEIRO · pagamento definido depois da nota
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:205 ===== BOLETOS · leitura da linha digitável e do código de barras, sem IA e sem serviço externo
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: CMV_SUBS_PADRAO:2 CMV_SUBS_ANTIGAS:3 migrarSubsCMV:4 DRE_DEFAULT:18 FORMAS_DEFAULT:33 hojeISO:34 ymOf:35 fmtDataBR:36 ymLabel:37 finRangeAtivo:42 finRange:43 finSetDe:44 finSetAte:45 finLimparPeriodo:46 finAtalho:47 finPeriodoHTML:49
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: finFiltroAtivo:57 finFiltroOk:58 finFiltroBarHTML:59 liqDoPeriodo:66 lancSetFiltro:68 lancSetFiltroData:69 lancLimparFiltro:70 NF_INT_RE:75 nfInterna:76 nfKey:77 nfProximaInterna:78 lmNumerarSemNF:83 nfJaLancada:90 curYM:93 ymNow:94
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: ymMinus1:95 grupoTipo:96 lancMes:97 diasSoma:104 mesesSoma:106 liqValor:111 sepAtivo:119 podeFinPagto:120 podeFinNota:121 finSoLanc:122 finTabsPermitidas:123 podeAbrirDre:125 finTabAjustar:126 liqCobr:127 liqExtras:128 liqPagoDe:130
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqExtrasDe:131 liqExtrasTxt:132 pagtoPendentes:133 pagtoNavBadge:138 pagtoPendHTML:139 pagtoDefinirModal:154 pagtoSalvar:161 lmParcCancelar:167 prmSepSet:168 prmSepHTML:169 liqDe:174 liqDoMes:181 liqAtrasadasAntes:191 liqNome:196
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqAgrupar:199 BOL_BANCOS:209 BOL_SEGMENTOS:210 bolDig:211 bolMod10:212 bolMod11Banco:213 bolMod11Arrec:214 bolISO:215 bolVencDoFator:217 bolCodParaLinha:219 bolLinhaParaCod:221 bolLer:224 bolLinhaFmt:241 bolAcharNoTexto:244 BOL_ITF:251
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolITFModulos:252 bolITFSvg:253 BOL_BUCKET:260 bolMapa:263 bolPode:264 bolNuvem:265 bolChaveG:266 bolDeG:267 bolDeConta:269 bolAlvoG:270 bolAlvoConta:271 bolAlvoRasc:272 bolAlvoRec:273 bolAlvoInfo:277 bolLimpaVazio:280 bolNomeRec:281
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolOndeEsta:283 bolTam:284 bolH:285 bolSelo:287 bolConfere:289 bolSecHTML:293 bolSecRender:326 viewFinanceiroSoLista:327 bolMsg:329 bolInput:330 bolAplicar:335 bolRemoverLinha:341 bolCopiarTxt:342 bolCopiar:344 bolAmpliar:345
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolAmpliarFechar:350 bolB64Blob:352 bolAnexar:353 bolAbrirAnexo:377 bolRemoverAnexo:382 bolScript:387 bolDetector:388 bolDetectar:392 bolCanvasDe:394 bolImgDe:396 bolLerImagem:397 bolLerPdf:399 bolLerArquivo:408 bolLerDeArquivo:409
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolCamera:412 bolCamMsg:424 bolCamAbrir:425 bolCamLuz:446 bolCamZoom:447 bolCamFoto:448 bolCamFechar:450 bolGruposAbertos:452 bolDias:453 bolCandidatos:454 bolBuscarModal:460 bolBuscaInput:474 bolBuscaLer:477 bolBuscaMostrar:478
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolIrPara:489 bolGravarEm:490 bolBuscaVincular:491 bolBuscaAvulsa:498 bolSecG:503
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:1 ===== Detalhe da parcela / boleto: de Contas a Pagar/Receber, clicar na parcela mostra vencimen…
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:27 ===== CNPJ do beneficiário e pagamento em lote pelo DDA
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:121 ===== Baixa com a forma e a data reais
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js: liqNotaDe:5 liqNotaParcelas:6 liqMiniInfo:8 liqSitTxt:10 liqDetalhe:13 liqDetalheIr:14 liqDetalheBaixa:16 liqIrParaNota:20 docLimpo:32 docValido:33 docFmt:37 copiarTxt:38 fornReg:40 fornDocsDasNotas:42 fornDoc:44 fornDocSet:45
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js: fornCnpjCampo:47 benNome:51 benAbertos:52 benAtual:53 benSecG:54 benSecRender:55 benSecHTML:56 benSalvarDoc:83 benMarca:85 benMarcaTodos:86 benAbrir:87 benBaixar:88 liqDetalheRender:90 liqTogglePagoMulti:116 liqTogglePago:120
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js: baixaMapa:128 baixaDe:129 baixaChave:132 baixaApagar:133 baixaDesfazer:135 baixaAplicar:136 baixaResumo:141 contaBaixaRow:147 contaBaixaResumo:148 contaBaixaAplicar:150 baixaModal:152 baixaVoltar:166 baixaFechar:169 baixaConfirmar:170
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js: liqTodas:177 liqEntreDatas:178 saldoContas:180 saldoEm:183 liqEmAberto:186 aplicarLiquidacoes:192 liqParcelas:212 contasAbertas:220 contasAbertasMes:222 dreLanc:223 dreEhBebida:238 dreCmvSplit:239 DRE_CENTROS:242 DRE_LUCRO_REF:250
+src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js: reguaPLL:252
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js:1 ===== Taxas de cartão/PIX automáticas no DRE
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js:2 ===== MEIOS DE RECEBIMENTO
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js:87 ===== Seletor de categoria › subcategoria
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: TAXA_SUB:6 sincronizarMeios:9 renomearMeio:19 meiosRec:27 meioPorId:28 meioTaxa:29 meioPrazo:30 MEIO_REGRAS:33 DIAS_SEMANA:34 meioRegra:35 meioRegraTxt:36 meioProximaData:39 meioReaplicar:47 receitaEhBruta:51 meioDoLanc:53
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: taxasRecebimento:59 taxaMediaRec:68 taxaInfo:70 ensureTaxaSubs:71 syncTaxaLanc:72 syncAllTaxas:75 addLancamento:78 LM_GC:86 catBtn:90 catBtnSet:91 catPickerOpen:92 catPickerRender:97 catPickerGrupo:103 catPickerPick:104 catPickerOut:105
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: catPickerKey:106 catPickerClose:107 insEmbDe:109 embEhAvulsa:112 lmEmbAvulsaNome:113 EMB_SIGLA:114 embFamilia:115 lmEmbAplica:117 lmEmbAviso:119 lmEntraTxt:127 lmEmbBloco:132 lmEmbEscolher:147 lmEmbWrap:151 lmEmbRefresh:152 lmBlank:153
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmTotalLinha:154 lmAgrupar:155 subOptions:162 lancarModal:164 lmPagtoSet:228 ehMobile:229 renderLmRowsMobile:235 renderLmRows:256 lmAplicarTodas:274 lmAtualizaTotal:278 lmSetTotal:281 lmReescalaParcelas:286 lmRecalc:288 lmDescCel:290
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmLoading:297 lmAcharInsumo:308 lmProdutoCel:322 lmPadraoCompraModal:332 lmPadraoCompraSalvar:359 lmGuardaUni:366 lmDesvincular:367 lmVoltarLanc:370 lmVincularModal:371 lmAplicarVinculo:423 lvFiltrar:437 lmVincularExistente:445
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lpSubRefresh:451 lpSubMaybeNew:452 updLpEmb:453 lmSalvarNovoProduto:458 lmParcelasCel:479 lmRow:486 lmGerarLista:487 lmNotaRows:489 lmNotaParcelasAtuais:490 lmNotaParcelar:494 lmNotaAplicarParcelas:500 lmCondLabel:507 lmNotaAutoCond:509
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmNotaParcInfo:515 lmParcelasModal:520 lmParcGerar:525 lmParcGerarSel:527 lmParcAdd:532 lmParcDel:534 lmParcSet:535 lmParcRender:539 lmParcLimpar:581 lmParcFechar:582 lmSubRefresh:593 lmAddRow:594 lmRemoveRow:595 lmIaStatus:597
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmFileToB64:598 lmComprimeImg:601 lmNorm:609 lmFuzzyFind:610 lmMatchCat:611 lmMatchSub:612 lmInferGrupo:613 lmLerNota:620
+src/js/financeiro/06-financeiro.js:1 ===== FINANCEIRO
+src/js/financeiro/06-financeiro.js: curFolhaYM:3 ICO_FOLHA:5 viewFolha:7 FIN_TEMPLATES:8 finAdd:19 finTouch:20 finList:21 finTabsLista:34 finTabsHTML:35 viewFinanceiro:38 finCard:56 FUNC_CATS_DEFAULT:62 funcCats:63 funcCatsRows:64 addFuncCat:65 delFuncCat:66 funcCatsModal:67
+src/js/financeiro/06-financeiro.js: FOLHA_CAMPOS_SUGESTOES:75 folhaCamposRows:76 folhaCamposRefresh:82 folhaCampoAdd:83 folhaCampoAddNovo:86 folhaCampoDel:87 folhaCamposModal:90 funcExtrasModal:98 funcExtrasSave:110 funcExtrasCopiar:115 funcRmLanc:118 funcRmAllLancs:119 funcDel:120 rsParcelas:154
+src/js/financeiro/06-financeiro.js: rsPrevia:156 rsLancar:160 funcDelAplicar:168 FREQ_LABEL:186 funcPagtos:187 funcPagoTotal:188 funcSugestao:189 funcPagtosModal:195 funcPagtoAdd:221 funcPagtoDel:227 funcSyncPago:231 funcTogglePago:233 funcDespKey:256 funcDespLancados:257 funcDespItens:258
+src/js/financeiro/06-financeiro.js: funcDespModal:272 funcDespTotal:304 funcDespLancar:305 funcConfirmPago:316 funcEdit:329 funcSave:361 finFolha:368 syncContaLanc:429 contaToggle:442 contaSetGrupo:445 contaResync:447
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js:1 ===== Contas a pagar/receber em LISTA ÚNICA
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js:70 ===== Boleto já no lançamento da nota
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js:124 ===== Impressão dos pagamentos de um dia ou período
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js: cpListaHTML:5 finAddConta:45 contaModalFechar:46 contaModalExcluir:47 contaModal:50 bolContaModal:69 bolRascTem:73 bolRascAbrir:74 bolRascFechar:80 bolColher:81 finContas:89 pad2:115 cpVenc:119 mesNomeYM:123 cpLinhasPeriodo:126
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js: cpImprimirModal:136 cpImpAtalho:150 cpImpLer:152 cpImpPrevia:153 cpImprimir:156 gerarRecorrentesMes:177 setRecAte:190 rmContaLanc:193 contaParcelarModal:195 contaParcelarPrev:212 contaParcelarExec:216 deleteConta:226
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js: delContaRecorrente:231 delRecAplicar:246 recSetGrupo:264 finRecorrentes:265 finVisao:280 finCustosFixos:324 meiosEditorHTML:335 meioAdd:361 meioSet:362 meioDel:372 canaisEditorHTML:375 canalAdd:396 canalSet:398 canaisArquivados:403
+src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js: canalDel:404 canalRestaurar:409
+
+## inicio
+
+src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js:1 ===== Filtro de período
+src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js: periodoRange:3 setPeriodo:14 setPeriodoCustom:15 setComparar:18 periodoSeletor:19 totaisGerais:27
+src/js/inicio/02-dashboard.js:1 ===== DASHBOARD
+src/js/inicio/02-dashboard.js:37 ===== DASHBOARD do dono
+src/js/inicio/02-dashboard.js:65 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
+src/js/inicio/02-dashboard.js: gaugeSVG:2 cmvRealDetalhe:13 cmvRealPeriodo:27 cmvRealPerTxt:29 cmvRealContTxt:30 cmvRealFaltaTxt:31 cmvLancPeriodo:33 periodoAnterior:41 diasPeriodo:45 diasDecorridos:46 dashCentros:48 dashMesVals:56 dashMeses:58 dashCaixa:61 MESES_CURTOS:66 isoAnoMenos:67
+src/js/inicio/02-dashboard.js: periodoComparado:71 dashPratos:81 dashCmpDados:83 dashVar:86 fmtMil:92 dashSpark:94 dashBullet:98 dashArc:101 dashSvgMeses:104 dashCmvBars:113 dashCmvRealLinha:120 viewDashboard:125 alertRow:229 miniEngenharia:230 ico:235
+src/js/inicio/03-boas-vindas-em-3-passos-61.js:1 ===== Boas-vindas em 3 passos
+src/js/inicio/03-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVista:25 bvMarcar:27 contaNova:33 bvEtapas:35 boasVindasAuto:37 boasVindasAbrir:41 bvRender:43 bvPasso:57 bvFechar:58 bvIr:59 bvComecar:60 ERR_VISTOS:62 errRegistrar:63
+
+## equipe
+
+src/js/equipe/01-checklists.js:1 ===== CHECKLISTS
+src/js/equipe/01-checklists.js: CHK_ST:2 CHK_ORDER:9 CHK_RAW:10 _chkSlug:295 chkBuildDefaults:296 chkReg:307 chkStats:308 viewChecklists:309 chkSecaoHTML:333 chkCycle:346 chkNova:358 chkRenChecklist:359 chkExcluirChecklist:360 chkAddSecao:361 chkRenSecao:362 chkDelSecao:363 chkAddTarefa:364
+src/js/equipe/01-checklists.js: chkRenTarefa:365 chkDelTarefa:366 chkInjectPrintCss:368 chkImprimir:414
+src/js/equipe/02-rh-descricoes-de-cargo.js:1 ===== RH · DESCRIÇÕES DE CARGO
+src/js/equipe/03-rh-descricoes-de-cargo.js:203 ===== RH · POPS
+src/js/equipe/03-rh-descricoes-de-cargo.js: cargoBuildDefaults:1 cargoCss:3 viewCargos:72 cargoToggleEdit:108 cargoSetCampo:112 cargoFmt:113 docLinhaTabela:115 docRowTools:137 docRowLigar:146 docRowSumir:161 docRowAcao:162 cargoNovo:189 cargoDuplicar:190 cargoExcluir:191 cargoImprimir:192
+src/js/equipe/04-rh-pops-procedimentos-operacionais.js: popBuildDefaults:1 viewPops:3 popToggleEdit:45 popSetCampo:49 popFmt:50 popNovo:51 popDuplicar:52 popExcluir:53 popImprimir:54
+src/js/equipe/05-equipe.js:1 ===== EQUIPE
+src/js/equipe/05-equipe.js: ACESSOS:2 ESTOQUE_SUBS:4 SUB_TUDO:5 subDe:6 SUB_OPER:7 NIVEIS:8 normMembro:21 membroSetoresTxt:22 viewEquipe:23 addMembro:42 editMembro:44 redefinirSenhaMembro:70 membroSetNivel:83 membroTogglePerm:87 membroErro:88 membroErroTraduz:90 saveMembro:97 removerMembro:131
+
+## compras-estoque
+
+src/js/compras-estoque/01-insumos.js:1 ===== INSUMOS
+src/js/compras-estoque/01-insumos.js:42 ===== FORNECEDOR DERIVADO DAS COMPRAS
+src/js/compras-estoque/01-insumos.js:223 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
+src/js/compras-estoque/01-insumos.js: SORT:4 SORTCOLS:5 setSort:8 applySort:9 thS:10 viewInsumos:11 insFornecedores:46 insFornAtual:49 insFornResumoHTML:50 lcFornSelectHTML:53 lcFornSet:55 LC_AGRUP:57 lcGuardavel:62 lcImprimir:64 lcSet:65 lcToggle:66 insGrupoOptions:68 insSubOptions:69
+src/js/compras-estoque/01-insumos.js: insSubRefresh:70 insSubMaybeNew:71 editInsumo:72 updUniLabels:157 updUniOptions:158 setInsTipo:160 applyInsTipo:161 renderInsCompList:165 insCompCost:176 addInsComp:177 fmtBRLp:178 updEmb:179 updInsPreview:186 saveInsumo:193 insDim:229 insDimIncompat:230
+src/js/compras-estoque/01-insumos.js: insRecN:231 insUsos:232 compUniTroca:236 recPendencias:237 recPendTxt:244 insApagadoNome:246 insApagadosLimpar:247 compQtdTxt:248 compApagadoLinhaPrint:250 prepUsaAlgum:251 insSugestoes:253 insConvPergunta:257 insApagar:261 insRerender:264 delInsumo:265
+src/js/compras-estoque/01-insumos.js: insTrocaModal:271 insTrocaCtx:272 insTrocaPode:276 insTrocaRender:277 insTrocaBusca:297 qtdIgual:302 insTrocarEmReceitas:305 recDoUso:316 insTrocaMesmaQtd:318 insTrocaFim:321 insTrocaAplicar:323 insTrocaSem:331 fichasPendModal:338 insConvInfo:354
+src/js/compras-estoque/01-insumos.js: insConvCheck:356 insConvPrev:364 insConvLer:369 insConvAplicar:374 compApagadoCard:377 fichaSubBusca:385 fichaSubEscolher:390 fichaCompConcluir:395 gerenciarCategorias:399 CATF:456 catFerrHTML:457 catChkHTML:459 catLinhaSync:461 catContagens:464 catChkToggle:467
+src/js/compras-estoque/01-insumos.js: catColToggle:470 catEntradaSel:478 catDelLinha:479 catSoMarc:480 catFiltrar:481 addCatItem:486 delSubIns:491 delCatIdx:496 fornCondSet:497 fornCond:500 delForn:502 baixarTemplateInsumos:505 insumoAOA:524 exportarInsumos:530 loadXLSX:540 parseCSV:541 normUni:547
+src/js/compras-estoque/01-insumos.js: parseNumBR:548 importarInsumos:551 aplicarImportInsumos:559 parseNFe:583 nfeCalcExtras:616 nfeAplicaDups:638 nfeCustoItem:646 nfeComImp:647 nfeImpRefresh:648 nfeMatch:652 NFE_UNIDS:656 nfeBrNum:657 ensurePdfJs:658 pdfRows:659 parseDanfePdf:666 importarNFe:718
+src/js/compras-estoque/01-insumos.js: nfeEnsureCats:730 nfeSubRefresh:731 nfeMapChanged:732 nfeRowTot:733 nfeTotEdit:736 nfeConfirmModal:737 nfeAplicar:786
+src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js:1 ===== NOTA SEM VALOR: BONIFICAÇÃO E TROCA
+src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js:59 ===== PERMUTA COM FORNECEDOR
+src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: NOTA_TIPOS:6 ehNotaGratis:8 foraDoCaixa:9 lmGratis:10 lmLinhaOk:11 notaTipoDetecta:13 lmTipoSet:22 lmTipoRender:23 lmNotaMarca:37 lmEntradaGratis:43 notaGratisTag:47 lmAbrirDoXml:49 PERMUTA:64 ehPermutaForma:66 ehPermuta:67 permNome:68
+src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: permutaFormaNome:69 permutaTem:70 permutaSaldos:71 permutaSaldoDe:75 lmPermutaRefresh:77 lmPermutaOk:88 permutaLancar:90 finPermutas:94
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:1 ===== CONTROLE DE CMV
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:15 ===== Controle de CMV: cálculo aberto e comparação de contagens
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js:99 ===== CONTROLE DE DESPERDÍCIOS
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: MESES_PT:2 semanaISO:3 fmtDataBR:4 cmvRegAberta:8 cmvRegCalc:9 cmvRegsFechadas:12 cmvCls:13 cmvClsCor:14 cmvSelId:17 cmvIrCalc:18 cmvCalcCardHTML:20 CMV_CMP_N:40 cmvCmpContagens:41 cmvCustoNaData:43 cmvContQtd:44 cmvCmpDados:46
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvCmpSet:71 cmvCmpCardHTML:72 DESP_MOTIVOS:100 despCurYM:102 fichaDom:103 despUnitItem:104 despItensFlat:111 despNome:115 despSearch:116 despPick:120 despRefresh:121 despAddItem:123 despDelDraft:128 renderDespDraft:129
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: registrarDesperdicio:140 delDesperdicio:146 despMotivosModal:147 despMotivosRows:155 despAddMotivo:156 despDelMotivo:157 viewDesperdicio:158 imprimirDesperdicio:205 viewCMV:224 cmvChartAjusta:299 editCmvReg:303 cmvAutoRefresh:340
+src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: updCmvPrev:349 saveCmvReg:359 delCmvReg:366
+src/js/compras-estoque/04-estoque-compras.js:1 ===== ESTOQUE & COMPRAS
+src/js/compras-estoque/04-estoque-compras.js:17 ===== PORCIONADOS NO ESTOQUE
+src/js/compras-estoque/04-estoque-compras.js:168 ===== LISTA DE COMPRAS: decisão de quem compra
+src/js/compras-estoque/04-estoque-compras.js:213 ===== LISTA DE COMPRAS: pedido por fornecedor
+src/js/compras-estoque/04-estoque-compras.js:293 ===== LISTA DE COMPRAS: indicadores e Funil
+src/js/compras-estoque/04-estoque-compras.js: custoUnitCompra:3 EMB_SUGESTOES:7 insEmb:8 uniCompat:9 lmQtdNaUnidade:10 embDatalist:16 prepPorcaoNomeOk:19 estEhPorc:20 estNPorc:21 estPorcRot:22 estQP:24 estFiltrarFilhos:26 estNecDerivada:30 estDerivPor:44 estDerivDetTxt:45 estIdealVal:49
+src/js/compras-estoque/04-estoque-compras.js: estIdealSet:50 estPosIdealMudou:55 estPosTrocaTopo:60 estPosSaiu:63 estAtualCel:71 estContSetP:74 estContFiltrar:75 estReqQtdVal:82 estReqQtdIn:83 opAddPorNome:86 opSugAbrir:88 opAddTecla:90 estProdSubAbrir:92 estProdSubSaiu:93 opQtdAviso:94
+src/js/compras-estoque/04-estoque-compras.js: lcProduzirHTML:99 opNovaDoIdeal:104 MSEL:110 ICO_CHK:111 ICO_SETA:112 mselLab:113 mselHTML:114 mselAbrir:118 mselFechar:122 mselFora:123 mselTecla:124 mselRender:127 mselToggle:136 mselVisiveis:137 mselEscolher:138 mselAplicar:139 mselChama:140
+src/js/compras-estoque/04-estoque-compras.js: lcDdHTML:143 lcSelAplicar:144 insCatSet:146 estCatSet:147 fichaCatSet:148 histFornSet:149 ecCatSet:150 ffGrupoSet:151 ffFormaSet:152 chkSelSet:153 cargoSelSet:154 popSelSet:155 buscaLista:157 lcCompradosHTML:158 lcFiltrar:161 lcBuscaOutras:164
+src/js/compras-estoque/04-estoque-compras.js: lcPuladoValido:176 lcChegou:179 lcPodeMexer:180 lcItem:181 lcQuemQuando:182 lcIncluir:183 lcTirar:185 lcPular:187 lcVoltar:191 lcQtdSet:192 lcQtdTela:197 lcNivel:198 lcTodosSet:199 lcTodosQtd:200 lcTodosRefresh:207 lcLoteForn:220 lcLoteAplicar:221
+src/js/compras-estoque/04-estoque-compras.js: lcPularLote:226 lcSelMarca:232 lcSelGrupo:233 lcSelLimpar:234 lcSelBarRefresh:235 lcOpcoesHTML:241 lcLinhaHTML:246 lcPedidoHTML:267 visoesHTML:291 lcVisaoSet:299 lcCritSet:300 lcChegouNotas:301 lcKpisHTML:306 lcFunilHTML:318 lcMarcarComprado:339
+src/js/compras-estoque/04-estoque-compras.js: lcFunilArrasta:343 lcFunilSobre:344 lcFunilSolta:345 lcAcoes:353 lcDetToggle:362 lcEsperaHTML:363 lcPuladosHTML:366 lcAddModal:371 lcAddCandidato:380 lcAddBusca:381 lcAddTecla:382 lcAddResolve:383 lcAddInfo:384 lcAddSalvar:393 qcPreparados:403
+src/js/compras-estoque/04-estoque-compras.js: lcCalcHTML:404 qcBaseU:418 qcNum:419 qcCompra:420 lcCalc:421 prepCopiaLimpa:451 prepNovoTamanho:452 prepNovoTamanhoSalvar:460 insDuplicar:465 estQReqBase:469 estoqueItens:471 estoqueValorTotal:491 estUniNorm:494 EST_NOME_1UN:495 estConfEmbMap:496
+src/js/compras-estoque/04-estoque-compras.js: estPrecoVar:501 estPosFiltroOk:502 estUltCompraCel:503 estPacotesCel:506 estPosKpisHTML:512 estUniPillsHTML:520 estUniSet:523 estCompraArredonda:524 estCritAvisos:526 estAjusteRapido:529 ehInsumoCMV:532 estoqueValorCMV:533 cmvPeriodoAuto:535
+src/js/compras-estoque/04-estoque-compras.js: lancarCmvDoEstoque:539 imprimirContagem:540 viewEstoque:561
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js:1 ===== ESTOQUE · ENTRADAS E SAÍDAS
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js:244 ===== Histórico de compras por produto e fornecedor
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: EST_TIPOS:11 EST_MOTIVOS_SAIDA:12 EST_ARM_PRINCIPAL:13 estCfg:14 estArmCurto:15 estArmazens:16 estArm:17 estArmNome:18 estUnidadesDestino:20 estTransfEntreUnidades:24 estTransfParaSelect:25 estEnsureSubTransf:27 estMultiArm:28
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: catSetoresMap:30 catSetorKey:31 catEntradaMap:33 catEntradaDe:34 catEntradaSet:35 estArmEntradaDe:36 catSetoresDe:37 catSetorToggle:38 setorConfigurado:42 prodNoSetor:43 podeEditarSetoresProduto:47 nProdutosDaSub:48
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: setoresSemPrincipal:49 estArmValido:50 estArmSelect:51 estEstocavel:52 estPor:53 estSaldoArm:54 estSyncPor:55 estAplicaSaldo:57 estMovs:58 estCustoAtual:59 estR:60 estMov:62 estReverter:73 estExplodir:78 estConsumo:89 estUltimoMov:92
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estCobertura:93 estInfoProduto:94 estContagens:97 estBaixas:98 estProducoes:99 estTransfs:100 estRequisicoes:101 estCompraAtiva:107 estCompraDiaMes:108 estCompraTxt:109 estCompraQuando:110 estCompraTagHTML:111 estCompraReqTxt:115
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estPosColsChave:119 estPosCompleta:120 estPosColsSet:121 estCritChave:127 estMostraCrit:128 estCritSet:129 estCritToggleHTML:130 estPosColsHTML:131 estCompraModal:132 estCompraSalvar:141 estCompraLimpar:144 estCompraChegou:147
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estCompraChegouNota:150 estCompraReqHint:154 estEntradaDeLanc:156 estPerdaDeDesp:158 estArmVendaDe:167 fichasSemSetorVenda:168 estBaixaVendas:169 estTransferir:177 estTransfDel:184 estNegativos:187 estRegularizarNegativos:188
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estCustoPorcaoCel:195 estSubprodutos:198 estReceitaPara:200 estProduzir:205 estProducaoDel:219 pdvMapa:223 pdvChave:224 pdvAcharFicha:225 pdvVincular:230 pdvPendentes:232 pdvProcessarPendentes:233 EST_ABAS:243 estHistPeriodo:246
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estHistLinhas:247 estHistPreco:255 estHistAbrir:256 estHistHTML:257 EST_ABA_PERM:305 estAbasPermitidas:306 abasHTML:311 subabasHTML:312 abasFade:314 abasAjusta:315 kpiSecHTML:319 estTabsHTML:320 estTipoTag:321 estProdDatalist:322
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estProdPorNome:323 estSugFechar:333 estSugPos:334 estSugAbrir:344 estSugEscolher:351 estSugTecla:352 estSugSaiu:357 estFocoGuardar:359 estFocoVoltar:360 estQ:361 estArmChip:362 estAlertasHTML:363 estCfgModal:377 estArmAdd:394
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estArmRenomear:398 estArmRemover:399 estKardex:404 estOrigemTxt:418 estMovDel:419 EST_MOV_TIPOS:425 estMovArmDef:426 estMovModal:427 estMovCols:457 estMovLer:458 estMovLinhas:461 estMovProd:470 estMovValidos:476 estMovResumo:477
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estMovBulkToggle:482 estMovBulkRender:485 estMovBulkLista:490 estMovBulkSet:494 estMovSalvar:498 estTransfModal:512 estTransfLer:528 estTransfLinhas:529 estTransfBulkToggle:539 estTransfBulkRender:540 estTransfBulkLista:545
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estTransfBulkSet:550 estTransfAddRecebidos:554 estTransfProd:559 estTransfSalvar:563 estTransfUnidade:574 estTransfRepetir:604 estMovHTML:608 estContarHTML:626 estContItensTxt:635 estContagemNova:638 estContItensDe:668 estContCatDe:670
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContOrdena:671 estContQtd:673 estContFaltam:675 estContFaltaAviso:679 estContIrPara:714 estContLivro:718 estContDifTxt:719 estContTotalTxt:720 estContSet:723 estContagemSalvar:725 estContagemVer:739 estContagemDel:749
+src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js:1 ===== Retorno ao estoque principal com aceite do estoquista
+src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js: estRetornos:3 estArmsProducao:4 podeDevolverDe:5 estRetornoModal:7 estRetornoCriar:20 estRetornoAceitarModal:26 estRetornoAceitar:33 estRetornoRecusar:40 estRetornoCancelar:43 estRetornosHTML:44 estVendasHTML:56
+src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js: pdvVincularPendente:74 estVendaTotTxt:79 estVendaTot:80 estVendasBaixar:81 estBaixaDel:86 estVendasCSV:88
+
+## relatorios
+
+src/js/relatorios/01-dre.js:1 ===== DRE
+src/js/relatorios/01-dre.js: dreCustosDetalhe:2
+
+## configuracoes
+
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js:1 ===== METAS DE FATURAMENTO
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js:8 ===== FERIADOS
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js:41 ===== META REPETIDA
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: META_NOME:5 DIAS_TRAB_PADRAO:6 diasTrabalho:7 feriadosCfg:11 pascoa:12 feriadosNacionais:13 feriadosDoAno:16 feriadosFechados:21 feriadoFechado:22 feriadosEntre:23 feriadosPadraoSet:24 feriadoAbreToggle:25 feriadoAdd:26 feriadoDel:27
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: feriadoRestaurar:28 prmFeriadosHTML:29 metasAno:36 metaRefLancada:37 metasDoMes:38 META_REPETE_MESES:48 ymAnterior:49 ymCurto:50 metaRepetidaDe:51 metaRepetidaTag:53 podeMetas:54 metaMesCru:55 metasRepetirMesAtual:56 diasTrabEntre:64
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: diasTrabMes:65 metaPeriodo:67 metasFatSet:73 diasTrabToggle:74 prmMetasFatHTML:76 semanaAtual:98 semanaCompras:100 ddmm:102 metaCompraSemana:105 vendasSemana:111 CP_COR_FLOW:116 reguaCentros:117 reguaLucro:120 reguaSet:121
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:125 dreCentroDe:126 dreCentros:134 dreCentroStatus:138 dreToggleCentro:145 dreToggle:147 viewDRE:148 lancSubRefresh:197
+src/js/configuracoes/02-parametros-painel-de-configuracoes.js:1 ===== PARÂMETROS · painel de configurações
+src/js/configuracoes/02-parametros-painel-de-configuracoes.js: PRM_ICO:5 PRM_SECOES:16 prmIr:28 prmBuscar:29 prmBuscaEnter:33 prmResumo:34 prmOnde:37 finParamCompleto:38 prmImpostosHTML:46 prmCanaisHTML:73 prmRecebimentoHTML:76 prmFormasHTML:78 prmCategoriasHTML:82 prmMetasHTML:83 prmContasHTML:109
+src/js/configuracoes/02-parametros-painel-de-configuracoes.js: prmEstoqueHTML:113
+src/js/configuracoes/03-configuracoes-conta.js:1 ===== CONFIGURAÇÕES / CONTA
+src/js/configuracoes/03-configuracoes-conta.js: RECURSOS_CLIENTE:5 recursoOn:6 souLidera:7 recursoSet:8 recursosCardHtml:11 esc:15 exportDados:16 importarBackup:17 comecarVazio:18 navMenuCardHtml:22 viewConta:35
+src/js/configuracoes/04-dados-do-negocio-104.js:1 ===== DADOS DO NEGÓCIO
+src/js/configuracoes/04-dados-do-negocio-104.js: DN_CONTA:9 DN_FIN:10 DN_LISTAS:11 dnClone:12 dnGet:13 dnSet:14 dnIdPos:15 dnIdsLista:16 dnProjeta:17 dnFonte:24 dnNaFonte:25 dnMontar:26 dnVazio:28 dnSecVal:29 dnSujo:30 dnAplica:32 dnRebaseSec:49 dnRebaseLista:55 dnRebaseLimpos:58 dnSync:60 dnV:69
+src/js/configuracoes/04-dados-do-negocio-104.js: dnPut:70 dnLbl:71 fNum:72 fInt:73 fMoney:74 fTxt:75 fSel:76 fSeg:77 fFoto:78 dnFoto:79 dnAdd:80 dnDel:81 subBox:82 dnNada:83 dnBtnAdd:84 dnEhSocio:85 DN_SECOES:87 dnLogoHTML:172 dnSecHTML:179 dnPaginaInner:186 dnRender:198 dnPaginaApp:200 dnAbrir:204
+src/js/configuracoes/04-dados-do-negocio-104.js: dnIrPara:205 dnIdx:207 dnMarca:208 dnRefresh:212 dnSalvar:217 dnAdminLer:226 dnAdminGravar:227 dnAdminHTML:234 dnAdminSalvar:239
+
+## addons
+
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:1 ===== NF-e recebidas da Sefaz
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:3 ===== Aviso de vencimento do certificado digital
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: CERT_AVISO_DIAS:8 certDias:9 certQuando:10 certAvisoHTML:11 certChecar:14 adminCertsCarregar:18 adminCertsHTML:20 nfeAtivo:24 nfeChaveLancada:25 normUniNfe:26 embDaUnidade:27 nfeInboxHTML:28 nfeInboxCarregar:30 nfeInboxRender:34 nfeNavBadge:54
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeSync:55 nfeIgnorar:58 nfeMarcarLancada:60 nfeReabrir:61 nfeHistoricoModal:62 nfeRevisar:67 nfeCardHTML:96 nfeCarregarStatus:115 nfeLerArquivo:122 nfeSalvar:123 nfeLigar:127 notaItens:129 editNota:131 lancarModalSalvarEdicao:139
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmSemVinculo:171 lmSemVinculoAviso:172 lmParcAviso:189 lancarModalSalvar:202 lmSemConvMsg:247 delLancamento:248 formaSelect:251 formasEditRows:252 fpRefresh:257 addForma:258 renForma:261 delForma:269 finFormasInner:273 elSubRefresh:277
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: editLancamento:278 saveLancamento:305 lancFiltrados:314 lancInfoHTML:329 lancCardsHTML:331 lancMobileHTML:341 lancRowsHTML:348 lancFootHTML:352 lancRefreshTabela:353 lancTotaisPeriodo:362 lancAbaAtual:365 lancAbaNovas:366 lancAbaBadge:367
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancAbaContar:368 lancAbasHTML:370 finLancamentos:372 finLancNovo:373 finLancFeitos:385 fluxoSetJanela:423 FLUXO_VISOES:427 FLUXO_ABERTOS:428 fluxoVisao:429 fluxoSetVisao:430 fluxoSemIni:431 fluxoGrupo:432 fluxoGrpToggle:434 FLUXO_MODOS:441
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_PL_ABERTOS:442 fluxoModo:443 fluxoSetModo:444 fluxoPlToggle:445 FXP_POR_FOLHA:448 fluxoPlanilhaHTML:449 finFluxo:484 parseDataISO:601 mesNum:607 lancModeloAOA:609 baixarModeloLanc:615 modeloLancModal:619 normHdr:627 colIdx:628
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: importarLancamentos:629 catAddSub:664 saveNovoSub:669 ngTipo:672 catDelSub:673 catAddGrupo:674 saveNovoGrupo:689 catDelGrupo:692 finCategorias:693
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js:1 ===== Bancos e Conciliação bancária · as credenciais ficam só no servidor
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js:198 ===== Integração Takeat · a chave fica só no servidor
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 finConciliacao:96
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concCarregar:112 concCandidatos:114 concSugerir:125 concRegraChave:130 concRegra:131 concRender:132 concTx:151 concAplicarLocal:152 concGravar:154 concAceitar:155 concAuto:158 concIgnorar:162 concDesfazer:163 concEscolher:166 concEscolherRows:175
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concEscolherFiltra:176 concLancar:177 concLancSubs:191 concLancarSalvar:192 instadeliveryCardHTML:199 instaCarregarStatus:221 instaSalvar:229 instaLigar:232 instaRecarregar:233 instaReprocessar:235 takeatCardHTML:236 takeatCarregarStatus:258
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: takeatSalvar:264 takeatSync:268 takeatConferir:273 takeatConferirExec:277 takeatDiag:283 takeatLigar:292 cardapiowebCardHTML:294 cwCarregarStatus:315 cwSalvar:321 cwSync:325 cwDiag:330 cwLigar:339 mpiCardHTML:341 mpiCarregarStatus:362
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: mpiSalvar:368 mpiSync:372 mpiDiag:377 mpiLigar:387 estVendasProdutoHTML:390 vpAtalho:405 vpCarregar:406 vpRender:407
+src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js:1 ===== Integração Suitable · a chave fica só no servidor
+src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js: suitableCardHTML:3 suitableCarregarStatus:25 suitableSalvar:30 suitableSync:34 suitableDiag:39 suitableLigar:47
+
+## consultoria
+
+src/js/consultoria/01-plano-de-guerra-cliente-so-leitura.js:1 ===== PLANO DE GUERRA
+src/js/consultoria/01-plano-de-guerra-cliente-so-leitura.js:87 ===== FORMAÇÃO EM GESTÃO
+src/js/consultoria/01-plano-de-guerra-cliente-so-leitura.js: ringSVG:6 pgTarefas:8 pgProj:10 pgFases:11 pgRefEtapa:13 PG_COLS:14 pgCabecalho:15 pgResp:17 pgCheck:18 pgLinha:20 viewMapa:27 ytId:89 loadFormacao:90 viewFormacao:99 renderFormacaoView:104 abrirVideo:136 fecharVideo:151
+src/js/consultoria/02-uso-do-flow-issue-82.js:1 ===== Uso do Flow
+src/js/consultoria/02-uso-do-flow-issue-82.js: USO_FILA:7 usoLigado:8 usoDispositivo:9 usoTelaAtual:13 usoReg:14 usoEnviar:19 usoFlush:20 USO_TEND:32 USO_MODULOS:33 USO_ACOES:34 usoCarregar:35 usoNomes:42 usoBuscar:44 usoDiaDe:51 usoCat:52 usoModulo:53 usoTelaNome:54 usoAgrega:60 usoOrgsCarteira:76
+src/js/consultoria/02-uso-do-flow-issue-82.js: usoQuando:78 usoNum:80 usoTag:81 usoNomeUser:82 usoSet:83 usoDispBarra:84 usoHeatHTML:88 usoRender:92 uxTabelasUso:121 usoOrgHTML:122 usoUserHTML:147 adminErrosCarregar:156 adminErrosHTML:158 adminErrosModal:160 kpisResumo:164 adminKpis:166
+src/js/consultoria/02-uso-do-flow-issue-82.js: adminKpisBuscar:170 adminCarregarOrgs:174 kpisDe:177 PROJ_ONB_TPL:182 PROJETO_FASES:189 projSeed:190 projOnboardingSeed:191 projEnsure:192 projPct:198 projAtrasadas:199 projCur:200 projSaveOrg:201 showAdmin:203 consNome:223 renderAdmin:224
+src/js/consultoria/02-uso-do-flow-issue-82.js: renderAdminSide:229 renderAdminList:240 adminSelOrg:262 renderAdminMain:267 iaUsoCarregar:295 gpResumoClienteHTML:307 CAD_SEGMENTOS:319 CAD_CAMPOS:320 cadDe:330 IFOOD_PORTAL:331 cadIfoodHTML:332 grupoUnidadesHTML:334 grupoVincularModal:340
+src/js/consultoria/02-uso-do-flow-issue-82.js: grupoVincular:345 grupoDesvincular:348 grupoNovaUnidade:351 grupoNovaUnidadeSalvar:357 grupoCriarModal:361 grupoCriar:369 LOGO_BUCKET:388 orgLogo:389 orgIniciais:390 orgAvatarHTML:393 orgAvatar:394 logoQuadrado:395 logoDataURL:403 logoEnviarArquivo:405
+src/js/consultoria/02-uso-do-flow-issue-82.js: logoCaminhoNoBucket:411 logoApagarAntigo:412 logoCampoHTML:413 cadLogoSalvar:419 cadLogoArquivo:422 cadLogoRemover:425 contaLogoArquivo:428 contaLogoRemover:433 MARCAS:435 marcaAplica:437 marcaDe:440 marcaGridHTML:441 cadContaSalvar:444 cadMarcaSet:449
+src/js/consultoria/02-uso-do-flow-issue-82.js: contaMarcaSet:451 marcaContaHtml:452 cadSociosLinha:454 cadLink:455 cadIngresso:463 cadDesdeLabel:464 cadAtalhosHTML:465 mesesSoma:472 projRefBase:473 projRefEtapa:474 projRefTag:476 projRefSet:477 cadSubHTML:479 cadastroHTML:481 ZERAR_LISTAS:500
+src/js/consultoria/02-uso-do-flow-issue-82.js: adminZerarResumo:501 adminZerarEstoqueModal:502 adminZerarEstoqueExec:509 cadNomeSet:521 cadNomeSave:525 cadSet:530 cadSaveOrg:533 dadosHTML:538
+src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js:1 ===== CONTROLE DE PROJETO v2 · portões, modelo, travado, temas, recorrentes
+src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: PROJ_TEMAS:6 projTemaCor:7 projTemaTag:8 PROJ_FREQS:9 projFreqRot:10 PLANO_TPL:12 PLANO_REC_TPL:64 projModelo:79 projNNoModelo:80 projFasesLista:81 projFaseN:82 projFaseNoModelo:84 projFasesVisiveis:85 projTarefasContam:86
+src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projBloqueio:87 projEtapaInferida:89 projEtapaEfetiva:94 pgEtapaCliente:95 pgFaseAbertaCliente:96 pgPodeMarcar:97 pgToggle:98 projFaseAberta:102 projFaseAnterior:103 projProxFase:104 projPortao:105 projPortaoFechado:106 projTravado:107
+src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projTravadoDias:108 projQuem:109 projRecs:110 projRecProxPrazo:111 projRecVisivel:112 projRecAtiva:113 projRecAtivar:114 projAbrirFase:115 projAvancarSePortao:117 projPodeMarcar:119 projBloqueioMsg:120 projTemaFiltro:122 projTema:123
+src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projPortaoToggle:124 projModeloSet:125 projEtapaAtualSet:130 projLiberar:133 projLiberarExec:139 projTravarModal:141 projTravarExec:146 projDestravar:148 projTplTarefa:152 projTplRec:153 projOnbTplSeed:154 projTplModal:155
+src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projTplSeg:167 projTplAplicar:168 projRecConcluir:179 projRecPrazo:182 projRecCampo:183 projRecDel:184 projRecAdd:185 projRecAddSave:194 projRecorrentesHTML:197 projetoHTML:215 adminOverviewHTML:286
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:1 ===== GESTÃO DE PROJETOS · cockpit da carteira
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:157 ===== Demandas do dia a dia, separadas do Plano de Guerra.
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GP_DIAS_ATENCAO:4 GP_AGUARDA:5 gpFaseParaTarefa:6 GP_TIPOS_REUNIAO:7 GP_DEF:9 gpPersist:11 adminSetModo:12 gpDias:13 gpHa:14 gpEm:15 orgDeConsultor:19 orgDonoId:20 ehGrupo:23 grupoDe:24 grupoUnidades:27 unidadeVinculadaPorId:28
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: orgNomeExib:29 gpGrupo:30 donoNome:31 crmCarregar:32 gpCrm:37 gpReunioes:38 gpReunioesGrupo:39 crmSalvar:40 adminSaveOrgKeys:49 adminSaveKeys:55 gpI:59 GP_LINKS:80 gpLinksHTML:81 gpGcalLink:82 N8N_AGENDA_URL:89 GCAL_PADRAO_ID:90
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GCAL_MODELO_DEF:91 gcalModelo:92 gcalAgendas:93 gpN8n:94 gpAgendasCarregar:100 gcalCorAgenda:105 gcalEmails:106 gcalChips:107 gcalMin:108 gcalHora:109 gcalIniMudou:111 gcalFimMudou:112 gcalDuracao:113 gcalLerForm:114
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gcalSalvarModelo:119 gcalFormHTML:121 gcalFormInit:150 gpAgendaGoogle:152 GP_QUEM:159 gpTarefasOp:160 gpOpNova:161 gpSubs:163 gpSubsInfo:164 gpOpPrazo:165 gpSubAbrir:167 gpSubToggle:168 gpSubsHTML:174 gpOpLinhas:178
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpOpCriarDeTexto:179 gpOpToggle:180 gpOpDel:181 gpOpAddRapido:182 gpOpQuem:184 gtSubsHTML:186 gtSubsLer:192 gtSubsDesenhar:193 gtSubAdd:194 gtSubDel:196 gtSubFeito:197 gpOpModal:198 gpOpSalvar:218 gpOpRowHTML:225 gpPlanoRowHTML:230
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: tarefasClienteHTML:235 gpTarefasHTML:245 gpAcaoTarefa:264 gpAplicarPlanoPadrao:269 gpInfo:276 GP_SIT:319 gpCarteira:320 gpFiltrar:321 gpSet:347 gpLimpar:348 gpAtalho:349 gpAbrir:350 gpVivo:352 gpToggleFiltros:354 gpStatsHTML:355
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: renderGestao:367 gpRenderResultados:405 gpSitTag:415 gpMotivosHTML:416 gpEtapaHTML:418 gpTarefaHTML:422 gpUltReuniaoHTML:428 gpProxReuniaoHTML:431 gpReunioesCelHTML:435 gpCardHTML:442 gpTabelaHTML:452 gpKanbanHTML:463 gpAgendaHTML:469
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpRefresh:500 gpConcluir:501 gpDesfazer:504 gpConfirmarReuniao:505 gpReuniaoModal:508 gpReuniaoDia:542 gpReuniaoPassos:544 grPassosInicial:547 grPassosLer:551 grPassosHTML:552 grPassosDesenhar:558 grPassoAdd:559 grPassoDel:561
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: grPassosColher:562 gpOpCriarItens:564 gpReuniaoModo:572 gpReuniaoSalvar:577 gpReuniaoDel:599 gpNotas:602 gpEtapaManual:604 gpHistBusca:607 gpContexto:609 gpTimelineHTML:611 reunioesHTML:631 gpExportCSV:648
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js:1 ===== Importar plano de projeto de um PDF
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: PROJ_RE_ETAPA:5 PROJ_RE_BULLET:6 PROJ_RE_DATA:7 PROJ_RE_LIXO:8 projPdfData:9 projPdfLimpa:13 projPdfEhEtapa:15 projPdfParsePLL:25 projPdfParse:48 projImportarPdf:70 projImportModal:77 projImpDelFase:102 projImpDelTarefa:103
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projImportAplicar:105 projToggle:117 projRespFase:120 projResp:127 projPrazo:128 projFeitoEm:129 projRename:130 projRenameFase:131 projDragStart:133 projDragEnd:134 projDragOver:135 projDragLeave:136 projReorderFases:137 projDropTask:138
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projDropFase:142 projDelFase:146 projDel:154 projAdd:155 projAddSave:165 formBox:169 showFormacaoAdmin:170 fecharFormacaoAdmin:182 renderFormAdmin:183 moduloEditorHTML:189 videoEditorHTML:200 formModField:218 formModMove:219
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: formModDel:220 formAddModulo:221 formAddVideo:222 formVidField:223 formVidYt:224 formVidMove:225 formVidDel:226 formAddMat:227 formMatField:228 formMatDel:229 formSaveSoon:230 formSaveNow:231 arquivarOrgDados:232 arquivarCliente:234
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: excluirCliente:247 clientesDe:254 novoCliente:255 doNovoCliente:274 vincularPerfil:292 donoModal:294 donoVincular:318 donoDesvincular:326 FLOW_API_BASE:332 apiModal:333 apiCopiar:354 apiGerar:355 apiRevogar:361 toggleStatus:366
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: admOrgAberta:368 admOrgLembra:369 abrirCliente:370 voltarAdmin:373 consBox:376 fecharConsultores:377 showConsultores:378 renderConsultores:387 verClientesCons:401 novoConsultor:402 doNovoConsultor:412 consEditarLimite:426 consRemover:428
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: demoFunc:433 demoFoto:434 buildDemoDados:443 DEMO_SPECS:469 criarDemos:626 atualizarDemos:636
+
+## dados
+
+src/dados/CARGO_DEFAULTS.js: CARGO_DEFAULTS:1
+src/dados/POP_DEFAULTS.js: POP_DEFAULTS:1
+
+## css
+
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:1 ===== CELULAR: a maioria dos clientes usa o Flow pelo telefone
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:94 ===== Auth / Admin
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:122 ===== marca Flow + botão de tema
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:134 ===== TEMA ESCURO
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:1 ===== UX v2, polimento premium
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:194 ===== Ficha técnica, modal em 2 painéis
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:265 ===== Impressão da ficha técnica
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:297 ===== Impressão da planilha de desperdícios
+src/css/04-gestao-de-projetos-admin-componentes-do.css:1 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
+src/css/04-gestao-de-projetos-admin-componentes-do.css:207 ===== Parâmetros
+src/css/04-gestao-de-projetos-admin-componentes-do.css:237 ===== Dashboard
+src/css/04-gestao-de-projetos-admin-componentes-do.css:297 ===== Buffet do dia
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:1 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:71 ===== Mapa do Buffet: bancada escura e cubas de inox
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:156 ===== Programação da semana
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:177 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:258 ===== TEMA VISUAL OPCIONAL
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:297 ===== base comum às 3 direções
+src/css/06-1-noite-de-gala-carro-chefe.css:1 ===== 1. NOITE DE GALA
+src/css/06-1-noite-de-gala-carro-chefe.css:159 ===== 2. LINHO
+src/css/06-1-noite-de-gala-carro-chefe.css:228 ===== 3. MARINHO MODERNO
+src/css/06-1-noite-de-gala-carro-chefe.css:290 ===== paleta de dados
+src/css/07-menu-lateral-subpaginas-estilo-vercel.css:1 ===== Menu lateral: subpáginas, modo de edição e menu escondido no computador
+src/css/07-menu-lateral-subpaginas-estilo-vercel.css:86 ===== CORES DO CLIENTE: cada restaurante pode ter a paleta da sua marca, escolhida pela Lidera…
