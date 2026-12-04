@@ -486,6 +486,79 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
   .lc-selbar-b{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .lc-selbar-b .btn{justify-content:center;padding-left:8px;padding-right:8px;font-size:13px}
 }
+/* Histórico de compras (#220): subabas, indicadores e uma tabela por subaba (Notas, Item a item, Produtos, Fornecedores, Sem produto).
+   Uma informação por coluna; o detalhe e as ações secundárias ficam no menu ⋯. No celular a linha vira cartão: nome, total e menu
+   na 1ª faixa e o resto embaixo, cada dado com o seu rótulo curto (data-l). */
+.hc-card{margin-bottom:14px}
+#view table.hc-tab{width:100%;border-collapse:collapse}
+#view table.hc-tab th{white-space:nowrap;padding-left:10px;padding-right:10px}
+#view table.hc-tab td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+#view table.hc-tab tbody tr:last-child td{border-bottom:0}
+#view table.hc-tab .num{text-align:right}
+#view table.hc-tab .c-mais{width:44px;padding-left:4px;padding-right:8px;text-align:right}
+#view table.hc-tab .c-nome b{font-weight:600}
+#view table.hc-tab .c-data,#view table.hc-tab .c-nf,#view table.hc-tab .c-n{color:var(--muted);white-space:nowrap}
+#view table.hc-tab .c-data,#view table.hc-tab .c-nf,#view table.hc-tab .c-n,#view table.hc-tab .c-qtd,#view table.hc-tab .c-preco,#view table.hc-tab .c-menor,#view table.hc-tab .c-medio,#view table.hc-tab .c-tot,.hc-var,.hc-part-n,.hc-acoes-it b,.hc-acoes-it small{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+#view table.hc-tab .c-qtd,#view table.hc-tab .c-preco,#view table.hc-tab .c-menor,#view table.hc-tab .c-medio{white-space:nowrap}
+#view table.hc-tab .c-menor{color:var(--green)}
+#view table.hc-tab .c-forn{color:var(--ink)}
+#view table.hc-tab .c-prods{max-width:300px;color:var(--muted)}
+.hc-trunca{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc-soft{color:var(--soft)}
+/* telas médias (641 a 1180 px): saem as colunas de apoio (o detalhe continua no menu ⋯ e nas outras subabas) */
+@media(min-width:641px) and (max-width:1180px){#view table.hc-tab .c-opc{display:none}}
+@media(min-width:641px) and (max-width:1279px){#view table.hc-produtos .c-opc{display:none}}
+@media(min-width:641px) and (max-width:760px){#view table.hc-itens .c-qtd,#view table.hc-fornecedores .c-data{display:none}.hc-part{min-width:90px}}
+.hc-var{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.hc-var .ux-ic{width:12px;height:12px;margin:0;stroke-width:2.4}
+.hc-up{color:var(--red);background:var(--red-bg)}
+.hc-down{color:var(--green);background:var(--green-bg,rgba(22,163,74,.1))}
+.hc-var0{color:var(--soft);font-weight:500;padding-left:0;padding-right:0}
+.hc-part{display:flex;align-items:center;gap:8px;min-width:150px}
+.hc-part-b{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.hc-part-b i{display:block;height:100%;background:var(--navy);border-radius:3px}
+.hc-part-n{font-size:12px;color:var(--muted);min-width:38px;text-align:right}
+.hc-de{font-size:13px;color:var(--muted)}
+.hc-nada{padding:18px 16px;font-size:13px;color:var(--muted)}
+.hc-nada[hidden]{display:none}
+.hc-card.hc-vazio table.hc-tab thead{display:none}
+.hc-bar select.hc-per{width:auto;flex:0 0 auto;height:40px;padding:0 34px 0 12px;line-height:normal}
+.hc-bar .msel{flex:0 1 230px;min-width:0}
+.hc-datas{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.hc-datas .input{width:auto;height:40px}
+.hc-limpar{height:40px}
+.hc-aviso{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:0 0 12px}
+.hc-aviso .ux-ic{width:16px;height:16px;flex:0 0 auto;margin:1px 0 0;color:var(--amber)}
+.hc-filtro{color:var(--muted)}
+.hc-acoes-it{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:8px 2px;font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer}
+.hc-acoes-it:hover{background:var(--bg)}
+.hc-acoes-it span{min-width:0}
+.hc-acoes-it small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.hc-acoes-it b{white-space:nowrap}
+@media(max-width:640px){
+  .hc-bar>select.hc-per,.hc-bar>.msel{flex:1 1 0!important;width:0!important;min-width:0;max-width:none!important}
+  .hc-bar>.msel{flex-grow:1.35!important}
+  #view table.hc-tab .c-prods{order:6}
+  .hc-datas{flex:1 1 100%}.hc-datas .input{flex:1 1 0;min-width:0;width:0}
+  .hc-limpar{flex:1 1 100%;min-height:44px}
+  #view table.hc-tab thead{display:none}
+  #view table.hc-tab,#view table.hc-tab tbody{display:block;width:100%}
+  #view table.hc-tab tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 4px 12px 14px;border-bottom:1px solid var(--line)}
+  #view table.hc-tab tbody tr:last-child{border-bottom:0}
+  #view table.hc-tab tr::after{content:'';order:4;flex-basis:100%;height:0}
+  #view table.hc-tab td{display:block;padding:0;border:0;width:auto;background:none;position:static!important;box-shadow:none!important;text-align:left;max-width:100%}
+  #view table.hc-tab .c-nome{order:1;flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+  #view table.hc-tab .c-tot{order:2;text-align:right}
+  #view table.hc-tab .c-mais{order:3;width:auto;padding:0;margin:-4px 0}
+  #view table.hc-tab .c-sec{order:5;font-size:12.5px;color:var(--muted)}
+  #view table.hc-tab .c-sec[data-l]::before{content:attr(data-l) " ";color:var(--soft)}
+  #view table.hc-tab .c-sec[data-s]::after{content:" " attr(data-s)}
+  #view table.hc-tab .c-forn{color:var(--muted)}
+  #view table.hc-tab .c-menor{color:var(--green)}
+  #view table.hc-tab .c-part,#view table.hc-tab .c-prods{flex:1 1 100%}
+  .hc-trunca{max-width:100%}
+  .hc-part{min-width:0}
+}
 .lc-porc .ttl,.lc-lote-topo .ttl{font-size:15px;font-weight:600}.lc-porc .desc,.lc-lote-topo .desc{font-size:13px;color:var(--muted);margin-top:2px}
 .lc-porc-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lc-porc-tb{width:100%;border-collapse:collapse;font-size:13px}.lc-porc-tb th,.lc-porc-tb td{padding:6px 16px;border-top:1px solid var(--line);text-align:left}.lc-porc-tb th{font-size:11.5px;color:var(--muted);font-weight:600}.lc-porc-tb .num{text-align:right;white-space:nowrap;font-family:var(--font-num);font-variant-numeric:tabular-nums}
@@ -11394,7 +11467,7 @@ function finPermutas(){const ps=permutaSaldos(),h=bdHtml;
    uxConfirma  confirmação própria, com botão nomeado, no lugar do confirm() do navegador
    Esc fecha a janela aberta. Um observador reaplica rótulos e ícones a cada redesenho de tela. */
 const UX_SVG=p=>`<svg class="ux-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-const UX_P={colunas:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',dots:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',check:'<path d="M20 6 9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
+const UX_P={doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',subiu:'<path d="M7 17 17 7M9 7h8v8"/>',caiu:'<path d="M7 7l10 10M17 9v8H9"/>',colunas:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',busca:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',dots:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',check:'<path d="M20 6 9 17l-5-5"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   bars:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -12531,7 +12604,7 @@ function viewEstoque(){
   const totalCompras=comprarList.reduce((s,x)=>s+x.totalPrevisto,0);const nComprar=comprarList.filter(x=>+x.qtdPedir>0).length;   // quantidade 0 não é compra (#97)
   $('#topActions').innerHTML = estoqueTab==='compras'
     ? `${pode('compras')?`<button class="btn btn-primary no-print" onclick="lcAddModal()">${icoPlus} Adicionar produto</button>`:''}<button class="btn btn-gold no-print" onclick="lcImprimir()">${UX_SVG(UX_P.print)}Imprimir lista</button>`
-    : estoqueTab==='historico' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">🖨️ Imprimir / PDF</button>`
+    : estoqueTab==='historico' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">${UX_SVG(UX_P.print)}Imprimir</button>`
     : estoqueTab==='porcoes' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">🖨️ Imprimir</button>`
     : estoqueTab==='contar' ? (pode('contagem')?`<button class="btn btn-primary no-print" onclick="estContagemNova()">${icoPlus} Nova contagem</button>`:'')
     : estoqueTab==='mov' ? (souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('saida')">${icoPlus} Nova movimentação</button>`:'')
@@ -12542,7 +12615,7 @@ function viewEstoque(){
     : `${pode('mov')&&souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('saida')">${icoPlus} Movimentação</button>${(estMultiArm()||estTransfEntreUnidades())?`<button class="btn btn-ghost no-print" onclick="estTransfModal('',{})">⇄ Transferir</button>`:''}`:''}${pode('contagem')?`<button class="btn btn-ghost no-print" onclick="estContagemNova()">📋 Contar</button>`:''}${pode('cmv')&&souDoPrincipal()?`<button class="btn btn-ghost no-print" onclick="lancarCmvDoEstoque()">↗ Registrar no CMV</button>`:''}`;
   if(pode('nota')&&MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc())&&['compras','historico','contagem'].includes(estoqueTab))$('#topActions').innerHTML+=`<button class="btn btn-ghost no-print" onclick="lancarModal()">📄 Lançar nota</button>`;
   if(MEMBRO_PERMS&&podeDevolverDe().length&&estoqueTab==='contagem')$('#topActions').innerHTML+=`<button class="btn btn-ghost no-print" onclick="estRetornoModal()">↩ Devolver ao principal</button>`;
-  if(estoqueTab==='historico'){$('#view').innerHTML=estHistHTML();return;}
+  if(estoqueTab==='historico'){$('#view').innerHTML=estHistHTML();if(estHist.q)hcFiltrar(estHist.q);return;}
   if(estoqueTab==='porcoes'){$('#view').innerHTML=estTabsHTML()+lcCalcHTML();lcCalc();return;}
   if(estoqueTab==='producao'){$('#view').innerHTML=estProducaoHTML();return;}
   if(estoqueTab==='requisicoes'){$('#view').innerHTML=estRequisicoesHTML();return;}
@@ -12882,67 +12955,185 @@ function pdvProcessarPendentes(silencioso){const pend=pdvPendentes();if(!pend.le
 
 /* ----- UI: abas ----- */
 const EST_ABAS=[['contagem','Posição'],['mov','Movimentações'],['contar','Contagem física'],['producao','Produção'],['requisicoes','Requisições'],['vendas','Baixa por vendas'],['vendaspdv','Vendas por produto'],['compras','Lista de Compras'],['porcoes','Quanto comprar'],['historico','Histórico de compras']];
-/* ===== Histórico de compras por produto e fornecedor (vem dos lançamentos vinculados a produto) ===== */
-let estHist={de:'',ate:'',prod:'',forn:'',por:'produto'};
-function estHistPeriodo(){const ate=estHist.ate||hojeISO();const de=estHist.de||diasSoma(hojeISO(),-90);return {de,ate};}
-function estHistLinhas(){const {de,ate}=estHistPeriodo();const pq=lmNorm(estHist.prod||'');const fq=(estHist.forn||'').trim().toLowerCase();
-  const out=[];(DB.lancamentos||[]).forEach(l=>{if(!l.insumoId||!l.data||l.data<de||l.data>ate||grupoTipo(l.grupo)==='receita'||l.autoTaxa||ehNotaGratis(l))return;
-    const ins=DB.insumos[l.insumoId];if(!ins)return;
-    if(pq&&lmNorm(ins.nome).indexOf(pq)<0)return;
-    const forn=(l.fornecedor||'').trim();if(fq&&forn.toLowerCase()!==fq)return;
-    const qtd=+l.qtd>0?+l.qtd:1;const valor=+l.valor||0;
-    out.push({l,ins,data:l.data,forn:forn||'(sem fornecedor)',nf:l.nfe||'',qtd,uni:l.uni||ins.uni||'un',vun:qtd?valor/qtd:valor,valor});});
-  return out.sort((a,b)=>b.data.localeCompare(a.data)||(b.l.id||'').localeCompare(a.l.id||''));}
+/* ===== Histórico de compras (#220): subabas, indicadores no topo e duas visões, no padrão da Lista de Compras =====
+   Vem dos lançamentos com produto vinculado (leitor de notas ou lançamento manual com produto). Ordem da tela: abas → subabas
+   (Compras · Produtos · Fornecedores · Sem produto, esta só quando há lançamento de CMV sem produto no período) → indicadores
+   (presos no topo a partir de 641 px) → filtros (busca, período, fornecedor) → tabela. Compras tem duas visões (visoesHTML):
+   Notas (uma linha por nota) e Item a item. A variação do preço compara com a compra anterior do MESMO produto na MESMA unidade
+   (de qualquer data, não só do período). "Preço subiu" é recorte: clicar mostra só os produtos cuja última compra saiu mais cara.
+   A busca filtra as linhas na tela (sem redesenhar). A visão fica no aparelho (flow_hist); o resto vale só nesta sessão. */
+let estHist={sub:'compras',visao:'notas',q:'',forn:'',per:'90',de:'',ate:'',alta:false};
+try{const s=JSON.parse(localStorage.getItem('flow_hist')||'null');if(s&&(s.visao==='notas'||s.visao==='itens'))estHist.visao=s.visao;}catch(e){}
+let HC_ULT=null;   // linhas da última tela desenhada: o menu ⋯ de cada linha aponta pelo índice
+const HC_PER=[['30','Últimos 30 dias'],['90','Últimos 90 dias'],['365','Últimos 12 meses'],['mes','Este mês'],['mesant','Mês passado'],['pers','Escolher datas']];
+function hcIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function estHistPeriodo(){const h=hojeISO(),p=estHist.per;
+  if(p==='mes')return {de:h.slice(0,8)+'01',ate:h};
+  if(p==='mesant'){const d=new Date(h.slice(0,8)+'01T12:00:00');d.setDate(0);const fim=hcIso(d);return {de:fim.slice(0,8)+'01',ate:fim};}
+  if(p==='pers'){const de=estHist.de||diasSoma(h,-90),ate=estHist.ate||h;return de<=ate?{de,ate}:{de:ate,ate:de};}
+  return {de:diasSoma(h,-(+p||90)),ate:h};}
+/* todas as compras com produto (sem filtro), em ordem de data; cada uma leva a variação contra a compra anterior do mesmo produto na mesma unidade */
+function estHistTodas(){const out=[];(DB.lancamentos||[]).forEach(l=>{if(!l.insumoId||!l.data||grupoTipo(l.grupo)==='receita'||l.autoTaxa||ehNotaGratis(l))return;
+    const ins=DB.insumos[l.insumoId];if(!ins)return;const qtd=+l.qtd>0?+l.qtd:1,valor=+l.valor||0,forn=(l.fornecedor||'').trim();
+    out.push({l,ins,data:l.data,forn:forn||'Sem fornecedor',nf:l.nfe!=null&&l.nfe!==''?String(l.nfe):'',qtd,uni:l.uni||ins.uni||'un',vun:qtd?valor/qtd:valor,valor,vr:null,ant:null});});
+  out.sort((a,b)=>a.data.localeCompare(b.data)||String(a.l.id||'').localeCompare(String(b.l.id||'')));
+  const ult={};out.forEach(x=>{const k=x.ins.id+'|'+lmNorm(x.uni);const p=ult[k];if(p){x.ant=p;if(p.vun>0&&x.vun>0)x.vr=(x.vun-p.vun)/p.vun*100;}ult[k]=x;});
+  return out;}
+/* as compras do período e do fornecedor escolhidos, da mais nova para a mais antiga */
+function estHistLinhas(){const {de,ate}=estHistPeriodo();const fq=(estHist.forn||'').trim().toLowerCase();
+  return estHistTodas().filter(x=>x.data>=de&&x.data<=ate&&(!fq||x.forn.toLowerCase()===fq)).reverse();}
 function estHistPreco(v){return 'R$ '+fmtN(+v||0,(v>0&&v<1)?4:2);}
-function estHistAbrir(insId){const ins=DB.insumos[insId];estHist.prod=ins?ins.nome:'';estHist.forn='';estHist.de='';estHist.ate='';estHist.por='produto';closeModal();estoqueTab='historico';go('estoque');}
-function estHistHTML(){const {de,ate}=estHistPeriodo();const rows=estHistLinhas();const porForn=estHist.por==='fornecedor';
-  const fornsTodos=ordPt([...new Set((DB.lancamentos||[]).filter(l=>l.insumoId&&(l.fornecedor||'').trim()).map(l=>l.fornecedor.trim()))]);
-  const total=rows.reduce((s,x)=>s+x.valor,0);const nProd=new Set(rows.map(x=>x.ins.id)).size,nForn=new Set(rows.map(x=>x.forn)).size;
-  const semVinc=(DB.lancamentos||[]).filter(l=>!l.insumoId&&l.grupo==='CMV'&&l.data>=de&&l.data<=ate&&!l.autoTaxa).length;
-  // agrupa
-  const grupos=new Map();rows.forEach(x=>{const k=porForn?x.forn:x.ins.id;let g=grupos.get(k);if(!g){g={k,nome:porForn?x.forn:x.ins.nome,ins:x.ins,itens:[],total:0};grupos.set(k,g);}g.itens.push(x);g.total+=x.valor;});
-  const lista=[...grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'}));
-  const trend=(x,arr)=>{ // compara com a compra anterior do MESMO produto (arr em ordem decrescente de data)
-    const prev=arr.find(y=>y!==x&&y.ins.id===x.ins.id&&(y.data<x.data||(y.data===x.data&&arr.indexOf(y)>arr.indexOf(x))));
-    if(!prev||!(prev.vun>0))return '';const d=(x.vun-prev.vun)/prev.vun*100;if(Math.abs(d)<0.5)return `<span style="color:var(--soft);font-size:10.5px" title="igual à compra anterior">=</span>`;
-    return `<span style="color:${d>0?'var(--red)':'var(--green)'};font-size:10.5px;font-weight:700" title="${d>0?'subiu':'caiu'} ${fmtN(Math.abs(d),1)}% em relação à compra anterior (${esc(prev.forn)}, ${fmtDataBR(prev.data)})">${d>0?'▲':'▼'} ${fmtN(Math.abs(d),1)}%</span>`;};
-  const resumoProd=g=>{const its=g.itens;const ult=its[0];const menor=its.slice().sort((a,b)=>a.vun-b.vun)[0];const q=its.reduce((s,x)=>s+x.qtd,0);const med=q?its.reduce((s,x)=>s+x.valor,0)/q:0;
-    const forns=[...new Set(its.map(x=>x.forn))];
-    return `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:3px">
-      <span><b>${its.length}</b> compra${its.length>1?'s':''} · <b>${fmtBRL(g.total)}</b></span>
-      <span>${forns.length} fornecedor${forns.length>1?'es':''}${forns.length>1?' <span style="color:var(--gold);font-weight:600" title="'+esc(forns.join(', '))+'">(vários)</span>':''}</span>
-      <span>último <b>${estHistPreco(ult.vun)}/${esc(ult.uni)}</b> · ${esc(ult.forn)}</span>
-      ${its.length>1?`<span>menor <b style="color:var(--green)">${estHistPreco(menor.vun)}/${esc(menor.uni)}</b> · ${esc(menor.forn)} em ${fmtDataBR(menor.data)}</span><span>médio <b>${estHistPreco(med)}/${esc(ult.uni)}</b></span>`:''}
-    </div>`;};
-  const resumoForn=g=>{const nP=new Set(g.itens.map(x=>x.ins.id)).size;return `<div style="font-size:11.5px;color:var(--muted);margin-top:3px"><b>${g.itens.length}</b> compra${g.itens.length>1?'s':''} · <b>${nP}</b> produto${nP>1?'s':''} · <b>${fmtBRL(g.total)}</b></div>`;};
-  const tabela=g=>`<div class="scroll-x"><table style="margin-top:8px"><thead><tr><th>Data</th><th>${porForn?'Produto':'Fornecedor'}</th><th>NF nº</th><th class="num">Qtd</th><th class="num">Preço unit.</th><th class="num">Total</th><th class="no-print"></th></tr></thead><tbody>
-    ${g.itens.map(x=>`<tr><td style="white-space:nowrap">${fmtDataBR(x.data)}</td><td>${porForn?`<b>${esc(x.ins.nome)}</b>`:esc(x.forn)}${!porForn&&x.forn!==(x.ins.fornecedor||'').trim()&&(x.ins.fornecedor||'').trim()?'':''}</td><td style="color:var(--muted)">${esc(x.nf)||'—'}</td><td class="num">${estQ(x.qtd,x.uni)}</td><td class="num"><b>${estHistPreco(x.vun)}</b><span style="color:var(--soft);font-size:11px">/${esc(x.uni)}</span> ${trend(x,rows)}</td><td class="num">${fmtBRL(x.valor)}</td><td class="no-print"><button class="icon-btn" title="Abrir lançamento" onclick="editLancamento('${x.l.id}')">${icoEdit}</button></td></tr>`).join('')}
-  </tbody></table></div>`;
-  return `${estTabsHTML()}
-  <div class="card card-pad no-print" style="margin-bottom:14px">
-    <div class="section-head" style="margin-bottom:10px"><div><div class="ttl">Histórico de compras</div><div class="desc">Todas as compras lançadas com produto vinculado, por produto ou por fornecedor. Preço unitário na unidade em que foi comprado.</div></div></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-      <div class="field" style="margin:0"><label>De</label><input type="date" class="input" value="${de}" onchange="estHist.de=this.value;viewEstoque()"></div>
-      <div class="field" style="margin:0"><label>Até</label><input type="date" class="input" value="${ate}" onchange="estHist.ate=this.value;viewEstoque()"></div>
-      <div class="field" style="margin:0;flex:1 1 200px"><label>Produto</label><input class="input" list="estHistProdDL" value="${esc(estHist.prod)}" placeholder="Todos" onchange="estHist.prod=this.value;viewEstoque()">${estProdDatalist('estHistProdDL')}</div>
-      <div class="field" style="margin:0;flex:1 1 180px"><label>Fornecedor</label>${mselHTML('histFornDd',{rot:'',todos:'Todos',sel:estHist.forn||'',ops:fornsTodos.map(f=>({k:f})),cb:'histFornSet',buscaPh:'Buscar fornecedor…',style:'display:block'})}</div>
-      <div class="field" style="margin:0"><label>Agrupar por</label><div class="pill-filter" style="margin:0">${[['produto','Produto'],['fornecedor','Fornecedor']].map(([k,l])=>`<button class="${estHist.por===k?'on':''}" onclick="estHist.por='${k}';viewEstoque()">${l}</button>`).join('')}</div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${[['Hoje',0],['30 dias',30],['90 dias',90],['12 meses',365]].map(([l,d])=>`<button class="btn btn-ghost btn-sm" onclick="estHist.de='${diasSoma(hojeISO(),-d)}';estHist.ate='';viewEstoque()">${l}</button>`).join('')}<button class="btn btn-ghost btn-sm" onclick="estHist={de:'',ate:'',prod:'',forn:'',por:'produto'};viewEstoque()">Limpar</button></div>
-    </div>
-  </div>
-  <section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid kpi4">
-    <div class="kpi"><div class="ic ic-navy">${ico('cash')}</div><div class="k-lbl">Compras no período</div><div class="k-val">${rows.length}</div><div class="k-sub" style="color:var(--soft)">${fmtDataBR(de)} a ${fmtDataBR(ate)}</div></div>
-    <div class="kpi"><div class="ic ic-gold">${ico('cash')}</div><div class="k-lbl">Total comprado</div><div class="k-val">${fmtBRL(total)}</div><div class="k-sub" style="color:var(--soft)">só lançamentos com produto vinculado</div></div>
-    <div class="kpi"><div class="ic ic-green">${ico('cmv')}</div><div class="k-lbl">Produtos</div><div class="k-val">${nProd}</div><div class="k-sub" style="color:var(--soft)">com compra no período</div></div>
-    <div class="kpi"><div class="ic ic-navy">${ico('mc')}</div><div class="k-lbl">Fornecedores</div><div class="k-val">${nForn}</div><div class="k-sub" style="color:var(--soft)">${semVinc?'<span style="color:var(--amber)">'+semVinc+' lançamento(s) de CMV sem produto vinculado ficam de fora</span>':'todos os lançamentos de CMV têm produto'}</div></div>
-  </div></section>
-  ${lista.length?lista.map(g=>`<div class="card card-pad" style="margin-bottom:12px">
-    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
-      <div><div style="font-weight:700;font-size:14px">${esc(g.nome)}${!porForn&&g.ins?` <span class="tag ${ehInsumoCMV(g.ins)?'tag-navy':'tag-gray'}" style="font-size:10px;padding:0 7px">${esc(g.ins.grupo||'')}${g.ins.sub?' · '+esc(g.ins.sub):''}</span>`:''}</div>${porForn?resumoForn(g):resumoProd(g)}</div>
-      ${!porForn&&g.ins?`<button class="btn btn-ghost btn-sm no-print" onclick="editInsumo('${g.ins.id}')">Abrir produto</button>`:''}
-    </div>
-    ${tabela(g)}
-  </div>`).join(''):`<div class="card">${emptyState('Nenhuma compra no período','As compras aparecem aqui quando o lançamento tem um produto vinculado (leitor de notas ou lançamento manual com produto).','lancarModal()')}</div>`}`;}
+function estHistAbrir(insId){const ins=DB.insumos[insId];estHist=Object.assign(estHist,{sub:'compras',visao:'itens',q:ins?ins.nome:'',forn:'',per:'365',alta:false});closeModal();estoqueTab='historico';go('estoque');}
+function hcNotas(rows){const m=new Map();rows.forEach(x=>{const k=x.forn+'|'+(x.nf?nfKey(x.nf):'-')+'|'+x.data;let n=m.get(k);if(!n){n={k,data:x.data,forn:x.forn,nf:x.nf,itens:[],total:0};m.set(k,n);}n.itens.push(x);n.total+=x.valor;});
+  return [...m.values()].sort((a,b)=>b.data.localeCompare(a.data)||a.forn.localeCompare(b.forn,'pt'));}
+function hcProdutos(rows){const m=new Map();rows.forEach(x=>{let g=m.get(x.ins.id);if(!g){g={ins:x.ins,itens:[],total:0,forns:new Set()};m.set(x.ins.id,g);}g.itens.push(x);g.total+=x.valor;g.forns.add(x.forn);});
+  return [...m.values()].map(g=>{const ult=g.itens[0],u=lmNorm(ult.uni);const mesma=g.itens.filter(y=>lmNorm(y.uni)===u);const menor=mesma.reduce((a,b)=>b.vun<a.vun?b:a,mesma[0]);const q=mesma.reduce((s,y)=>s+y.qtd,0);
+    return Object.assign(g,{ult,menor,medio:q?mesma.reduce((s,y)=>s+y.valor,0)/q:0,nForn:g.forns.size,vr:ult.vr});}).sort((a,b)=>b.total-a.total||a.ins.nome.localeCompare(b.ins.nome,'pt'));}
+function hcForns(rows){const m=new Map();rows.forEach(x=>{let g=m.get(x.forn);if(!g){g={nome:x.forn,itens:[],total:0,prods:new Set(),notas:new Set(),ult:x.data};m.set(x.forn,g);}
+    g.itens.push(x);g.total+=x.valor;g.prods.add(x.ins.id);g.notas.add((x.nf?nfKey(x.nf):'-')+'|'+x.data);if(x.data>g.ult)g.ult=x.data;});
+  return [...m.values()].sort((a,b)=>b.total-a.total||a.nome.localeCompare(b.nome,'pt'));}
+/* lançamentos de CMV do período sem produto vinculado: ficam fora do histórico até alguém vincular o produto */
+function hcSemProduto(){const {de,ate}=estHistPeriodo();const fq=(estHist.forn||'').trim().toLowerCase();
+  return (DB.lancamentos||[]).filter(l=>!l.insumoId&&l.grupo==='CMV'&&l.data&&l.data>=de&&l.data<=ate&&!l.autoTaxa&&!ehNotaGratis(l)&&(!fq||(l.fornecedor||'').trim().toLowerCase()===fq))
+    .sort((a,b)=>b.data.localeCompare(a.data));}
+function hcVar(vr,ant){
+  if(vr==null)return `<span class="hc-var hc-var0" title="Primeira compra deste produto nesta unidade">—</span>`;
+  const t=ant?` em relação à compra anterior (${ant.forn}, ${fmtDataBR(ant.data)}, ${estHistPreco(ant.vun)}/${ant.uni})`:'';
+  if(Math.abs(vr)<0.5)return `<span class="hc-var hc-var0" title="${esc('Igual'+t)}">igual</span>`;
+  return `<span class="hc-var ${vr>0?'hc-up':'hc-down'}" title="${esc((vr>0?'Subiu ':'Caiu ')+fmtN(Math.abs(vr),1)+'%'+t)}">${UX_SVG(UX_P[vr>0?'subiu':'caiu'])}${fmtN(Math.abs(vr),1)}%</span>`;}
+const hcPor=u=>`<span class="lc-por">/${esc(u)}</span>`;
+const hcMais=(tipo,i,nome)=>`<td class="c-mais no-print"><button type="button" class="lc-mais-bt" aria-label="Ações de ${esc(nome)}" onclick="hcAcoes('${tipo}',${i})">${UX_SVG(UX_P.dots)}</button></td>`;
+const HC_ROT={notas:['nota','notas'],itens:['item','itens'],produtos:['produto','produtos'],fornecedores:['fornecedor','fornecedores'],semproduto:['lançamento','lançamentos']};
+function hcResumoTxt(n,tipo){const r=HC_ROT[tipo]||['linha','linhas'];return `<b>${n}</b> ${n===1?r[0]:r[1]}`;}
+function hcTemFiltro(){return !!(estHist.q||estHist.forn||estHist.per!=='90'||estHist.alta);}
+function hcIr(sub,visao){estHist.sub=sub;if(visao)estHist.visao=visao;if(sub!=='produtos')estHist.alta=false;viewEstoque();}
+function hcAltaSet(on){estHist.alta=!!on;if(on)estHist.sub='produtos';viewEstoque();}
+function hcVisaoSet(v){estHist.visao=v==='itens'?'itens':'notas';try{localStorage.setItem('flow_hist',JSON.stringify({visao:estHist.visao}));}catch(e){}viewEstoque();}
+function hcPerSet(v){estHist.per=v;if(v==='pers'&&!estHist.de){estHist.de=diasSoma(hojeISO(),-90);estHist.ate=hojeISO();}viewEstoque();}
+function hcLimpar(){Object.assign(estHist,{q:'',forn:'',per:'90',de:'',ate:'',alta:false});viewEstoque();}
+function hcVerProduto(id){const ins=DB.insumos[id];Object.assign(estHist,{sub:'compras',visao:'itens',q:ins?ins.nome:'',alta:false});viewEstoque();}
+function hcVerForn(nome,visao){Object.assign(estHist,{sub:'compras',visao:visao||'notas',forn:nome==='Sem fornecedor'?'':nome,q:nome==='Sem fornecedor'?'Sem fornecedor':'',alta:false});viewEstoque();}
+function hcVerNota(i){const n=HC_ULT&&HC_ULT.notas&&HC_ULT.notas[i];if(!n)return;Object.assign(estHist,{sub:'compras',visao:'itens',forn:n.forn==='Sem fornecedor'?'':n.forn,q:n.nf||'',alta:false});viewEstoque();}
+/* busca: esconde as linhas que não batem (produto, fornecedor, NF) e refaz a contagem e o total, sem redesenhar a tela */
+function hcFiltrar(v){estHist.q=v||'';const q=lmNorm(estHist.q);const t=document.querySelector('#view table.hc-tab');if(!t)return;let n=0,s=0;
+  t.querySelectorAll('tbody tr[data-b]').forEach(tr=>{const ok=!q||tr.dataset.b.includes(q);tr.style.display=ok?'':'none';if(ok){n++;s+=+tr.dataset.v||0;}});
+  const r=document.getElementById('hcResumo');if(r)r.innerHTML=hcResumoTxt(n,t.dataset.tipo)+(q?` <span class="hc-de">de ${t.tBodies[0].rows.length}</span>`:'');
+  const tt=document.getElementById('hcTot');if(tt)tt.textContent=fmtBRL(s);
+  const nada=document.getElementById('hcNada');if(nada)nada.hidden=!!n;t.closest('.hc-card').classList.toggle('hc-vazio',!n);}
+function hcKpisHTML(k){
+  const card=o=>`<${o.js?'button type="button"':'div'} class="kpi lc-kpi hc-kpi${o.on?' on':''}"${o.js?` onclick="${o.js}" aria-pressed="${!!o.on}"`:''}${o.dica?` title="${esc(o.dica)}"`:''} data-kpi="${o.id}"><div class="k-lbl">${o.lbl}</div><div class="k-val"${o.cor?` style="color:${o.cor}"`:''}>${o.val}</div><div class="k-sub">${o.sub}</div></${o.js?'button':'div'}>`;
+  const top=k.forns[0],pct=top&&k.total>0?Math.round(top.total/k.total*100):0;
+  const cards=[
+    card({id:'total',lbl:'Total comprado',val:fmtBRL(k.total),sub:`${fmtDataBR(k.de)} a ${fmtDataBR(k.ate)}`,dica:'Soma das compras com produto vinculado no período.'}),
+    card({id:'notas',lbl:'Notas',val:String(k.nNotas),sub:k.nNotas?`média de ${fmtBRL(k.total/k.nNotas)}`:'nenhuma no período',js:`hcIr('compras','notas')`,dica:'Abre a lista de notas do período.'}),
+    card({id:'fornecedores',lbl:'Fornecedores',val:String(k.forns.length),sub:top?`${esc(top.nome)}: ${pct}% do total`:'nenhum no período',js:`hcIr('fornecedores')`,dica:'Abre o resumo por fornecedor.'}),
+    card({id:'produtos',lbl:'Produtos',val:String(k.nProd),sub:`${k.nItens} ${k.nItens===1?'item comprado':'itens comprados'}`,js:`hcIr('produtos')`,dica:'Abre o resumo por produto.'}),
+    card({id:'alta',lbl:'Preço subiu',val:String(k.nAlta),cor:k.nAlta?'var(--red)':'',sub:estHist.alta?'mostrando só estes · limpar':k.nBaixa?`${k.nBaixa} ${k.nBaixa===1?'caiu':'caíram'}`:'nenhum caiu',js:k.nAlta||estHist.alta?`hcAltaSet(${!estHist.alta})`:'',on:estHist.alta,
+      dica:'Produtos cuja última compra no período saiu mais cara que a anterior, na mesma unidade. Clique para ver só eles.'})].join('');
+  return kpiSecHTML(`<div class="kpi-grid lc-kpis hc-kpis">${cards}</div>`,{cls:'lc-kpi-sec hc-kpi-sec kpi-fixa',
+    extra:estHist.sub==='compras'?visoesHTML([['notas','Notas','doc'],['itens','Item a item','list']],estHist.visao,v=>`hcVisaoSet('${v}')`):''});}
+function hcToolsHTML(o){const {de,ate}=estHistPeriodo();
+  return `<div class="card card-pad no-print lc-tools hc-tools">
+    <div class="lc-tools-top"><div class="lc-resumo" id="hcResumo">${hcResumoTxt(o.n,o.tipo)}</div>${o.tot!=null?`<div class="lc-resumo-tot">Total <b id="hcTot">${fmtBRL(o.tot)}</b></div>`:''}</div>
+    <div class="lc-bar hc-bar">
+      <label class="lc-busca">${UX_SVG(UX_P.busca)}<input class="input" id="hcBusca" value="${esc(estHist.q)}" placeholder="${o.ph}" aria-label="${o.ph}" autocomplete="off" oninput="hcFiltrar(this.value)"></label>
+      <select class="input hc-per" aria-label="Período" onchange="hcPerSet(this.value)">${HC_PER.map(([k,l])=>`<option value="${k}"${estHist.per===k?' selected':''}>${l}</option>`).join('')}</select>
+      ${estHist.per==='pers'?`<span class="hc-datas"><input type="date" class="input" aria-label="De" value="${de}" onchange="estHist.de=this.value;viewEstoque()"><span>a</span><input type="date" class="input" aria-label="Até" value="${ate}" onchange="estHist.ate=this.value;viewEstoque()"></span>`:''}
+      ${mselHTML('histFornDd',{todos:'Todos os fornecedores',sel:estHist.forn||'',ops:o.forns.map(f=>({k:f})),cb:'histFornSet',buscaPh:'Buscar fornecedor…'})}
+      ${hcTemFiltro()?`<button type="button" class="btn btn-ghost hc-limpar" onclick="hcLimpar()">Limpar filtros</button>`:''}
+    </div></div>`;}
+/* tabela de uma subaba: cabeçalho (th: [rótulo, classe]) e linhas prontas; no celular cada linha vira um cartão (nome, total e menu; o resto embaixo) */
+function hcTabHTML(tipo,ths,linhas,vazio){
+  return `<section class="card lc-card hc-card" aria-label="${esc(HC_ROT[tipo][1])}"><table class="hc-tab hc-${tipo}" data-tipo="${tipo}"><thead><tr>${ths.map(([l,c])=>`<th${c?` class="${c}"`:''}>${l}</th>`).join('')}<th class="c-mais no-print"></th></tr></thead><tbody>${linhas.join('')}</tbody></table>
+    <div class="hc-nada" id="hcNada" hidden>${vazio}</div></section>`;}
+const hcB=(...p)=>esc(lmNorm(p.join(' ')));
+function hcItensHTML(itens){
+  return hcTabHTML('itens',[['Data'],['Produto'],['Fornecedor'],['NF','c-opc'],['Qtd','num c-qtd'],['Preço unit.','num'],['Variação','num c-opc'],['Total','num']],
+    itens.map((x,i)=>`<tr data-b="${hcB(x.ins.nome,x.forn,x.nf,x.nf?nfKey(x.nf):'')}" data-v="${x.valor}">
+      <td class="c-sec c-data">${fmtDataBR(x.data)}</td><td class="c-nome"><b>${esc(x.ins.nome)}</b></td><td class="c-sec c-forn">${esc(x.forn)}</td>
+      <td class="c-sec c-nf c-opc"${x.nf?' data-l="NF"':''}>${x.nf?esc(x.nf):'<span class="hc-soft">sem NF</span>'}</td>
+      <td class="num c-sec c-qtd">${esc(estQ(x.qtd,x.uni))}</td><td class="num c-sec c-preco" data-l="a">${estHistPreco(x.vun)}${hcPor(x.uni)}</td><td class="num c-sec c-var c-opc">${hcVar(x.vr,x.ant)}</td>
+      <td class="num c-tot"><b>${fmtBRL(x.valor)}</b></td>${hcMais('item',i,x.ins.nome)}</tr>`),'Nenhuma compra bate com a busca.');}
+function hcNotasHTML(notas){
+  return hcTabHTML('notas',[['Data'],['Fornecedor'],['NF'],['Produtos','c-opc'],['Itens','num'],['Total','num']],
+    notas.map((n,i)=>`<tr data-b="${hcB(n.forn,n.nf,n.nf?nfKey(n.nf):'',n.itens.map(x=>x.ins.nome).join(' '))}" data-v="${n.total}">
+      <td class="c-sec c-data">${fmtDataBR(n.data)}</td><td class="c-nome"><b>${esc(n.forn)}</b></td>
+      <td class="c-sec c-nf"${n.nf?' data-l="NF"':''}>${n.nf?esc(n.nf):'<span class="hc-soft">sem NF</span>'}</td>
+      <td class="c-sec c-prods hc-trunca c-opc" title="${esc(n.itens.map(x=>x.ins.nome).join(', '))}">${esc(n.itens.map(x=>x.ins.nome).join(', '))}</td>
+      <td class="num c-sec c-n" data-s="${n.itens.length===1?'item':'itens'}">${n.itens.length}</td>
+      <td class="num c-tot"><b>${fmtBRL(n.total)}</b></td>${hcMais('nota',i,n.forn)}</tr>`),'Nenhuma nota bate com a busca.');}
+function hcProdutosHTML(prods){
+  return hcTabHTML('produtos',[['Produto'],['Compras','num c-opc'],['Último preço','num'],['Variação','num'],['Menor preço','num'],['Mais barato em','c-opc'],['Preço médio','num c-opc'],['Total','num']],
+    prods.map((g,i)=>{const u=g.ult.uni;return `<tr data-b="${hcB(g.ins.nome,[...g.forns].join(' '))}" data-v="${g.total}">
+      <td class="c-nome"><b>${esc(g.ins.nome)}</b></td><td class="num c-sec c-n c-opc" data-s="${g.itens.length===1?'compra':'compras'}">${g.itens.length}</td>
+      <td class="num c-sec c-preco" data-l="último">${estHistPreco(g.ult.vun)}${hcPor(u)}</td><td class="num c-sec c-var">${hcVar(g.vr,g.ult.ant)}</td>
+      <td class="num c-sec c-menor" data-l="menor">${g.itens.length>1?estHistPreco(g.menor.vun)+hcPor(u):'<span class="hc-soft">—</span>'}</td>
+      <td class="c-sec c-forn hc-trunca c-opc" title="${esc(g.menor.forn)}">${g.nForn>1?esc(g.menor.forn):'<span class="hc-soft">só '+esc(g.menor.forn)+'</span>'}</td>
+      <td class="num c-sec c-medio c-opc" data-l="médio">${estHistPreco(g.medio)}${hcPor(u)}</td>
+      <td class="num c-tot"><b>${fmtBRL(g.total)}</b></td>${hcMais('produto',i,g.ins.nome)}</tr>`;}),'Nenhum produto bate com a busca.');}
+function hcFornsHTML(forns,total){
+  return hcTabHTML('fornecedores',[['Fornecedor'],['Notas','num'],['Produtos','num c-opc'],['Última compra','c-data'],['Participação'],['Total','num']],
+    forns.map((g,i)=>{const p=total>0?g.total/total*100:0;return `<tr data-b="${hcB(g.nome)}" data-v="${g.total}">
+      <td class="c-nome"><b>${esc(g.nome)}</b></td><td class="num c-sec c-n" data-s="${g.notas.size===1?'nota':'notas'}">${g.notas.size}</td>
+      <td class="num c-sec c-n c-opc" data-s="${g.prods.size===1?'produto':'produtos'}">${g.prods.size}</td><td class="c-sec c-data" data-l="última">${fmtDataBR(g.ult)}</td>
+      <td class="c-sec c-part"><span class="hc-part"><span class="hc-part-b"><i style="width:${Math.max(1,p).toFixed(1)}%"></i></span><span class="hc-part-n">${fmtN(p,p<10?1:0)}%</span></span></td>
+      <td class="num c-tot"><b>${fmtBRL(g.total)}</b></td>${hcMais('fornecedor',i,g.nome)}</tr>`;}),'Nenhum fornecedor bate com a busca.');}
+function hcSemProdutoHTML(ls){
+  return hcTabHTML('semproduto',[['Data'],['Descrição'],['Fornecedor'],['NF'],['Total','num']],
+    ls.map((l,i)=>`<tr data-b="${hcB(l.descricao||'',l.fornecedor||'',l.nfe||'')}" data-v="${+l.valor||0}">
+      <td class="c-sec c-data">${fmtDataBR(l.data)}</td><td class="c-nome"><b>${esc(l.descricao||l.sub||'Sem descrição')}</b></td><td class="c-sec c-forn">${esc((l.fornecedor||'').trim()||'Sem fornecedor')}</td>
+      <td class="c-sec c-nf"${l.nfe?' data-l="NF"':''}>${l.nfe?esc(l.nfe):'<span class="hc-soft">sem NF</span>'}</td>
+      <td class="num c-tot"><b>${fmtBRL(+l.valor||0)}</b></td>${hcMais('sem',i,l.descricao||'lançamento')}</tr>`),'Nenhum lançamento bate com a busca.');}
+/* menu ⋯ da linha: o detalhe que não cabe na tabela e as ações secundárias */
+function hcAcoes(tipo,i){const U=HC_ULT;if(!U)return;
+  const bt=(txt,js,ic)=>`<button type="button" class="btn btn-ghost" onclick="closeModal();${js}">${UX_SVG(UX_P[ic]||'')}${txt}</button>`;
+  const lin=(a,b)=>`<div class="lc-acoes-l"><span>${a}</span><b>${b}</b></div>`;
+  let tit='',corpo='',bts='';
+  if(tipo==='item'){const x=U.itens[i];if(!x)return;tit=x.ins.nome;
+    corpo=lin('Comprado em',fmtDataBR(x.data))+lin('Fornecedor',esc(x.forn))+(x.nf?lin('NF',esc(x.nf)):'')+lin('Quantidade',esc(estQ(x.qtd,x.uni)))+lin('Preço unitário',estHistPreco(x.vun)+'/'+esc(x.uni))
+      +(x.ant?lin('Compra anterior',`${estHistPreco(x.ant.vun)}/${esc(x.ant.uni)}, ${fmtDataBR(x.ant.data)}`):'')+lin('Total',fmtBRL(x.valor));
+    bts=bt('Abrir lançamento',`editLancamento('${x.l.id}')`,'edit')+bt('Ver todas as compras deste produto',`hcVerProduto('${x.ins.id}')`,'list')+bt('Abrir produto',`editInsumo('${x.ins.id}')`,'box');}
+  else if(tipo==='nota'){const n=U.notas[i];if(!n)return;tit=n.forn+(n.nf?' · NF '+n.nf:'');
+    corpo=`<div class="lc-acoes-t">${fmtDataBR(n.data)} · ${n.itens.length} ${n.itens.length===1?'item':'itens'} · ${fmtBRL(n.total)}</div>`
+      +n.itens.map(x=>`<button type="button" class="hc-acoes-it" title="Abrir lançamento" onclick="closeModal();editLancamento('${x.l.id}')"><span>${esc(x.ins.nome)}<small>${esc(estQ(x.qtd,x.uni))} a ${estHistPreco(x.vun)}/${esc(x.uni)}</small></span><b>${fmtBRL(x.valor)}</b></button>`).join('');
+    bts=bt('Ver os itens na tabela',`hcVerNota(${i})`,'list')+bt('Todas as notas deste fornecedor',`hcVerForn(HC_ULT.notas[${i}].forn,'notas')`,'doc');}
+  else if(tipo==='produto'){const g=U.prods[i];if(!g)return;tit=g.ins.nome;const u=esc(g.ult.uni);
+    corpo=lin('Compras no período',String(g.itens.length))+lin('Última',`${estHistPreco(g.ult.vun)}/${u}, ${esc(g.ult.forn)}, ${fmtDataBR(g.ult.data)}`)
+      +(g.itens.length>1?lin('Menor',`${estHistPreco(g.menor.vun)}/${u}, ${esc(g.menor.forn)}, ${fmtDataBR(g.menor.data)}`)+lin('Médio',`${estHistPreco(g.medio)}/${u}`):'')
+      +lin('Fornecedores',esc([...g.forns].join(', ')))+lin('Total',fmtBRL(g.total));
+    bts=bt('Ver as compras deste produto',`hcVerProduto('${g.ins.id}')`,'list')+(typeof estKardex==='function'?bt('Ver entradas e saídas do estoque',`estKardex('${g.ins.id}')`,'bars'):'')+bt('Abrir produto',`editInsumo('${g.ins.id}')`,'box');}
+  else if(tipo==='fornecedor'){const g=U.forns[i];if(!g)return;tit=g.nome;
+    corpo=lin('Notas',String(g.notas.size))+lin('Produtos',String(g.prods.size))+lin('Última compra',fmtDataBR(g.ult))+lin('Total no período',fmtBRL(g.total));
+    bts=bt('Ver as notas',`hcVerForn(HC_ULT.forns[${i}].nome,'notas')`,'doc')+bt('Ver item a item',`hcVerForn(HC_ULT.forns[${i}].nome,'itens')`,'list');}
+  else if(tipo==='sem'){const l=U.sem[i];if(!l)return;tit=l.descricao||'Lançamento sem produto';
+    corpo=`<div class="hint" style="margin-bottom:10px">Este lançamento de CMV não tem produto vinculado, por isso fica fora do histórico, dos preços e do custo médio. Abra o lançamento e escolha o produto.</div>`
+      +lin('Data',fmtDataBR(l.data))+lin('Fornecedor',esc((l.fornecedor||'').trim()||'Sem fornecedor'))+(l.nfe?lin('NF',esc(l.nfe)):'')+lin('Total',fmtBRL(+l.valor||0));
+    bts=bt('Abrir lançamento para vincular',`editLancamento('${l.id}')`,'edit');}
+  modal(`<div class="modal-head"><h3>${esc(tit)}</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body lc-acoes-m hc-acoes-m"><div class="lc-acoes-sec">${corpo}</div><div class="lc-acoes-b">${bts}</div></div>`);}
+function estHistHTML(){const {de,ate}=estHistPeriodo();const rows=estHistLinhas();const sem=hcSemProduto();
+  const notas=hcNotas(rows),prods=hcProdutos(rows),forns=hcForns(rows),total=rows.reduce((s,x)=>s+x.valor,0);
+  const subs=[['compras','Compras',notas.length],['produtos','Produtos',prods.length],['fornecedores','Fornecedores',forns.length],['semproduto','Sem produto',sem.length]].filter(([k,,n])=>k!=='semproduto'||n>0);
+  if(!subs.some(([k])=>k===estHist.sub))estHist.sub='compras';const sub=estHist.sub;if(sub!=='produtos')estHist.alta=false;
+  const nAlta=prods.filter(g=>g.vr!=null&&g.vr>=0.5).length,nBaixa=prods.filter(g=>g.vr!=null&&g.vr<=-0.5).length;
+  const prodsTela=estHist.alta?prods.filter(g=>g.vr!=null&&g.vr>=0.5):prods;
+  HC_ULT={itens:rows,notas,prods:prodsTela,forns,sem};
+  const fornsTodos=ordPt([...new Set((DB.lancamentos||[]).filter(l=>(l.insumoId||l.grupo==='CMV')&&(l.fornecedor||'').trim()).map(l=>l.fornecedor.trim()))]);
+  const subHTML=subabasHTML(subs.map(([k,l,n])=>[k,l,{pos:` <span class="lc-sub-n">${n}</span>`}]),sub,k=>`hcIr('${k}')`,{cls:'no-print',rot:'Seções do Histórico de compras'});
+  const per=(HC_PER.find(([k])=>k===estHist.per)||[,''])[1];
+  const imp=`<div class="print-only" style="margin-bottom:14px"><div style="font-family:'Inter',system-ui,sans-serif;font-size:22px;font-weight:700">Histórico de compras</div>
+    <div style="font-size:13px;color:#555">${esc((DB.conta&&DB.conta.restaurante)||'Restaurante')} · ${fmtDataBR(de)} a ${fmtDataBR(ate)}${estHist.forn?' · '+esc(estHist.forn):''}</div></div>`;
+  let corpo,tools;const ITENS=estHist.visao==='itens';
+  if(sub==='semproduto'){
+    tools=hcToolsHTML({n:sem.length,tipo:'semproduto',tot:sem.reduce((s,l)=>s+(+l.valor||0),0),forns:fornsTodos,ph:'Buscar descrição, fornecedor ou NF'});
+    corpo=`<div class="no-print hc-aviso">${UX_SVG(UX_P.info)}<span>Lançamentos de CMV sem produto vinculado ficam fora do histórico, dos preços e do custo médio. Abra cada um pelo menu ⋯ e escolha o produto.</span></div>`+hcSemProdutoHTML(sem);}
+  else if(!rows.length){tools=hcToolsHTML({n:0,tipo:sub==='compras'?(ITENS?'itens':'notas'):sub,tot:null,forns:fornsTodos,ph:'Buscar produto, fornecedor ou NF'});
+    corpo=`<div class="card">${emptyState('Nenhuma compra no período','As compras aparecem aqui quando o lançamento tem um produto vinculado (leitor de notas ou lançamento manual com produto). Troque o período ou o fornecedor para ver outras datas.','lancarModal()')}</div>`;}
+  else if(sub==='produtos'){tools=hcToolsHTML({n:prodsTela.length,tipo:'produtos',tot:prodsTela.reduce((s,g)=>s+g.total,0),forns:fornsTodos,ph:'Buscar produto ou fornecedor'});
+    corpo=(estHist.alta?`<div class="no-print lc-filtro-crit hc-filtro">Mostrando só os produtos com o preço em alta. <a class="gp-link" onclick="hcAltaSet(false)">Ver todos</a></div>`:'')+hcProdutosHTML(prodsTela);}
+  else if(sub==='fornecedores'){tools=hcToolsHTML({n:forns.length,tipo:'fornecedores',tot:total,forns:fornsTodos,ph:'Buscar fornecedor'});corpo=hcFornsHTML(forns,total);}
+  else{tools=hcToolsHTML({n:ITENS?rows.length:notas.length,tipo:ITENS?'itens':'notas',tot:total,forns:fornsTodos,ph:'Buscar produto, fornecedor ou NF'});corpo=ITENS?hcItensHTML(rows):hcNotasHTML(notas);}
+  const kpis=sub==='semproduto'?'':hcKpisHTML({de,ate,total,nNotas:notas.length,forns,nProd:prods.length,nItens:rows.length,nAlta,nBaixa});
+  return `${estTabsHTML()}${subHTML}${imp}${kpis}${tools}${corpo}`;}
 const EST_ABA_PERM={contagem:['posicao'],mov:['mov'],contar:['contagem'],producao:['producao'],requisicoes:['req_criar','req_separar'],vendas:['vendas'],vendaspdv:['vendas'],compras:['compras'],porcoes:['compras'],historico:['historico']};
 function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
 /* #150: um componente para ABAS (trocam a tela: Estoque & Compras, Financeiro, Buffet) e outro para SUBABAS (trocam a visão dentro
