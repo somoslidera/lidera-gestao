@@ -223,7 +223,7 @@ async function admin(largura) {
   // a Lidera muda o aluguel; no meio, o cliente muda a água e o cadastro de relacionamento continua lá
   const id = await pag.evaluate(() => adminSel);
   await digitar(pag, '#dn_imovel [data-p="fin.imovel.aluguel"]', "560000");
-  await pag.evaluate((id) => dnAdminGravar(id, (d) => { d.fin.utilidades.agua = 444; d.fin.imovel.iptuAnual = 4000; return true; }), id);
+  await pag.evaluate((id) => orgDadosAplicar(id, (d) => { d.fin.utilidades.agua = 444; d.fin.imovel.iptuAnual = 4000; return true; }), id);
   await pag.click("#dn_imovel [data-dn-salvar]"); await pag.waitForTimeout(500);
   const g = await pag.evaluate((id) => dnAdminLer(id).then((d) => ({ alug: d.fin.imovel.aluguel, iptu: d.fin.imovel.iptuAnual, agua: d.fin.utilidades.agua, seg: (d._cadastro || {}).segmento, auto: ((d.fin.custosFixos || []).find((c) => c.auto && c.src === "ana_aluguel") || {}).valor, logo: !!(d.conta || {}).logo })), id);
   checa(g.alug === 5600 && g.iptu === 4000 && g.agua === 444 && g.seg && g.auto === 5600 && g.logo, `${rot}: gravação do admin (${JSON.stringify(g)})`);
