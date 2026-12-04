@@ -60,8 +60,9 @@ const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { encoding: "utf8"
 let ref = process.env.FLOW_TEMA_BASE;
 if (!ref) { try { ref = git("merge-base", "HEAD", "origin/main"); } catch { ref = "origin/main"; } }
 const TMP = await mkdtemp(join(tmpdir(), "flow-tema-"));
-// leva todo tools/preview_* que existir na referência (o preview_mock.js do #56 passou a ser exigido pelo build)
-const prev = git("ls-tree", "-r", "--name-only", ref, "tools/").split("\n").filter((p) => /^tools\/preview_[^/]+$/.test(p));
+// leva todo tools/preview_* que existir na referência (o preview_mock.js do #56 passou a ser exigido pelo build) e o que o build
+// importa: desde o #201 o preview_build.py atualiza o MAPA.md (tools/mapa.py, que usa o cortar.py e o montar.py)
+const prev = git("ls-tree", "-r", "--name-only", ref, "tools/").split("\n").filter((p) => /^tools\/(preview_[^/]+|mapa\.py|cortar\.py|montar\.py)$/.test(p));
 const tar = execFileSync("git", ["-C", RAIZ, "archive", ref, "index.html", "pdv", "versao.json", ...prev], { maxBuffer: 256 * 1024 * 1024 });
 execFileSync("tar", ["-x", "-C", TMP], { input: tar });
 execFileSync("python3", [join(TMP, "tools/preview_build.py"), "--out", join(TMP, "_site")], { stdio: "ignore" });

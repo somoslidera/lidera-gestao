@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2454 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2469 símbolos.
 
 ## nucleo
 
@@ -23,7 +23,7 @@ src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 n
 src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 toggleTheme:310 TEMAS:314 TEMAS_OPCIONAIS:318 temaAtual:319 temaFonte:320 aplicarTema:321 temaEscolher:325 temaCardHtml:326 toastHtml:335 toast:336 modal:337 closeModal:338
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js:1 ===== AJUSTES DE INTERFACE
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: UX_SVG:7 UX_P:8 UX_EMOJI:22 UX_RE:23 UX_GEAR:24 uxIcones:25 uxTabelas:29 kpiFit:37 uxAplicar:44 uxAgendar:46 THF_ANIM:57 THF_RAIZ:58 thfCab:62 thfTabelas:66 thfOv:69 thfEhRolador:71 THF_CAMPOS:80 thfTemCampos:82 thfBarras:84 thfFundo:97
-src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: thfAjusta:98 thfFaixa:134 thfSombra:136 thfAgendar:143 uxConfirma:151 uxFinTop:162
+src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPresas:114 lcFunilAltura:120 abasAltPara:127 thfAjusta:131 thfFaixa:167 thfSombra:169 thfAgendar:176 uxConfirma:184 uxFinTop:195
 src/js/nucleo/04-helpers.js:1 ===== HELPERS
 src/js/nucleo/04-helpers.js:5 ===== SAAS: AUTH + NUVEM + ADMIN
 src/js/nucleo/04-helpers.js:23 ===== Notificações internas. Ficam no JSON do restaurante; cada sessão puxa a nuvem a cada 45 s.
@@ -169,15 +169,15 @@ src/js/equipe/05-equipe.js: ACESSOS:2 ESTOQUE_SUBS:4 SUB_TUDO:5 subDe:6 SUB_OPER
 
 src/js/compras-estoque/01-insumos.js:1 ===== INSUMOS
 src/js/compras-estoque/01-insumos.js:42 ===== FORNECEDOR DERIVADO DAS COMPRAS
-src/js/compras-estoque/01-insumos.js:219 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
-src/js/compras-estoque/01-insumos.js: SORT:4 SORTCOLS:5 setSort:8 applySort:9 thS:10 viewInsumos:11 insFornecedores:46 insFornAtual:49 insFornResumoHTML:50 lcFornSelectHTML:53 lcFornSet:55 LC_AGRUP:57 lcSet:61 lcToggle:62 insGrupoOptions:64 insSubOptions:65 insSubRefresh:66 insSubMaybeNew:67
-src/js/compras-estoque/01-insumos.js: editInsumo:68 updUniLabels:153 updUniOptions:154 setInsTipo:156 applyInsTipo:157 renderInsCompList:161 insCompCost:172 addInsComp:173 fmtBRLp:174 updEmb:175 updInsPreview:182 saveInsumo:189 insDim:225 insDimIncompat:226 insRecN:227 insUsos:228 compUniTroca:232
-src/js/compras-estoque/01-insumos.js: recPendencias:233 recPendTxt:240 insApagadoNome:242 insApagadosLimpar:243 compQtdTxt:244 compApagadoLinhaPrint:246 prepUsaAlgum:247 insSugestoes:249 insConvPergunta:253 insApagar:257 insRerender:260 delInsumo:261 insTrocaModal:267 insTrocaCtx:268
-src/js/compras-estoque/01-insumos.js: insTrocaPode:272 insTrocaRender:273 insTrocaBusca:293 qtdIgual:298 insTrocarEmReceitas:301 recDoUso:312 insTrocaMesmaQtd:314 insTrocaFim:317 insTrocaAplicar:319 insTrocaSem:327 fichasPendModal:334 insConvInfo:350 insConvCheck:352 insConvPrev:360 insConvLer:365
-src/js/compras-estoque/01-insumos.js: insConvAplicar:370 compApagadoCard:373 fichaSubBusca:381 fichaSubEscolher:386 fichaCompConcluir:391 gerenciarCategorias:395 CATF:452 catFerrHTML:453 catChkHTML:455 catLinhaSync:457 catContagens:460 catChkToggle:463 catColToggle:466 catEntradaSel:474
-src/js/compras-estoque/01-insumos.js: catDelLinha:475 catSoMarc:476 catFiltrar:477 addCatItem:482 delSubIns:487 delCatIdx:492 fornCondSet:493 fornCond:496 delForn:498 baixarTemplateInsumos:501 insumoAOA:520 exportarInsumos:526 loadXLSX:536 parseCSV:537 normUni:543 parseNumBR:544 importarInsumos:547
-src/js/compras-estoque/01-insumos.js: aplicarImportInsumos:555 parseNFe:579 nfeCalcExtras:612 nfeAplicaDups:634 nfeCustoItem:642 nfeComImp:643 nfeImpRefresh:644 nfeMatch:648 NFE_UNIDS:652 nfeBrNum:653 ensurePdfJs:654 pdfRows:655 parseDanfePdf:662 importarNFe:714 nfeEnsureCats:726 nfeSubRefresh:727
-src/js/compras-estoque/01-insumos.js: nfeMapChanged:728 nfeRowTot:729 nfeTotEdit:732 nfeConfirmModal:733 nfeAplicar:782
+src/js/compras-estoque/01-insumos.js:223 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
+src/js/compras-estoque/01-insumos.js: SORT:4 SORTCOLS:5 setSort:8 applySort:9 thS:10 viewInsumos:11 insFornecedores:46 insFornAtual:49 insFornResumoHTML:50 lcFornSelectHTML:53 lcFornSet:55 LC_AGRUP:57 lcGuardavel:62 lcImprimir:64 lcSet:65 lcToggle:66 insGrupoOptions:68 insSubOptions:69
+src/js/compras-estoque/01-insumos.js: insSubRefresh:70 insSubMaybeNew:71 editInsumo:72 updUniLabels:157 updUniOptions:158 setInsTipo:160 applyInsTipo:161 renderInsCompList:165 insCompCost:176 addInsComp:177 fmtBRLp:178 updEmb:179 updInsPreview:186 saveInsumo:193 insDim:229 insDimIncompat:230
+src/js/compras-estoque/01-insumos.js: insRecN:231 insUsos:232 compUniTroca:236 recPendencias:237 recPendTxt:244 insApagadoNome:246 insApagadosLimpar:247 compQtdTxt:248 compApagadoLinhaPrint:250 prepUsaAlgum:251 insSugestoes:253 insConvPergunta:257 insApagar:261 insRerender:264 delInsumo:265
+src/js/compras-estoque/01-insumos.js: insTrocaModal:271 insTrocaCtx:272 insTrocaPode:276 insTrocaRender:277 insTrocaBusca:297 qtdIgual:302 insTrocarEmReceitas:305 recDoUso:316 insTrocaMesmaQtd:318 insTrocaFim:321 insTrocaAplicar:323 insTrocaSem:331 fichasPendModal:338 insConvInfo:354
+src/js/compras-estoque/01-insumos.js: insConvCheck:356 insConvPrev:364 insConvLer:369 insConvAplicar:374 compApagadoCard:377 fichaSubBusca:385 fichaSubEscolher:390 fichaCompConcluir:395 gerenciarCategorias:399 CATF:456 catFerrHTML:457 catChkHTML:459 catLinhaSync:461 catContagens:464 catChkToggle:467
+src/js/compras-estoque/01-insumos.js: catColToggle:470 catEntradaSel:478 catDelLinha:479 catSoMarc:480 catFiltrar:481 addCatItem:486 delSubIns:491 delCatIdx:496 fornCondSet:497 fornCond:500 delForn:502 baixarTemplateInsumos:505 insumoAOA:524 exportarInsumos:530 loadXLSX:540 parseCSV:541 normUni:547
+src/js/compras-estoque/01-insumos.js: parseNumBR:548 importarInsumos:551 aplicarImportInsumos:559 parseNFe:583 nfeCalcExtras:616 nfeAplicaDups:638 nfeCustoItem:646 nfeComImp:647 nfeImpRefresh:648 nfeMatch:652 NFE_UNIDS:656 nfeBrNum:657 ensurePdfJs:658 pdfRows:659 parseDanfePdf:666 importarNFe:718
+src/js/compras-estoque/01-insumos.js: nfeEnsureCats:730 nfeSubRefresh:731 nfeMapChanged:732 nfeRowTot:733 nfeTotEdit:736 nfeConfirmModal:737 nfeAplicar:786
 src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js:1 ===== NOTA SEM VALOR: BONIFICAÇÃO E TROCA
 src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js:59 ===== PERMUTA COM FORNECEDOR
 src/js/compras-estoque/02-nota-sem-valor-bonificacao-e-troca.js: NOTA_TIPOS:6 ehNotaGratis:8 foraDoCaixa:9 lmGratis:10 lmLinhaOk:11 notaTipoDetecta:13 lmTipoSet:22 lmTipoRender:23 lmNotaMarca:37 lmEntradaGratis:43 notaGratisTag:47 lmAbrirDoXml:49 PERMUTA:64 ehPermutaForma:66 ehPermuta:67 permNome:68
@@ -191,17 +191,19 @@ src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: registrarDesperd
 src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: updCmvPrev:349 saveCmvReg:359 delCmvReg:366
 src/js/compras-estoque/04-estoque-compras.js:1 ===== ESTOQUE & COMPRAS
 src/js/compras-estoque/04-estoque-compras.js:17 ===== PORCIONADOS NO ESTOQUE
-src/js/compras-estoque/04-estoque-compras.js:163 ===== LISTA DE COMPRAS: decisão de quem compra
-src/js/compras-estoque/04-estoque-compras.js:241 ===== Marcar comprado em lote
+src/js/compras-estoque/04-estoque-compras.js:168 ===== LISTA DE COMPRAS: decisão de quem compra
+src/js/compras-estoque/04-estoque-compras.js:213 ===== LISTA DE COMPRAS: pedido por fornecedor
+src/js/compras-estoque/04-estoque-compras.js:293 ===== LISTA DE COMPRAS: indicadores e Funil
 src/js/compras-estoque/04-estoque-compras.js: custoUnitCompra:3 EMB_SUGESTOES:7 insEmb:8 uniCompat:9 lmQtdNaUnidade:10 embDatalist:16 prepPorcaoNomeOk:19 estEhPorc:20 estNPorc:21 estPorcRot:22 estQP:24 estFiltrarFilhos:26 estNecDerivada:30 estDerivPor:44 estDerivDetTxt:45 estIdealVal:49
 src/js/compras-estoque/04-estoque-compras.js: estIdealSet:50 estPosIdealMudou:55 estPosTrocaTopo:60 estPosSaiu:63 estAtualCel:71 estContSetP:74 estContFiltrar:75 estReqQtdVal:82 estReqQtdIn:83 opAddPorNome:86 opSugAbrir:88 opAddTecla:90 estProdSubAbrir:92 estProdSubSaiu:93 opQtdAviso:94
 src/js/compras-estoque/04-estoque-compras.js: lcProduzirHTML:99 opNovaDoIdeal:104 MSEL:110 ICO_CHK:111 ICO_SETA:112 mselLab:113 mselHTML:114 mselAbrir:118 mselFechar:122 mselFora:123 mselTecla:124 mselRender:127 mselToggle:136 mselVisiveis:137 mselEscolher:138 mselAplicar:139 mselChama:140
-src/js/compras-estoque/04-estoque-compras.js: lcDdHTML:143 lcSelAplicar:144 insCatSet:146 estCatSet:147 fichaCatSet:148 histFornSet:149 ecCatSet:150 ffGrupoSet:151 ffFormaSet:152 chkSelSet:153 cargoSelSet:154 popSelSet:155 buscaLista:157 lcCompradosHTML:158 lcFiltrar:161 lcPuladoValido:171
-src/js/compras-estoque/04-estoque-compras.js: lcChegou:174 lcPodeMexer:175 lcItem:176 lcQuemQuando:177 lcIncluir:178 lcTirar:180 lcPular:182 lcVoltar:186 lcQtdSet:187 lcQtdTela:192 lcNivel:193 lcTodosSet:194 lcTodosToggleHTML:195 lcTodosQtd:196 lcTodosRefresh:203 lcTodosHTML:209 lcLoteAbrir:247
-src/js/compras-estoque/04-estoque-compras.js: lcLoteBtnHTML:248 lcLoteForn:249 lcLoteFornSet:250 lcLoteVisiveis:251 lcLoteMarcar:252 lcLoteTodos:253 lcLoteRefresh:254 lcLoteAplicar:257 lcLoteHTML:262 lcLoteFiltrar:278 lcDetToggle:279 lcEsperaHTML:280 lcPuladosHTML:283 lcAddModal:288
-src/js/compras-estoque/04-estoque-compras.js: lcAddCandidato:297 lcAddBusca:298 lcAddTecla:299 lcAddResolve:300 lcAddInfo:301 lcAddSalvar:310 qcPreparados:320 lcCalcHTML:321 qcBaseU:335 qcNum:336 qcCompra:337 lcCalc:338 prepCopiaLimpa:368 prepNovoTamanho:369 prepNovoTamanhoSalvar:377 insDuplicar:382
-src/js/compras-estoque/04-estoque-compras.js: estQReqBase:386 estoqueItens:388 estoqueValorTotal:408 estUniNorm:411 EST_NOME_1UN:412 estConfEmbMap:413 estPrecoVar:418 estPosFiltroOk:419 estUltCompraCel:420 estPacotesCel:423 estPosKpisHTML:429 estUniPillsHTML:437 estUniSet:440 estCompraArredonda:441
-src/js/compras-estoque/04-estoque-compras.js: estCritAvisos:443 estAjusteRapido:446 ehInsumoCMV:449 estoqueValorCMV:450 cmvPeriodoAuto:452 lancarCmvDoEstoque:456 imprimirContagem:457 viewEstoque:478
+src/js/compras-estoque/04-estoque-compras.js: lcDdHTML:143 lcSelAplicar:144 insCatSet:146 estCatSet:147 fichaCatSet:148 histFornSet:149 ecCatSet:150 ffGrupoSet:151 ffFormaSet:152 chkSelSet:153 cargoSelSet:154 popSelSet:155 buscaLista:157 lcCompradosHTML:158 lcFiltrar:161 lcBuscaOutras:164
+src/js/compras-estoque/04-estoque-compras.js: lcPuladoValido:176 lcChegou:179 lcPodeMexer:180 lcItem:181 lcQuemQuando:182 lcIncluir:183 lcTirar:185 lcPular:187 lcVoltar:191 lcQtdSet:192 lcQtdTela:197 lcNivel:198 lcTodosSet:199 lcTodosQtd:200 lcTodosRefresh:207 lcLoteForn:220 lcLoteAplicar:221
+src/js/compras-estoque/04-estoque-compras.js: lcPularLote:226 lcSelMarca:232 lcSelGrupo:233 lcSelLimpar:234 lcSelBarRefresh:235 lcOpcoesHTML:241 lcLinhaHTML:246 lcPedidoHTML:267 visoesHTML:291 lcVisaoSet:299 lcCritSet:300 lcChegouNotas:301 lcKpisHTML:306 lcFunilHTML:318 lcMarcarComprado:339
+src/js/compras-estoque/04-estoque-compras.js: lcFunilArrasta:343 lcFunilSobre:344 lcFunilSolta:345 lcAcoes:353 lcDetToggle:362 lcEsperaHTML:363 lcPuladosHTML:366 lcAddModal:371 lcAddCandidato:380 lcAddBusca:381 lcAddTecla:382 lcAddResolve:383 lcAddInfo:384 lcAddSalvar:393 qcPreparados:403
+src/js/compras-estoque/04-estoque-compras.js: lcCalcHTML:404 qcBaseU:418 qcNum:419 qcCompra:420 lcCalc:421 prepCopiaLimpa:451 prepNovoTamanho:452 prepNovoTamanhoSalvar:460 insDuplicar:465 estQReqBase:469 estoqueItens:471 estoqueValorTotal:491 estUniNorm:494 EST_NOME_1UN:495 estConfEmbMap:496
+src/js/compras-estoque/04-estoque-compras.js: estPrecoVar:501 estPosFiltroOk:502 estUltCompraCel:503 estPacotesCel:506 estPosKpisHTML:512 estUniPillsHTML:520 estUniSet:523 estCompraArredonda:524 estCritAvisos:526 estAjusteRapido:529 ehInsumoCMV:532 estoqueValorCMV:533 cmvPeriodoAuto:535
+src/js/compras-estoque/04-estoque-compras.js: lancarCmvDoEstoque:539 imprimirContagem:540 viewEstoque:561
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js:1 ===== ESTOQUE · ENTRADAS E SAÍDAS
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js:244 ===== Histórico de compras por produto e fornecedor
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: EST_TIPOS:11 EST_MOTIVOS_SAIDA:12 EST_ARM_PRINCIPAL:13 estCfg:14 estArmCurto:15 estArmazens:16 estArm:17 estArmNome:18 estUnidadesDestino:20 estTransfEntreUnidades:24 estTransfParaSelect:25 estEnsureSubTransf:27 estMultiArm:28
@@ -318,9 +320,9 @@ src/css/02-celular-a-maioria-dos-clientes-usa-o.css:94 ===== Auth / Admin
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:122 ===== marca Flow + botão de tema
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:134 ===== TEMA ESCURO
 src/css/03-ux-v2-polimento-premium-gradientes-navy.css:1 ===== UX v2, polimento premium
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:176 ===== Ficha técnica, modal em 2 painéis
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:247 ===== Impressão da ficha técnica
-src/css/03-ux-v2-polimento-premium-gradientes-navy.css:279 ===== Impressão da planilha de desperdícios
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:194 ===== Ficha técnica, modal em 2 painéis
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:265 ===== Impressão da ficha técnica
+src/css/03-ux-v2-polimento-premium-gradientes-navy.css:297 ===== Impressão da planilha de desperdícios
 src/css/04-gestao-de-projetos-admin-componentes-do.css:1 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
 src/css/04-gestao-de-projetos-admin-componentes-do.css:207 ===== Parâmetros
 src/css/04-gestao-de-projetos-admin-componentes-do.css:237 ===== Dashboard
@@ -329,8 +331,8 @@ src/css/05-telas-medias-76-78-80-notebook-pequeno.css:1 ===== Telas médias: not
 src/css/05-telas-medias-76-78-80-notebook-pequeno.css:71 ===== Mapa do Buffet: bancada escura e cubas de inox
 src/css/05-telas-medias-76-78-80-notebook-pequeno.css:156 ===== Programação da semana
 src/css/05-telas-medias-76-78-80-notebook-pequeno.css:177 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:256 ===== TEMA VISUAL OPCIONAL
-src/css/05-telas-medias-76-78-80-notebook-pequeno.css:295 ===== base comum às 3 direções
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:258 ===== TEMA VISUAL OPCIONAL
+src/css/05-telas-medias-76-78-80-notebook-pequeno.css:297 ===== base comum às 3 direções
 src/css/06-1-noite-de-gala-carro-chefe.css:1 ===== 1. NOITE DE GALA
 src/css/06-1-noite-de-gala-carro-chefe.css:159 ===== 2. LINHO
 src/css/06-1-noite-de-gala-carro-chefe.css:228 ===== 3. MARINHO MODERNO
