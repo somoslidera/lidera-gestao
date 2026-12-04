@@ -13700,23 +13700,19 @@ async function estTransfUnidade(d,itens){const destId=(d.para||'').slice(4);cons
   const lin=[];itens.forEach(({insumoId,q})=>{const ins=DB.insumos[insumoId];if(!ins||!(q>0)||!estEstocavel(ins))return;lin.push({ins,q:estR(q,3),custo:estR(estCustoAtual(ins),4)});});
   if(!lin.length){solta();return toast('Informe ao menos um produto com quantidade');}
   const total=estR(lin.reduce((s,x)=>s+x.q*x.custo,0),2);const SUB='Transferência entre unidades';
-  let ok=false,erro='';
-  for(let att=0;att<3&&!ok;att++){
-    let cur=null;try{cur=(await sb.from('organizacoes').select('id,atualizado_em,dados').eq('id',destId).single()).data;}catch(e){cur=null;}
-    if(!cur){erro='não foi possível ler a unidade de destino';break;}
-    const dados=(cur.dados&&cur.dados.insumos)?cur.dados:emptyDB();
-    withDB(dados,()=>{normData();const arm=estCfg().armEntrada;const its=[];
+  let dados;
+  try{dados=await orgDadosAplicar(destId,d=>{
+    // unidade sem o DB completo: completa sem perder chave (dbDaOrg), nunca troca por emptyDB()
+    if(!d.insumos){const e=dbDaOrg({dados:d});Object.keys(d).forEach(k=>{delete d[k];});Object.assign(d,e);}
+    withDB(d,()=>{normData();const arm=estCfg().armEntrada;const its=[];
       lin.forEach(x=>{let dest=Object.values(DB.insumos).find(i=>estEstocavel(i)&&lmNorm(i.nome)===lmNorm(x.ins.nome));
         if(!dest){dest=JSON.parse(JSON.stringify(x.ins));if(DB.insumos[dest.id])dest.id=uid();dest.estoqueAtual=0;dest.estoquePor={};dest.cmp=x.custo;DB.insumos[dest.id]=dest;}
         const m=estMov('transf',dest.id,0,{delta:+x.q,arm,armDe:'org:'+ORG.id,custo:x.custo,cmpEntrada:true,origem:'transf',refId:t.id,data:t.data,obs:'de '+deNome+(t.obs?' · '+t.obs:'')});
         if(m)its.push({insumoId:dest.id,q:x.q,custo:x.custo});});
       estTransfs().push({id:t.id,data:t.data,de:'org:'+ORG.id,deOrg:ORG.id,deNome,para:arm,itens:its,obs:t.obs,origem:'manual',fin:t.fin});
-      if(t.fin&&total>0){estEnsureSubTransf();DB.lancamentos=DB.lancamentos||[];DB.lancamentos.push({id:uid(),data:t.data,grupo:'CMV',sub:SUB,descricao:'Transferência de '+deNome+' · '+lin.length+' item(ns)',valor:total,forma:'',transfId:t.id});}});
-    let r;try{r=await sb.from('organizacoes').update({dados}).eq('id',destId).eq('atualizado_em',cur.atualizado_em).select('atualizado_em').maybeSingle();}catch(e){r={error:e};}
-    if(r&&r.error){erro=r.error.message||'erro ao gravar';break;}
-    if(r&&r.data){ok=true;u.dados=dados;u.atualizado_em=r.data.atualizado_em;}
-  }
-  if(!ok){solta();return toast('Transferência NÃO gravada em '+paraNome+(erro?': '+erro:'. Tente de novo.'));}
+      if(t.fin&&total>0){estEnsureSubTransf();DB.lancamentos=DB.lancamentos||[];DB.lancamentos.push({id:uid(),data:t.data,grupo:'CMV',sub:SUB,descricao:'Transferência de '+deNome+' · '+lin.length+' item(ns)',valor:total,forma:'',transfId:t.id});}});});}
+  catch(e){solta();return toast('Transferência NÃO gravada em '+paraNome+': '+((e&&e.message)||'tente de novo'));}
+  u.dados=dados;
   lin.forEach(x=>{estMov('transf',x.ins.id,0,{delta:-x.q,arm:t.de,armPara:'org:'+destId,custo:x.custo,origem:'transf',refId:t.id,data:t.data,obs:'para '+paraNome+(t.obs?' · '+t.obs:'')});});
   t.itens=lin.map(x=>({insumoId:x.ins.id,q:x.q,custo:x.custo}));estTransfs().push(t);
   if(t.fin&&total>0){estEnsureSubTransf();DB.lancamentos=DB.lancamentos||[];DB.lancamentos.push({id:uid(),data:t.data,grupo:'CMV',sub:SUB,descricao:'Transferência para '+paraNome+' · '+lin.length+' item(ns)',valor:-total,forma:'',transfId:t.id});}
@@ -14807,6 +14803,28 @@ let DONO_MODE=false, DONO_UNIDADES=[], DONO_EMAIL='', DONO_UID=null; // cliente 
 function emptyDB(){return {insumos:{},fichas:{},fin:{regime:'simples',aliquota:6,impostoFixo:75,comissaoIfood:27,canais:[{id:'ifood',nome:'iFood',taxa:27,mix:0}],taxaCartao:2.5,custosFixos:[],provisoes:[],funcionarios:[],socios:[],meiosPagamento:[],fornecedores:[],contasBancarias:[],contasPagar:[],contasReceber:[]},fat:{lancado:0,mixIfood:0},cmvAlvo:30,equipe:[],conta:{restaurante:'',nome:'',email:'',telefone:'',cpf:'',nascimento:''},buffet:{precoVendaKg:'',cubas:[]},cmvRegistros:[]};}
 // Dados de uma organização ao abrir. Antes, qualquer banco sem a chave `insumos` virava emptyDB() e o primeiro salvamento apagava o que integrações (Takeat, Suitable, Sefaz…) ou o admin (_projeto, _cadastro) já tinham gravado (Shekynah, 04/11/2026). Agora completa o padrão SEM perder nada do que existe.
 function dbDaOrg(org){const d=org&&org.dados;if(!d||typeof d!=='object'||Array.isArray(d))return emptyDB();if(d.insumos)return d;const e=emptyDB();for(const k in d){if(k==='fin'&&d.fin&&typeof d.fin==='object'&&!Array.isArray(d.fin)){e.fin=Object.assign({},e.fin,d.fin);}else e[k]=d[k];}return e;}
+/* ===== Gravação de chaves no JSON de outro restaurante (organizacoes.dados) =====
+   ÚNICO caminho para quem troca ALGUMAS chaves do JSON de um restaurante que não é o aberto no app
+   (painel admin, transferência entre unidades). Relê o dados inteiro, chama aplicar(dados) e grava só se
+   ninguém gravou no meio (trava em atualizado_em); se alguém gravou, relê e tenta de novo. Sem a trava, o
+   painel apagaria o que o dono salvou entre a leitura e a gravação.
+   aplicar(dados): muda só o objeto recebido (roda de novo a cada tentativa, nada de efeito colateral fora dele);
+     devolve false para não gravar.
+   opts.chaves: chaves de 1º nível que, depois de gravar, são copiadas para a cópia parcial do painel (ADMIN_ORGS).
+   Devolve o dados gravado; em erro, lança (a mensagem já vem em português quando é conflito).
+   O cloudCommit (o app do cliente gravando o DB inteiro, com mesclagem em 3 vias) é outro caminho. */
+const ORG_GRAVAR_TENTATIVAS=5;
+async function orgDadosAplicar(orgId,aplicar,opts){opts=opts||{};
+  for(let t=0;t<ORG_GRAVAR_TENTATIVAS;t++){
+    const r=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',orgId).single();if(r.error)throw r.error;
+    const dados=(r.data&&r.data.dados)||{};if(aplicar(dados)===false)return dados;
+    let q=sb.from('organizacoes').update({dados}).eq('id',orgId);if(r.data&&r.data.atualizado_em)q=q.eq('atualizado_em',r.data.atualizado_em);
+    const w=await q.select('atualizado_em').maybeSingle();if(w.error)throw w.error;
+    if(w.data){orgDadosCache(orgId,dados,opts.chaves);return dados;}}
+  throw new Error('outra pessoa está salvando agora; tente de novo');}
+function orgDadosCache(orgId,dados,chaves){if(!chaves||!chaves.length||typeof ADMIN_ORGS==='undefined')return;
+  const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;o.dados=o.dados||{};
+  chaves.forEach(k=>{if(k in dados)o.dados[k]=dados[k];else delete o.dados[k];});}
 function localBackupKey(){return 'flow_bkp_'+((ORG&&ORG.id)||'x');}
 function setSaveStatus(state){
   SAVE_STATE=state;const el=document.getElementById('saveStatus');if(!el)return;
@@ -15549,7 +15567,7 @@ function projEnsure(o){if(!o)return{tarefas:[]};o.dados=o.dados||{};
 function projPct(p){const t=projTarefasContam(p);if(!t.length)return 0;return Math.round(t.filter(x=>x.feito).length/t.length*100);}
 function projAtrasadas(p){const h=hojeISO();return ((p&&p.tarefas)||[]).filter(x=>!x.feito&&x.prazo&&x.prazo<h&&projFaseNoModelo(p,x.fase)).length;}
 function projCur(){return ADMIN_ORGS.find(o=>o.id===adminSel);}
-async function projSaveOrg(o){if(!o)return;try{const cur=(await sb.from('organizacoes').select('dados').eq('id',o.id).single()).data;const dados=(cur&&cur.dados)||{};dados._projeto=o.dados._projeto;await sb.from('organizacoes').update({dados}).eq('id',o.id);o.dados=dados;}catch(e){toast('Erro ao salvar projeto');}}
+async function projSaveOrg(o){if(!o)return;const proj=o.dados._projeto;try{await orgDadosAplicar(o.id,d=>{d._projeto=proj;},{chaves:['_projeto']});}catch(e){toast('Erro ao salvar projeto');}}
 
 async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
   const cs=document.getElementById('consScreen');if(cs)cs.style.display='none';
@@ -15691,10 +15709,10 @@ function grupoVincularModal(gid){const g=ADMIN_ORGS.find(x=>x.id===gid);if(!g)re
   <div style="font-size:12.5px;color:var(--muted);line-height:1.5">A unidade passa a aparecer dentro do cliente e some da lista solta. O financeiro, o estoque e as fichas continuam só dela; reuniões, plano e demandas passam a ser do cliente. Não mexe no login de ninguém.</div></div>
   <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="grupoVincular('${gid}')">Vincular</button></div>`);}
 async function grupoVincular(gid){const oid=($('#gv_org')||{}).value;const o=ADMIN_ORGS.find(x=>x.id===oid);if(!o)return toast('Escolha a unidade');
-  try{const cur=(await sb.from('organizacoes').select('dados').eq('id',oid).single()).data;const dados=(cur&&cur.dados)||{};dados._grupoId=gid;const r=await sb.from('organizacoes').update({dados}).eq('id',oid);if(r&&r.error)throw r.error;}catch(e){return toast('Não foi possível vincular: '+((e&&e.message)||e));}
+  try{await orgDadosAplicar(oid,d=>{d._grupoId=gid;},{chaves:['_grupoId']});}catch(e){return toast('Não foi possível vincular: '+((e&&e.message)||e));}
   closeModal();toast('Unidade vinculada ✓');await showAdmin();adminSelOrg(gid);}
 async function grupoDesvincular(oid){const o=ADMIN_ORGS.find(x=>x.id===oid);if(!o)return;const g=grupoDe(o);if(!confirm('Tirar '+(o.nome||'esta unidade')+' do grupo? Ela volta a aparecer como cliente solto.'))return;
-  try{const cur=(await sb.from('organizacoes').select('dados').eq('id',oid).single()).data;const dados=(cur&&cur.dados)||{};delete dados._grupoId;const r=await sb.from('organizacoes').update({dados}).eq('id',oid);if(r&&r.error)throw r.error;}catch(e){return toast('Erro ao desvincular');}
+  try{await orgDadosAplicar(oid,d=>{delete d._grupoId;},{chaves:['_grupoId']});}catch(e){return toast('Erro ao desvincular');}
   toast('Unidade desvinculada');await showAdmin();if(g)adminSelOrg(g.id);}
 function grupoNovaUnidade(gid){const g=ADMIN_ORGS.find(x=>x.id===gid);if(!g)return;
   modal(`<div class="modal-head"><h3>Nova unidade de ${esc(g.nome||'')}</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
@@ -15790,10 +15808,7 @@ function marcaGridHTML(atual,onPick){const op=(id,nome,desc,p,hi,a)=>`<button ty
   return `<div class="marca-grid">${op('','Lidera','azul e dourado','#1D3573','#2B4C99','#C2A875')}${Object.entries(MARCAS).map(([k,m])=>op(k,m.nome,m.desc,m.p,m.hi,m.a)).join('')}</div>`;}
 /* admin: grava só conta.<campo>, relendo o dados (a lista do admin é parcial) */
 async function cadContaSalvar(orgId,campo,valor){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;
-  const cur=(await sb.from('organizacoes').select('dados').eq('id',orgId).single()).data;const dados=(cur&&cur.dados)||{};
-  dados.conta=Object.assign({},dados.conta||{},{[campo]:valor});
-  const r=await sb.from('organizacoes').update({dados}).eq('id',orgId);if(r&&r.error)throw r.error;
-  o.dados=o.dados||{};o.dados.conta=Object.assign({},o.dados.conta||{},{[campo]:valor});}
+  await orgDadosAplicar(orgId,d=>{d.conta=Object.assign({},d.conta||{},{[campo]:valor});},{chaves:['conta']});}
 async function cadMarcaSet(orgId,id){try{await cadContaSalvar(orgId,'tema',id);}catch(e){return toast('Não foi possível salvar as cores: '+((e&&e.message)||e));}
   toast(id?'Cores '+MARCAS[id].nome+' salvas ✓':'Cores da Lidera salvas ✓');renderAdminMain();}
 function contaMarcaSet(id){DB.conta=DB.conta||{};DB.conta.tema=id;save();marcaAplica(id);toast(id?'Cores '+MARCAS[id].nome+' aplicadas':'Cores da Lidera aplicadas');viewConta();}
@@ -15871,17 +15886,16 @@ function cadNomeSet(orgId,valor){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)
   const st=$('#cad_status');if(st){st.textContent='Salvando…';st.style.color='var(--amber)';}
   clearTimeout(_cadNomeT);_cadNomeT=setTimeout(()=>cadNomeSave(o,v),700);}
 async function cadNomeSave(o,v){const st=$('#cad_status');
-  try{const cur=(await sb.from('organizacoes').select('dados').eq('id',o.id).single()).data;const dados=(cur&&cur.dados)||{};dados.conta=Object.assign({},dados.conta||{},{restaurante:v});
-    const r=await sb.from('organizacoes').update({dados}).eq('id',o.id);if(r&&r.error)throw r.error;
-    o.dados.conta=dados.conta;if(st){st.textContent='Salvo ✓';st.style.color='var(--green)';}}
+  try{await orgDadosAplicar(o.id,d=>{d.conta=Object.assign({},d.conta||{},{restaurante:v});},{chaves:['conta']});
+    if(st){st.textContent='Salvo ✓';st.style.color='var(--green)';}}
   catch(e){if(st){st.textContent='Erro ao salvar';st.style.color='var(--red)';}toast('Erro ao salvar o nome');}}
 function cadSet(orgId,campo,valor){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;o.dados=o.dados||{};o.dados._cadastro=o.dados._cadastro||{};o.dados._cadastro[campo]=valor;
   const st=$('#cad_status');if(st){st.textContent='Salvando…';st.style.color='var(--amber)';}
   clearTimeout(_cadSaveT);_cadSaveT=setTimeout(()=>cadSaveOrg(o),700);}
 async function cadSaveOrg(o){if(!o)return;const st=$('#cad_status');
-  try{const cur=(await sb.from('organizacoes').select('dados').eq('id',o.id).single()).data;const dados=(cur&&cur.dados)||{};dados._cadastro=o.dados._cadastro||{};
-    const r=await sb.from('organizacoes').update({dados}).eq('id',o.id);if(r&&r.error)throw r.error;
-    Object.assign(o.dados,dados);if(st){st.textContent='Salvo ✓';st.style.color='var(--green)';}}
+  const cad=o.dados._cadastro||{};
+  try{await orgDadosAplicar(o.id,d=>{d._cadastro=cad;},{chaves:['_cadastro']});
+    if(st){st.textContent='Salvo ✓';st.style.color='var(--green)';}}
   catch(e){if(st){st.textContent='Erro ao salvar';st.style.color='var(--red)';}toast('Erro ao salvar o cadastro');}}
 function dadosHTML(o,k,nm,arq){return `${adminSaudeHTML(o)}<div id="ia_uso_box" data-org="${o.id}"></div><div class="card card-pad">
   <div class="kpi-grid" style="margin:0 0 14px">
@@ -16388,10 +16402,8 @@ async function crmSalvar(o){const local=gpCrm(o);
     ADMIN_CRM[o.id]=dados;delete _crmDel[o.id];return true;}
   catch(e){toast('Erro ao salvar o histórico. Confira a conexão e tente de novo.');return false;}}
 async function adminSaveOrgKeys(o,keys){if(!o)return false;keys=keys.filter(Boolean);if(!keys.length)return true;
-  try{const cur=(await sb.from('organizacoes').select('dados').eq('id',o.id).single()).data;const dados=(cur&&cur.dados)||{};
-    keys.forEach(k=>{dados[k]=o.dados[k];});
-    const r=await sb.from('organizacoes').update({dados}).eq('id',o.id);if(r&&r.error)throw r.error;
-    keys.forEach(k=>{o.dados[k]=dados[k];});return true;}
+  const vals={};keys.forEach(k=>{vals[k]=o.dados[k];});
+  try{await orgDadosAplicar(o.id,d=>{keys.forEach(k=>{d[k]=vals[k];});},{chaves:keys});return true;}
   catch(e){toast('Erro ao salvar. Confira a conexão e tente de novo.');return false;}}
 async function adminSaveKeys(o,keys){if(!o)return false;keys=(keys||[]).filter(Boolean);let ok=true;
   if(keys.includes('_crm'))ok=(await crmSalvar(o))&&ok;
@@ -17242,8 +17254,7 @@ function formMatField(mi,vi,ki,f,val){FORM_ADMIN.modulos[mi].videos[vi].materiai
 function formMatDel(mi,vi,ki){FORM_ADMIN.modulos[mi].videos[vi].materiais.splice(ki,1);renderFormAdmin();formSaveSoon();}
 function formSaveSoon(){const s=$('#form_status');if(s){s.textContent='Salvando…';s.style.color='var(--amber)';}clearTimeout(_formSaveT);_formSaveT=setTimeout(formSaveNow,700);}
 async function formSaveNow(){if(!FORM_ADMIN)return;if(typeof sb==='undefined'||!sb)return;try{const r=await sb.from('formacao').update({dados:FORM_ADMIN}).eq('id',1);const s=$('#form_status');if(r&&r.error){if(s){s.textContent='Erro ao salvar — confira se o SQL foi rodado.';s.style.color='var(--red)';}return;}FORMACAO=JSON.parse(JSON.stringify(FORM_ADMIN));if(s){s.textContent='Tudo salvo ✓';s.style.color='var(--green)';}}catch(e){const s=$('#form_status');if(s){s.textContent='Erro ao salvar.';s.style.color='var(--red)';}}}
-async function arquivarOrgDados(orgId,fn){const o=(await sb.from('organizacoes').select('dados').eq('id',orgId).single()).data;const dados=(o&&o.dados)||{};fn(dados);
-  const r=await sb.from('organizacoes').update({dados}).eq('id',orgId);if(r&&r.error)throw r.error;}
+async function arquivarOrgDados(orgId,fn){await orgDadosAplicar(orgId,d=>{fn(d);},{chaves:['_arquivado','_arquivadoPeloGrupo']});}
 async function arquivarCliente(orgId,arq){
   const org=ADMIN_ORGS.find(x=>x.id===orgId);
   // Cliente-grupo (dono): arquiva as unidades junto; ao restaurar, só voltam as que foram arquivadas com o grupo
@@ -17252,10 +17263,12 @@ async function arquivarCliente(orgId,arq){
     if(arq){unidades=grupoUnidades(org).filter(u=>!(u.dados&&u.dados._arquivado));
       if(!confirm('Arquivar "'+(org.nome||'')+'"'+(unidades.length?' e suas '+unidades.length+' unidade'+(unidades.length===1?'':'s')+':\n\n• '+unidades.map(u=>u.nome||'').join('\n• '):'')+'\n\nO dono e as unidades somem da lista de ativos e não contam na carteira. Pode restaurar depois.'))return;}
     else unidades=grupoUnidades(org).filter(u=>u.dados&&u.dados._arquivado&&u.dados._arquivadoPeloGrupo);}
-  try{
-    await arquivarOrgDados(orgId,d=>{d._arquivado=!!arq;delete d._arquivadoPeloGrupo;});
-    for(const u of unidades)await arquivarOrgDados(u.id,d=>{d._arquivado=!!arq;if(arq)d._arquivadoPeloGrupo=true;else delete d._arquivadoPeloGrupo;});
-  }catch(e){return toast('Erro ao '+(arq?'arquivar':'restaurar'));}
+  try{await arquivarOrgDados(orgId,d=>{d._arquivado=!!arq;delete d._arquivadoPeloGrupo;});}
+  catch(e){return toast('Erro ao '+(arq?'arquivar':'restaurar')+': '+((e&&e.message)||e));}
+  // cada unidade grava com a própria trava; a que falhar é avisada pelo nome
+  const falhou=[];
+  for(const u of unidades){try{await arquivarOrgDados(u.id,d=>{d._arquivado=!!arq;if(arq)d._arquivadoPeloGrupo=true;else delete d._arquivadoPeloGrupo;});}catch(e){falhou.push(u.nome||'unidade');}}
+  if(falhou.length){toast('Não foi possível '+(arq?'arquivar':'restaurar')+': '+falhou.join(', ')+'. Tente de novo.');showAdmin();return;}
   toast((arq?'Cliente arquivado':'Cliente restaurado')+(unidades.length?' com '+unidades.length+' unidade'+(unidades.length===1?'':'s'):''));showAdmin();}
 async function excluirCliente(orgId,nome){
   if(!confirm('EXCLUIR definitivamente "'+nome+'"?\n\nIsso remove o restaurante, todos os dados e os acessos vinculados. NÃO pode ser desfeito.\n\nDica: se só quer parar de usar, use Arquivar.'))return;
@@ -17883,13 +17896,6 @@ function dnSalvar(i){const sec=DN_SECOES[i];if(!DN||!sec||!dnSujo(sec))return;
   toast(sec.t+': salvo');}
 /* ---- admin (Cadastro do cliente → Dados do negócio): lê o dados inteiro; grava só o que mudou, com trava ---- */
 async function dnAdminLer(orgId){const r=await sb.from('organizacoes').select('dados').eq('id',orgId).single();if(r.error)throw r.error;return (r.data&&r.data.dados)||{};}
-async function dnAdminGravar(orgId,aplicar){   // relê, aplica e grava só se ninguém gravou no meio (atualizado_em); senão relê e tenta de novo
-  for(let t=0;t<5;t++){
-    const r=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',orgId).single();if(r.error)throw r.error;
-    const dados=(r.data&&r.data.dados)||{};if(!aplicar(dados))return dados;
-    let q=sb.from('organizacoes').update({dados}).eq('id',orgId);if(r.data&&r.data.atualizado_em)q=q.eq('atualizado_em',r.data.atualizado_em);
-    const w=await q.select('atualizado_em').maybeSingle();if(w.error)throw w.error;if(w.data)return dados;}
-  throw new Error('outra pessoa está salvando agora; tente de novo');}
 function dnAdminHTML(o){
   if(!DN||DN.modo!=='admin'||DN.orgId!==o.id){DN={modo:'admin',orgId:o.id,carregando:true,salvando:{}};const id=o.id;
     Promise.resolve().then(()=>dnAdminLer(id)).then(d=>{if(DN&&DN.orgId===id){dnMontar('admin',id,d);dnRender();}})
@@ -17897,7 +17903,7 @@ function dnAdminHTML(o){
   return `<div id="dn_page">${dnPaginaInner()}</div>`;}
 async function dnAdminSalvar(i){const sec=DN_SECOES[i];const ctx=DN;if(!ctx||ctx.salvando[i])return;
   const base=dnClone(ctx.base),rasc=dnClone(ctx.rasc);ctx.salvando[i]=true;dnMarca(i);
-  try{const dados=await dnAdminGravar(ctx.orgId,d=>{const m=dnAplica(d,base,rasc,sec);if(m&&sec.sync)withDB(d,()=>dnSync(sec.sync));return m;});
+  try{const dados=await orgDadosAplicar(ctx.orgId,d=>{const m=dnAplica(d,base,rasc,sec);if(m&&sec.sync)withDB(d,()=>dnSync(sec.sync));return !!m;});
     if(DN!==ctx)return;ctx.fonte=dados;ctx.salvando[i]=false;
     // o que mudou no rascunho durante a gravação continua como "não salvo"
     const depois=dnClone(ctx.rasc);dnRebaseSec(sec,dados);

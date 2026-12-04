@@ -191,7 +191,8 @@
     window.logoEnviarArquivo=function(id,f){return logoQuadrado(f).then(logoDataURL);};
     var copia=function(v){return JSON.parse(JSON.stringify(v));};
     window.dnAdminLer=function(id){var x=acha(id);return Promise.resolve(copia((x&&x.dados)||{}));};
-    window.dnAdminGravar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d))x.dados=d;return Promise.resolve(copia(x.dados));};
+    /* o único caminho de gravação no JSON de outro restaurante (orgDadosAplicar) em memória: mesma interface, sem trava (não há concorrência no preview) */
+    window.orgDadosAplicar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d)!==false)x.dados=d;return Promise.resolve(copia(x.dados));};
     /* Uso do Flow (#82): 60 dias de acessos fictícios por restaurante, para o modo "📈 Uso" não abrir vazio.
        Um de cada tendência: estável (Brasa), esfriando (Pizzaria), subindo (Cantina), parado (Hamburgueria), sem uso (Buffet), estável (Sushi). */
     var USO_MOCK=usoMock(ORGS);
