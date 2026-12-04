@@ -55,7 +55,8 @@ const medir = () => {
       const cs = getComputedStyle(b), m = cs.maskImage || cs.webkitMaskImage || "none";
       return b.classList.contains("aba-presa") && m === "none" && /\b\d{3,}px\b/.test(cs.boxShadow) && parseFloat((cs.boxShadow.match(/(\d{3,})px/) || [])[1]) >= innerWidth / 2; });
     const thead = [...v.querySelectorAll("table>thead")].filter((h) => getComputedStyle(h).position === "sticky" && h.getBoundingClientRect().height)
-      .filter((h) => { const tr = h.closest("table").getBoundingClientRect(); return tr.bottom > ref + 120 && tr.top < innerHeight; })   // só tabela que ainda está na tela
+      .filter((h) => { const tr = h.closest("table").getBoundingClientRect(); const fimB = barras.length ? barras[barras.length - 1].getBoundingClientRect().bottom : ref;
+        return tr.bottom > fimB + 120 && tr.top < innerHeight; })   // só tabela que ainda está na tela, abaixo das barras presas (saindo por cima, o cabeçalho sobe junto)
       .map((h) => ({ top: Math.round(h.getBoundingClientRect().top), presa: h.closest("table").classList.contains("thf-preso") }));
     const fundo = barras.length ? Math.round(barras[barras.length - 1].getBoundingClientRect().bottom) : Math.round(ref);
     ok({ n: barras.length, rolou, pos, cobre, thead, fundo, fora, topoPreso: pag ? Math.round(tb.getBoundingClientRect().top) : 0,

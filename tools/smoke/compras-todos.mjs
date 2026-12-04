@@ -59,7 +59,7 @@ async function rodar(largura) {
   await abrirLista(pag);
 
   // ---- padrão: só sugeridos, igual ao de antes ----
-  const padrao = await pag.evaluate(() => ({ todos: !!LC.todos, cards: document.querySelectorAll(".lc-todos").length, bt: !!document.querySelector(".lc-todos-tg") }));
+  const padrao = await pag.evaluate(() => ({ todos: !!LC.todos, cards: document.querySelectorAll(".lc-todos").length, bt: !!document.querySelector(".lc-opcoes .lc-todos-op") }));
   checa(!padrao.todos && padrao.cards === 0, `${largura}: o padrão não é "Só sugeridos" ${JSON.stringify(padrao)}`);
   checa(padrao.bt, `${largura}: sem o botão "Mostrar todos"`);
   const antes = await linhasSug(pag);
@@ -67,7 +67,9 @@ async function rodar(largura) {
   checa(JSON.stringify(antes) === JSON.stringify(esperado), `${largura}: "Só sugeridos" mudou (${antes.length} linhas, esperado ${esperado.length})`);
 
   // ---- Mostrar todos ----
-  const bt = pag.locator(".lc-todos-tg button", { hasText: "Mostrar todos" }).first();
+  // "Mostrar todos os produtos" fica no menu Opções da barra (lista-subabas.mjs)
+  await pag.locator(".lc-opcoes-bt").click(); await espera(pag, 150);
+  const bt = pag.locator(".lc-opcoes .lc-todos-op").first();
   if (!(await bt.count())) throw new Error('sem o botão "Mostrar todos"');
   await bt.click();
   await espera(pag, 400);
@@ -177,7 +179,8 @@ async function rodar(largura) {
   checa(lembrou.todos && lembrou.cards > 0, `${largura}: "Mostrar todos" não ficou lembrado depois de recarregar ${JSON.stringify(lembrou)}`);
 
   // ---- voltar a "Só sugeridos" ----
-  await pag.locator(".lc-todos-tg button", { hasText: "Só sugeridos" }).first().click();
+  await pag.locator(".lc-opcoes-bt").click(); await espera(pag, 150);
+  await pag.locator(".lc-opcoes .lc-todos-op").first().click();
   await espera(pag, 400);
   const volta = await linhasSug(pag);
   const esperado2 = await pag.evaluate(() => estoqueItens().filter((x) => x.naLista && !estCompraAtiva(x.ins)).map((x) => x.nome).sort());
