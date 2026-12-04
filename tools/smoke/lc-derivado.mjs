@@ -70,16 +70,16 @@ async function rodar(largura) {
 
   const linha = pag.locator(`tr[data-n="${BRUTO}"]`);
   checa(await linha.count() === 1, `${largura}: ${BRUTO} não está na Lista de compras`);
-  const det = linha.locator("details.lc-deriv");
+  // Lista de Compras (#217): a linha diz "inclui X para N preparados"; o detalhe por preparado fica no menu da linha (⋯)
+  const det = linha.locator(".lc-meta-i").filter({ hasText: "inclui" });
   checa(await det.count() === 1, `${largura}: falta o detalhe por preparado na linha da costela`);
   if (await det.count() === 1) {
-    const resumo = await det.locator("summary").innerText();
-    const dono = await det.evaluate((d) => d.parentElement.innerText);
-    checa(/inclui 9,775 kg/.test(dono) && /4 preparados/.test(resumo), `${largura}: resumo "${dono.split("\n")[0]}" / "${resumo}"`);
-    await det.locator("summary").scrollIntoViewIfNeeded();
-    await det.locator("summary").click();
-    await pag.waitForTimeout(200);
-    const itens = await det.locator(".lc-deriv-i").evaluateAll((els) => els.map((e) => ({ t: e.innerText, vis: e.getBoundingClientRect().height > 0 })));
+    const resumo = await det.innerText();
+    checa(/inclui 9,775 kg/.test(resumo) && /4 preparados/.test(resumo), `${largura}: resumo "${resumo}"`);
+    await linha.locator(".lc-mais-bt").scrollIntoViewIfNeeded();
+    await linha.locator(".lc-mais-bt").click();
+    await pag.waitForTimeout(250);
+    const itens = await pag.locator(".lc-acoes-m .lc-acoes-l").evaluateAll((els) => els.map((e) => ({ t: e.innerText, vis: e.getBoundingClientRect().height > 0 })));
     checa(itens.length === 4 && itens.every((i) => i.vis), `${largura}: detalhe aberto com ${itens.length} linha(s) visíveis`);
     for (const [nome, q] of Object.entries(ESPERADO)) {
       const it = itens.find((i) => i.t.includes(nome));
@@ -87,7 +87,6 @@ async function rodar(largura) {
       checa(Math.abs(num - q) < 0.001, `${largura}: ${nome} mostra ${it ? it.t.replace(/\s+/g, " ") : "nada"}, esperado ${q} kg`);
     }
     checa(itens[0] && itens[0].t.includes("Costela p/4"), `${largura}: o maior (p/4) não vem primeiro`);
-    await linha.scrollIntoViewIfNeeded();
     await pag.screenshot({ path: join(PRINTS, `lc-derivado-${largura}.png`) });
   }
 
