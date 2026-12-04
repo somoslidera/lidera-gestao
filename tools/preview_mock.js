@@ -283,9 +283,11 @@
         if(parcial&&!ehZera&&R()<0.25){if(teo>0)nao.push({insumoId:i.id,teorico:teo,trat:'mantido'});return;}
         if(teo<=0&&!ehZera)return;
         var cont=ehZera?0:r3(teo*rnd(0.955,1.01));if(i.uni==='un'||(i.tipo!=='preparado'&&insEmb(i)&&i.uni==='un'))cont=Math.round(cont);
-        var dif=r3(cont-teo);itens.push({insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*estCustoAtual(i))});});
+        var dif=r3(cont-teo),cu=estCustoAtual(i),it={insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*cu)};if(parcial)it.valorCont=r2(cont*cu);itens.push(it);});
       var c={id:uid(),data:data,arm:arm,itens:itens,obs:parcial?'Contagem de hoje (parte do estoque)':'Contagem de fim de mês',totalDif:r2(itens.reduce(function(s,x){return s+x.valorDif;},0)),por:'Colaborador 7',em:emISO(data,parcial?'09:40':'16:30')};
       if(nao.length)c.naoContados=nao;
+      /* a de hoje já guarda o total contado (como o app salva desde 04/12/2026); a de fim do mês passado fica sem, e a lista mostra a estimativa com "~" */
+      if(parcial)c.totalCont=r2(itens.reduce(function(s,x){return s+(x.valorCont||0);},0));
       itens.forEach(function(x){if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm:arm,origem:'contagem',refId:c.id,data:data,hora:parcial?'09:40':'16:30',motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
       DB.contagens.push(c);return c;}
 
