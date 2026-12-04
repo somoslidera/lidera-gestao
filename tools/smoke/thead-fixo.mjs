@@ -79,7 +79,7 @@ const MEDE = (raizSel) => {
   if (!r) r = document.body;
   const vis = r && r !== document.body ? r.getBoundingClientRect() : { top: 0 };
   /* abas presas no topo (abas-fixas.mjs): o topo útil da área começa embaixo delas */
-  function abasFim(x) { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ab[ab.length - 1].getBoundingClientRect().bottom : -1e9; }
+  function abasFim(x) { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0))(ab[ab.length - 1]) : -1e9; }   /* indicadores presos: abaixo da folga que o fundo deles cobre */
   const h = t.tHead.getBoundingClientRect(), tb = t.getBoundingClientRect();
   const ths = [...t.tHead.rows[t.tHead.rows.length - 1].cells];
   const linha = [...t.tBodies].flatMap((b) => [...b.rows]).find((tr) => { const b = tr.getBoundingClientRect(); return b.top >= h.bottom - 1 && tr.cells.length === ths.length && tr.offsetParent; });
@@ -250,7 +250,7 @@ for (const largura of [1280, 1728]) {
     let m = null;
     for (let i = 0; i < 60; i++) {
       await pag.mouse.wheel(0, 120); await pag.waitForTimeout(30);
-      m = await pag.evaluate((sel) => { const abasFim = (x) => { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ab[ab.length - 1].getBoundingClientRect().bottom : -1e9; }; const v = document.getElementById("view"), c = document.querySelector("#view " + sel), pa = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
+      m = await pag.evaluate((sel) => { const abasFim = (x) => { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0))(ab[ab.length - 1]) : -1e9; }   /* indicadores presos: abaixo da folga que o fundo deles cobre */; const v = document.getElementById("view"), c = document.querySelector("#view " + sel), pa = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
         const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(c)).map((b) => b.getBoundingClientRect()).sort((a, b) => a.top - b.top);
         const e = document.elementFromPoint(r.left + 30, r.top + r.height / 2), n = c.nextElementSibling;
         return { visTop: Math.round(Math.max(v.getBoundingClientRect().top, abasFim(c))), cabTop: Math.round(r.top), paiTop: Math.round(pa.top), barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barras: barras.length, porCima: !!(e && c.contains(e)), preso: c.classList.contains("thf-preso"), fim: v.scrollTop >= v.scrollHeight - v.clientHeight - 1, nTop: n ? Math.round(n.getBoundingClientRect().top) : 0 }; }, sel);
