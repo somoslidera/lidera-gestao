@@ -172,6 +172,11 @@
       operacionais:{gas:900,oleo:380,descartaveis:1100},sistemas:{software:199,contabil:750},
       funcionarios:[{id:'pl-f-1',regime:'Sócio',nome:'Sócio 1',cargo:'Sócio-administrador',salario:7000},{id:'pl-f-2',regime:'CLT',nome:'Colaborador 1',cargo:'Chapeiro',salario:2400,diasTrabalhados:22,vt:200}],
       marketplaces:[{id:'pl-mp-1',plataforma:'iFood',mensalidade:130,comissao:27,pctVendas:35}],custosFixos:[]};
+    /* ?clientes=N (até 120): completa a carteira com restaurantes fictícios numerados, para ver a paginação e a rolagem da Gestão */
+    (function(){var m=/[?&]clientes=(\d+)/.exec(location.search);var n=m?Math.min(120,+m[1]):0;
+      var segs=['Restaurante à la carte','Buffet por quilo','Pizzaria','Hamburgueria','Cafeteria'];
+      for(var k=ORGS.length;k<n;k++){var nn=('0'+(k+1)).slice(-2);ORGS.push({id:'00000000-0000-4000-8000-0000000001'+nn,nome:'Restaurante Demo '+nn,status:'ativo',consultor_id:null,responsavel:'Sócio '+(k+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
+        dados:{conta:{restaurante:'Restaurante Demo '+nn,logo:'',tema:''},_cadastro:{segmento:segs[k%segs.length]}}});}})();
     /* o sb do app é const (null no preview): em vez de banco falso, as funções do painel que leem e gravam trabalham em memória */
     var acha=function(id){return ORGS.find(function(x){return x.id===id;});};
     var salvo=function(){var st=document.getElementById('cad_status');if(st){st.textContent='Salvo ✓ (só neste navegador)';st.style.color='var(--green)';}};
@@ -195,7 +200,7 @@
     /* "Abrir app" de um cliente fictício: entra no app de demonstração como a Lidera entra num cliente (faixa dourada com
        "← Voltar ao painel", o mesmo bannerCloud/voltarAdmin do app). Os dados continuam os da demonstração deste navegador. */
     window.abrirCliente=function(id){var x=acha(id);if(!x)return toast('Erro ao abrir');try{ORG={id:x.id,nome:x.nome};ADMIN_MODE=true;MEMBRO_PERMS=null;}catch(e){}
-      hideAdmin();bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+      hideAdmin();try{applyTheme(temaApp(),true);}catch(e){}bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
     if(!window.__fsimTopo&&typeof admTopoRender==='function'){window.__fsimTopo=admTopoRender;window.admTopoRender=function(){window.__fsimTopo();voltarAppBtn();};}
     if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     try{IS_SUPER=true;}catch(e){}
@@ -375,10 +380,10 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
-  /* link direto: ?painel=uso (ou ?painel=clientes, ?painel=inicio) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
-  (function(){var m=/[?&]painel=(uso|clientes|inicio|1)(?:&|$)/.exec(location.search);if(!m)return;
+  /* link direto: ?painel=uso (ou clientes, inicio, gestao; com &clientes=40 para uma carteira grande) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
+  (function(){var m=/[?&]painel=(uso|clientes|inicio|gestao|1)(?:&|$)/.exec(location.search);if(!m)return;
     try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
-    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':m[1]==='inicio'?'inicio':'clientes');},300);})();
+    setTimeout(function(){painelLidera(m[1]==='1'?'clientes':m[1]);},300);})();
   // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
   var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
   if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}
