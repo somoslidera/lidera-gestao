@@ -139,7 +139,8 @@
     var prep=function(id,nome,cat,sub,uni,rend,comps,extra){var p=Object.assign({id:id,nome:nome,cat:cat,grupo:'CMV',sub:sub,tipo:'preparado',uni:uni,rendimento:rend,comps:comps.map(function(c){return [C(c[0]),c[1]];}).filter(function(c){return c[0];}),fornecedor:'',modoPreparo:[],utensilios:'',tempoPreparo:''},extra||{});DB.insumos[id]=p;return p;};
     K.feijoada=prep('mock-feijoada','Feijoada (base)','Molhos','Grãos','kg',12,[['feijao',2500],['linguica',1500],['costela',2000],['bacon',600],['cebola',500],['alho',120],['oleo',150],['sal',60],['cheiro',4]],{estocavel:true,porcaoBase:400,porcaoNome:'porção',tempoPreparo:'3 h'});
     K.molho=prep('mock-molho','Molho de tomate da casa','Molhos','Molhos','kg',5,[['tomate',4000],['extrato',800],['cebola',400],['alho',60],['oleo',100],['sal',30],['acucar',40]],{estocavel:true,porcaoBase:150,porcaoNome:'concha',tempoPreparo:'1 h'});
-    K.maminha=prep('mock-maminha','Maminha porção 360 g','Carnes','Carnes','un',10,[['frango',3600]],{estocavel:true,unG:360,estoqueAtual:50});
+    K.maminha=prep('mock-maminha','Maminha porção 360 g','Carnes','Carnes','un',10,[['frango',3600]],{estocavel:true,unG:360});
+    estMov('ajuste','mock-maminha',0,{delta:50,custo:estCustoAtual(K.maminha),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});
     K.vinagrete=prep('mock-vinagrete','Vinagrete','Molhos','Hortifruti','g',900,[['tomate',500],['cebola',250],['cheiro',1],['limao',150]]);
     /* setores com produtos ligados (#130): as subcategorias de comida ficam na Produção e as Bebidas no Bar;
        laranja, limão e açúcar vão para os dois (sucos e drinques), pelo "Disponível nos setores" do produto */
