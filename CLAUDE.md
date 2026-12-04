@@ -45,6 +45,18 @@ Duas frentes mexem no Flow ao mesmo tempo, a Lidera e a Adventure. As duas usam 
 7. **O Claude só faz o merge com ordem explícita.** Pode rodar `gh pr merge <n> --squash --delete-branch`, mas **só quando a pessoa disser, na conversa, que testou no preview e que pode subir**. Antes, `gh pr view <n>` precisa mostrar a branch em dia com a `main`. Se não estiver, atualize e espere o preview novo. Lembre: merge é deploy em produção.
 8. **Conflito:** se o GitHub acusar conflito ou "out-of-date", o Claude atualiza a branch com a `main` e resolve. Se o conflito cair numa parte que o outro lado acabou de mudar, pergunte antes de escolher qual versão fica.
 
+## Agente sem ninguém olhando (AFK)
+
+Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão de 01/12/2026). Tudo da seção anterior continua valendo. Como não há a quem perguntar, onde ela diz "pare e avise" ou "pergunte", o agente **comenta no PR ou na issue e para**.
+
+1. **Só pega issue `ready-for-agent`.** `hitl` é de pessoa. Issue com "Blocked by" apontando para um PR ou uma issue ainda aberta continua bloqueada, mesmo com a etiqueta.
+2. **Antes de começar, confere se já não foi feita:** `gh pr list --state merged --search "#<n>"`. Se um PR mergeado já resolveu a issue, não refaz: comenta na issue com o número do PR. Issue entregue em partes (ex.: "parte 2") só segue com o que falta.
+3. **Fim do trabalho do agente = PR pronto para homologar**, nunca o merge: PR com a etiqueta `homologar`, link do preview, print em 390 px, dados fictícios no `tools/preview_mock.js`, smoke novo em `tools/smoke/` e os smokes passando. Só então sai do rascunho. O merge continua com quem homologa (regra 7).
+4. **O CI de smokes é informativo:** não bloqueia o merge, mas o agente não tira PR do rascunho com smoke vermelho. Se o vermelho já existe na `main`, diz isso no PR.
+5. **No corpo do PR, `Closes #<n>`** quando o PR entrega a issue inteira, para ela fechar sozinha no merge; entrega parcial usa `Parte de #<n>` e diz o que falta.
+6. **Poucos PRs no `index.html` ao mesmo tempo:** com 3 PRs de agente abertos que mexem no `index.html`, o agente não abre outro. Pega uma issue que não toca nele ou para.
+7. **Nunca:** aplicar migration ou SQL na produção, gravar dado de cliente, usar credencial, mexer em Edge Function publicada ou no `pages.yml` sem a issue pedir.
+
 ## Como está organizado
 
 | Caminho | O que é |
