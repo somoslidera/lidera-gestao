@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2547 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2549 símbolos.
 
 ## nucleo
 
@@ -54,14 +54,14 @@ src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: custosFi
 src/js/cardapio-producao/02-fichas-tecnicas.js:1 ===== FICHAS TÉCNICAS
 src/js/cardapio-producao/02-fichas-tecnicas.js:101 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
 src/js/cardapio-producao/02-fichas-tecnicas.js:136 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
-src/js/cardapio-producao/02-fichas-tecnicas.js:260 ===== FICHA MODULAR
+src/js/cardapio-producao/02-fichas-tecnicas.js:263 ===== FICHA MODULAR
 src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:46 subprodLotePreps:48 subprodLoteVisivel:49 subprodLoteVisiveis:50 subprodLoteFora:52 subprodLoteAbrir:54 subprodLoteModal:55 subprodLoteToggle:66 subprodLoteFiltrar:68 subprodLoteMarcar:70 subprodLoteMudancas:72
 src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:73 subprodLoteAplicar:75 fichasArmLoteModal:88 fichasArmLoteVisiveis:98 fichasArmLoteMarcar:99 fichasArmLoteAplicar:100 FC_HUES:104 fcHue:105 fcFotoOk:107 fcFotoHTML:108 fcNumHTML:110 fcActsHTML:111 fichaImprimirCard:113
-src/js/cardapio-producao/02-fichas-tecnicas.js: fichaNovaCard:114 fichaCard:116 prepPorcao:139 prepPlural:140 prepPorcoesDe:141 prepPorcaoTxt:142 prepCustoPorcao:143 preparadoCard:144 duplicarFicha:161 filtrarCards:162 novoPreparado:163 prepTab:164 updPrepPreview:165 fxResumo:172 editPreparado:174
-src/js/cardapio-producao/02-fichas-tecnicas.js: renderRendForn:242 savePreparado:245 duplicarPreparado:258 opcaoCusto:263 custoLink:264 custoModular:265 linkOpts:269 modOptRow:270 modularModalHTML:279 editModular:307 modRerender:312 modUpdCusto:313 modAddModulo:314 modDelModulo:315 modAddOpcao:316
-src/js/cardapio-producao/02-fichas-tecnicas.js: modDelOpcao:317 modSetPadrao:318 modToggleLink:319 saveModular:323 modularFichaCard:327 duplicarModular:340 delModular:341 simularPreco:343 simRecalc:363 fichaAOA:379 baixarModeloFichas:387 exportFichas:392 importarFichas:397 aplicarImportFichas:401
-src/js/cardapio-producao/02-fichas-tecnicas.js: editFicha:420 fichaTab:505 renderFichaFoto:510 fichaFoto:513 nNum:517 renderInsumosPanel:518 fichaCompQty:560 fichaCompUnit:565 fichaInsumoSearch:566 addCompById:573 toggleNovoInsumo:575 salvarNovoInsumoFicha:592 renderModoList:600 addModo:606
-src/js/cardapio-producao/02-fichas-tecnicas.js: fichaCustoAtual:607 recalcFicha:608 coletarPrecosCanais:640 coletarFichaForm:644 saveFicha:652 delFicha:657 imprimirFicha:658 imprimirPreparado:689
+src/js/cardapio-producao/02-fichas-tecnicas.js: fichaNovaCard:114 fichaCard:116 prepUnG:139 prepUnPeso:140 prepPorcao:141 prepPlural:142 prepPorcoesDe:143 prepPorcaoTxt:144 prepCustoPorcao:145 preparadoCard:146 duplicarFicha:163 filtrarCards:164 novoPreparado:165 prepTab:166 updPrepPreview:167
+src/js/cardapio-producao/02-fichas-tecnicas.js: fxResumo:174 editPreparado:176 renderRendForn:245 savePreparado:248 duplicarPreparado:261 opcaoCusto:266 custoLink:267 custoModular:268 linkOpts:272 modOptRow:273 modularModalHTML:282 editModular:310 modRerender:315 modUpdCusto:316 modAddModulo:317
+src/js/cardapio-producao/02-fichas-tecnicas.js: modDelModulo:318 modAddOpcao:319 modDelOpcao:320 modSetPadrao:321 modToggleLink:322 saveModular:326 modularFichaCard:330 duplicarModular:343 delModular:344 simularPreco:346 simRecalc:366 fichaAOA:382 baixarModeloFichas:390 exportFichas:395
+src/js/cardapio-producao/02-fichas-tecnicas.js: importarFichas:400 aplicarImportFichas:404 editFicha:423 fichaTab:508 renderFichaFoto:513 fichaFoto:516 nNum:520 renderInsumosPanel:521 fichaCompQty:563 fichaCompUnit:568 fichaInsumoSearch:569 addCompById:576 toggleNovoInsumo:578
+src/js/cardapio-producao/02-fichas-tecnicas.js: salvarNovoInsumoFicha:595 renderModoList:603 addModo:609 fichaCustoAtual:610 recalcFicha:611 coletarPrecosCanais:643 coletarFichaForm:647 saveFicha:655 delFicha:660 imprimirFicha:661 imprimirPreparado:692
 src/js/cardapio-producao/03-engenharia-de-menu.js:1 ===== ENGENHARIA DE MENU
 src/js/cardapio-producao/03-engenharia-de-menu.js: engSetCat:7 engSetModo:8 classificar:9 ENG_COR:26 ENG_GLYPH:27 ENG_GUIA:28 ENG_GUIA_MC:29 ENG_QUAD_CMV:30 ENG_QUAD_MC:31 engTag:32 viewEngenharia:33
 src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js:1 ===== MAPA DO BUFFET
@@ -85,9 +85,9 @@ src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estProdCo
 src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodForaMediaTxt:273 prodMediaAviso:274 estProducaoModal:278 estProdFornPadrao:300 estProdEsperado:301 estProdPiso:303 estProdAprovHTML:304 estProdPorcoes:308 estProdRecalc:309 estProducaoSalvar:320 estProducaoVer:341
 src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: REQ_TURNOS:347 REQ_STATUS:349 estReqStatusTag:350 estReqEditavel:351 estReqEmFila:352 estReqConcluida:353 estReqHoras:354 estReqTetoDe:355 estReqTeto:356 estReqAcimaTeto:357 estReqEnviar:358 estReqIniciar:365 estReqPronta:366
 src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCancelar:370 estReqConcluirModal:375 estReqConcluir:387 estReqConfirmar:396 estReqDestinoPadrao:398 estRequisicoesHTML:399 estArmCozinhaRapido:413 estReqSetoresDestino:414 estReqDestinoOk:416 estReqMinha:417 estReqNova:418
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqAbrir:422 estReqDel:423 estReqArredonda:429 estQReq:437 estQReqOrig:438 estReqDiaSemana:442 estReqMediaVendas:444 estReqEditorHTML:447 estReqImprimir:488 estReqSet:502 estReqInsRel:507 estReqSetoresDosComps:513
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCompsRel:516 estReqSetoresDaFicha:519 estReqInsLigado:521 estReqSetorFiltra:524 estReqNoSetor:526 estReqPrepsHTML:530 estReqPratosDoSetor:536 estReqInsHTML:538 estReqPrato:541 estReqPreencherMedia:542 estReqComMargem:546
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqMargemPratos:547 estReqMargem:549 estReqMargemHTML:550 estReqCopiarUltima:556 estReqGerar:558 estReqQtd:567 estReqRemItem:568 estReqAvulsoEscolher:570 estReqAddItem:571 estReqConfirmar:574
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqAbrir:422 estReqDel:423 estReqArredonda:429 estQReq:437 estQReqOrig:438 estReqDiaSemana:443 estReqMediaVendas:445 estReqEditorHTML:448 estReqImprimir:489 estReqSet:503 estReqInsRel:508 estReqSetoresDosComps:514
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCompsRel:517 estReqSetoresDaFicha:520 estReqInsLigado:522 estReqSetorFiltra:525 estReqNoSetor:527 estReqPrepsHTML:531 estReqPratosDoSetor:537 estReqInsHTML:539 estReqPrato:542 estReqPreencherMedia:543 estReqComMargem:547
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqMargemPratos:548 estReqMargem:550 estReqMargemHTML:551 estReqCopiarUltima:557 estReqGerar:559 estReqQtd:568 estReqRemItem:569 estReqAvulsoEscolher:571 estReqAddItem:572 estReqConfirmar:575
 
 ## financeiro
 
