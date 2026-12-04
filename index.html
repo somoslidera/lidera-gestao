@@ -15635,7 +15635,8 @@ function adminConfigHTML(){const escuro=document.body.classList.contains('dark')
   ].filter(Boolean);
   return `<div class="card card-pad adm-cfg" data-adm-config><p style="font-size:13px;color:var(--muted);margin-bottom:4px">Ajustes da ${IS_SUPER?'Lidera':'sua carteira'} no Flow. As configurações de cada restaurante ficam dentro do app dele.</p>
     ${it.map(x=>`<div class="adm-cfg-it"><div><b>${x.t}</b><span>${x.d}</span></div><button type="button" class="btn btn-ghost btn-sm" ${x.off?'disabled':''} onclick="${x.ir}">${x.b}</button></div>`).join('')}</div>`;}
-/* ===== Painel: barra canônica (03/12/2026). A mesma barra em TODAS as telas do painel (Início, Gestão, Clientes,
+/* ===== Painel: barra canônica ===== */
+/* 03/12/2026. A mesma barra em TODAS as telas do painel (Início, Gestão, Clientes,
    Educação, Uso, Configurações, Consultores): Voltar · marca · navegação principal · Sair, presa no topo. Abaixo, o
    cabeçalho da página (admCabHTML: título, subtítulo e ações da página) e a faixa de submenu da página (#admin_modo).
    Voltar: com cliente aberto volta à lista; senão, à tela anterior do painel (ADM_PILHA); sem histórico, ao Início. */
