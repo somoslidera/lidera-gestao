@@ -211,7 +211,7 @@ async function rodar(largura) {
     checa(await pag.locator("#catpick").count() === 1, `${L}: o seletor de categoria não abriu`);
     await voltar();
     e = await estado();
-    checa(await pag.locator("#catpick").count() === 0 && e.modal && e.c === "financeiro" && e.h === "#/financeiro/lancamentos", `${L}: voltar com o seletor de categoria aberto: ${JSON.stringify(e)}`);
+    checa(await pag.locator("#catpick").count() === 0 && e.modal && e.c === "financeiro" && e.h === "#/financeiro/lancamentos/novo", `${L}: voltar com o seletor de categoria aberto: ${JSON.stringify(e)}`);
   }
   await voltar();
   e = await estado();
@@ -223,7 +223,7 @@ async function rodar(largura) {
   await espera(pag);
   await voltar();
   e = await estado();
-  checa(!e.modal && e.c === "financeiro" && e.h === "#/financeiro/lancamentos" && pag.url().startsWith(BASE), `${L}: modal + entrada de outro cliente: ${JSON.stringify(e)}`);
+  checa(!e.modal && e.c === "financeiro" && e.h === "#/financeiro/lancamentos/novo" && pag.url().startsWith(BASE), `${L}: modal + entrada de outro cliente: ${JSON.stringify(e)}`);
   await pag.evaluate(() => history.replaceState(Object.assign({}, history.state, { o: null }), "", location.href));
 
   // go() com a tela de login por cima (ex.: mudar de celular para computador no login) não mexe no endereço nem no pendente
@@ -256,11 +256,11 @@ async function rodar(largura) {
   await pag.evaluate(() => { location.hash = "#/financeiro/lancamentos"; });
   await espera(pag, 450);
   e = await estado();
-  checa(e.c === "financeiro" && e.ft === "lanc" && e.h === "#/financeiro/lancamentos", `${L}: # digitado não abriu Lançamentos: ${JSON.stringify(e)}`);
+  checa(e.c === "financeiro" && e.ft === "lanc" && e.h === "#/financeiro/lancamentos/novo", `${L}: # digitado não abriu Lançamentos: ${JSON.stringify(e)}`);
   await pag.evaluate(() => { location.hash = "#/nao-existe"; });
   await espera(pag, 450);
   e = await estado();
-  checa(e.c === "financeiro" && e.h === "#/financeiro/lancamentos", `${L}: # inválido digitado: ${JSON.stringify(e)}`);
+  checa(e.c === "financeiro" && e.h === "#/financeiro/lancamentos/novo", `${L}: # inválido digitado: ${JSON.stringify(e)}`);
 
   // recarregar em #/estoque/contar abre a Contagem física
   await pag.evaluate(() => history.replaceState(null, "", location.pathname + "#/estoque/contar"));

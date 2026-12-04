@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2547 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2548 símbolos.
 
 ## nucleo
 
@@ -16,11 +16,12 @@ src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js: DEF_CAT_PRATO:30 CAT_I
 src/js/nucleo/01-lidera-gestao-v2-gestao-financeira-p.js: custoInsumoBase:132
 src/js/nucleo/02-roteador.js:1 ===== ROTEADOR
 src/js/nucleo/02-roteador.js:35 ===== Endereço por tela e voltar/avançar do navegador
-src/js/nucleo/02-roteador.js:94 ===== Menu lateral com subpáginas, subitens ocultáveis e menu escondido no computador
-src/js/nucleo/02-roteador.js: ROUTES:2 go:25 toggleSidebar:34 ROTA_SLUG:41 PROD_ABAS:43 PROD_ABA_DO_SLUG:44 ROTA_ABAS:46 rotaInv:49 ROTA_DO_SLUG:50 rotaLer:51 rotaAplicaAba:55 rotaHashDe:59 rotaModalAberto:63 rotaAppVisivel:64 rotaTelaVisivel:65 rotaUrl:68 rotaSt:69 rotaSairDoApp:70 rotaPush:75
-src/js/nucleo/02-roteador.js: rotaSoModalAntes:77 rotaSeta:78 ROTA_FIN_NOMES:79 rotaPodeTela:80 rotaIrTela:81 rotaTrilhaHTML:82 rotaNavAtualiza:89 NAV_SUB:102 ICO_CHEV:106 ICO_OLHO:107 ICO_OLHO_OFF:108 ICO_CADEADO:109 ICO_LAPIS:110 navLer:112 navGrava:113 navOcultosChave:114 navOcultos:115
-src/js/nucleo/02-roteador.js: navAbertos:116 navSubItens:117 navContadores:120 navSubAtualiza:126 navSubAlterna:161 navEditar:162 navOcultoSet:163 navRestaurar:165 navSubClique:166 sideEscondido:182 sideAplica:183 sideAlterna:186 rotaSync:193 rotaModalVer:203 fecharTopo:208 normData:230 footNome:304
-src/js/nucleo/02-roteador.js: footPodeConta:305 renderFoot:306 applyTheme:309 temaPainel:311 temaApp:312 toggleTheme:313 TEMAS:317 TEMAS_OPCIONAIS:321 temaAtual:322 temaFonte:323 aplicarTema:324 temaEscolher:328 temaCardHtml:329 toastHtml:338 toast:339 modal:340 closeModal:341
+src/js/nucleo/02-roteador.js:99 ===== Menu lateral com subpáginas, subitens ocultáveis e menu escondido no computador
+src/js/nucleo/02-roteador.js: ROUTES:2 go:25 toggleSidebar:34 ROTA_SLUG:41 PROD_ABAS:43 PROD_ABA_DO_SLUG:44 ROTA_ABAS:46 LANC_SUB_SLUG:51 rotaInv:52 ROTA_DO_SLUG:53 rotaLer:54 rotaAplicaAba:58 rotaHashDe:63 rotaModalAberto:68 rotaAppVisivel:69 rotaTelaVisivel:70 rotaUrl:73 rotaSt:74 rotaSairDoApp:75
+src/js/nucleo/02-roteador.js: rotaPush:80 rotaSoModalAntes:82 rotaSeta:83 ROTA_FIN_NOMES:84 rotaPodeTela:85 rotaIrTela:86 rotaTrilhaHTML:87 rotaNavAtualiza:94 NAV_SUB:107 ICO_CHEV:111 ICO_OLHO:112 ICO_OLHO_OFF:113 ICO_CADEADO:114 ICO_LAPIS:115 navLer:117 navGrava:118 navOcultosChave:119
+src/js/nucleo/02-roteador.js: navOcultos:120 navAbertos:121 navSubItens:122 navContadores:125 navSubAtualiza:131 navSubAlterna:166 navEditar:167 navOcultoSet:168 navRestaurar:170 navSubClique:171 sideEscondido:187 sideAplica:188 sideAlterna:191 rotaSync:198 rotaModalVer:208 fecharTopo:213
+src/js/nucleo/02-roteador.js: normData:235 footNome:309 footPodeConta:310 renderFoot:311 applyTheme:314 temaPainel:316 temaApp:317 toggleTheme:318 TEMAS:322 TEMAS_OPCIONAIS:326 temaAtual:327 temaFonte:328 aplicarTema:329 temaEscolher:333 temaCardHtml:334 toastHtml:343 toast:344 modal:345
+src/js/nucleo/02-roteador.js: closeModal:346
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js:1 ===== AJUSTES DE INTERFACE
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: UX_SVG:7 UX_P:8 UX_EMOJI:22 UX_RE:23 UX_GEAR:24 uxIcones:25 uxTabelas:29 kpiFit:37 uxAplicar:44 uxAgendar:46 THF_ANIM:57 THF_RAIZ:58 thfCab:62 thfTabelas:66 thfOv:69 thfEhRolador:71 THF_CAMPOS:80 thfTemCampos:82 thfBarras:84 thfFundo:97
 src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPresas:114 lcFunilAltura:120 abasAltPara:127 thfAjusta:133 thfFaixa:169 thfSombra:171 thfAgendar:178 uxConfirma:186 uxFinTop:197
