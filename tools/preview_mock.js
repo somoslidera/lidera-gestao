@@ -11,7 +11,7 @@
      Math.random solto). Os ids (uid()) variam, os valores não.
    - Grava pelos caminhos oficiais do app: estMov / estEntradaDeLanc / estBaixaVendas / estProduzir /
      estTransferir / estPerdaDeDesp (saldo sempre pelo livro, via estAplicaSaldo), aplicarLiquidacoes,
-     gerarRecorrentesMes + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
+     contasFixasMes (cópia de gerarRecorrentesMes) + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
    - Só nomes inventados e genéricos (Colaborador 1, Sócio 1, Distribuidora Exemplo, Hortifrúti Demo…).
    - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview. */
 (function(){
@@ -26,7 +26,7 @@
   var FORN={atac:'Atacado Exemplo',acou:'Açougue Demo',hort:'Hortifrúti Demo',lat:'Laticínios Exemplo',dist:'Distribuidora Exemplo',emb:'Embalagens Demo',pesc:'Pescados Demo'};
   /* fornecedor: dia(s) da semana da entrega (0=dom), dias de cobertura, condição de pagamento */
   var ROTA={atac:{dias:[2],cob:12,pag:{parcelas:2},bol:true},acou:{dias:[1,4],cob:6,pag:{dias:21},bol:true},hort:{dias:[2,5],cob:6,pag:null},
-    lat:{dias:[3],cob:10,pag:{dias:14},bol:false},dist:{dias:[4],cob:11,pag:{dias:28},bol:true},emb:{dias:[1],cob:18,pag:{dias:28},bol:false},pesc:{dias:[3],cob:8,pag:{dias:7},bol:false}};
+    lat:{dias:[3],cob:10,pag:{dias:14},bol:false},dist:{dias:[4],cob:11,pag:{dias:28},bol:true},emb:{dias:[1],cob:18,pag:{dias:28},bol:false},pesc:{dias:[3],cob:10,pag:{dias:7},bol:false}};
 
   /* produtos novos: chave, nome, categoria, unidade, preço, fornecedor, subcategoria do DRE, [embalagem, qtd] */
   var NOVOS=[
@@ -231,8 +231,9 @@
 
     function comprar(data,fk){var r=ROTA[fk];var itens=[];
       Object.values(DB.insumos).forEach(function(i){if(i._f!==fk||!uso[i.id])return;
-        if(i===K.linguica&&data>diasSoma(HOJE,-3))return;   // a última compra da linguiça está a caminho (marcada como comprada)
-        var alvo=uso[i.id]*r.cob+(porLote[i.id]||0);var falta=alvo-(+i.estoqueAtual||0);if(falta<uso[i.id]*0.8)return;
+        var tem=estSaldoArm(i,estArmEntradaDe(i));   // o saldo de onde a compra entra (a sobra da requisição fica na Produção e não serve para o principal) (#106)
+        if(i===K.linguica&&data>diasSoma(HOJE,-3)&&tem>uso[i.id]*4)return;   // a última compra da linguiça está a caminho (marcada como comprada), se o saldo aguenta até ela chegar
+        var alvo=uso[i.id]*r.cob+(porLote[i.id]||0);var falta=alvo-tem;if(falta<uso[i.id]*0.8)return;
         var q=i.uni==='un'?Math.ceil(falta):Math.ceil(falta*2)/2;var emb=insEmb(i);var nEmb=null;if(emb){nEmb=Math.max(1,Math.ceil(q/emb.qtd-1e-9));q=r3(nEmb*emb.qtd);}
         itens.push({i:i,q:q,nEmb:nEmb,emb:emb});});
       if(!itens.length)return;
@@ -253,7 +254,7 @@
 
     /* produção: requisição da Produção (sai do principal, entra na Produção) e produção que volta ao principal */
     var reqN=0;
-    function produzir(data,k){var s=K[k];if(!s||!uso[s.id])return;var saldo=estSaldoArm(s,EST_ARM_PRINCIPAL);if(saldo>uso[s.id]*2.5)return;
+    function produzir(data,k){var s=K[k];if(!s||!uso[s.id])return;var saldo=estSaldoArm(s,EST_ARM_PRINCIPAL);if(saldo>uso[s.id]*4.5)return;   // a venda entra no livro com até 4 dias de atraso (quarta e domingo): o saldo tem de cobrir isso (#106)
       var qtd=LOTE[k];
       var comps=estReceitaPara(s,qtd);
       var itensReq=comps.map(function(c){var i=DB.insumos[c.insumoId];var q=c.q*1.05;q=i&&i.uni==='un'?Math.ceil(q):r3(q);return {insumoId:c.insumoId,qtd:q,entregue:q};});
@@ -282,9 +283,11 @@
         if(parcial&&!ehZera&&R()<0.25){if(teo>0)nao.push({insumoId:i.id,teorico:teo,trat:'mantido'});return;}
         if(teo<=0&&!ehZera)return;
         var cont=ehZera?0:r3(teo*rnd(0.955,1.01));if(i.uni==='un'||(i.tipo!=='preparado'&&insEmb(i)&&i.uni==='un'))cont=Math.round(cont);
-        var dif=r3(cont-teo);itens.push({insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*estCustoAtual(i))});});
+        var dif=r3(cont-teo),cu=estCustoAtual(i),it={insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*cu)};if(parcial)it.valorCont=r2(cont*cu);itens.push(it);});
       var c={id:uid(),data:data,arm:arm,itens:itens,obs:parcial?'Contagem de hoje (parte do estoque)':'Contagem de fim de mês',totalDif:r2(itens.reduce(function(s,x){return s+x.valorDif;},0)),por:'Colaborador 7',em:emISO(data,parcial?'09:40':'16:30')};
       if(nao.length)c.naoContados=nao;
+      /* a de hoje já guarda o total contado (como o app salva desde 04/12/2026); a de fim do mês passado fica sem, e a lista mostra a estimativa com "~" */
+      if(parcial)c.totalCont=r2(itens.reduce(function(s,x){return s+(x.valorCont||0);},0));
       itens.forEach(function(x){if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm:arm,origem:'contagem',refId:c.id,data:data,hora:parcial?'09:40':'16:30',motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
       DB.contagens.push(c);return c;}
 
@@ -292,6 +295,13 @@
     f.custosFixos=(f.custosFixos||[]).map(function(c){return Object.assign(c,{desde:YM0});});
     [['Internet e telefone',189,'Utilidades','Telefonia / Internet',8],['Dedetização',280,'Terceiros','Limpeza / Higiene',12],['Sistema do PDV',199,'Terceiros','Informática / TI',5],['IPTU (parcela)',420,'Despesas Prediais','IPTU',20]]
       .forEach(function(a,i){f.custosFixos.push({id:'mock-cf-'+(i+1),nome:a[0],valor:a[1],grupo:a[2],sub:a[3],diaVenc:a[4],desde:YM0,forma:'Boleto'});});
+
+    /* Custos Fixos foi arquivado (CUSTOS_FIXOS_ARQUIVADO no index.html) e o app não gera mais as contas do mês. A Demo mostra o que
+       um cliente de verdade tem: as contas CUSTO FIXO criadas antes do arquivamento continuam em Contas a Pagar (mesmo formato de gerarRecorrentesMes). */
+    function contasFixasMes(ym){f.contasPagar=f.contasPagar||[];f.recGerados=f.recGerados||{};var last=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+      (f.custosFixos||[]).forEach(function(c){var src='cf_'+c.id,k=src+'|'+ym;if(!(c.diaVenc>0)||f.recGerados[k]||(c.desde&&ym<c.desde)||(c.ate&&ym>c.ate))return;
+        f.contasPagar.push({id:uid(),descricao:c.nome||'Custo fixo',grupo:c.grupo||'Despesas Gerais',sub:c.sub||'',vencimento:ym+'-'+pad2(Math.min(last,Math.max(1,c.diaVenc))),valor:c.valor||0,pago:false,fromRec:src,mesRef:ym,forma:c.forma||''});
+        f.recGerados[k]=true;});}
 
     /* ---------- folha: 8 colaboradores CLT + sócio ---------- */
     var CARGOS=[['Cozinheiro(a) chefe','Cozinha',3800],['Cozinheiro(a)','Cozinha',2900],['Auxiliar de cozinha','Cozinha',2200],['Auxiliar de cozinha','Cozinha',2100],['Atendente de caixa','Salão',2050],['Garçom / garçonete','Salão',2150],['Estoquista','Estoque',2350],['Auxiliar de limpeza','Apoio',1850]];
@@ -310,7 +320,7 @@
     for(var d=INI;d<=HOJE;d=diasSoma(d,1)){
       var ym=ymDe(d),w=dow(d);
       if(ym!==mesAtual){mesAtual=ym;eiMes[ym]=eiMes[ym]!=null?eiMes[ym]:valorEstoque();
-        gerarRecorrentesMes(ym);(f.contasPagar||[]).forEach(function(c){if(c.mesRef===ym&&/Energia|Água|Gás/.test(c.descricao||''))c.valor=r2(c.valor*rnd(0.92,1.1));});
+        contasFixasMes(ym);(f.contasPagar||[]).forEach(function(c){if(c.mesRef===ym&&/Energia|Água|Gás/.test(c.descricao||''))c.valor=r2(c.valor*rnd(0.92,1.1));});
         folhaMes(ym);}
       /* receita do dia, um lançamento por meio */
       var mesIdx=MESES.indexOf(ym);var tot=RECEITA_DIA*FATOR_DIA[w]*(1+0.015*mesIdx)*rnd(0.9,1.1);receitaMes[ym]=(receitaMes[ym]||0)+tot;
@@ -324,7 +334,7 @@
       /* produção, vendas, perdas (só no período do livro) */
       if(noLivro){['feijoada','molho','estrog'].forEach(function(k){produzir(d,k);});
         if(w===3||w===0||d===HOJE)baixar(d);
-        if(gpDias(INI,d)%9===4)desperdicio(d);}
+        if(gpDias(INI,d)%9===4||d===HOJE||(d===diasSoma(HOJE,-1)&&ymDe(d)===YM))desperdicio(d);}   // hoje e ontem (se for do mesmo mês) sempre têm desperdício: a tela é do mês atual e não pode abrir vazia no dia 1º (#106)
       /* despesas variáveis */
       var dia=+d.slice(8,10);
       if(dia===20)despesa(d,'Impostos','Simples Nacional','DAS Simples Nacional',(receitaMes[ymSoma(ym,-1)]||RECEITA_DIA*30)*0.062,'Boleto');
@@ -349,6 +359,13 @@
         var ef=valorEstoque();DB.cmvRegistros.push({id:'mock-cmv-'+ym,data:d,ei:eiMes[ym],compras:r2(compras),ef:ef,vendas:r2(receitaMes[ym])});eiMes[ymSoma(ym,1)]=ef;}
     }
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
+    /* #151: o mês de hoje também tem as duas contagens do CMV real (a inicial é a de fim do mês passado, a final é a de hoje),
+       para o card CMV do Dashboard (Mês atual) mostrar o Real com as datas. Sem sorteio: não muda o resto do restaurante. */
+    (function(){var co=DB.lancamentos.filter(function(l){return l.grupo==='CMV'&&ymDe(l.data)===YM&&l.data<=HOJE;}).reduce(function(s,l){return s+(+l.valor||0);},0);
+      if(!DB.cmvRegistros.some(function(r){return r.data===HOJE;}))DB.cmvRegistros.push({id:'mock-cmv-'+YM,data:HOJE,de:YM+'-01',ei:eiMes[YM],compras:r2(co),ef:valorEstoque(),vendas:r2(receitaMes[YM])});})();
+    /* #151: caso SEM a contagem de fechamento: o 1º mês do histórico ficou "em andamento" (só o estoque inicial).
+       No Dashboard, Selecionar período… nesse mês mostra "falta a contagem de fechamento"; no Controle de CMV, o aviso âmbar. */
+    DB.cmvRegistros.forEach(function(r){if(r.id==='mock-cmv-'+YM0){r.de=YM0+'-01';r.ef=0;r.compras=0;r.vendas=0;}});
 
     /* ---------- metas de faturamento ---------- */
     /* o mês de hoje fica SEM meta: ao abrir o Dashboard (ou Parâmetros › Metas) o Flow repete a do mês anterior com a marca "repetida de" (#136) */
@@ -400,7 +417,9 @@
       if(pE)opNova('mock-op-1',pE.data,'concluida',[opIt('estrog',0,pE)],{obs:'Reposição da semana',concluidaEm:emISO(pE.data,'15:00')});
       opNova('mock-op-2',diasSoma(HOJE,-5),'cancelada',[opIt('molho',30)],{obs:'Evento adiado'});
       if(pF){var itF=opIt('feijoada',Math.ceil((+pF.qtd||0)/0.4)+20,pF);opNova('mock-op-3',diasSoma(HOJE,-1),'producao',[itF,opIt('estrog',25)],{obs:'Feijoada de sábado'});}
-      opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',40)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
+      /* #127: a Nº 4 pede 200 porções de estrogonofe (44 kg), perto da média das produções do histórico (45 kg): "Registrar produzido"
+         grava em 1 passo; digitar 440000 g (um zero a mais) mostra o aviso de fora da média e pede a 2ª confirmação. */
+      opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',200)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
       opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});}catch(e){}
 
     /* ---------- equipe com acesso ---------- */

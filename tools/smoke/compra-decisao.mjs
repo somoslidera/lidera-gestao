@@ -62,11 +62,17 @@ async function rodar(largura) {
   });
   const [P1, P2, P3, P4, P5, P6] = P;
   await espera(pag);
+  // ações da linha ficam no menu ⋯ da Lista (lista-subabas.mjs)
+  const acao = async (id, txt) => { await pag.locator(`#view tr[data-id="${id}"] .lc-mais-bt`).click(); await espera(pag, 150); await pag.locator(".lc-acoes-m button", { hasText: txt }).click(); };
+  const sub = async (k) => { await pag.evaluate((k) => { LC.sub = k; viewEstoque(); }, k); await espera(pag, 150); };
   const estado = () => pag.evaluate((ids) => {
     const it = estoqueItens(); const m = {}; ids.forEach((id) => { const x = it.find((y) => y.ins.id === id); m[id] = { naLista: x.naLista, espera: x.espera, pulado: x.pulado, incluido: x.incluido, qtd: x.qtdPedir }; });
-    const lista = [...document.querySelectorAll(".lc-card:not(.lc-det):not(.lc-comprados) tbody tr[data-n]")].map((t) => t.dataset.n);
-    const band = [...document.querySelectorAll(".lc-espera tbody tr")].map((t) => t.dataset.n);
-    const pul = [...document.querySelectorAll(".lc-pulados tbody tr")].map((t) => t.dataset.n);
+    // a Lista é em subabas (lista-subabas.mjs): lê Comprar, Em espera e Não vou comprar e volta para a subaba de antes
+    const ant = LC.sub; const pega = (k, sel) => { LC.sub = k; viewEstoque(); return [...document.querySelectorAll(sel)].map((t) => t.dataset.n); };
+    const lista = pega("comprar", ".lc-card:not(.lc-det):not(.lc-comprados) tbody tr[data-n]");
+    const band = pega("espera", ".lc-espera tbody tr");
+    const pul = pega("pulados", ".lc-pulados tbody tr");
+    LC.sub = ant; viewEstoque();
     return { m, lista, band, pul };
   }, P.map((p) => p.id));
 
@@ -75,39 +81,44 @@ async function rodar(largura) {
   checa(e.lista.includes(P1.nome) && e.lista.includes(P3.nome) && e.lista.includes(P6.nome), `${largura}: lista sem os do crítico/sem crítico: ${JSON.stringify(e.lista)}`);
   checa(!e.lista.includes(P2.nome) && !e.lista.includes(P5.nome) && !e.lista.includes(P4.nome), `${largura}: lista com item que pode esperar ou acima do ideal`);
   checa(e.band.includes(P2.nome) && e.band.includes(P5.nome) && !e.band.includes(P4.nome) && !e.band.includes(P1.nome), `${largura}: bloco "pode esperar" errado: ${JSON.stringify(e.band)}`);
+  await sub("espera");
   checa(/2 abaixo do mínimo, acima do crítico/.test(await pag.locator(".lc-espera summary").innerText().catch(() => "")), `${largura}: título do bloco sem a contagem`);
+  checa(/Em espera\s*2/.test(await pag.locator('#view .subabas button[data-aba="espera"]').innerText().catch(() => "")), `${largura}: subaba Em espera sem a contagem`);
   checa(await pag.locator('#topActions button[onclick="lcAddModal()"]').count() === 1, `${largura}: falta "Adicionar produto" no topo`);
   await pag.screenshot({ path: join(PRINTS, `lc-decisao-inicio-${largura}.png`), fullPage: true });
 
   // ---- incluir P2 pelo bloco ----
+  await sub("espera");
   await pag.locator(`.lc-espera button[onclick="lcIncluir('${P2.id}')"]`).click();
   await espera(pag);
   e = await estado();
   checa(e.lista.includes(P2.nome) && !e.band.includes(P2.nome), `${largura}: P2 incluído não subiu para a lista`);
   checa(e.m[P2.id].incluido && e.m[P2.id].qtd === 4, `${largura}: P2 incluído com quantidade ${e.m[P2.id].qtd}, esperado 4`);
+  await sub("comprar");
   const rowP2 = pag.locator(`.lc-card:not(.lc-det) tr[data-n="${P2.nome}"]`);
   checa(/Incluído/.test(await rowP2.innerText()), `${largura}: P2 sem a marca "Incluído"`);
   // quantidade editada vai para a inclusão
-  await rowP2.locator("input").fill("7");
-  await rowP2.locator("input").dispatchEvent("change");
+  await rowP2.locator("input.lc-q").fill("7");
+  await rowP2.locator("input.lc-q").dispatchEvent("change");
   await espera(pag);
   checa(await pag.evaluate((id) => DB.insumos[id].lcIncluir.qtd === 7 && estoqueItens().find((y) => y.ins.id === id).qtdPedir === 7, P2.id), `${largura}: quantidade editada de P2 não ficou na inclusão`);
 
   // ---- não vou comprar: P3 (sem crítico) direto; P1 (no crítico) pede confirmação; P5 pelo bloco ----
-  await pag.locator(`button[onclick="lcPular('${P3.id}')"]`).click();
+  await acao(P3.id, "Não vou comprar");
   await espera(pag);
-  await pag.locator(`button[onclick="lcPular('${P1.id}')"]`).click();
+  await acao(P1.id, "Não vou comprar");
   await espera(pag, 150);
   const conf = await pag.locator("#uxConfirm").innerText().catch(() => "");
   checa(/crítico/i.test(conf), `${largura}: pular item no crítico não pediu confirmação`);
   await pag.locator('#uxConfirm [data-a="1"]').click();
   await espera(pag);
+  await sub("espera");
   await pag.locator(`.lc-espera button[onclick="lcPular('${P5.id}')"]`).click();
   await espera(pag);
   e = await estado();
   checa(!e.lista.includes(P3.nome) && !e.lista.includes(P1.nome) && !e.band.includes(P5.nome), `${largura}: pulados continuam na lista/bloco`);
   checa([P1, P3, P5].every((p) => e.pul.includes(p.nome)) && e.pul.length === 3, `${largura}: bloco dos pulados errado: ${JSON.stringify(e.pul)}`);
-  checa(await pag.evaluate(() => !document.querySelector(".lc-pulados").open), `${largura}: bloco dos pulados deveria começar fechado`);
+  checa(/Não vou comprar\s*3/.test(await pag.locator('#view .subabas button[data-aba="pulados"]').innerText().catch(() => "")), `${largura}: subaba Não vou comprar sem os 3`);
   const p1 = await pag.evaluate((id) => DB.insumos[id].lcPular, P1.id);
   checa(p1 && p1.critico === true && p1.saldo === 1 && p1.em && "por" in p1, `${largura}: marca de P1 errada ${JSON.stringify(p1)}`);
   const kpi = await pag.evaluate(() => estoqueItens().filter((x) => x.naLista && !estCompraAtiva(x.ins)).length);
@@ -115,7 +126,8 @@ async function rodar(largura) {
   checa(new RegExp(`${kpi} para comprar`).test(alerta), `${largura}: aviso da Posição não conta igual à lista (${kpi})`);
 
   // ---- impressão: só o que vai ser comprado ----
-  const folha = await pag.evaluate(() => { window.print = () => {}; imprimirTela(); const t = (document.getElementById("printArea") || {}).innerText || ""; return t; });
+  await sub("espera");   // o Imprimir lista de outra subaba volta para Comprar
+  const folha = await pag.evaluate(() => { window.print = () => {}; lcImprimir(); const t = (document.getElementById("printArea") || {}).innerText || ""; return t; });
   checa(folha.includes(P2.nome) && folha.includes(P6.nome), `${largura}: impressão sem os itens da compra`);
   checa(!folha.includes(P1.nome) && !folha.includes(P3.nome) && !folha.includes(P5.nome) && !/abaixo do mínimo, acima/.test(folha), `${largura}: impressão com pulado ou com o bloco "pode esperar"`);
   await pag.evaluate(() => { const pa = document.getElementById("printArea"); if (pa) pa.innerHTML = ""; document.body.className = document.body.className.replace(/\bprint-\S+/g, ""); viewEstoque(); });
@@ -138,8 +150,7 @@ async function rodar(largura) {
   await espera(pag);
 
   // ---- voltar para a lista ----
-  await pag.evaluate(() => { document.querySelector(".lc-pulados").open = true; });
-  await espera(pag, 100);
+  await sub("pulados");
   await pag.locator(`button[onclick="lcVoltar('${P1.id}')"]`).click();
   await espera(pag);
   e = await estado();
@@ -163,7 +174,8 @@ async function rodar(largura) {
   await espera(pag);
   const add = await pag.evaluate((id) => { const i = DB.insumos[id]; const x = estoqueItens().find((y) => y.ins.id === id); return { m: i.lcIncluir, naLista: x.naLista, qtd: x.qtdPedir }; }, P4.id);
   checa(add.m && add.m.manual && add.m.qtd === 6 && add.m.obs === "Reserva grande" && add.naLista && add.qtd === 6, `${largura}: adicionar P4 gravou errado ${JSON.stringify(add)}`);
-  checa(/Adicionado.*Reserva grande/.test(await pag.locator(`.lc-card:not(.lc-det) tr[data-n="${P4.nome}"]`).innerText().catch(() => "")), `${largura}: P4 sem "Adicionado · motivo" na lista`);
+  await sub("comprar");
+  checa(/Adicionado[\s\S]*Reserva grande/.test(await pag.locator(`.lc-card:not(.lc-det) tr[data-n="${P4.nome}"]`).innerText().catch(() => "")), `${largura}: P4 sem "Adicionado · motivo" na lista`);
   // sem quantidade não salva; porcionado não aparece no formulário
   const val = await pag.evaluate(() => { lcAddModal(); lcAddSel = Object.values(DB.insumos).find((i) => estEstocavel(i) && i.tipo !== "preparado").id; document.getElementById("lca_q").value = ""; lcAddSalvar(); const aberto = !!document.getElementById("lca_q"); closeModal(); return { aberto, prep: Object.values(DB.insumos).filter((i) => i.tipo === "preparado" && estEstocavel(i)).every((i) => !lcAddCandidato(i)) }; });
   checa(val.aberto, `${largura}: salvou sem quantidade`);
@@ -171,20 +183,19 @@ async function rodar(largura) {
   await pag.screenshot({ path: join(PRINTS, `lc-decisao-depois-${largura}.png`), fullPage: true });
 
   // ---- tirar da compra: P2 volta para "pode esperar" ----
-  await pag.locator(`button[onclick="lcTirar('${P2.id}')"]`).click();
+  await sub("comprar");
+  await acao(P2.id, "Tirar da compra");
   await espera(pag);
   e = await estado();
   checa(!e.lista.includes(P2.nome) && e.band.includes(P2.nome) && !e.m[P2.id].incluido, `${largura}: "Tirar da compra" não devolveu P2 ao bloco`);
 
-  // ---- busca abre os blocos ----
-  await pag.evaluate(() => { document.querySelector(".lc-espera").open = false; });
+  // ---- busca em Comprar acha o que está em Em espera: "Também em: Em espera (1)" ----
+  await sub("comprar");
   await pag.locator("#lcBusca").fill(P2.nome);
   await espera(pag, 150);
-  const busca = await pag.evaluate((n) => { const d = document.querySelector(".lc-espera"); const tr = d && d.querySelector(`tr[data-n="${n}"]`); return { open: d && d.open, vis: tr && tr.style.display !== "none" }; }, P2.nome);
-  checa(busca.open && busca.vis, `${largura}: a busca não abriu o bloco "pode esperar"`);
-  checa(await pag.evaluate(() => LC.espera === false), `${largura}: a busca gravou o bloco como aberto`);
+  checa(/Também em: .*Em espera \(1\)/.test(await pag.locator("#lcBuscaOutras").innerText().catch(() => "")), `${largura}: a busca não apontou P2 em Em espera`);
   await pag.locator("#lcBusca").fill("");
-  await pag.evaluate(() => { LC_Q = ""; LC.espera = true; viewEstoque(); });
+  await pag.evaluate(() => { LC_Q = ""; LC.sub = "comprar"; viewEstoque(); });
 
   // ---- nota e entrada limpam as marcas ----
   const nota = await pag.evaluate(({ p4, p1 }) => {

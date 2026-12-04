@@ -42,7 +42,7 @@ async function rodar(largura) {
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.waitForTimeout(900);
   // um produto com nome de pelo menos 6 letras que o filtro acha
   const alvo = await pag.evaluate(() => Object.values(DB.insumos).filter(estEstocavel).filter((i) => i.tipo !== "preparado" && /^[A-Za-zÀ-ú]{6,}/.test(i.nome)).map((i) => i.nome.match(/^[A-Za-zÀ-ú]+/)[0])[0]);

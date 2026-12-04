@@ -29,6 +29,7 @@ Só usa a biblioteca padrão do Python 3.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -39,13 +40,15 @@ PROJETO_PROD = "fvcbxorfstqqeewocxkf"
 HOST_PROD = f"https://{PROJETO_PROD}.supabase.co"
 HOST_FALSO = "https://preview-sem-banco.invalid"
 
-COPIAR = ["index.html", "pdv", "versao.json", "assets"]
+COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev"]
 
 FAIXA = """
 <!-- preview_build.py: faixa e demonstração do preview -->
 <style>#flowPreviewFaixa{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b45309;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center;padding:5px 8px;pointer-events:none;opacity:.92}
 /* a faixa não cobre o rodapé do menu (nome, engrenagem dos dados do negócio, Sair) */
-#sidebar .side-foot{padding-bottom:48px}</style>
+#sidebar .side-foot{padding-bottom:48px}
+/* nem os botões da edição de ficha e de preparado no celular (o resumo fixo do #60 fica logo acima deles) */
+@media(max-width:640px){.modal.fichamodal .fx-foot{padding-bottom:46px}}</style>
 <div id="flowPreviewFaixa">PREVIEW · sem banco: nada do que você fizer aqui vai para o Flow de verdade</div>
 <script>
 (function(){
@@ -194,6 +197,25 @@ def main() -> None:
     (saida / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n", encoding="utf-8")
     conferir(saida)
     print(f"preview_build: ok → {saida.relative_to(RAIZ)}/ (sem banco de produção)")
+    atualizar_mapa()
+
+
+def atualizar_mapa() -> None:
+    """Regenera o MAPA.md (#201) de quem testa local, para o check do PR não ficar vermelho.
+    No CI (GitHub, Cloudflare Pages) não mexe no checkout. Erro de leitura só avisa: o preview
+    já está pronto e não depende do mapa."""
+    if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CF_PAGES"):
+        return
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import mapa
+    try:
+        alvo = RAIZ / "MAPA.md"
+        texto = mapa.mapa_do_index((RAIZ / "index.html").read_bytes()).encode("utf-8")
+        if not alvo.is_file() or alvo.read_bytes() != texto:
+            alvo.write_bytes(texto)
+            print("preview_build: MAPA.md atualizado (commite junto no PR)")
+    except (mapa.ErroCorte, OSError, UnicodeDecodeError) as e:
+        print(f"preview_build: AVISO: não regenerei o MAPA.md ({e}); rode python3 tools/mapa.py", file=sys.stderr)
 
 
 if __name__ == "__main__":

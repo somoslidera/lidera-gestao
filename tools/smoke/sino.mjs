@@ -37,7 +37,7 @@ function checa(cond, msg) { if (!cond) falhas.push(msg); }
 const S=new URL('./prints/', import.meta.url).pathname;
 const b = await chromium.launch(); const out=[]; let ok=true; const ck=(c,m)=>{out.push((c?'ok   ':'FAIL ')+m); if(!c) ok=false;};
 for (const w of [1280,390]) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); const errs=[]; p.on('pageerror',e=>errs.push(String(e)));
- await p.goto(BASE + '/#/dashboard', { waitUntil: 'load' }); await p.waitForTimeout(2000);
+ await p.goto(BASE + '/#/dashboard', { waitUntil: 'load' }); await p.waitForTimeout(2000);   // demo: mock (restaurante fictício, padrão do preview)
  const badge=()=>p.evaluate(()=>{const b=document.getElementById('notifN');return b.style.display==='none'?0:+b.textContent;});
  const nPop=()=>p.locator('#bellPop .ntf-it').count();
  const n0=await badge(); await p.evaluate(()=>bellToggle()); await p.waitForTimeout(200); const hash0=await p.evaluate(()=>location.hash);

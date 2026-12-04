@@ -278,21 +278,21 @@ async function rodar(largura) {
   // abrir com endereço inválido: tela padrão, sem erro
   for (const [h, esperado, tela] of [["#/nao-existe", "#/dashboard", "dashboard"], ["#/estoque/xyz", "#/estoque/posicao", "estoque"], ["#/financeiro/dre", "#/financeiro/dre", "financeiro"], ["#/produtos", "#/produtos", "insumos"]]) {
     await pag.goto("about:blank");
-    await pag.goto(BASE + "/" + h, { waitUntil: "load" });
+    await pag.goto(BASE + "/" + h, { waitUntil: "load" });   // demo: mesma sessão (o ?demo=base do 1º goto já gravou os dados)
     await espera(pag, 1800);
     e = await estado();
     checa(e.h === esperado && e.c === tela, `${L}: abrir ${h} deu ${e.h} (tela ${e.c}), esperado ${esperado}`);
   }
   // voltar antes do início: o navegador sai do app
   await pag.goto("about:blank");
-  await pag.goto(BASE + "/#/estoque", { waitUntil: "load" });
+  await pag.goto(BASE + "/#/estoque", { waitUntil: "load" });   // demo: mesma sessão (o ?demo=base do 1º goto já gravou os dados)
   await espera(pag, 1800);
   await pag.evaluate(() => history.back());
   await espera(pag, 800);
   checa(pag.url() === "about:blank", `${L}: voltar antes do início não saiu do app (${pag.url()})`);
 
   // membro: endereço de área proibida cai na área liberada e o endereço é corrigido
-  await pag.goto(BASE + "/#/dashboard", { waitUntil: "load" });
+  await pag.goto(BASE + "/#/dashboard", { waitUntil: "load" });   // demo: mesma sessão (o ?demo=base do 1º goto já gravou os dados)
   await espera(pag, 1800);
   checa(await pag.evaluate(() => window.flowSim.aplicar({ nivel: "operador" })), `${L}: flowSim não aplicou o Operador`);
   await espera(pag);

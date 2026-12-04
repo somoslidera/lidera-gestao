@@ -145,7 +145,7 @@
       nomes[uid]=ui===0?'Sócio '+(oi+1):ui===1?'Colaborador '+(oi+1):'Gerente Demo '+(oi+1);
       var ap=aparelhos[(oi+ui)%aparelhos.length];
       for(var d=59;d>=0;d--){if(rnd()>=(d<31?pu[0]:pu[1]))continue;   // 31: o dia 30 cai metade na janela dos últimos 30 dias
-        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay();if(wd===1&&rnd()<.6)continue;   // segunda mais fraca
+        var dia=new Date(hoje.getTime()-d*D),wd=dia.getDay(),rSeg=rnd();if(wd===1&&rSeg<.6)continue;   // segunda mais fraca; o sorteio roda todo dia, senão o dia da semana de hoje muda a sequência inteira (e o smoke uso falhava às quintas e sextas, #164)
         var n=3+Math.floor(rnd()*6);
         var h0=ui===0?(rnd()<.5?9:20):ui===1?(rnd()<.6?14:10):(rnd()<.5?11:16);
         for(var k=0;k<n;k++){var h=Math.min(23,h0+Math.floor(rnd()*3)),m=Math.floor(rnd()*60);var t=dia.getTime()+h*3600000+m*60000;if(t>Date.now())t=Date.now()-(n-k)*60000;
@@ -154,8 +154,9 @@
     linhas.sort(function(a,b){return a.criado_em<b.criado_em?1:-1;});
     return {linhas:linhas,nomes:nomes};}
   /* no preview o Sair abre a tela de login (#100); para sair do painel de mentira, um botão que recarrega o app de demonstração */
-  function voltarAppBtn(){var b=document.querySelector('#adminScreen .admin-wrap button[onclick="logout()"]');if(!b||document.getElementById('fsimVoltarApp'))return;
-    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.textContent='← App de demonstração';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);}
+  /* o botão fica na barra canônica do painel (redesenhada a cada troca de tela), à esquerda do Sair */
+  function voltarAppBtn(){var b=document.querySelector('#adminScreen [data-adm-sair]');if(!b||document.querySelector('#adminScreen #fsimVoltarApp'))return;
+    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.title='← App de demonstração';v.textContent='← App';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);if(typeof admTopoAjusta==='function')admTopoAjusta();}
   function painelLidera(modo){
     var alvo=(typeof modo==='string')?modo:'clientes';   // 'uso' abre direto na aba 📈 Uso (#82)
     fechar();
@@ -171,6 +172,11 @@
       operacionais:{gas:900,oleo:380,descartaveis:1100},sistemas:{software:199,contabil:750},
       funcionarios:[{id:'pl-f-1',regime:'Sócio',nome:'Sócio 1',cargo:'Sócio-administrador',salario:7000},{id:'pl-f-2',regime:'CLT',nome:'Colaborador 1',cargo:'Chapeiro',salario:2400,diasTrabalhados:22,vt:200}],
       marketplaces:[{id:'pl-mp-1',plataforma:'iFood',mensalidade:130,comissao:27,pctVendas:35}],custosFixos:[]};
+    /* ?clientes=N (até 120): completa a carteira com restaurantes fictícios numerados, para ver a paginação e a rolagem da Gestão */
+    (function(){var m=/[?&]clientes=(\d+)/.exec(location.search);var n=m?Math.min(120,+m[1]):0;
+      var segs=['Restaurante à la carte','Buffet por quilo','Pizzaria','Hamburgueria','Cafeteria'];
+      for(var k=ORGS.length;k<n;k++){var nn=('0'+(k+1)).slice(-2);ORGS.push({id:'00000000-0000-4000-8000-0000000001'+nn,nome:'Restaurante Demo '+nn,status:'ativo',consultor_id:null,responsavel:'Sócio '+(k+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
+        dados:{conta:{restaurante:'Restaurante Demo '+nn,logo:'',tema:''},_cadastro:{segmento:segs[k%segs.length]}}});}})();
     /* o sb do app é const (null no preview): em vez de banco falso, as funções do painel que leem e gravam trabalham em memória */
     var acha=function(id){return ORGS.find(function(x){return x.id===id;});};
     var salvo=function(){var st=document.getElementById('cad_status');if(st){st.textContent='Salvo ✓ (só neste navegador)';st.style.color='var(--green)';}};
@@ -185,7 +191,8 @@
     window.logoEnviarArquivo=function(id,f){return logoQuadrado(f).then(logoDataURL);};
     var copia=function(v){return JSON.parse(JSON.stringify(v));};
     window.dnAdminLer=function(id){var x=acha(id);return Promise.resolve(copia((x&&x.dados)||{}));};
-    window.dnAdminGravar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d))x.dados=d;return Promise.resolve(copia(x.dados));};
+    /* o único caminho de gravação no JSON de outro restaurante (orgDadosAplicar) em memória: mesma interface, sem trava (não há concorrência no preview) */
+    window.orgDadosAplicar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d)!==false)x.dados=d;return Promise.resolve(copia(x.dados));};
     /* Uso do Flow (#82): 60 dias de acessos fictícios por restaurante, para o modo "📈 Uso" não abrir vazio.
        Um de cada tendência: estável (Brasa), esfriando (Pizzaria), subindo (Cantina), parado (Hamburgueria), sem uso (Buffet), estável (Sushi). */
     var USO_MOCK=usoMock(ORGS);
@@ -194,9 +201,11 @@
     /* "Abrir app" de um cliente fictício: entra no app de demonstração como a Lidera entra num cliente (faixa dourada com
        "← Voltar ao painel", o mesmo bannerCloud/voltarAdmin do app). Os dados continuam os da demonstração deste navegador. */
     window.abrirCliente=function(id){var x=acha(id);if(!x)return toast('Erro ao abrir');try{ORG={id:x.id,nome:x.nome};ADMIN_MODE=true;MEMBRO_PERMS=null;}catch(e){}
-      hideAdmin();bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+      hideAdmin();try{applyTheme(temaApp(),true);}catch(e){}bannerCloud();try{renderFoot();}catch(e){}document.querySelectorAll('#nav a[data-route]').forEach(function(a){a.style.display='';});go('dashboard');return Promise.resolve();};
+    if(!window.__fsimTopo&&typeof admTopoRender==='function'){window.__fsimTopo=admTopoRender;window.admTopoRender=function(){window.__fsimTopo();voltarAppBtn();};}
     if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     try{IS_SUPER=true;}catch(e){}
+    try{if(!PERFIL||!PERFIL.nome)PERFIL=Object.assign({},PERFIL||{},{nome:'Sócio Demo',email:'socio.demo@exemplo.com',papel:'admin'});}catch(e){}   // saudação do Início com o primeiro nome
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
       try{adminModo=alvo;adminSel=null;}catch(e){}
       try{renderAdmin();}catch(e){try{renderAdminList();renderAdminMain();}catch(e2){}}
@@ -262,7 +271,7 @@
     '#fsimBg{position:fixed;inset:0;z-index:1160;background:rgba(16,32,63,.35)}',
     '#fsimPainel{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100vw;z-index:1170;background:#fff;color:#1b2540;box-shadow:-8px 0 30px rgba(16,32,63,.25);display:flex;flex-direction:column;font:13px/1.4 Inter,system-ui,sans-serif}',
     '#fsimPainel .fs-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #e6e8ef}',
-    '#fsimPainel .fs-h b{font:700 16px/1.2 Fraunces,Georgia,serif;color:#1D3573}',
+    '#fsimPainel .fs-h b{font:700 16px/1.2 Inter,system-ui,sans-serif;color:#1D3573}',
     '#fsimPainel .fs-x{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:#5b6478;padding:4px 8px}',
     '#fsimPainel .fs-c{overflow-y:auto;padding:12px 16px 24px;flex:1}',
     '#fsimPainel .fs-aviso{background:#fdf3e1;border:1px solid #e9c98d;color:#7a4b06;border-radius:10px;padding:8px 10px;font-weight:600;margin-bottom:12px}',
@@ -276,12 +285,24 @@
     '#fsimPainel .fs-ck label{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;cursor:pointer}',
     '#fsimPainel .fs-ck input{width:16px;height:16px;margin-top:1px;accent-color:#1D3573;flex:none}',
     '#fsimPainel .fs-ag{font-size:12px;color:#5b6478;margin-top:8px}',
+    /* #84: o botão fica DENTRO da faixa PREVIEW (embaixo, largura toda), e a tela ganha um espaço no fim do mesmo
+       tamanho; assim ele nunca fica por cima de Abrir/Excluir da última linha. Tudo sob html.fsim-faixa, que o tema.mjs tira
+       para comparar com a main. */
+    'html.fsim-faixa #flowPreviewFaixa{box-sizing:border-box;height:var(--fsim-h);line-height:var(--fsim-h);padding:0 var(--fsim-pr,96px) 0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:1}',
+    'html.fsim-faixa #fsimBtn{z-index:100000;bottom:4px;right:6px;height:calc(var(--fsim-h) - 8px);padding:0 12px;max-width:min(60vw,320px);opacity:1;box-shadow:none}',
+    'html.fsim-faixa{--fsim-h:34px}',
+    'html.fsim-faixa .content::after{content:"";display:block;height:calc(var(--fsim-h) + 8px)}',
+    '@media(max-width:640px){html.fsim-faixa{--fsim-h:40px}html.fsim-faixa .modal-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom) + var(--fsim-h))}}',
     '@media(max-width:640px){#fsimBtn{bottom:46px;right:8px}#fsimPainel{top:auto;left:0;width:auto;max-height:88vh;border-radius:16px 16px 0 0}#fsimPainel .fs-ck{grid-template-columns:1fr}#fsimPainel .fs-c{padding-bottom:64px}#fsimPainel select{font-size:16px}}'
   ].join('\n');
   document.head.appendChild(css);
 
   var btn=document.createElement('button');btn.id='fsimBtn';btn.type='button';btn.onclick=abrir;document.body.appendChild(btn);
-  function selo(){var st=lerEstado();btn.classList.toggle('on',!!st);btn.textContent=st?'Simulando: '+rotulo(st):'Simular';btn.title=st?'Você está vendo o Flow como '+rotulo(st)+'. Clique para trocar ou voltar a dono.':'Simular outro perfil de usuário ou outro cenário de dados (só neste preview)';}
+  if(document.getElementById('flowPreviewFaixa'))document.documentElement.classList.add('fsim-faixa');
+  /* o texto da faixa para antes do botão (que muda de largura com "Simulando: …") */
+  function faixaAjusta(){var f=document.getElementById('flowPreviewFaixa');if(f)document.documentElement.style.setProperty('--fsim-pr',(btn.offsetWidth+16)+'px');}
+  function selo(){var st=lerEstado();btn.classList.toggle('on',!!st);btn.textContent=st?'Simulando: '+rotulo(st):'Simular';btn.title=st?'Você está vendo o Flow como '+rotulo(st)+'. Clique para trocar ou voltar a dono.':'Simular outro perfil de usuário ou outro cenário de dados (só neste preview)';faixaAjusta();}
+  window.addEventListener('resize',faixaAjusta);
 
   var rasc=null;   // escolha no painel antes de aplicar
   function abrir(){var st=lerEstado();rasc=st?JSON.parse(JSON.stringify(st)):{nivel:'dono',setores:[]};renderPainel(true);}
@@ -360,10 +381,10 @@
   if(st0){try{if(typeof rotaLer==='function')ROTA_PEND={alvo:rotaLer(location.hash)};}catch(e){}}
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
-  /* link direto: ?painel=uso (ou ?painel=clientes) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
-  (function(){var m=/[?&]painel=(uso|clientes|1)(?:&|$)/.exec(location.search);if(!m)return;
+  /* link direto: ?painel=uso (ou clientes, inicio, gestao; com &clientes=40 para uma carteira grande) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
+  (function(){var m=/[?&]painel=(uso|clientes|inicio|gestao|1)(?:&|$)/.exec(location.search);if(!m)return;
     try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
-    setTimeout(function(){painelLidera(m[1]==='uso'?'uso':'clientes');},300);})();
+    setTimeout(function(){painelLidera(m[1]==='1'?'clientes':m[1]);},300);})();
   // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
   var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
   if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}
