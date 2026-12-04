@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2513 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2533 símbolos.
 
 ## nucleo
 
@@ -279,12 +279,12 @@ src/js/consultoria/01-plano-de-guerra-cliente-so-leitura.js: ringSVG:6 pgTarefas
 src/js/consultoria/02-uso-do-flow-issue-82.js:1 ===== Uso do Flow
 src/js/consultoria/02-uso-do-flow-issue-82.js: USO_FILA:7 usoLigado:8 usoDispositivo:9 usoTelaAtual:13 usoReg:14 usoEnviar:19 usoFlush:20 USO_TEND:32 USO_MODULOS:33 USO_ACOES:34 usoCarregar:35 usoNomes:42 usoBuscar:44 usoDiaDe:51 usoCat:52 usoModulo:53 usoTelaNome:54 usoAgrega:60 usoOrgsCarteira:76
 src/js/consultoria/02-uso-do-flow-issue-82.js: usoQuando:78 usoNum:80 usoTag:81 usoNomeUser:82 usoSet:83 usoDispBarra:84 usoHeatHTML:88 usoRender:92 uxTabelasUso:121 usoOrgHTML:122 usoUserHTML:147 adminErrosCarregar:156 adminErrosHTML:158 adminErrosModal:160 kpisResumo:164 adminKpis:166
-src/js/consultoria/02-uso-do-flow-issue-82.js: adminKpisBuscar:170 adminCarregarOrgs:174 kpisDe:177 PROJ_ONB_TPL:182 PROJETO_FASES:189 projSeed:190 projOnboardingSeed:191 projEnsure:192 projPct:198 projAtrasadas:199 projCur:200 projSaveOrg:201 showAdmin:203 consNome:223 renderAdmin:224
-src/js/consultoria/02-uso-do-flow-issue-82.js: renderAdminSide:229 renderAdminList:240 adminSelOrg:262 renderAdminMain:267 iaUsoCarregar:295 gpResumoClienteHTML:307 CAD_SEGMENTOS:319 CAD_CAMPOS:320 cadDe:330 IFOOD_PORTAL:331 cadIfoodHTML:332 grupoUnidadesHTML:334 grupoVincularModal:340
-src/js/consultoria/02-uso-do-flow-issue-82.js: grupoVincular:345 grupoDesvincular:348 grupoNovaUnidade:351 grupoNovaUnidadeSalvar:357 grupoCriarModal:361 grupoCriar:369 LOGO_BUCKET:388 orgLogo:389 orgIniciais:390 orgAvatarHTML:393 orgAvatar:394 logoQuadrado:395 logoDataURL:403 logoEnviarArquivo:405
-src/js/consultoria/02-uso-do-flow-issue-82.js: logoCaminhoNoBucket:411 logoApagarAntigo:412 logoCampoHTML:413 cadLogoSalvar:419 cadLogoArquivo:422 cadLogoRemover:425 contaLogoArquivo:428 contaLogoRemover:433 MARCAS:435 marcaAplica:437 marcaDe:440 marcaGridHTML:441 cadContaSalvar:444 cadMarcaSet:449
-src/js/consultoria/02-uso-do-flow-issue-82.js: contaMarcaSet:451 marcaContaHtml:452 cadSociosLinha:454 cadLink:455 cadIngresso:463 cadDesdeLabel:464 cadAtalhosHTML:465 mesesSoma:472 projRefBase:473 projRefEtapa:474 projRefTag:476 projRefSet:477 cadSubHTML:479 cadastroHTML:481 ZERAR_LISTAS:500
-src/js/consultoria/02-uso-do-flow-issue-82.js: adminZerarResumo:501 adminZerarEstoqueModal:502 adminZerarEstoqueExec:509 cadNomeSet:521 cadNomeSave:525 cadSet:530 cadSaveOrg:533 dadosHTML:538
+src/js/consultoria/02-uso-do-flow-issue-82.js: adminKpisBuscar:170 adminCarregarOrgs:174 kpisDe:177 PROJ_ONB_TPL:182 PROJETO_FASES:189 projSeed:190 projOnboardingSeed:191 projEnsure:192 projPct:198 projAtrasadas:199 projCur:200 projSaveOrg:201 showAdmin:203 consNome:218 renderAdmin:219
+src/js/consultoria/02-uso-do-flow-issue-82.js: renderAdminSide:226 renderAdminList:237 adminSelOrg:259 renderAdminMain:264 iaUsoCarregar:292 gpResumoClienteHTML:304 CAD_SEGMENTOS:316 CAD_CAMPOS:317 cadDe:327 IFOOD_PORTAL:328 cadIfoodHTML:329 grupoUnidadesHTML:331 grupoVincularModal:337
+src/js/consultoria/02-uso-do-flow-issue-82.js: grupoVincular:342 grupoDesvincular:345 grupoNovaUnidade:348 grupoNovaUnidadeSalvar:354 grupoCriarModal:358 grupoCriar:366 LOGO_BUCKET:385 orgLogo:386 orgIniciais:387 orgAvatarHTML:390 orgAvatar:391 logoQuadrado:392 logoDataURL:400 logoEnviarArquivo:402
+src/js/consultoria/02-uso-do-flow-issue-82.js: logoCaminhoNoBucket:408 logoApagarAntigo:409 logoCampoHTML:410 cadLogoSalvar:416 cadLogoArquivo:419 cadLogoRemover:422 contaLogoArquivo:425 contaLogoRemover:430 MARCAS:432 marcaAplica:434 marcaDe:437 marcaGridHTML:438 cadContaSalvar:441 cadMarcaSet:446
+src/js/consultoria/02-uso-do-flow-issue-82.js: contaMarcaSet:448 marcaContaHtml:449 cadSociosLinha:451 cadLink:452 cadIngresso:460 cadDesdeLabel:461 cadAtalhosHTML:462 mesesSoma:469 projRefBase:470 projRefEtapa:471 projRefTag:473 projRefSet:474 cadSubHTML:476 cadastroHTML:478 ZERAR_LISTAS:497
+src/js/consultoria/02-uso-do-flow-issue-82.js: adminZerarResumo:498 adminZerarEstoqueModal:499 adminZerarEstoqueExec:506 cadNomeSet:518 cadNomeSave:522 cadSet:527 cadSaveOrg:530 dadosHTML:535
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js:1 ===== CONTROLE DE PROJETO v2 · portões, modelo, travado, temas, recorrentes
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: PROJ_TEMAS:6 projTemaCor:7 projTemaTag:8 PROJ_FREQS:9 projFreqRot:10 PLANO_TPL:12 PLANO_REC_TPL:64 projModelo:79 projNNoModelo:80 projFasesLista:81 projFaseN:82 projFaseNoModelo:84 projFasesVisiveis:85 projTarefasContam:86
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projBloqueio:87 projEtapaInferida:89 projEtapaEfetiva:94 pgEtapaCliente:95 pgFaseAbertaCliente:96 pgPodeMarcar:97 pgToggle:98 projFaseAberta:102 projFaseAnterior:103 projProxFase:104 projPortao:105 projPortaoFechado:106 projTravado:107
@@ -292,24 +292,28 @@ src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projTravadoDias:
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projPortaoToggle:124 projModeloSet:125 projEtapaAtualSet:130 projLiberar:133 projLiberarExec:139 projTravarModal:141 projTravarExec:146 projDestravar:148 projTplTarefa:152 projTplRec:153 projOnbTplSeed:154 projTplModal:155
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projTplSeg:167 projTplAplicar:168 projRecConcluir:179 projRecPrazo:182 projRecCampo:183 projRecDel:184 projRecAdd:185 projRecAddSave:194 projRecorrentesHTML:197 projetoHTML:215 adminOverviewHTML:286
 src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:1 ===== GESTÃO DE PROJETOS · cockpit da carteira
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:157 ===== Demandas do dia a dia, separadas do Plano de Guerra.
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GP_DIAS_ATENCAO:4 GP_AGUARDA:5 gpFaseParaTarefa:6 GP_TIPOS_REUNIAO:7 GP_DEF:9 gpPersist:11 adminSetModo:12 gpDias:13 gpHa:14 gpEm:15 orgDeConsultor:19 orgDonoId:20 ehGrupo:23 grupoDe:24 grupoUnidades:27 unidadeVinculadaPorId:28
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: orgNomeExib:29 gpGrupo:30 donoNome:31 crmCarregar:32 gpCrm:37 gpReunioes:38 gpReunioesGrupo:39 crmSalvar:40 adminSaveOrgKeys:49 adminSaveKeys:55 gpI:59 GP_LINKS:80 gpLinksHTML:81 gpGcalLink:82 N8N_AGENDA_URL:89 GCAL_PADRAO_ID:90
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GCAL_MODELO_DEF:91 gcalModelo:92 gcalAgendas:93 gpN8n:94 gpAgendasCarregar:100 gcalCorAgenda:105 gcalEmails:106 gcalChips:107 gcalMin:108 gcalHora:109 gcalIniMudou:111 gcalFimMudou:112 gcalDuracao:113 gcalLerForm:114
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gcalSalvarModelo:119 gcalFormHTML:121 gcalFormInit:150 gpAgendaGoogle:152 GP_QUEM:159 gpTarefasOp:160 gpOpNova:161 gpSubs:163 gpSubsInfo:164 gpOpPrazo:165 gpSubAbrir:167 gpSubToggle:168 gpSubsHTML:174 gpOpLinhas:178
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpOpCriarDeTexto:179 gpOpToggle:180 gpOpDel:181 gpOpAddRapido:182 gpOpQuem:184 gtSubsHTML:186 gtSubsLer:192 gtSubsDesenhar:193 gtSubAdd:194 gtSubDel:196 gtSubFeito:197 gpOpModal:198 gpOpSalvar:218 gpOpRowHTML:225 gpPlanoRowHTML:230
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: tarefasClienteHTML:235 gpTarefasHTML:245 gpAcaoTarefa:264 gpAplicarPlanoPadrao:269 gpInfo:276 GP_SIT:319 gpCarteira:320 gpFiltrar:321 gpSet:347 gpLimpar:348 gpAtalho:349 gpAbrir:350 gpVivo:352 gpToggleFiltros:354 gpStatsHTML:355
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: renderGestao:367 gpRenderResultados:405 gpSitTag:415 gpMotivosHTML:416 gpEtapaHTML:418 gpTarefaHTML:422 gpUltReuniaoHTML:428 gpProxReuniaoHTML:431 gpReunioesCelHTML:435 gpCardHTML:442 gpTabelaHTML:452 gpKanbanHTML:463 gpAgendaHTML:469
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpRefresh:500 gpConcluir:501 gpDesfazer:504 gpConfirmarReuniao:505 gpReuniaoModal:508 gpReuniaoDia:542 gpReuniaoPassos:544 grPassosInicial:547 grPassosLer:551 grPassosHTML:552 grPassosDesenhar:558 grPassoAdd:559 grPassoDel:561
-src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: grPassosColher:562 gpOpCriarItens:564 gpReuniaoModo:572 gpReuniaoSalvar:577 gpReuniaoDel:599 gpNotas:602 gpEtapaManual:604 gpHistBusca:607 gpContexto:609 gpTimelineHTML:611 reunioesHTML:631 gpExportCSV:648
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:13 ===== Painel Lidera → Início: a tela de entrada depois do login de admin/consultor.
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:60 ===== Painel: barra canônica
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js:256 ===== Demandas do dia a dia, separadas do Plano de Guerra.
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: GP_DIAS_ATENCAO:4 GP_AGUARDA:5 gpFaseParaTarefa:6 GP_TIPOS_REUNIAO:7 GP_DEF:10 gpPersist:12 HUB_ICO:16 hubContagem:23 hubSaudacao:25 hubCards:26 hubPrimeiroNome:35 hubHTML:37 adminConfigHTML:50 ADM_ICO:66 admOv:69 admTelaAtual:70
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: admNav:71 admPodeVoltar:72 admTopoHTML:73 admTopoAjusta:80 admTopoRender:85 admCabHTML:87 admCabModo:88 admTema:93 admIr:94 admVoltar:104 adminSetModo:111 gpDias:112 gpHa:113 gpEm:114 orgDeConsultor:118 orgDonoId:119 ehGrupo:122
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: grupoDe:123 grupoUnidades:126 unidadeVinculadaPorId:127 orgNomeExib:128 gpGrupo:129 donoNome:130 crmCarregar:131 gpCrm:136 gpReunioes:137 gpReunioesGrupo:138 crmSalvar:139 adminSaveOrgKeys:148 adminSaveKeys:154 gpI:158 GP_LINKS:179
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpLinksHTML:180 gpGcalLink:181 N8N_AGENDA_URL:188 GCAL_PADRAO_ID:189 GCAL_MODELO_DEF:190 gcalModelo:191 gcalAgendas:192 gpN8n:193 gpAgendasCarregar:199 gcalCorAgenda:204 gcalEmails:205 gcalChips:206 gcalMin:207 gcalHora:208
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gcalIniMudou:210 gcalFimMudou:211 gcalDuracao:212 gcalLerForm:213 gcalSalvarModelo:218 gcalFormHTML:220 gcalFormInit:249 gpAgendaGoogle:251 GP_QUEM:258 gpTarefasOp:259 gpOpNova:260 gpSubs:262 gpSubsInfo:263 gpOpPrazo:264 gpSubAbrir:266
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpSubToggle:267 gpSubsHTML:273 gpOpLinhas:277 gpOpCriarDeTexto:278 gpOpToggle:279 gpOpDel:280 gpOpAddRapido:281 gpOpQuem:283 gtSubsHTML:285 gtSubsLer:291 gtSubsDesenhar:292 gtSubAdd:293 gtSubDel:295 gtSubFeito:296 gpOpModal:297
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpOpSalvar:317 gpOpRowHTML:324 gpPlanoRowHTML:329 tarefasClienteHTML:334 gpTarefasHTML:344 gpAcaoTarefa:363 gpAplicarPlanoPadrao:368 gpInfo:375 GP_SIT:418 gpCarteira:419 gpFiltrar:420 gpSet:446 gpLimpar:447 gpAtalho:448 gpAbrir:449
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpVivo:451 gpToggleFiltros:453 gpStatsHTML:454 renderGestao:466 gpRenderResultados:504 gpSitTag:514 gpMotivosHTML:515 gpEtapaHTML:517 gpTarefaHTML:521 gpUltReuniaoHTML:527 gpProxReuniaoHTML:530 gpReunioesCelHTML:534 gpCardHTML:541
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: gpTabelaHTML:551 gpKanbanHTML:562 gpAgendaHTML:568 gpRefresh:599 gpConcluir:600 gpDesfazer:603 gpConfirmarReuniao:604 gpReuniaoModal:607 gpReuniaoDia:641 gpReuniaoPassos:643 grPassosInicial:646 grPassosLer:650 grPassosHTML:651
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: grPassosDesenhar:657 grPassoAdd:658 grPassoDel:660 grPassosColher:661 gpOpCriarItens:663 gpReuniaoModo:671 gpReuniaoSalvar:676 gpReuniaoDel:698 gpNotas:701 gpEtapaManual:703 gpHistBusca:706 gpContexto:708 gpTimelineHTML:710
+src/js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js: reunioesHTML:730 gpExportCSV:747
 src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js:1 ===== Importar plano de projeto de um PDF
 src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: PROJ_RE_ETAPA:5 PROJ_RE_BULLET:6 PROJ_RE_DATA:7 PROJ_RE_LIXO:8 projPdfData:9 projPdfLimpa:13 projPdfEhEtapa:15 projPdfParsePLL:25 projPdfParse:48 projImportarPdf:70 projImportModal:77 projImpDelFase:102 projImpDelTarefa:103
 src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projImportAplicar:105 projToggle:117 projRespFase:120 projResp:127 projPrazo:128 projFeitoEm:129 projRename:130 projRenameFase:131 projDragStart:133 projDragEnd:134 projDragOver:135 projDragLeave:136 projReorderFases:137 projDropTask:138
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projDropFase:142 projDelFase:146 projDel:154 projAdd:155 projAddSave:165 formBox:169 showFormacaoAdmin:170 fecharFormacaoAdmin:182 renderFormAdmin:183 moduloEditorHTML:189 videoEditorHTML:200 formModField:218 formModMove:219
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: formModDel:220 formAddModulo:221 formAddVideo:222 formVidField:223 formVidYt:224 formVidMove:225 formVidDel:226 formAddMat:227 formMatField:228 formMatDel:229 formSaveSoon:230 formSaveNow:231 arquivarOrgDados:232 arquivarCliente:234
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: excluirCliente:247 clientesDe:254 novoCliente:255 doNovoCliente:274 vincularPerfil:292 donoModal:294 donoVincular:318 donoDesvincular:326 FLOW_API_BASE:332 apiModal:333 apiCopiar:354 apiGerar:355 apiRevogar:361 toggleStatus:366
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: admOrgAberta:368 admOrgLembra:369 abrirCliente:370 voltarAdmin:373 consBox:376 fecharConsultores:377 showConsultores:378 renderConsultores:387 verClientesCons:401 novoConsultor:402 doNovoConsultor:412 consEditarLimite:426 consRemover:428
-src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: demoFunc:433 demoFoto:434 buildDemoDados:443 DEMO_SPECS:469 criarDemos:626 atualizarDemos:636
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: projDropFase:142 projDelFase:146 projDel:154 projAdd:155 projAddSave:165 formBox:169 showFormacaoAdmin:170 fecharFormacaoAdmin:179 renderFormAdmin:180 moduloEditorHTML:186 videoEditorHTML:197 formModField:215 formModMove:216
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: formModDel:217 formAddModulo:218 formAddVideo:219 formVidField:220 formVidYt:221 formVidMove:222 formVidDel:223 formAddMat:224 formMatField:225 formMatDel:226 formSaveSoon:227 formSaveNow:228 arquivarOrgDados:229 arquivarCliente:231
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: excluirCliente:244 clientesDe:251 novoCliente:252 doNovoCliente:271 vincularPerfil:289 donoModal:291 donoVincular:315 donoDesvincular:323 FLOW_API_BASE:329 apiModal:330 apiCopiar:351 apiGerar:352 apiRevogar:358 toggleStatus:363
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: admOrgAberta:365 admOrgLembra:366 abrirCliente:367 voltarAdmin:370 consBox:373 fecharConsultores:374 showConsultores:375 renderConsultores:383 verClientesCons:397 novoConsultor:398 doNovoConsultor:408 consEditarLimite:422 consRemover:424
+src/js/consultoria/05-importar-plano-de-projeto-de-um-pdf.js: demoFunc:429 demoFoto:430 buildDemoDados:439 DEMO_SPECS:465 criarDemos:622 atualizarDemos:632
 
 ## dados
 
@@ -320,8 +324,10 @@ src/dados/POP_DEFAULTS.js: POP_DEFAULTS:1
 
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:1 ===== CELULAR: a maioria dos clientes usa o Flow pelo telefone
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:94 ===== Auth / Admin
-src/css/02-celular-a-maioria-dos-clientes-usa-o.css:122 ===== marca Flow + botão de tema
-src/css/02-celular-a-maioria-dos-clientes-usa-o.css:134 ===== TEMA ESCURO
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:118 ===== Painel: barra canônica, cabeçalho de página e faixa de submenu
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:176 ===== Painel Lidera → Início: fundo orbital e cards amplos
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:248 ===== marca Flow + botão de tema
+src/css/02-celular-a-maioria-dos-clientes-usa-o.css:260 ===== TEMA ESCURO
 src/css/03-ux-v2-polimento-premium-gradientes-navy.css:1 ===== UX v2, polimento premium
 src/css/03-ux-v2-polimento-premium-gradientes-navy.css:194 ===== Ficha técnica, modal em 2 painéis
 src/css/03-ux-v2-polimento-premium-gradientes-navy.css:265 ===== Impressão da ficha técnica
