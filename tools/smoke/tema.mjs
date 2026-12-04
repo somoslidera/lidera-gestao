@@ -160,6 +160,9 @@ const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Fun
 // a main de comparação também tem o cabeçalho fixo: desfazer só aqui fazia a Posição diferir da própria main (#164).
 const neutro125 = (pag) => pag.evaluate(() => {
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
+  // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
+  // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.
+  document.querySelectorAll('.nav-sa[data-sub="financeiro:custosfixos"]').forEach((e) => e.remove());
   document.querySelectorAll(".thf-barra").forEach((e) => { e.classList.remove("thf-barra", "thf-barra-estreita"); e.style.top = ""; e.style.removeProperty("--thf-lados"); e.style.removeProperty("--thf-fundo"); });
   if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
   st.textContent = "@media screen and (min-width:641px){#view table.thf-larga{border-collapse:collapse!important}#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}#view tr.thf-cab-linha>*{position:static!important;background-color:transparent!important;box-shadow:none!important}#view .thf-cab{position:static!important;background-color:transparent!important;box-shadow:none!important}}"; document.head.appendChild(st); });
@@ -390,7 +393,7 @@ if (LIGADOS) for (const largura of LARGURAS) {
 // Em cada aparência (Atual e as 3 direções), nas telas principais: todo KPI (NUM_SEL) e todo número de tabela
 // (td.num) usa a fonte do token --font-num; e nenhum texto que é só número (valor, %, quantidade) sai em serifa.
 const TELAS_FONTE = [["dashboard", () => go("dashboard")], ["financeiro", () => { finTab = "visao"; go("financeiro"); }], ["dre", () => { finTab = "dre"; go("financeiro"); }],
-  ["fluxo", () => { finTab = "fluxo"; go("financeiro"); }], ["custos-fixos", () => { finTab = "custosfixos"; go("financeiro"); }], ["posicao", () => { estoqueTab = "contagem"; go("estoque"); }],
+  ["fluxo", () => { finTab = "fluxo"; go("financeiro"); }], ["posicao", () => { estoqueTab = "contagem"; go("estoque"); }],
   ["lista-de-compras", () => { estoqueTab = "compras"; go("estoque"); }], ["cmv", () => go("cmv")], ["folha", () => go("folha")], ["engenharia", () => go("engenharia")],
   ["desperdicio", () => go("desperdicio")], ["buffet", () => go("buffet")], ["fichas", () => go("fichas")]];
 let numsFonte = 0;
