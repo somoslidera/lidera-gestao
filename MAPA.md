@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2569 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2570 símbolos.
 
 ## nucleo
 
@@ -198,18 +198,18 @@ src/js/compras-estoque/03-controle-de-cmv-real-por-contagem.js: cmvAutoRefresh:4
 src/js/compras-estoque/04-estoque-compras.js:1 ===== ESTOQUE & COMPRAS
 src/js/compras-estoque/04-estoque-compras.js:17 ===== PORCIONADOS NO ESTOQUE
 src/js/compras-estoque/04-estoque-compras.js:168 ===== LISTA DE COMPRAS: decisão de quem compra
-src/js/compras-estoque/04-estoque-compras.js:213 ===== LISTA DE COMPRAS: pedido por fornecedor
-src/js/compras-estoque/04-estoque-compras.js:293 ===== LISTA DE COMPRAS: indicadores e Funil
+src/js/compras-estoque/04-estoque-compras.js:217 ===== LISTA DE COMPRAS: pedido por fornecedor
+src/js/compras-estoque/04-estoque-compras.js:297 ===== LISTA DE COMPRAS: indicadores e Funil
 src/js/compras-estoque/04-estoque-compras.js: custoUnitCompra:3 EMB_SUGESTOES:7 insEmb:8 uniCompat:9 lmQtdNaUnidade:10 embDatalist:16 prepPorcaoNomeOk:19 estEhPorc:20 estNPorc:21 estPorcRot:22 estQP:24 estFiltrarFilhos:26 estNecDerivada:30 estDerivPor:44 estDerivDetTxt:45 estIdealVal:49
 src/js/compras-estoque/04-estoque-compras.js: estIdealSet:50 estPosIdealMudou:55 estPosTrocaTopo:60 estPosSaiu:63 estAtualCel:71 estContSetP:74 estContFiltrar:75 estReqQtdVal:82 estReqQtdIn:83 opAddPorNome:86 opSugAbrir:88 opAddTecla:90 estProdSubAbrir:92 estProdSubSaiu:93 opQtdAviso:94
 src/js/compras-estoque/04-estoque-compras.js: lcProduzirHTML:99 opNovaDoIdeal:104 MSEL:110 ICO_CHK:111 ICO_SETA:112 mselLab:113 mselHTML:114 mselAbrir:118 mselFechar:122 mselFora:123 mselTecla:124 mselRender:127 mselToggle:136 mselVisiveis:137 mselEscolher:138 mselAplicar:139 mselChama:140
 src/js/compras-estoque/04-estoque-compras.js: lcDdHTML:143 lcSelAplicar:144 insCatSet:146 estCatSet:147 fichaCatSet:148 histFornSet:149 ecCatSet:150 ffGrupoSet:151 ffFormaSet:152 chkSelSet:153 cargoSelSet:154 popSelSet:155 buscaLista:157 lcCompradosHTML:158 lcFiltrar:161 lcBuscaOutras:164
-src/js/compras-estoque/04-estoque-compras.js: lcPuladoValido:176 lcChegou:179 lcPodeMexer:180 lcItem:181 lcQuemQuando:182 lcIncluir:183 lcTirar:185 lcPular:187 lcVoltar:191 lcQtdSet:192 lcQtdTela:197 lcNivel:198 lcTodosSet:199 lcTodosQtd:200 lcTodosRefresh:207 lcLoteForn:220 lcLoteAplicar:221
-src/js/compras-estoque/04-estoque-compras.js: lcPularLote:226 lcSelMarca:232 lcSelGrupo:233 lcSelLimpar:234 lcSelBarRefresh:235 lcOpcoesHTML:241 lcLinhaHTML:246 lcPedidoHTML:267 visoesHTML:291 lcVisaoSet:299 lcCritSet:300 lcChegouNotas:301 lcKpisHTML:306 lcFunilHTML:318 lcMarcarComprado:339
-src/js/compras-estoque/04-estoque-compras.js: lcFunilArrasta:343 lcFunilSobre:344 lcFunilSolta:345 lcAcoes:353 lcDetToggle:362 lcEsperaHTML:363 lcPuladosHTML:366 lcAddModal:371 lcAddCandidato:380 lcAddBusca:381 lcAddTecla:382 lcAddResolve:383 lcAddInfo:384 lcAddSalvar:393 qcPreparados:403
-src/js/compras-estoque/04-estoque-compras.js: lcCalcHTML:404 qcBaseU:418 qcNum:419 qcCompra:420 lcCalc:421 prepCopiaLimpa:451 prepNovoTamanho:452 prepNovoTamanhoSalvar:460 insDuplicar:465 estQReqBase:469 estoqueItens:471 estoqueValorTotal:491 estUniNorm:494 EST_NOME_1UN:495 estConfEmbMap:496
-src/js/compras-estoque/04-estoque-compras.js: estPrecoVar:501 estPosFiltroOk:502 estUltCompraCel:503 estPacotesCel:506 estPosKpisHTML:512 estUniPillsHTML:520 estUniSet:523 estCompraArredonda:524 estCritAvisos:526 estAjusteRapido:529 ehInsumoCMV:532 estoqueValorCMV:533 cmvPeriodoAuto:535
-src/js/compras-estoque/04-estoque-compras.js: lancarCmvDoEstoque:539 imprimirContagem:540 viewEstoque:561
+src/js/compras-estoque/04-estoque-compras.js: lcPuladoValido:176 diaLocalDe:180 lcChegou:183 lcPodeMexer:184 lcItem:185 lcQuemQuando:186 lcIncluir:187 lcTirar:189 lcPular:191 lcVoltar:195 lcQtdSet:196 lcQtdTela:201 lcNivel:202 lcTodosSet:203 lcTodosQtd:204 lcTodosRefresh:211 lcLoteForn:224
+src/js/compras-estoque/04-estoque-compras.js: lcLoteAplicar:225 lcPularLote:230 lcSelMarca:236 lcSelGrupo:237 lcSelLimpar:238 lcSelBarRefresh:239 lcOpcoesHTML:245 lcLinhaHTML:250 lcPedidoHTML:271 visoesHTML:295 lcVisaoSet:303 lcCritSet:304 lcChegouNotas:305 lcKpisHTML:310 lcFunilHTML:322
+src/js/compras-estoque/04-estoque-compras.js: lcMarcarComprado:343 lcFunilArrasta:347 lcFunilSobre:348 lcFunilSolta:349 lcAcoes:357 lcDetToggle:366 lcEsperaHTML:367 lcPuladosHTML:370 lcAddModal:375 lcAddCandidato:384 lcAddBusca:385 lcAddTecla:386 lcAddResolve:387 lcAddInfo:388 lcAddSalvar:397
+src/js/compras-estoque/04-estoque-compras.js: qcPreparados:407 lcCalcHTML:408 qcBaseU:422 qcNum:423 qcCompra:424 lcCalc:425 prepCopiaLimpa:455 prepNovoTamanho:456 prepNovoTamanhoSalvar:464 insDuplicar:469 estQReqBase:473 estoqueItens:475 estoqueValorTotal:495 estUniNorm:498 EST_NOME_1UN:499
+src/js/compras-estoque/04-estoque-compras.js: estConfEmbMap:500 estPrecoVar:505 estPosFiltroOk:506 estUltCompraCel:507 estPacotesCel:510 estPosKpisHTML:516 estUniPillsHTML:524 estUniSet:527 estCompraArredonda:528 estCritAvisos:530 estAjusteRapido:533 ehInsumoCMV:536 estoqueValorCMV:537
+src/js/compras-estoque/04-estoque-compras.js: cmvPeriodoAuto:539 lancarCmvDoEstoque:543 imprimirContagem:544 viewEstoque:565
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js:1 ===== ESTOQUE · ENTRADAS E SAÍDAS
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js:244 ===== Histórico de compras: subabas, indicadores no topo e duas visões, no padrão da Lista de C…
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: EST_TIPOS:11 EST_MOTIVOS_SAIDA:12 EST_ARM_PRINCIPAL:13 estCfg:14 estArmCurto:15 estArmazens:16 estArm:17 estArmNome:18 estUnidadesDestino:20 estTransfEntreUnidades:24 estTransfParaSelect:25 estEnsureSubTransf:27 estMultiArm:28

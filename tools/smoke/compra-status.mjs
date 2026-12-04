@@ -182,6 +182,16 @@ async function rodar(largura) {
   checa(nota.manteveEdicao, `${largura}: re-salvar a mesma nota limpou a marca nova`);
   checa(nota.manteveVelha, `${largura}: editar nota antiga limpou a marca`);
   checa(nota.limpouTroca, `${largura}: trocar o produto da nota não limpou a marca do novo`);
+  // fuso (#164): marca feita às 23h30 de hoje (no horário de Brasília já é amanhã em UTC) e nota com a data de hoje: limpa
+  const noite = await pag.evaluate(({ a }) => {
+    const ins = DB.insumos[a]; const h = hojeISO().split("-"); const em = new Date(+h[0], +h[1] - 1, +h[2], 23, 30).toISOString();
+    ins.compra = { status: "comprado", qtd: 1, fornecedor: "", previsao: "", em, por: "teste" };
+    ins.lcIncluir = { qtd: 1, em, por: "teste" };
+    const nv = { id: "t-nf-noite", data: hojeISO(), fornecedor: "Z", insumoId: a, valor: 5, grupo: "CMV" };
+    DB.lancamentos.push(nv); estEntradaDeLanc(nv, ins, 1, 5);
+    return { compra: ins.compra === null, lista: !ins.lcIncluir };
+  }, { a: A.id });
+  checa(noite.compra && noite.lista, `${largura}: marca feita às 23h30 não saiu com a nota do mesmo dia (fuso: compra ${noite.compra}, lista ${noite.lista})`);
 
   // ---- entrada manual pela tela de movimentação limpa ----
   await pag.evaluate((b) => { estMovModal("entrada", b); estMovBulkSet(b, "4"); }, B.id);

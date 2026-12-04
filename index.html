@@ -12728,8 +12728,12 @@ let LC_Q='';
    As duas ficam no produto, então valem para todos os aparelhos. */
 function lcPuladoValido(i,atual,crit){const p=i.lcPular;if(!p||typeof p!=='object')return false;
   const ok=!(atual>(+p.saldo||0)+0.0005)&&!(crit>0&&atual<=crit&&!p.critico);if(!ok)delete i.lcPular;return ok;}
+/* dia (AAAA-MM-DD, no fuso do aparelho, como hojeISO) de um carimbo 'em' gravado com toISOString (UTC). Cortar o texto UTC
+   dava o dia seguinte depois das 21 h em Brasília, e a nota lançada no mesmo dia parecia anterior à marca (#164). */
+function diaLocalDe(em){const s=String(em||'');if(!s||/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);if(isNaN(d))return s.slice(0,10);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 /* entrou mercadoria do produto: as decisões da lista valem até aqui. `data` = data da nota; nota com data anterior à marca é nota antiga sendo editada */
-function lcChegou(ins,data){if(!ins)return false;let m=false;['lcIncluir','lcPular'].forEach(k=>{const v=ins[k];if(!v)return;const em=String(v.em||'').slice(0,10);if(data&&em&&data<em)return;delete ins[k];m=true;});return m;}
+function lcChegou(ins,data){if(!ins)return false;let m=false;['lcIncluir','lcPular'].forEach(k=>{const v=ins[k];if(!v)return;const em=diaLocalDe(v.em);if(data&&em&&data<em)return;delete ins[k];m=true;});return m;}
 function lcPodeMexer(){if(!pode('compras')){toast('Seu acesso não permite mexer na lista de compras');return false;}return true;}
 function lcItem(id){return estoqueItens().find(y=>y.ins.id===id);}
 function lcQuemQuando(v){if(!v)return '';const d=estCompraDiaMes(v);return (v.por?' por '+esc(v.por):'')+(d?' em '+d:'');}   // ' por Fulano em 30/11' (HTML)
@@ -13383,7 +13387,7 @@ function estCompraChegou(ins){if(!estCompraAtiva(ins))return false;ins.compra=nu
    Nota sem carimbo (anterior a esta versão) com data antes da marca é nota antiga sendo editada: não limpa. */
 function estCompraChegouNota(nv,ins){if(!nv||!ins)return;const vis=Array.isArray(nv.chegou)?nv.chegou:null;if(vis&&vis.includes(ins.id))return;
   lcChegou(ins,vis?'':nv.data);
-  if(estCompraAtiva(ins)){const em=String(ins.compra.em||'').slice(0,10);if(vis||!(nv.data&&em&&nv.data<em))estCompraChegou(ins);}
+  if(estCompraAtiva(ins)){const em=diaLocalDe(ins.compra.em);if(vis||!(nv.data&&em&&nv.data<em))estCompraChegou(ins);}
   nv.chegou=(vis||[]).concat(ins.id);}
 function estCompraReqHint(v,de){const el=$('#ra_compra');if(!el)return;const pi=$('#ra_prod');const ins=(pi&&pi.dataset.id&&DB.insumos[pi.dataset.id])||estProdPorNome(v,false,'final');el.textContent=ins&&estCompraAtiva(ins)&&(+estSaldoArm(ins,de||EST_ARM_PRINCIPAL)||0)<=0.0005?'📦 '+estCompraReqTxt(ins):'';}
 /* ----- integrações: compra, desperdício, venda ----- */
