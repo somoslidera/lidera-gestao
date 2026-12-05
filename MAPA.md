@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2570 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2581 símbolos.
 
 ## nucleo
 
@@ -149,10 +149,12 @@ src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js: canalDel:404 cana
 src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js:1 ===== Filtro de período
 src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js: periodoRange:3 setPeriodo:14 setPeriodoCustom:15 setComparar:18 periodoSeletor:19 totaisGerais:27
 src/js/inicio/02-dashboard.js:1 ===== DASHBOARD
-src/js/inicio/02-dashboard.js:37 ===== DASHBOARD do dono
-src/js/inicio/02-dashboard.js:65 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
-src/js/inicio/02-dashboard.js: gaugeSVG:2 cmvRealDetalhe:13 cmvRealPeriodo:27 cmvRealPerTxt:29 cmvRealContTxt:30 cmvRealFaltaTxt:31 cmvLancPeriodo:33 periodoAnterior:41 diasPeriodo:45 diasDecorridos:46 dashCentros:48 dashMesVals:56 dashMeses:58 dashCaixa:61 MESES_CURTOS:66 isoAnoMenos:67
-src/js/inicio/02-dashboard.js: periodoComparado:71 dashPratos:81 dashCmpDados:83 dashVar:86 fmtMil:92 dashSpark:94 dashBullet:98 dashArc:101 dashSvgMeses:104 dashCmvBars:113 dashCmvRealLinha:120 viewDashboard:125 alertRow:229 miniEngenharia:230 ico:235
+src/js/inicio/02-dashboard.js:13 ===== CMV real a partir da Contagem física
+src/js/inicio/02-dashboard.js:76 ===== DASHBOARD do dono
+src/js/inicio/02-dashboard.js:104 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
+src/js/inicio/02-dashboard.js: gaugeSVG:2 CMV_FECHA_PADRAO:18 CMV_FECHA_DIAS:19 cmvUltimoDiaMes:20 cmvContData:21 cmvContagemDias:22 cmvRealFisico:35 cmvRealDepois:45 cmvRealDetalhe:49 cmvRealDetalheReg:50 cmvRealPeriodo:64 cmvRealPerTxt:66 cmvRealContTxt:67 cmvRealDepoisTxt:68 cmvRealFaltaTxt:70
+src/js/inicio/02-dashboard.js: cmvLancPeriodo:72 periodoAnterior:80 diasPeriodo:84 diasDecorridos:85 dashCentros:87 dashMesVals:95 dashMeses:97 dashCaixa:100 MESES_CURTOS:105 isoAnoMenos:106 periodoComparado:110 dashPratos:120 dashCmpDados:122 dashVar:125 fmtMil:131 dashSpark:133 dashBullet:137
+src/js/inicio/02-dashboard.js: dashArc:140 dashSvgMeses:143 dashCmvBars:152 dashCmvRealLinha:159 viewDashboard:164 alertRow:268 miniEngenharia:269 ico:274
 src/js/inicio/03-boas-vindas-em-3-passos-61.js:1 ===== Boas-vindas em 3 passos
 src/js/inicio/03-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVista:25 bvMarcar:27 contaNova:33 bvEtapas:35 boasVindasAuto:37 boasVindasAbrir:41 bvRender:43 bvPasso:57 bvFechar:58 bvIr:59 bvComecar:60 ERR_VISTOS:62 errRegistrar:63
 
@@ -226,8 +228,8 @@ src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estSugFechar:451 
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estArmRemover:517 estKardex:522 estOrigemTxt:536 estMovDel:537 EST_MOV_TIPOS:543 estMovArmDef:544 estMovModal:545 estMovCols:575 estMovLer:576 estMovLinhas:579 estMovProd:588 estMovValidos:594 estMovResumo:595 estMovBulkToggle:600
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estMovBulkRender:603 estMovBulkLista:608 estMovBulkSet:612 estMovSalvar:616 estTransfModal:630 estTransfLer:646 estTransfLinhas:647 estTransfBulkToggle:657 estTransfBulkRender:658 estTransfBulkLista:663 estTransfBulkSet:668
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estTransfAddRecebidos:672 estTransfProd:677 estTransfSalvar:681 estTransfUnidade:692 estTransfRepetir:718 estMovHTML:722 estContarHTML:740 estContItensTxt:749 estContagemNova:752 estContItensDe:782 estContCatDe:784 estContOrdena:785
-src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContQtd:787 estContFaltam:789 estContFaltaAviso:793 estContIrPara:828 estContLivro:832 estContDifTxt:833 estContTotalCont:836 estContTotalContTd:838 estContTotalTxt:839 estContSet:842 estContagemSalvar:844 estContagemVer:858
-src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContagemDel:868
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContQtd:787 estContFaltam:789 estContFaltaAviso:793 estContIrPara:828 estContLivro:832 estContDifTxt:833 estContTotalCont:836 estContTotalContTd:838 estContTotalTxt:839 estContSet:842 estContagemSalvar:844 cmvFechaMesPerguntar:859
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: cmvFechaMesAplicar:865 estContagemVer:867 estContagemDel:877
 src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js:1 ===== Retorno ao estoque principal com aceite do estoquista
 src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js: estRetornos:3 estArmsProducao:4 podeDevolverDe:5 estRetornoModal:7 estRetornoCriar:20 estRetornoAceitarModal:26 estRetornoAceitar:33 estRetornoRecusar:40 estRetornoCancelar:43 estRetornosHTML:44 estVendasHTML:56
 src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js: pdvVincularPendente:74 estVendaTotTxt:79 estVendaTot:80 estVendasBaixar:81 estBaixaDel:86 estVendasCSV:88
