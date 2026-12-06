@@ -275,6 +275,7 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
 .est-sug{position:fixed;z-index:700;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg);overflow-y:auto;padding:4px 0;-webkit-overflow-scrolling:touch}
 .est-sug-i{padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .est-sug-i:hover,.est-sug-i.on{background:var(--bg)}
+.est-sug-i.cur{font-weight:700;color:var(--navy)}
 @media (max-width:760px){.est-sug-i{padding:11px 12px;font-size:14px}}
 .rasc-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF8E6;border:1px solid #E9D49A;border-radius:12px;padding:10px 14px;margin:0 0 14px}
 .rasc-bar .rasc-t{display:flex;flex-direction:column;gap:2px;min-width:0}.rasc-bar .rasc-t b{font-size:13.5px;color:var(--navy)}.rasc-bar .rasc-t span{font-size:12.5px;color:var(--muted)}
@@ -7900,7 +7901,6 @@ function lmAgrupar(rows){const map=new Map();
 function subOptions(grupo,sel){const subs=ordPt((DB.categorias[grupo]||{subs:[]}).subs);return `<option value="">—</option>`+subs.map(s=>`<option ${s===sel?'selected':''}>${esc(s)}</option>`).join('');}
 let lmPagtoModo='agora', lmObs='', lmNfe=null;   // lmNfe = {chave,cnpj,forn,nNF} quando o rascunho veio da caixa de entrada da Sefaz
 function lancarModal(manterRascunho){if(!manterRascunho){lmParcPerguntou=false;lmEdit=null;lmObs='';lmNfe=null;lmPagtoModo=podeFinPagto()?'agora':'depois';lmTipoNota='compra';lmTrocaSaida=true;lmTipoDet=null;}if(!manterRascunho||!lancDraft.length)lancDraft=[lmBlank()];
-  const fornList=((DB.fin&&DB.fin.fornecedores)||[]).map(f=>`<option value="${esc(f.nome)}"></option>`).join('');
   const temIA=(typeof CLOUD!=='undefined'&&CLOUD&&sb);
   const svgCam=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
   // dois inputs de proposito: "capture" abre a camera direto, mas no iPhone esconde a galeria e o PDF
@@ -7922,7 +7922,7 @@ function lancarModal(manterRascunho){if(!manterRascunho){lmParcPerguntou=false;l
         ${LB('Data',`<input type="date" class="input" onchange="lmAplicarTodas('data',this.value)">`)}
         ${LB('Categoria',catBtn('','',`lmAplicarTodas('grupo',g);if(s)lmAplicarTodas('sub',s)`))}
         ${LB('NF nº',`<input class="input" placeholder="NF ou cupom (vazio gera nº interno)" onchange="lmAplicarTodas('nf',this.value)">`)}
-        ${LB('Fornecedor',`<input class="input" list="lm_forn" placeholder="fornecedor" onchange="lmAplicarTodas('fornecedor',this.value)">`)}
+        ${LB('Fornecedor',`<input class="input" autocomplete="off" onfocus="estSugTxt(this,lmFornNomes,false)" onclick="estSugTxt(this,lmFornNomes,false)" oninput="if(event.isTrusted)estSugTxt(this,lmFornNomes,true)" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" placeholder="fornecedor" onchange="lmAplicarTodas('fornecedor',this.value)">`)}
         ${LB('Forma',`<select class="input" onchange="lmAplicarTodas('forma',this.value)"><option value="">Forma…</option>${formaOpts}</select>`)}
       </div>
     </details>`;
@@ -7939,13 +7939,12 @@ function lancarModal(manterRascunho){if(!manterRascunho){lmParcPerguntou=false;l
     </div>
     <div id="lm_ia_status" style="display:none;font-size:12.5px;margin-bottom:10px;padding:9px 12px;border-radius:10px"></div>
     <div id="lm_tipo" style="border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:12px"></div>
-    <datalist id="lm_forn">${fornList}</datalist>
     <div class="${ehMobile()?'mob-hide':''}" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span style="font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">Aplicar a todas</span>
       <input type="date" class="input" style="width:138px;padding:7px 9px" id="lm_bulk_data" title="Mesma data em todas as linhas" onchange="lmAplicarTodas('data',this.value)">
       ${catBtn('','',`lmAplicarTodas('grupo',g);if(s)lmAplicarTodas('sub',s)`,'width:260px;padding:7px 9px')}
       <input class="input" style="width:118px;padding:7px 9px" id="lm_bulk_nf" placeholder="NF nº…" title="Mesmo número de nota (ou cupom fiscal) em todas as linhas. Se ficar vazio, o Flow gera um número interno (INT-0001) para agrupar a compra." onchange="lmAplicarTodas('nf',this.value)">
-      <input class="input" style="width:150px;padding:7px 9px" list="lm_forn" id="lm_bulk_forn" placeholder="Fornecedor…" title="Mesmo fornecedor em todas" onchange="lmAplicarTodas('fornecedor',this.value)">
+      <input class="input" style="width:150px;padding:7px 9px" autocomplete="off" onfocus="estSugTxt(this,lmFornNomes,false)" onclick="estSugTxt(this,lmFornNomes,false)" oninput="if(event.isTrusted)estSugTxt(this,lmFornNomes,true)" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" id="lm_bulk_forn" placeholder="Fornecedor…" title="Mesmo fornecedor em todas" onchange="lmAplicarTodas('fornecedor',this.value)">
       <select class="input" style="width:130px;padding:7px 9px" id="lm_bulk_forma" title="Mesma forma em todas" onchange="lmAplicarTodas('forma',this.value)"><option value="">Forma…</option>${formaOpts}</select>
     </div>
     ${bulkMob}
@@ -7982,7 +7981,7 @@ function renderLmRowsMobile(el){const grupos=ordPt(Object.keys(DB.categorias));c
      ${L('NF nº',`<input class="input" value="${esc(r.nf||'')}" placeholder="número da nota" oninput="lancDraft[${i}].nf=this.value">`)}
      ${L('Produto',lmProdutoCel(r,i))}
      ${lmEmbWrap(r,i,'')}
-     ${L('Fornecedor',`<input class="input" list="lm_forn" value="${esc(r.fornecedor)}" placeholder="opcional" oninput="lancDraft[${i}].fornecedor=this.value" onchange="lmNotaAutoCond();lmPermutaRefresh()">`)}
+     ${L('Fornecedor',`<input class="input" autocomplete="off" onfocus="estSugTxt(this,lmFornNomes,false)" onclick="estSugTxt(this,lmFornNomes,false)" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" value="${esc(r.fornecedor)}" placeholder="opcional" oninput="lancDraft[${i}].fornecedor=this.value;if(event.isTrusted)estSugTxt(this,lmFornNomes,true)" onchange="lmNotaAutoCond();lmPermutaRefresh()">`)}
      <div style="display:grid;grid-template-columns:1fr 84px;gap:8px">
        ${L('Valor',`<div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="decimal" value="${r.vunStr||''}" placeholder="0,00" title="Valor unitário (aceita até 4 casas, ex.: 106,1604)" oninput="lmVunInput(${i},this)" onblur="lmVunBlur(${i},this)"></div>`)}
        <div><span style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">Qtd</span><input class="input" type="number" step="0.001" min="0" value="${r.qtd||1}" style="text-align:center;margin-top:4px" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})"></div>
@@ -8000,7 +7999,7 @@ function renderLmRows(){const el=$('#lm_rows');if(!el)return;
      ${lmDescCel(r,i)}
      <input class="input" style="min-width:0" value="${esc(r.nf||'')}" placeholder="nº" title="Número da nota fiscal" oninput="lancDraft[${i}].nf=this.value">
      ${lmProdutoCel(r,i)}
-     <input class="input" style="min-width:0" list="lm_forn" value="${esc(r.fornecedor)}" placeholder="opcional" oninput="lancDraft[${i}].fornecedor=this.value" onchange="lmNotaAutoCond();lmPermutaRefresh()">
+     <input class="input" style="min-width:0" autocomplete="off" onfocus="estSugTxt(this,lmFornNomes,false)" onclick="estSugTxt(this,lmFornNomes,false)" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" value="${esc(r.fornecedor)}" placeholder="opcional" oninput="lancDraft[${i}].fornecedor=this.value;if(event.isTrusted)estSugTxt(this,lmFornNomes,true)" onchange="lmNotaAutoCond();lmPermutaRefresh()">
      <div class="money-wrap" style="min-width:0"><span class="money-pre">R$</span><input class="input money-inp" inputmode="decimal" value="${r.vunStr||''}" placeholder="0,00" title="Valor unitário (aceita até 4 casas, ex.: 106,1604)" oninput="lmVunInput(${i},this)" onblur="lmVunBlur(${i},this)"></div>
      <input class="input" style="min-width:0;text-align:center" type="number" step="0.001" min="0" value="${r.qtd||1}" title="Quantidade${r.uni?' ('+esc(r.uni)+')':''}" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})">
      <div id="lm_tot_${i}" title="Total = quantidade × valor unitário" style="min-width:0;text-align:right;font-weight:600;font-size:13px;color:var(--ink);padding:9px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtBRL(lmTotalLinha(r))}</div>
@@ -13700,10 +13699,16 @@ function estSugPos(){if(!EST_SUG)return;const b=document.getElementById('estSug'
 function estSugAbrir(inp,soPrim,pick,filtro){const q=lmNorm(inp.value);const cmp=(a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'});
   let L=Object.values(DB.insumos).filter(estEstocavel).filter(i=>!soPrim||i.tipo!=='preparado').filter(i=>!filtro||filtro(i));
   if(q){const ini=[],meio=[];L.forEach(i=>{const n=lmNorm(i.nome);if(n.startsWith(q))ini.push(i);else if(n.includes(q))meio.push(i);});L=ini.sort(cmp).concat(meio.sort(cmp));}else L.sort(cmp);
-  L=L.slice(0,50);if(!L.length)return estSugFechar();
+  L=L.slice(0,50);estSugMostra(inp,L,pick);}
+function estSugMostra(inp,L,pick,atual){if(!L.length)return estSugFechar();
   let b=document.getElementById('estSug');if(!b){b=document.createElement('div');b.id='estSug';b.className='est-sug';b.setAttribute('role','listbox');b.onmousedown=e=>e.preventDefault();document.body.appendChild(b);}
   EST_SUG={inp,itens:L,idx:-1,pick,lado:EST_SUG&&EST_SUG.inp===inp?EST_SUG.lado:null};
-  b.innerHTML=L.map((i,k)=>`<div class="est-sug-i" role="option" onclick="estSugEscolher(${k})">${esc(i.nome)}</div>`).join('');b.scrollTop=0;estSugPos();}
+  b.innerHTML=L.map((i,k)=>`<div class="est-sug-i" role="option" onclick="estSugEscolher(${k})">${esc(i.nome)}</div>`.replace('class="est-sug-i"',i.nome===atual?'class="est-sug-i cur"':'class="est-sug-i"')).join('');b.scrollTop=0;const cur=b.querySelector('.cur');if(cur)cur.scrollIntoView({block:'nearest'});estSugPos();}
+/* lista própria para campo de texto livre (fornecedor etc.): abre ao focar, clicar e digitar; focar/clicar mostra tudo e marca o atual; digitando filtra sem acento nem maiúscula; texto novo continua valendo */
+function estSugTxt(inp,fonte,digitando){const q=digitando?lmNorm(inp.value):'';let nomes=[...new Set((typeof fonte==='function'?fonte():fonte).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt',{sensitivity:'base'}));
+  if(q){const ini=[],meio=[];nomes.forEach(n=>{const m=lmNorm(n);if(m.startsWith(q))ini.push(n);else if(m.includes(q))meio.push(n);});nomes=ini.concat(meio);}
+  const atual=inp.value;estSugMostra(inp,nomes.slice(0,80).map(n=>({id:n,nome:n})),v=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));},atual);}
+const lmFornNomes=()=>((DB.fin&&DB.fin.fornecedores)||[]).map(f=>f.nome);
 function estSugEscolher(k){const s=EST_SUG;if(!s)return;const ins=s.itens[k];estSugFechar();if(ins){s.inp.value=ins.nome;s.pick(ins.id);}}
 function estSugTecla(e){const s=EST_SUG;if(!s||s.inp!==e.target)return;const n=s.itens.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();s.idx=(s.idx+(e.key==='ArrowDown'?1:-1)+n)%n;const els=document.querySelectorAll('#estSug .est-sug-i');els.forEach((el,k)=>el.classList.toggle('on',k===s.idx));if(els[s.idx])els[s.idx].scrollIntoView({block:'nearest'});}
