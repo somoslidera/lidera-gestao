@@ -12788,7 +12788,7 @@ function lcPularLote(ok){if(!lcPodeMexer())return;const its=LC_LOTE_SEL.map(lcIt
   its.forEach(x=>{x.ins.lcPular={saldo:estR(x.atual,3),critico:!!(x.crit>0&&x.atual<=x.crit),em,por};delete x.ins.lcIncluir;});
   LC_LOTE_SEL=[];save();viewEstoque();toast(its.length+(its.length>1?' itens saíram':' item saiu')+' da compra e '+(its.length>1?'estão':'está')+' em Não vou comprar');}
 function lcSelMarca(id,on){const i=LC_LOTE_SEL.indexOf(id);if(on&&i<0)LC_LOTE_SEL.push(id);if(!on&&i>=0)LC_LOTE_SEL.splice(i,1);lcSelBarRefresh();}
-function lcSelGrupo(cb){const card=cb.closest('.lc-ped-card');if(!card)return;card.querySelectorAll('tbody tr[data-id]').forEach(tr=>{if(tr.style.display==='none')return;const c=tr.querySelector('input.lc-ck');if(c&&!c.disabled){c.checked=cb.checked;lcSelMarca(tr.dataset.id,cb.checked);}});}
+function lcSelGrupo(cb){const card=cb.closest('.lc-ped-card');if(!card)return;const on=cb.checked;/* lê antes do laço: lcSelMarca→lcSelBarRefresh religa a caixa do fornecedor a cada item e ela deixaria de valer */card.querySelectorAll('tbody tr[data-id]').forEach(tr=>{if(tr.style.display==='none')return;const c=tr.querySelector('input.lc-ck');if(c&&!c.disabled){c.checked=on;lcSelMarca(tr.dataset.id,on);}});}
 function lcSelLimpar(){LC_LOTE_SEL=[];document.querySelectorAll('#view input.lc-ck,#view input.lc-ck-all').forEach(c=>{c.checked=false;c.indeterminate=false;});lcSelBarRefresh();}
 function lcSelBarRefresh(){const b=$('#lcSelBar');
   document.querySelectorAll('#view tr[data-id]').forEach(tr=>tr.classList.toggle('lc-sel',LC_LOTE_SEL.includes(tr.dataset.id)));
