@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2570 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2574 símbolos.
 
 ## nucleo
 
@@ -78,18 +78,19 @@ src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdItensC
 src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdSemPendNome:681 bdSemPendCusto:684 bdSemSet:685 bdSemLimparDia:696 bdSemDiaAcao:699 bdSemCopiarAnterior:705 bdSemDoMapa:707 bdSemLimpar:711 bdSemKpisHTML:713 bdSemFootHTML:721 bdSemCatHTML:730 bdSemRefresh:733 bdViewSem:736
 src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js: bdSemImprimir:792
 src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js:1 ===== ORDEM DE PRODUÇÃO
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js:109 ===== #126: a tela Produção em sub-abas, ordens em cartões resumidos com
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estOrdens:5 OP_STATUS:6 opStatusTag:7 opArmPadrao:8 opQtdUni:9 opQtdTxt:10 opInsumos:11 opAchar:17 opGrava:18 opNova:19 opSalvarNova:20 opEditar:26 opFootNovoHTML:47 opPrincipal:52 opFootGravadaHTML:58 opDuplicar:68 opSet:71
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: opAddItem:72 opSetQtd:73 opDelItem:74 opCancelar:75 opGerarRequisicao:77 opProduzirMenu:83 opProduzir:85 opRegistrar:88 opImprimir:91 OP_ORD_STATUS:113 opNums:115 opFechadaSt:116 opContaSt:117 opFiltradas:118 opCartaoHTML:127
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: opListaHTML:137 opFiltro:141 opLimparFiltros:143 opSecaoHTML:144 PROD_ORDS:158 prodPrefChave:160 prodPref:161 prodPrefSet:162 PROD_HUES:163 prodHue:164 prodAvatarHTML:166 prodQtd:167 prodQtdCel:169 prodLinhas:170 prodOrdena:178
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodPillsHTML:184 prodAcoesHTML:186 prodListaHTML:187 prodListaRender:206 prodTodosAlterna:207 prodVis:208 prodPorcHTML:209 prodSemSubHTML:218 prodRegistradasHTML:219 prodAbasHTML:225 prodTopHTML:226 estProducaoHTML:229
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estProdComparacaoHTML:234 EST_PROD_RET:252 estProdRetDe:253 estProdParaMuda:254 estProdRetHint:255 estProdIdsPermitidos:256 estProdArmsDoMembro:257 PROD_MEDIA_LIMITE:267 prodMedia:268 prodForaMedia:270 prodQtdMediaTxt:272
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodForaMediaTxt:273 prodMediaAviso:274 estProducaoModal:278 estProdFornPadrao:300 estProdEsperado:301 estProdPiso:303 estProdAprovHTML:304 estProdPorcoes:308 estProdRecalc:309 estProducaoSalvar:320 estProducaoVer:341
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: REQ_TURNOS:347 REQ_STATUS:349 estReqStatusTag:350 estReqEditavel:351 estReqEmFila:352 estReqConcluida:353 estReqHoras:354 estReqTetoDe:355 estReqTeto:356 estReqAcimaTeto:357 estReqEnviar:358 estReqIniciar:365 estReqPronta:366
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCancelar:370 estReqConcluirModal:375 estReqConcluir:387 estReqConfirmar:396 estReqDestinoPadrao:398 estRequisicoesHTML:399 estArmCozinhaRapido:413 estReqSetoresDestino:414 estReqDestinoOk:416 estReqMinha:417 estReqNova:418
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqAbrir:422 estReqDel:423 estReqArredonda:429 estQReq:437 estQReqOrig:438 estReqDiaSemana:442 estReqMediaVendas:444 estReqEditorHTML:447 estReqImprimir:488 estReqSet:502 estReqInsRel:507 estReqSetoresDosComps:513
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqCompsRel:516 estReqSetoresDaFicha:519 estReqInsLigado:521 estReqSetorFiltra:524 estReqNoSetor:526 estReqPrepsHTML:530 estReqPratosDoSetor:536 estReqInsHTML:538 estReqPrato:541 estReqPreencherMedia:542 estReqComMargem:546
-src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqMargemPratos:547 estReqMargem:549 estReqMargemHTML:550 estReqCopiarUltima:556 estReqGerar:558 estReqQtd:567 estReqRemItem:568 estReqAvulsoEscolher:570 estReqAddItem:571 estReqConfirmar:574
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js:120 ===== #126: a tela Produção em sub-abas, ordens em cartões resumidos com
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estOrdens:5 OP_STATUS:6 opStatusTag:7 opArmPadrao:8 opQtdUni:9 OP_DIM:14 opForaEscala:15 opItQtd:16 opItAviso:20 opQtdTxt:21 opInsumos:22 opAchar:28 opGrava:29 opNova:30 opSalvarNova:31 opEditar:37 opFootNovoHTML:58
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: opPrincipal:63 opFootGravadaHTML:69 opDuplicar:79 opSet:82 opAddItem:83 opSetQtd:84 opDelItem:85 opCancelar:86 opGerarRequisicao:88 opProduzirMenu:94 opProduzir:96 opRegistrar:99 opImprimir:102 OP_ORD_STATUS:124 opNums:126
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: opFechadaSt:127 opContaSt:128 opFiltradas:129 opCartaoHTML:138 opListaHTML:148 opFiltro:152 opLimparFiltros:154 opSecaoHTML:155 PROD_ORDS:169 prodPrefChave:171 prodPref:172 prodPrefSet:173 PROD_HUES:174 prodHue:175
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodAvatarHTML:177 prodQtd:178 prodQtdCel:180 prodLinhas:181 prodOrdena:189 prodPillsHTML:195 prodAcoesHTML:197 prodListaHTML:198 prodListaRender:217 prodTodosAlterna:218 prodVis:219 prodPorcHTML:220 prodSemSubHTML:229
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: prodRegistradasHTML:230 prodAbasHTML:236 prodTopHTML:237 estProducaoHTML:240 estProdComparacaoHTML:245 EST_PROD_RET:263 estProdRetDe:264 estProdParaMuda:265 estProdRetHint:266 estProdIdsPermitidos:267 estProdArmsDoMembro:268
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: PROD_MEDIA_LIMITE:278 prodMedia:279 prodForaMedia:281 prodQtdMediaTxt:283 prodForaMediaTxt:284 prodMediaAviso:285 estProducaoModal:289 estProdFornPadrao:311 estProdEsperado:312 estProdPiso:314 estProdAprovHTML:315
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estProdPorcoes:319 estProdRecalc:320 estProducaoSalvar:331 estProducaoVer:352 REQ_TURNOS:358 REQ_STATUS:360 estReqStatusTag:361 estReqEditavel:362 estReqEmFila:363 estReqConcluida:364 estReqHoras:365 estReqTetoDe:366
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqTeto:367 estReqAcimaTeto:368 estReqEnviar:369 estReqIniciar:376 estReqPronta:377 estReqCancelar:381 estReqConcluirModal:386 estReqConcluir:398 estReqConfirmar:407 estReqDestinoPadrao:409 estRequisicoesHTML:410
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estArmCozinhaRapido:424 estReqSetoresDestino:425 estReqDestinoOk:427 estReqMinha:428 estReqNova:429 estReqAbrir:433 estReqDel:434 estReqArredonda:440 estQReq:448 estQReqOrig:449 estReqDiaSemana:453 estReqMediaVendas:455
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqEditorHTML:458 estReqImprimir:499 estReqSet:513 estReqInsRel:518 estReqSetoresDosComps:524 estReqCompsRel:527 estReqSetoresDaFicha:530 estReqInsLigado:532 estReqSetorFiltra:535 estReqNoSetor:537 estReqPrepsHTML:541
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqPratosDoSetor:547 estReqInsHTML:549 estReqPrato:552 estReqPreencherMedia:553 estReqComMargem:557 estReqMargemPratos:558 estReqMargem:560 estReqMargemHTML:561 estReqCopiarUltima:567 estReqGerar:569 estReqQtd:578
+src/js/cardapio-producao/05-ordem-de-producao-09-11-2026-pedido-do.js: estReqRemItem:579 estReqAvulsoEscolher:581 estReqAddItem:582 estReqConfirmar:585
 
 ## financeiro
 
