@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2574 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2577 símbolos.
 
 ## nucleo
 
@@ -33,10 +33,10 @@ src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOT
 src/js/nucleo/04-helpers.js: imprimirTela:120 ddMais:163 ddToggle:164 ddFora:165 ddFechar:166 topFit:172 topFitAgenda:196 topFitIniciar:197 bellToggle:201 bellFora:202 bellLerTodas:204 bellRedesenha:211 bellVerTodas:212 notifDiaRot:215 notifListaFiltrada:216 notifListaInner:219 notifListaPag:222
 src/js/nucleo/04-helpers.js: viewNotificacoes:223 bellMarcar:233 bellDesmarcarTodas:237 bellAbrir:238 iniciarPoll:246 cloudPoll:248 cloudPollUma:249 emptyDB:259 dbDaOrg:261 ORG_GRAVAR_TENTATIVAS:272 orgDadosAplicar:273 orgDadosCache:281 localBackupKey:284 setSaveStatus:285 pushCloud:299
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _mergeObj:25 merge3:33 cloudCommit:40 cloudFlush:58 scheduleRetry:69 avisarConflito:74 conflitoRecarregar:85 conflitoSobrescrever:86 reRenderVista:94 chamarFn:100 bootApp:103
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: afterAuth:110 entrarClienteRouter:123 showUnidades:135 abrirUnidade:145 acessoLogin:150 entrarComoCliente:154 checarBackupPendente:190 descartarBackup:204 restaurarBackup:205 aplicarAcessoMembro:211 OLHO_ICO:221 senhaCampo:224
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaOlhoSegura:227 senhaOlhoEstado:228 senhaOlho:229 senhaEsconder:234 LOGIN_ARTE:245 authHTML:249 authBox:257 showLogin:258 hideLogin:268 authErr:269 doLogin:270 doSignup:272 sairConfirma:276 logout:280 secMsg:283 trocarSenha:285
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: telaEsqueci:299 doEsqueci:310 telaNovaSenha:323 doNovaSenha:333 telaMensagem:344 bannerCloud:347 adminBox:351 hideAdmin:352 withDB:353
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _mergeObj:37 merge3:45 cloudCommit:52 cloudFlush:70 scheduleRetry:81 avisarConflito:86 conflitoRecarregar:97 conflitoSobrescrever:98
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: reRenderVista:106 chamarFn:112 bootApp:115 afterAuth:122 entrarClienteRouter:135 showUnidades:147 abrirUnidade:157 acessoLogin:162 entrarComoCliente:166 checarBackupPendente:202 descartarBackup:216 restaurarBackup:217 aplicarAcessoMembro:223
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: OLHO_ICO:233 senhaCampo:236 senhaOlhoSegura:239 senhaOlhoEstado:240 senhaOlho:241 senhaEsconder:246 LOGIN_ARTE:257 authHTML:261 authBox:269 showLogin:270 hideLogin:280 authErr:281 doLogin:282 doSignup:284 sairConfirma:288 logout:292
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: secMsg:295 trocarSenha:297 telaEsqueci:311 doEsqueci:322 telaNovaSenha:335 doNovaSenha:345 telaMensagem:356 bannerCloud:359 adminBox:363 hideAdmin:364 withDB:365
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 verAtualizar:70 verAviso:71 NOVIDADES:77 novChave:89 novVista:90 novFechar:91 novChecar:92

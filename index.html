@@ -15123,10 +15123,22 @@ function _mergeUnion(base,mine,theirs){mine=mine||[];theirs=theirs||[];const b=A
   const tem=(arr,x)=>arr.some(y=>_eq(y,x));
   const out=mine.filter(x=>!(tem(b,x)&&!tem(theirs,x)));
   theirs.forEach(x=>{if(!tem(b,x)&&!tem(out,x))out.push(x);});return out;}
+/* Saldo de estoque (#255): é contador, não valor. Se os dois aparelhos mexeram no mesmo produto, o saldo final é o do
+   servidor mais a diferença que eu fiz, armazém por armazém (antes vencia o registro inteiro de um lado e o ajuste do
+   outro sumia). Os demais campos do produto: vence, campo a campo, quem mudou (o meu, se os dois mudaram). */
+function _temSaldo(r){return !!(r&&typeof r==='object'&&('estoqueAtual' in r||(r.estoquePor&&typeof r.estoquePor==='object')));}
+function _saldoPor(r){if(!r)return {};if(r.estoquePor&&typeof r.estoquePor==='object'&&!Array.isArray(r.estoquePor))return r.estoquePor;return {principal:+r.estoqueAtual||0};}
+function _mergeRegSaldo(b,m,t){
+  const out=_mergeObj(b,m,t,true);
+  const pB=_saldoPor(b),pM=_saldoPor(m),pT=_saldoPor(t),por={},r3=v=>Math.round(v*1000)/1000;
+  new Set([...Object.keys(pB),...Object.keys(pM),...Object.keys(pT)]).forEach(a=>{const v=r3((+pT[a]||0)+(+pM[a]||0)-(+pB[a]||0));if(v||a==='principal')por[a]=v;});
+  if(m.estoquePor||t.estoquePor)out.estoquePor=por;
+  out.estoqueAtual=r3(Object.values(por).reduce((s,v)=>s+(+v||0),0));
+  return out;}
 function _mergeObj(base,mine,theirs,atomic){
   base=base||{};const out={};
   new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const iB=k in base,iM=k in mine,iT=k in theirs;
-    if(iM&&iT)out[k]=atomic?(_eq(mine[k],base[k])?theirs[k]:mine[k]):merge3(base[k],mine[k],theirs[k]);
+    if(iM&&iT)out[k]=atomic?(_eq(mine[k],base[k])?theirs[k]:_eq(theirs[k],base[k])?mine[k]:(_temSaldo(mine[k])&&_temSaldo(theirs[k])&&_temSaldo(base[k]))?_mergeRegSaldo(base[k],mine[k],theirs[k]):mine[k]):merge3(base[k],mine[k],theirs[k]);
     else if(iM&&!iT){if(!(iB&&_eq(mine[k],base[k])))out[k]=mine[k];}
     else if(!iM&&iT){if(!(iB&&_eq(theirs[k],base[k])))out[k]=theirs[k];}});
   return out;
