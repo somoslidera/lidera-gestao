@@ -76,6 +76,20 @@ async function rodar(largura) {
   checa(/Revise a ordem/.test(r.txt), `${L}: linha sem o aviso "Revise a ordem" (${r.txt.slice(0, 160)})`);
   await pag.screenshot({ path: join(PRINTS, `op-unidade-${largura}.png`), fullPage: mob });
 
+  // um toque na pílula abre a ordem que pede revisão, já com o aviso no item
+  const pilula = pag.locator('#view [data-op-revise="op249"]').first();
+  checa(await pilula.count() === 1, `${L}: pílula "Revise a ordem" não é um botão ligado à ordem`);
+  if (await pilula.count()) {
+    await pilula.click(); await pag.waitForTimeout(400);
+    const ab = await pag.evaluate(() => ({ sel: opSel, aviso: !!document.querySelector(".modal [data-op-revise]") }));
+    checa(ab.sel === "op249" && ab.aviso, `${L}: tocar na pílula não abriu a ordem com o aviso ${JSON.stringify(ab)}`);
+    await pag.screenshot({ path: join(PRINTS, `op-unidade-ordem-${largura}.png`), fullPage: false });
+    await pag.evaluate(() => closeModal());
+    // "Registrar produzido" não pré-preenche a produção com o número da escala antiga
+    const pr = await pag.evaluate(() => { estProdDraft = null; opProduzir("op249", 0); const d = estProdDraft; closeModal(); return d && d.qtd; });
+    checa(pr == null, `${L}: "Registrar produzido" abriu a produção com ${pr} do item em escala antiga`);
+  }
+
   // a requisição também não leva o item suspeito; o editor da ordem avisa; redigitar grava a unidade de hoje e volta a somar
   const ed = await pag.evaluate((id) => {
     const o = DB.ordensProducao[0];
