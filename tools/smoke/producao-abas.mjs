@@ -94,7 +94,8 @@ async function rodar(largura) {
   checa(c3 && /Registrar produzido/.test(c3.btn), `${L}: ordem em produção sem "Registrar produzido" no cartão (${c3 && c3.btn})`);
 
   // filtro de status
-  for (const [st, n] of [["concluida", 1], ["cancelada", 1], ["todas", 5], ["producao", 1], ["abertas", esperadas]]) {
+  const todas = await pag.evaluate(() => estOrdens().length);   // 6 no mock desde a #249 (a Nº 6 tem a unidade antiga)
+  for (const [st, n] of [["concluida", 1], ["cancelada", 1], ["todas", todas], ["producao", 1], ["abertas", esperadas]]) {
     await pag.locator(`#op_st button[data-st="${st}"]`).click(); await espera(120);
     cs = await cartoes();
     checa(cs.length === n, `${L}: status ${st} mostrou ${cs.length} (esperado ${n})`);
@@ -135,7 +136,7 @@ async function rodar(largura) {
         if (ord === "antigas" && a.data > b.data) return false;
         if (ord === "status" && R[a.status] > R[b.status]) return false;
       }
-      return os.length === 5;
+      return os.length === estOrdens().length;
     }, ord);
     checa(ok, `${L}: ordenação "${ord}" fora de ordem`);
   }

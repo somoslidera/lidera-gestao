@@ -409,7 +409,7 @@
        Só o registro da ordem: nada passa pelo livro aqui (as produções ligadas são as que o histórico acima já gravou). */
     try{var ultProd=function(k){var s=K[k];if(!s)return null;return DB.producoes.filter(function(p){return p.subId===s.id;}).sort(function(x,y){return (y.data||'').localeCompare(x.data||'');})[0]||null;};
       var opIt=function(k,porcoes,prod){var s=K[k];if(!s)return null;var pz=prepPorcao(s);var q=pz?r3(porcoes*pz.base/(TO_BASE[s.uni]||1)):r3(porcoes);
-        return {subId:s.id,qtdUni:prod?r3(Math.max(q,+prod.qtd||0)):q,produzido:prod?r3(+prod.qtd||0):0,producoes:prod?[prod.id]:[]};};
+        return {subId:s.id,uni:s.uni,qtdUni:prod?r3(Math.max(q,+prod.qtd||0)):q,produzido:prod?r3(+prod.qtd||0):0,producoes:prod?[prod.id]:[]};};
       var opNova=function(id,data,status,itens,extra){var o=Object.assign({id:id,data:data,para:'producao',status:status,itens:itens.filter(Boolean),obs:'',criadoEm:emISO(data,'07:10'),por:'Colaborador 2',reqId:''},extra||{});
         DB.ordensProducao.push(o);return o;};
       DB.ordensProducao=[];
@@ -420,7 +420,10 @@
       /* #127: a Nº 4 pede 200 porções de estrogonofe (44 kg), perto da média das produções do histórico (45 kg): "Registrar produzido"
          grava em 1 passo; digitar 440000 g (um zero a mais) mostra o aviso de fora da média e pede a 2ª confirmação. */
       opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',200)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
-      opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});}catch(e){}
+      opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});
+      /* #249: ordem antiga gravada quando a feijoada contava em unidade (it.uni 'un'); hoje ela conta em kg. A Produção e porcionamento
+         mostra "Revise a ordem" na feijoada e não soma essa quantidade; abrir a Nº 6 mostra o aviso no item. */
+      if(K.feijoada)opNova('mock-op-6',diasSoma(HOJE,-8),'aberta',[{subId:K.feijoada.id,uni:'un',qtdUni:120,produzido:0,producoes:[]}],{obs:'Ordem de antes da troca de unidade',criadoEm:emISO(diasSoma(HOJE,-8),'09:00')});}catch(e){}
 
     /* ---------- equipe com acesso ---------- */
     var subDe=function(N){return Object.fromEntries(ESTOQUE_SUBS.map(function(a){return [a[0],N&&N.sub?!!N.sub[a[0]]:true];}));};
