@@ -40,7 +40,7 @@ PROJETO_PROD = "fvcbxorfstqqeewocxkf"
 HOST_PROD = f"https://{PROJETO_PROD}.supabase.co"
 HOST_FALSO = "https://preview-sem-banco.invalid"
 
-COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev"]
+COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev", "enviar"]
 
 FAIXA = """
 <!-- preview_build.py: faixa e demonstração do preview -->
@@ -163,6 +163,15 @@ def montar_pdv(caminho: Path) -> None:
     caminho.write_text(s, encoding="utf-8")
 
 
+def montar_enviar(pasta: Path) -> None:
+    """Páginas do cofre de acessos (/enviar/): sem banco, elas entram sozinhas no modo demonstração."""
+    for f in pasta.glob("*.html"):
+        s = f.read_text(encoding="utf-8")
+        if HOST_PROD not in s:
+            falhar(f"enviar/{f.name}: não achei o endereço do banco para trocar. Ajuste o preview_build.py.")
+        f.write_text(s.replace(HOST_PROD, HOST_FALSO), encoding="utf-8")
+
+
 def conferir(saida: Path) -> None:
     sobras = []
     for f in saida.rglob("*"):
@@ -194,6 +203,8 @@ def main() -> None:
     montar_index(saida / "index.html")
     if (saida / "pdv" / "index.html").exists():
         montar_pdv(saida / "pdv" / "index.html")
+    if (saida / "enviar").is_dir():
+        montar_enviar(saida / "enviar")
     (saida / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n", encoding="utf-8")
     conferir(saida)
     print(f"preview_build: ok → {saida.relative_to(RAIZ)}/ (sem banco de produção)")
