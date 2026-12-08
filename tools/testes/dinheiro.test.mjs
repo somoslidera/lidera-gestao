@@ -199,9 +199,9 @@ test('liqDe: lançamento nulo ou sem dados devolve lista vazia', () => {
   assert.deepStrictEqual(JSON.parse(a.avaliar('JSON.stringify([liqDe(null),liqDe(undefined)])')), [[], []]);
 });
 
-test('BUG DOCUMENTADO: parcela sem data some do caixa (se só ela existir, a lista cai no "à vista" e vira paga)', () => {
+test('liqDe: parcela sem data não some nem vira paga: fica pendente sem data (#279; era BUG DOCUMENTADO)', () => {
   const l = { id: 'T12', data: '2026-12-01', grupo: 'CMV', sub: 'Mercearia', descricao: 'x', valor: 100, liquidacoes: [{ valor: 100, pago: false }] };
-  comLancs([l], () => assert.deepStrictEqual(liq(l), [{ data: '2026-12-01', valor: 100, pago: true, idx: null }]));
+  comLancs([l], () => assert.deepStrictEqual(liq(l), [{ data: '', venc: '', semData: true, valor: 100, base: 100, extras: false, obs: '', pago: false, idx: 0 }]));
 });
 
 // ---------------------------------------------------------------- dreLanc: regras (lançamentos sintéticos em mês vazio)

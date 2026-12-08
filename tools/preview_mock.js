@@ -500,6 +500,12 @@
     try{if(typeof current==='undefined'||current!=='financeiro')go('financeiro');}catch(e){}
     setTimeout(notaTroca,300);})();}
 
+  /* ?semdata=1: uma conta com parcela sem vencimento, para ver o aviso do Fluxo de Caixa (#279). Fora do padrão para não mexer no DRE e nos golden. */
+  if(/[?&]semdata=1(&|$)/.test(location.search)){var ts=0;(function abrirSD(){ts++;
+    if(typeof DB!=='undefined'&&DB&&Array.isArray(DB.lancamentos)&&typeof hojeISO==='function'&&DB.lancamentos.length){
+      DB.lancamentos.push({id:'prev-sem-data',data:hojeISO(),grupo:'Despesas Gerais',sub:'Outros',descricao:'Conta sem vencimento (demo)',valor:120,forma:'Boleto',liquidacoes:[{valor:120,pago:false}]});
+      if(typeof finTab!=='undefined'&&finTab==='fluxo'&&typeof viewFinanceiro==='function')viewFinanceiro();
+    }else if(ts<40)setTimeout(abrirSD,250);})();}
   /* ?bkp=1: o aviso "Alterações que não chegaram à nuvem" (#255) com uma cópia fictícia (1 lançamento e 1 movimentação).
      O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Juntar" no preview só avisa
      que está sem conexão (não há banco); "Descartar" apaga a cópia. */
