@@ -1,0 +1,236 @@
+{
+  "2026-10": {
+    "receita": {
+      "Receita": {
+        "PIX": 5717882,
+        "Cartão de Crédito": 6138978,
+        "Cartão de Débito": 3558250,
+        "Dinheiro": 1634866,
+        "Cartão Alimentação": 1443360,
+        "iFood": 2052853
+      }
+    },
+    "despesa": {
+      "Mão-de-Obra": {
+        "Salários": 1782165,
+        "Pró-labore": 712000
+      },
+      "Encargos Sociais": {
+        "INSS": 245835,
+        "FGTS": 155200
+      },
+      "Benefícios": {
+        "Vale-Transporte": 176000
+      },
+      "CMV": {
+        "Proteína - Bovina": 1144292,
+        "Proteína - Aves": 922083,
+        "Proteína - Suína": 134578,
+        "Bebidas": 1143300,
+        "Hortifruti": 851479,
+        "Temperos": 17287,
+        "Grãos": 579367,
+        "Óleos": 96966,
+        "Mercearia": 247360,
+        "Molhos": 32013,
+        "Laticínios": 293359,
+        "Proteína - Frutos do Mar": 294632,
+        "Embalagens": 115200
+      },
+      "Publicidade": {
+        "Marketing Digital": 280000,
+        "Publicidade e Propaganda": 97452
+      },
+      "Terceiros": {
+        "Motoboy / Delivery": 332262,
+        "Informática / TI": 19900,
+        "Contabilidade": 90000,
+        "Limpeza / Higiene": 28000
+      },
+      "Materiais": {
+        "Material de Limpeza": 92232,
+        "Material de Cozinha": 38252
+      },
+      "Utilidades": {
+        "Telefonia / Internet": 18900,
+        "Energia Elétrica": 426411,
+        "Água / Esgoto": 148734,
+        "Gás": 193634
+      },
+      "Despesas Prediais": {
+        "Manutenção Predial": 56661,
+        "Aluguel": 950000,
+        "IPTU": 42000
+      },
+      "Despesas Gerais": {
+        "Associações / Sindicatos": 12000,
+        "Manutenção Geral": 73113,
+        "Despesas Diversas": 35180
+      },
+      "Impostos": {
+        "Simples Nacional": 1196946
+      },
+      "Despesas Financeiras": {
+        "Tarifas Bancárias": 12626,
+        "Taxas de recebimento": 418491
+      }
+    },
+    "recTot": 20546189,
+    "despTot": 13505910,
+    "resultado": 7040279,
+    "taxasRec": {
+      "total": 418491
+    }
+  },
+  "2026-11": {
+    "receita": {
+      "Receita": {
+        "PIX": 5225422,
+        "Cartão de Crédito": 5715607,
+        "Cartão de Débito": 3218200,
+        "Dinheiro": 1540226,
+        "Cartão Alimentação": 1364956,
+        "iFood": 1838007,
+        "Outras Receitas": 210000
+      }
+    },
+    "despesa": {
+      "Mão-de-Obra": {
+        "Salários": 1782165,
+        "Pró-labore": 712000
+      },
+      "Encargos Sociais": {
+        "INSS": 245835,
+        "FGTS": 155200
+      },
+      "Benefícios": {
+        "Vale-Transporte": 176000
+      },
+      "CMV": {
+        "Proteína - Bovina": 1203316,
+        "Proteína - Aves": 962600,
+        "Proteína - Suína": 113538,
+        "Grãos": 579522,
+        "Óleos": 68850,
+        "Mercearia": 247195,
+        "Temperos": 12620,
+        "Molhos": 24534,
+        "Hortifruti": 793901,
+        "Laticínios": 266843,
+        "Proteína - Frutos do Mar": 289937,
+        "Bebidas": 1027056,
+        "Embalagens": 122100
+      },
+      "Publicidade": {
+        "Marketing Digital": 280000,
+        "Publicidade e Propaganda": 86034
+      },
+      "Terceiros": {
+        "Informática / TI": 19900,
+        "Motoboy / Delivery": 251546,
+        "Contabilidade": 90000,
+        "Limpeza / Higiene": 28000
+      },
+      "Materiais": {
+        "Material de Limpeza": 107825,
+        "Material de Cozinha": 32751
+      },
+      "Utilidades": {
+        "Telefonia / Internet": 18900,
+        "Energia Elétrica": 407530,
+        "Água / Esgoto": 140547,
+        "Gás": 210945
+      },
+      "Despesas Prediais": {
+        "Manutenção Predial": 47608,
+        "Aluguel": 950000,
+        "IPTU": 42000
+      },
+      "Despesas Gerais": {
+        "Associações / Sindicatos": 12000,
+        "Manutenção Geral": 101663,
+        "Despesas Diversas": 37240
+      },
+      "Impostos": {
+        "Simples Nacional": 1256968
+      },
+      "Despesas Financeiras": {
+        "Tarifas Bancárias": 14524,
+        "Taxas de recebimento": 386344
+      }
+    },
+    "recTot": 19112418,
+    "despTot": 13305537,
+    "resultado": 5806881,
+    "taxasRec": {
+      "total": 386344
+    }
+  },
+  "2026-12": {
+    "receita": {
+      "Receita": {
+        "PIX": 1397975,
+        "Cartão de Crédito": 1583976,
+        "Cartão de Débito": 847823,
+        "Dinheiro": 400505,
+        "Cartão Alimentação": 370227,
+        "iFood": 562781
+      }
+    },
+    "despesa": {
+      "Despesas Prediais": {
+        "Aluguel · em aberto": 950000,
+        "IPTU · em aberto": 42000
+      },
+      "Utilidades": {
+        "Energia Elétrica · em aberto": 398496,
+        "Água / Esgoto · em aberto": 141105,
+        "Gás · em aberto": 221805,
+        "Telefonia / Internet": 18900
+      },
+      "Terceiros": {
+        "Contabilidade · em aberto": 90000,
+        "Limpeza / Higiene · em aberto": 28000,
+        "Motoboy / Delivery": 58898,
+        "Informática / TI": 19900
+      },
+      "Mão-de-Obra": {
+        "Salários": 1593183,
+        "Pró-labore": 712000
+      },
+      "Benefícios": {
+        "Vale-Transporte": 154000
+      },
+      "CMV": {
+        "Grãos": 291433,
+        "Óleos": 41184,
+        "Mercearia": 112901,
+        "Temperos": 5585,
+        "Molhos": 10086,
+        "Proteína - Aves": 218063,
+        "Hortifruti": 342954,
+        "Laticínios": 72466,
+        "Proteína - Frutos do Mar": 73485,
+        "Proteína - Bovina": 275070,
+        "Proteína - Suína": 16522,
+        "Bebidas": 271332,
+        "Embalagens": 69530
+      },
+      "Publicidade": {
+        "Marketing Digital": 280000
+      },
+      "Materiais": {
+        "Material de Limpeza": 47511
+      },
+      "Despesas Financeiras": {
+        "Taxas de recebimento": 107619
+      }
+    },
+    "recTot": 5163287,
+    "despTot": 6664028,
+    "resultado": -1500741,
+    "taxasRec": {
+      "total": 107619
+    }
+  }
+}
