@@ -273,6 +273,18 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
 .dd{position:relative;display:inline-block}
 .dd-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(15,26,54,.16);padding:6px;z-index:70;flex-direction:column}
 .dd.open .dd-menu{display:flex}
+/* Dica (i) (#269): dicaHTML(texto,{titulo}); o balão único #dicaBal fica no body, fora de qualquer corte de overflow */
+.dica-bt{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:16px;height:16px;margin-left:5px;padding:0;border:1px solid var(--soft);border-radius:50%;background:none;color:var(--muted);font:italic 700 10px/1 Georgia,'Times New Roman',serif;font-family:Inter,system-ui,sans-serif;font-style:normal;text-transform:none;letter-spacing:0;vertical-align:middle;cursor:help}
+.dica-bt::after{content:"";position:absolute;inset:-10px}
+.dica-bt:hover,.dica-bt[aria-expanded=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.dica-bt:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.dica-bal{position:fixed;z-index:1300;max-width:300px;padding:10px 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);font-size:13px;line-height:1.45;font-weight:400;letter-spacing:0;text-transform:none;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+.dica-bal[hidden]{display:none}
+.dica-bal .dica-t{display:block;margin-bottom:4px;font-size:12px;font-weight:700;color:var(--navy)}
+.dica-bal .dica-fx{display:none}
+.dica-bal.folha{left:12px!important;right:12px;bottom:12px;top:auto!important;width:auto!important;max-width:none;max-height:60vh;overflow:auto;padding:14px 16px;border-radius:16px;font-size:14px;white-space:pre-line}
+.dica-bal.folha .dica-fx{display:block;width:100%;margin-top:12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
+@media print{.dica-bt,.dica-bal{display:none!important}}
 .est-sug{position:fixed;z-index:700;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg);overflow-y:auto;padding:4px 0;-webkit-overflow-scrolling:touch}
 .est-sug-i{padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .est-sug-i:hover,.est-sug-i.on{background:var(--bg)}
@@ -1630,6 +1642,14 @@ body.dark .fcard-acts .edit{color:#9DB4E8}
 .fc-ph{background:linear-gradient(135deg,hsl(var(--h) 62% 90%),hsl(calc(var(--h) + 24) 58% 82%));color:hsl(var(--h) 48% 32%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 body.dark .fc-ph{background:linear-gradient(135deg,hsl(var(--h) 34% 24%),hsl(calc(var(--h) + 24) 32% 18%));color:hsl(var(--h) 60% 80%)}
 .fc-ph-ic svg{width:28px;height:28px;opacity:.8}
+/* ícone da categoria (#271): cartão azul com ícone dourado; no escuro, azul mais fundo e o dourado do tema */
+.fc-ico{background:#1D3573;color:var(--gold);display:flex;align-items:center;justify-content:center}
+body.dark .fc-ico{background:#16264F}
+.fc-ico-sv svg{width:44px;height:44px;display:block}
+.fc-ph-av{display:inline-flex}
+.foto-drop .fc-ilus-wrap{position:relative;width:100%;height:200px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.foto-drop .fc-ilus-wrap.fc-ico .fc-ico-sv svg{width:88px;height:88px}
+.foto-drop .fc-ilus-sub{padding:0 12px 10px;font-size:12px}
 .fc-ph-cat{font-size:11px;font-weight:600;letter-spacing:.3px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
 .fc-selos{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
 .fc-selos .fcard-badge{margin:0;font-size:11px;padding:2px 8px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
@@ -2005,7 +2025,7 @@ body.dark .prm-chip{background:var(--card)}body.dark .prm-nav a:hover{background
 .dsh-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .dsh-kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-width:0;position:relative;overflow:hidden}
 .dsh-kpi-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.dsh-kpi .lbl{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.dsh-kpi-top{height:22px;flex-wrap:nowrap!important;min-width:0}.dsh-kpi-top .lbl{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0}.dsh-kpi-top>:not(.lbl){flex-shrink:0}@media (min-width:821px) and (max-width:1365px){.dsh-kpi .lbl{font-size:10px;letter-spacing:.3px}.dsh-kpi-top .chip,.dsh-kpi-top .dsh-delta{font-size:10px;padding-left:6px;padding-right:6px}}
+.dsh-kpi .lbl{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.dsh-kpi-top{height:22px;flex-wrap:nowrap!important;min-width:0}.dsh-kpi-top .lbl{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0}.dsh-kpi-top>:not(.lbl){flex-shrink:0}.dsh-lblw{display:flex;align-items:center;min-width:0;flex-shrink:1!important}.dsh-lblw .lbl{flex:0 1 auto}@media (min-width:821px) and (max-width:1365px){.dsh-kpi .lbl{font-size:10px;letter-spacing:.3px}.dsh-kpi-top .chip,.dsh-kpi-top .dsh-delta{font-size:10px;padding-left:6px;padding-right:6px}}
 .dsh-kpi .chip,.dsh-delta{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
 .dsh-kpi .chip.soft{background:var(--bg);color:var(--muted)}.dsh-kpi .chip.down{background:var(--red-bg);color:var(--red)}
 .dsh-delta.up{background:var(--green-bg);color:var(--green)}.dsh-delta.down{background:var(--red-bg);color:var(--red)}
@@ -4985,6 +5005,7 @@ function viewDashboard(){
     :MT.diasTrabRest>0?`Faltam <b>${fmtBRL(mFalta)}</b>: <b>${fmtBRL(mFalta/MT.diasTrabRest)}</b> por dia nos ${MT.diasTrabRest} dias de funcionamento que restam${porDiaTrab>0?`. No ritmo atual (${fmtBRL(porDiaTrab)}/dia) o período fecha em <b>${fmtBRL(projecao)}</b>`:''}.`
     :`Período encerrado em ${fmtPct(mPct)} da meta.`;
   const CS=metaCompraSemana();const VS=vendasSemana();
+  const csDica=CS.meta>0?`Meta fixa da semana ${ddmm(CS.S.ini)} a ${ddmm(CS.S.fim)} (terça a segunda): vendeu de ${ddmm(CS.S.antIni)} a ${ddmm(CS.S.antFim)} ${fmtBRL(CS.vendasBase)} × CMV alvo ${fmtPct(CS.alvo)}. Comprou ${fmtBRL(CS.comprado)} (lançamentos de CMV de terça até hoje); ${CS.saldo>=0?'pode comprar':'passou'} ${fmtBRL(Math.abs(CS.saldo))}.`:'Sem vendas lançadas na semana passada ('+ddmm(CS.S.antIni)+' a '+ddmm(CS.S.antFim)+'): a meta de compra é o vendido na semana anterior × CMV alvo.';
   const margemCor=cen.lucro<0?'var(--red)':cen.lucroPct>=reguaLucro()?'var(--green)':'var(--amber)';
   const despPct=t.faturamento>0?cen.desp/t.faturamento*100:0;
   const cmvItens=[{n:'Teórico',v:cmvTeorico},{n:'Real',v:cmvRealP,semTxt:cmvRD.ok?'sem faturamento no período':cmvRD.falta==='duas'?'faltam as duas contagens':'falta a contagem de fechamento'},{n:'Lançado',v:cmvLanc}];
@@ -4993,29 +5014,29 @@ function viewDashboard(){
   <div class="dsh-fit">
   <div class="dsh-kpis">
     <div class="dsh-kpi">
-      <div class="dsh-kpi-top"><span class="lbl">Faturamento</span><span class="chip soft">${R.label}</span></div>
+      <div class="dsh-kpi-top"><span class="dsh-lblw"><span class="lbl">Faturamento</span>${dicaHTML('Soma das receitas lançadas no período escolhido. Abaixo do valor aparece a média por dia.\nTicket médio = faturamento ÷ pratos baixados (Baixa por vendas) no período.',{titulo:'Faturamento'})}</span><span class="chip soft">${R.label}</span></div>
       <div class="dsh-kpi-val">${fmtBRL(t.faturamento)}</div>
-      ${cmp?`<div class="dsh-cmp" data-cmp="fat">${cmp.fat} ${cmp.vs}</div><div class="dsh-cmp" data-cmp="ticket" title="Ticket médio = faturamento ÷ pratos baixados (Baixa por vendas) no período">${cmp.ticket}</div>`:''}
+      ${cmp?`<div class="dsh-cmp" data-cmp="fat">${cmp.fat} ${cmp.vs}</div><div class="dsh-cmp" data-cmp="ticket">${cmp.ticket}</div>`:''}
       <div class="dsh-kpi-foot">${fmtBRL(porDia)} por dia · ${decorr<dias?decorr+' de '+dias+' dias':dias+' dias'}</div>
       <div class="dsh-kpi-vis">${temHist?dashSpark(meses.map(m=>m.rec),120,34,'var(--navy)'):''}</div>
     </div>
     <div class="dsh-kpi">
-      <div class="dsh-kpi-top"><span class="lbl">Resultado</span></div>
+      <div class="dsh-kpi-top"><span class="dsh-lblw"><span class="lbl">Resultado</span>${dicaHTML('Receitas menos todas as despesas do período (lançamentos, contas a pagar em aberto e taxas de recebimento). A margem é o resultado dividido pela receita; a meta vem de Parâmetros. Verde: margem na meta ou acima. Âmbar: abaixo da meta. Vermelho: prejuízo.',{titulo:'Resultado'})}</span></div>
       <div class="dsh-kpi-val" style="color:${margemCor}">${fmtBRL(cen.lucro)}</div>
       ${cmp?`<div class="dsh-cmp" data-cmp="lucro">${cmp.lucro} ${cmp.vs}</div>`:''}
       <div class="dsh-kpi-foot">${t.faturamento>0?`margem <b style="color:${margemCor}">${fmtPct(cen.lucroPct)}</b> · meta ${fmtN(reguaLucro(),reguaLucro()%1?1:0)}%`:'sem receita no período'}</div>
       <div class="dsh-kpi-vis">${t.faturamento>0?dashBullet(Math.max(cen.lucroPct,0),reguaLucro(),margemCor):''}</div>
     </div>
     <div class="dsh-kpi">
-      <div class="dsh-kpi-top"><span class="lbl">Vendas da semana</span><span class="chip soft">${VS.rot}</span></div>
+      <div class="dsh-kpi-top"><span class="dsh-lblw"><span class="lbl">Vendas da semana</span>${dicaHTML(`Receitas lançadas de ${fmtDataBR(VS.de)} a ${fmtDataBR(VS.ate)} (terça a segunda, a semana de compras). Semana passada (${ddmm(VS.antIni)} a ${ddmm(VS.antFim)}): ${fmtBRL(VS.vAnt)}, base da meta de compra desta semana.`,{titulo:'Vendas da semana'})}</span><span class="chip soft">${VS.rot}</span></div>
       <div class="dsh-kpi-val">${fmtBRL(VS.v)}</div>
-      <div class="dsh-kpi-foot" title="Receitas lançadas de ${fmtDataBR(VS.de)} a ${fmtDataBR(VS.ate)} (terça a segunda, a semana de compras). Semana passada (${ddmm(VS.antIni)} a ${ddmm(VS.antFim)}): ${fmtBRL(VS.vAnt)}, base da meta de compra desta semana">${VS.vAnt>0?`semana passada <b>${fmtMil(VS.vAnt)}</b>`:VS.v>0?'segunda a domingo':'lance as vendas da semana'}</div>
+      <div class="dsh-kpi-foot">${VS.vAnt>0?`semana passada <b>${fmtMil(VS.vAnt)}</b>`:VS.v>0?'segunda a domingo':'lance as vendas da semana'}</div>
       <div class="dsh-kpi-vis">${VS.v>0&&VS.dias.length>1?dashSpark(VS.dias,120,34,'var(--navy)'):''}</div>
     </div>
     <div class="dsh-kpi">
-      <div class="dsh-kpi-top"><span class="lbl">Compra da semana</span><span class="chip soft" title="CMV alvo">alvo ${fmtN(CS.alvo,CS.alvo%1?1:0)}%</span></div>
+      <div class="dsh-kpi-top"><span class="dsh-lblw"><span class="lbl">Compra da semana</span>${dicaHTML(csDica,{titulo:'Compra da semana'})}</span><span class="chip soft" title="CMV alvo">alvo ${fmtN(CS.alvo,CS.alvo%1?1:0)}%</span></div>
       <div class="dsh-kpi-val">${CS.meta>0?fmtBRL(CS.meta):'—'}</div>
-      <div class="dsh-kpi-foot" title="${CS.meta>0?`Meta fixa da semana ${ddmm(CS.S.ini)} a ${ddmm(CS.S.fim)} (terça a segunda): vendeu de ${ddmm(CS.S.antIni)} a ${ddmm(CS.S.antFim)} ${fmtBRL(CS.vendasBase)} × CMV alvo ${fmtPct(CS.alvo)}. Comprou ${fmtBRL(CS.comprado)} (lançamentos de CMV de terça até hoje); ${CS.saldo>=0?'pode comprar':'passou'} ${fmtBRL(Math.abs(CS.saldo))}.`:'Sem vendas lançadas na semana passada ('+ddmm(CS.S.antIni)+' a '+ddmm(CS.S.antFim)+'): a meta de compra é o vendido na semana anterior × CMV alvo.'}">${CS.meta>0?`comprou <b style="color:${CP_COR_FLOW[CS.status]}">${fmtBRL(CS.comprado)}</b> · ${fmtPct(CS.usoPct)}`:CS.comprado>0?`comprou ${fmtBRL(CS.comprado)} · sem base`:'sem vendas na semana passada'}</div>
+      <div class="dsh-kpi-foot">${CS.meta>0?`comprou <b style="color:${CP_COR_FLOW[CS.status]}">${fmtBRL(CS.comprado)}</b> · ${fmtPct(CS.usoPct)}`:CS.comprado>0?`comprou ${fmtBRL(CS.comprado)} · sem base`:'sem vendas na semana passada'}</div>
       <div class="dsh-kpi-vis">${CS.meta>0?dashBullet(CS.comprado,CS.meta,CP_COR_FLOW[CS.status]):''}</div>
     </div>
   </div>
@@ -6000,8 +6021,51 @@ const FC_HUES=[18,140,205,275,42,335,172,226,96,8];
 function fcHue(cat){const s=lmNorm(cat||'—');let h=0;for(let k=0;k<s.length;k++)h=(h*31+s.charCodeAt(k))>>>0;return FC_HUES[h%FC_HUES.length];}
 /* foto: só imagem em data: ou http(s) entra no src (a foto é gravada pela própria edição da ficha, em data:image) */
 function fcFotoOk(u){u=(u||'')+'';return /^data:image\//i.test(u)||/^https?:\/\//i.test(u)?u:'';}
-function fcFotoHTML(foto,cat,selos,acao){const u=fcFotoOk(foto);
-  return `<div class="fc-foto${u?'':' fc-ph'}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
+/* ===== Ícone ilustrativo do prato (#271) =====
+   Ficha sem foto própria mostra o ícone da categoria (Lucide, ouro sobre azul); sem categoria que combine, o logo do restaurante;
+   sem logo, as iniciais do prato. É escolhida NA HORA DE MOSTRAR: nada disso é gravado na ficha, em DB nem no save().
+   Casamento por palavra (lmNorm: sem acento, minúsculas): vale o termo que aparece primeiro no nome do prato (empate: ordem da
+   tabela); se o nome não casa, tenta a categoria. Palavra com 5+ letras casa também no plural/derivado ("hamburgueres"). */
+const PRATO_ICO={'pizza':'<path d="m12 14-1 1"/><path d="m13.75 18.25-1.25 1.42"/><path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12"/><path d="M18.8 9.3a1 1 0 0 0 2.1 7.7"/><path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z"/>','hamburger':'<path d="M12 16H4a2 2 0 1 1 0-4h16a2 2 0 1 1 0 4h-4.25"/><path d="M5 12a2 2 0 0 1-2-2 9 7 0 0 1 18 0 2 2 0 0 1-2 2"/><path d="M5 16a2 2 0 0 0-2 2 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 2 2 0 0 0-2-2q0 0 0 0"/><path d="m6.67 12 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2"/>','beef':'<path d="M16.4 13.7A6.5 6.5 0 1 0 6.28 6.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3"/><path d="m18.5 6 2.19 4.5a6.48 6.48 0 0 1-2.29 7.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5"/><circle cx="12.5" cy="8.5" r="2.5"/>','drumstick':'<path d="M15.4 15.63a7.875 6 135 1 1 6.23-6.23 4.5 3.43 135 0 0-6.23 6.23"/><path d="m8.29 12.71-2.6 2.6a2.5 2.5 0 1 0-1.65 4.65A2.5 2.5 0 1 0 8.7 18.3l2.59-2.59"/>','fish':'<path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5"/><path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/><path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/><path d="M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4"/><path d="m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98"/>','salad':'<path d="M7 21h10"/><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/><path d="m13 12 4-4"/><path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/>','soup':'<path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 21h10"/><path d="M19.5 12 22 6"/><path d="M16.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.73 1.62"/><path d="M11.25 3c.27.1.8.53.74 1.36-.05.83-.93 1.2-.98 2.02-.06.78.33 1.24.72 1.62"/><path d="M6.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.74 1.62"/>','sandwich':'<path d="m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777"/><path d="M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25"/><path d="M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9"/><path d="m6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2"/><rect width="20" height="4" x="2" y="11" rx="1"/>','ice-cream-cone':'<path d="m7 11 4.08 10.35a1 1 0 0 0 1.84 0L17 11"/><path d="M17 7A5 5 0 0 0 7 7"/><path d="M17 7a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4"/>','cake-slice':'<path d="M16 13H3"/><path d="M16 17H3"/><path d="m7.2 7.9-3.388 2.5A2 2 0 0 0 3 12.01V20a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-8.654c0-2-2.44-6.026-6.44-8.026a1 1 0 0 0-1.082.057L10.4 5.6"/><circle cx="9" cy="7" r="2"/>','coffee':'<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>','cup-soda':'<path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8"/><path d="M5 8h14"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/><path d="m12 8 1-6h2"/>','beer':'<path d="M17 11h1a3 3 0 0 1 0 6h-1"/><path d="M9 12v6"/><path d="M13 12v6"/><path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"/><path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/>','wine':'<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>','egg':'<path d="M12 2C8 2 4 8 4 14a8 8 0 0 0 16 0c0-6-4-12-8-12"/>','croissant':'<path d="M10.2 18H4.774a1.5 1.5 0 0 1-1.352-.97 11 11 0 0 1 .132-6.487"/><path d="M18 10.2V4.774a1.5 1.5 0 0 0-.97-1.352 11 11 0 0 0-6.486.132"/><path d="M18 5a4 3 0 0 1 4 3 2 2 0 0 1-2 2 10 10 0 0 0-5.139 1.42"/><path d="M5 18a3 4 0 0 0 3 4 2 2 0 0 0 2-2 10 10 0 0 1 1.42-5.14"/><path d="M8.709 2.554a10 10 0 0 0-6.155 6.155 1.5 1.5 0 0 0 .676 1.626l9.807 5.42a2 2 0 0 0 2.718-2.718l-5.42-9.807a1.5 1.5 0 0 0-1.626-.676"/>','utensils':'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'};   // ícones Lucide (licença ISC, lucide.dev), traço de 24 px
+const PRATO_FOTO_CATS=[
+ {k:'hamburguer',nome:'Hambúrguer',ic:'hamburger',kw:['hamburguer','hamburger','burguer','burger','smash','cheeseburger','x','x tudo','x bacon']},
+ {k:'pizza',nome:'Pizza',ic:'pizza',kw:['pizza','calabresa','margherita','marguerita','mussarela','muçarela','portuguesa','napolitana','quatro queijos','broto']},
+ {k:'massa',nome:'Massa',ic:'soup',kw:['massa','macarrao','espaguete','spaghetti','lasanha','nhoque','penne','fettuccine','talharim','ravioli','capeleti','carbonara','bolonhesa','yakisoba']},
+ {k:'salada',nome:'Salada',ic:'salad',kw:['salada','caesar','cesar','mix de folhas','folhas','bowl']},
+ {k:'peixe',nome:'Peixe, frutos do mar e japonesa',ic:'fish',kw:['peixe','salmao','tilapia','bacalhau','camarao','frutos do mar','moqueca','atum','pescada','merluza','tainha','polvo','lula','siri','caranguejo','sushi','sashimi','temaki','niguiri','uramaki','hot roll','japonesa','poke']},
+ {k:'frango',nome:'Frango',ic:'drumstick',kw:['frango','galeto','galinha','coxa','sobrecoxa','asa','asinha','nuggets']},
+ {k:'carne',nome:'Carnes',ic:'beef',kw:['carne','bife','picanha','churrasco','costela','file','contrafile','alcatra','maminha','fraldinha','cupim','bisteca','steak','espetinho','parrilla','linguica','costelinha','porco','suino']},
+ {k:'sanduiche',nome:'Sanduíche',ic:'sandwich',kw:['sanduiche','sande','lanche','hot dog','cachorro quente','misto quente','wrap','baguete','bauru','panino','torrada']},
+ {k:'salgado',nome:'Salgados e padaria',ic:'croissant',kw:['salgado','pastel','coxinha','empada','esfiha','kibe','risole','pao de queijo','enroladinho','quibe','bolinho','croissant']},
+ {k:'porcao',nome:'Porções',ic:'utensils',kw:['porcao','porcoes','batata frita','fritas','isca','iscas','petisco','aneis de cebola','mandioca frita','polenta frita','tabua','tabua de frios']},
+ {k:'executivo',nome:'Prato executivo',ic:'utensils',kw:['executivo','pf','prato feito','marmita','marmitex','prato do dia','feijoada','parmegiana','strogonoff','almoco']},
+ {k:'sobremesa',nome:'Sobremesa',ic:'cake-slice',kw:['sobremesa','pudim','brownie','mousse','torta','bolo','petit gateau','brigadeiro','doce','cheesecake','paleta']},
+ {k:'sorvete',nome:'Sorvete e açaí',ic:'ice-cream-cone',kw:['sorvete','acai','sundae','casquinha','picole','gelato']},
+ {k:'cafe-manha',nome:'Café da manhã',ic:'egg',kw:['cafe da manha','omelete','ovo','ovos','crepe','panqueca','tapioca','pao na chapa','brunch']},
+ {k:'cafe',nome:'Café',ic:'coffee',kw:['cafe','expresso','cappuccino','capuccino','cafezinho','latte','mocaccino']},
+ {k:'cerveja',nome:'Cerveja e chope',ic:'beer',kw:['cerveja','chopp','chope','long neck','pilsen','ipa']},
+ {k:'vinho',nome:'Vinho e drinks',ic:'wine',kw:['vinho','espumante','champagne','caipirinha','caipiroska','drink','drinks','gin','whisky','vodka','taca']},
+ {k:'bebida',nome:'Bebida',ic:'cup-soda',kw:['bebida','suco','refrigerante','refri','agua','cha','guarana','coca','batida','energetico','milkshake','shake','smoothie','limonada']}
+];
+let _pfcN=null;
+function pratoFotoCasa(txt){const ws=lmNorm(txt).split(' ').filter(Boolean);if(!ws.length)return null;
+  if(!_pfcN)_pfcN=PRATO_FOTO_CATS.map(c=>c.kw.map(k=>lmNorm(k).split(' ')));
+  let best=null,bi=1e9;
+  PRATO_FOTO_CATS.forEach((c,ci)=>_pfcN[ci].forEach(kw=>{for(let i=0;i<ws.length;i++){let ok=true;
+    for(let j=0;j<kw.length;j++){const w=ws[i+j],t=kw[j];if(w===undefined||!(w===t||(t.length>=5&&j===kw.length-1&&w.startsWith(t)))){ok=false;break;}}
+    if(ok){if(i<bi){bi=i;best=c;}break;}}}));
+  return best;}
+function pratoFotoCat(nome,cat){return pratoFotoCasa(nome)||pratoFotoCasa(cat);}
+function pratoIcoSVG(c){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PRATO_ICO[c.ic]||''}</svg>`;}
+/* nome (opcional, só nas fichas de prato): liga o reserva ícone → logo → iniciais; sem nome (preparado) fica como era */
+function fcFotoHTML(foto,cat,selos,acao,nome){const u=fcFotoOk(foto);
+  const c=(u||nome==null)?null:pratoFotoCat(nome,cat);
+  const cls=u?'':c?' fc-ico':' fc-ph';
+  const dentro=u?`<img src="${esc(u)}" alt="" loading="lazy">`
+    :c?`<span class="fc-ico-sv" data-pfc="${esc(c.k)}" title="${esc(c.nome)}">${pratoIcoSVG(c)}</span>`
+    :nome==null?`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`
+    :`<span class="fc-ph-av">${orgAvatarHTML(nome,orgLogo({dados:DB}),52)}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`;
+  return `<div class="fc-foto${cls}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${dentro}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
 function fcNumHTML(cels){return `<div class="fc-num">${cels.map(c=>c.pill!=null?`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l||'CMV'}</small><b class="fc-pill ${c.cls||''}">${c.pill}</b></span>`:`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l}</small><b${c.c?` style="color:${c.c}"`:''}>${c.v}</b></span>`).join('')}</div>`;}
 function fcActsHTML(editar,itens){return `<div class="fc-acts no-print"><button class="btn btn-ghost btn-sm fc-edit" onclick="${editar}">Editar</button>`
   +`<div class="dd fc-dd"><button class="btn btn-ghost btn-sm fc-mais" aria-label="Mais ações" title="Mais ações" onclick="event.stopPropagation();ddToggle(this)">⋯</button><div class="dd-menu" onclick="ddFechar()">${itens.map(x=>`<button class="btn btn-ghost${x.perigo?' fc-del':''}" data-acao="${x.k}" onclick="${x.on}"${x.t?` title="${esc(x.t)}"`:''}>${x.ic||''} ${x.l}</button>`).join('')}</div></div></div>`;}
@@ -6019,7 +6083,7 @@ function fichaCard(f,fixosPct){
     {l:'Venda',v:preco>0?fmtBRL(preco):'—',t:'Preço de venda no balcão'},
     {l:'MC',v:preco>0?fmtBRL(mc):'—',c:preco>0?(mc<0?'var(--red)':'var(--green)'):'',t:'Margem de contribuição no balcão'}]);
   return `<div class="fcard fc2" data-nome="${esc(f.nome)}" data-id="${esc(f.id)}">
-    ${fcFotoHTML(f.foto,f.cat,selos,`editFicha('${f.id}')`)}
+    ${fcFotoHTML(f.foto,f.cat,selos,`editFicha('${f.id}')`,f.nome)}
     <div class="fc-corpo"><div class="fcard-nm" title="${esc(f.nome)}">${esc(f.nome)}</div><div class="fcard-sub">${sub}</div>
     ${num}
     ${fcActsHTML(`editFicha('${f.id}')`,[
@@ -6337,9 +6401,9 @@ function editFicha(id){
       </div>
       <div class="fx-right-body">
         <div id="ftab_custos">
-          <div class="field"><label>Nome</label><input class="input" id="f_nome" value="${(f.nome||'').replace(/"/g,'&quot;')}" placeholder="Ex.: Arroz com Frango"></div>
+          <div class="field"><label>Nome</label><input class="input" id="f_nome" value="${(f.nome||'').replace(/"/g,'&quot;')}" oninput="renderFichaFoto()" placeholder="Ex.: Arroz com Frango"></div>
           <div class="fx-g2">
-            <div class="field"><label>Categoria</label><select class="input" id="f_cat">${catOptions('prato',f.cat)}</select></div>
+            <div class="field"><label>Categoria</label><select class="input" id="f_cat" onchange="renderFichaFoto()">${catOptions('prato',f.cat)}</select></div>
             <div class="field"><label>Código no PDV <span class="hint">como o prato aparece no sistema de vendas</span></label><input class="input" id="f_codpdv" value="${(f.codPdv||'').replace(/"/g,'&quot;')}" placeholder="Ex.: 1042 ou ALA MINUTA CARNE"></div>
           </div>
           ${estMultiArm()?`<div class="field"><label>Estoque de saída <span class="hint">de onde os insumos saem quando o item é vendido</span></label><select class="input" id="f_armvenda"><option value="">${estCfg().vendasNuncaPrincipal?'Sem estoque de saída (fica como pendência na baixa)':'Padrão ('+esc(estArmNome(estCfg().armVendas))+')'}</option>${setoresSemPrincipal().map(a=>`<option value="${a.id}" ${f.armVenda===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></div>`:''}
@@ -6403,6 +6467,9 @@ function fichaTab(t){
   $('#fx_left_custos').style.display=t==='c'?'flex':'none';$('#fx_left_op').style.display=t==='o'?'block':'none';
 }
 function renderFichaFoto(){const a=$('#f_foto_area');if(!a)return;
+  const nm=$('#f_nome'),ct=$('#f_cat');   // só o editor de ficha de prato (o de preparado não tem #f_nome): ilustrativa → logo → iniciais, só na tela
+  if(!draftFoto&&nm){const c=pratoFotoCat(nm.value,ct&&ct.value);
+    a.innerHTML=`<div class="fc-ilus-wrap ${c?'fc-ico':'fc-ph'}" style="--h:${fcHue(ct&&ct.value)}">${c?`<span class="fc-ico-sv" data-pfc="${esc(c.k)}">${pratoIcoSVG(c)}</span>`:`<span class="fc-ph-av">${orgAvatarHTML(nm.value||(DB.conta&&DB.conta.restaurante)||'',orgLogo({dados:DB}),72)}</span>`}</div><div class="fc-ilus-sub">Toque para adicionar foto${c?' (o ícone é só ilustração, não fica salvo na ficha)':''}</div>`;return;}
   a.innerHTML=draftFoto?`<img src="${draftFoto}">`:`<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><div>Toque para adicionar foto</div>`;
 }
 function fichaFoto(input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();
@@ -8496,7 +8563,7 @@ function nfeInboxRender(){const el=$('#nfeInbox');if(!el||!NFE_CACHE)return;cons
   const ab=NFE_CACHE.filter(n=>['nova','resumo','cancelada'].includes(n.status));
   const novas=ab.filter(n=>n.status==='nova'),resumos=ab.filter(n=>n.status==='resumo'),canc=ab.filter(n=>n.status==='cancelada');
   const feitas=NFE_CACHE.filter(n=>n.status==='lancada'||n.status==='ignorada').slice(0,8);
-  if(!ab.length&&!feitas.length){el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:700">📨 Notas recebidas da Sefaz</div><div class="gp-mini">Nenhuma nota nova. A Sefaz é consultada de hora em hora.</div></div><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button></div>`;return;}
+  if(!ab.length&&!feitas.length){el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:700">📨 Notas recebidas da Sefaz</div><div class="gp-mini">Nenhuma nota nova. A Sefaz é consultada de hora em hora.</div></div><button class="btn btn-ghost btn-sm" onclick="nfeSync()" title="A Sefaz é consultada sozinha a cada 15 min. Aqui você vê a última consulta e recarrega a lista.">⟳ Atualizar</button></div>`;return;}
   const linha=n=>{const dup=n.status==='nova'&&(nfeChaveLancada(n.chave)||nfJaLancada(n.nnf,n.fornecedor));const dias=n.dhEmi?Math.max(0,Math.round((new Date(h+'T12:00:00')-new Date(String(n.dhEmi).slice(0,10)+'T12:00:00'))/86400000)):0;
     const st=n.status==='resumo'?'<span class="tag tag-gray" title="A Sefaz ainda não liberou o XML completo. A ciência da operação é registrada automaticamente e o XML chega na próxima hora.">aguardando XML</span>':n.status==='cancelada'?'<span class="tag tag-red">cancelada pelo fornecedor</span>':dup?'<span class="tag tag-amber" title="Já existe lançamento com este número de NF e fornecedor">já lançada?</span>':(dias>3?'<span class="tag tag-amber">há '+dias+' dias</span>':'');
     const tpTag=n.tipoNota==='bonif'?' <span class="tag tag-green" title="Natureza da operação: '+esc(n.natOp||'')+'. Entra no estoque sem custo, fora do DRE e do caixa">bonificação</span>':n.tipoNota==='troca'?' <span class="tag tag-gray" title="Natureza da operação: '+esc(n.natOp||'')+'">troca</span>':(n.semPagto&&n.status==='nova'?' <span class="tag tag-gray" title="Nota sem pagamento e sem boleto. Pode ser bonificação, troca ou remessa">sem pagamento</span>':'');
@@ -8510,11 +8577,16 @@ function nfeInboxRender(){const el=$('#nfeInbox');if(!el||!NFE_CACHE)return;cons
   const tot=novas.filter(n=>!n.tipoNota).reduce((s,n)=>s+(+n.valor||0),0);
   el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
       <div><div style="font-weight:700">📨 Notas recebidas da Sefaz <span class="tag tag-gold" style="font-size:9px;letter-spacing:.3px">${novas.length} para revisar · ${fmtBRL(tot)}</span></div><div class="gp-mini">Chegam sozinhas de hora em hora. Nada entra nos lançamentos sem alguém revisar itens, quantidades e o vínculo com o cadastro.${resumos.length?' <b>'+resumos.length+'</b> aguardando o XML completo.':''}</div></div>
-      <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button>${feitas.length?`<button class="btn btn-ghost btn-sm" onclick="nfeHistoricoModal()">Histórico</button>`:''}</div></div>
+      <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="nfeSync()" title="A Sefaz é consultada sozinha a cada 15 min. Aqui você vê a última consulta e recarrega a lista.">⟳ Atualizar</button>${feitas.length?`<button class="btn btn-ghost btn-sm" onclick="nfeHistoricoModal()">Histórico</button>`:''}</div></div>
     ${ab.length?ab.sort((a,b)=>String(b.dhEmi||'').localeCompare(String(a.dhEmi||''))).map(linha).join(''):'<div class="gp-mini" style="padding:6px 0">Nenhuma nota nova para revisar.</div>'}`;}
 function nfeNavBadge(){lancAbaBadge();navSubAtualiza();}   // o número fica no subitem Lançamentos do menu (navContadores, #135)
-async function nfeSync(){toast('Consultando a Sefaz…');const r=await chamarFn('nfe-sync',{acao:'sync',orgId:ORG.id});const d=r.data||{};
-  if(!d.ok)return toast('Sefaz: '+(d.erro||'falha'),8000);if(d.pulado)toast(d.pulado,7000);else toast('Sefaz '+d.cStat+' · '+(d.novas||0)+' nota(s) nova(s)'+(d.resumos?' · '+d.resumos+' resumo(s)':'')+(d.canceladas?' · '+d.canceladas+' cancelada(s)':''),8000);
+async function nfeSync(){   // a Edge Function não fecha TLS com a Sefaz nacional (renegociação, rustls): quem consulta é a automação, a cada 15 min. O botão só mostra a última consulta e recarrega a caixa.
+  toast('Atualizando…');const r=await chamarFn('nfe-sync',{acao:'status',orgId:ORG.id});const d=r.data||{};const c=d.cfg;
+  if(!d.ok)return toast('Não foi possível ler a consulta à Sefaz: '+(d.erro||r.status||'falha'),8000);
+  if(!c)return toast('A consulta à Sefaz ainda não está configurada para esta empresa.',8000);
+  if(!c.ativo)return toast('A consulta à Sefaz está desligada para esta empresa.',8000);
+  const ult=c.log&&c.log[0];const q=c.ultimo_sync?'Última consulta há '+notifQuando(c.ultimo_sync):'Ainda sem consulta registrada';
+  toast(q+(ult?' · Sefaz '+ult.cStat+' '+(ult.xMotivo||'')+(ult.novas?' · '+ult.novas+' nota(s) nova(s)':''):'')+(c.ultimo_erro?' · erro: '+c.ultimo_erro:'')+'. A Sefaz é consultada sozinha a cada 15 min.',9000);
   nfeInboxCarregar();const st=$('#nfe_status');if(st)nfeCarregarStatus();}
 async function nfeIgnorar(chave,motivoFixo){const motivo=motivoFixo||prompt('Motivo para ignorar esta nota (ex.: equipamento, nota de terceiro, devolução):');if(motivo==null)return;
   const r=await chamarFn('nfe-sync',{acao:'ignorar',orgId:ORG.id,chave,motivo});if(!r.data||!r.data.ok)return toast('Não foi possível: '+((r.data&&r.data.erro)||'falha'));toast('Nota ignorada');nfeInboxCarregar();}
@@ -8557,7 +8629,7 @@ async function nfeRevisar(chave){lancarModal();lmLoading(true,'Abrindo a nota da
 function nfeCardHTML(){if(!(typeof sb!=='undefined'&&sb&&CLOUD&&ORG))return '';setTimeout(nfeCarregarStatus,60);
   return `<div class="card card-pad" style="grid-column:1/-1">
     <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Notas fiscais da Sefaz · caixa de entrada</div><div class="desc">Com o certificado digital (e-CNPJ A1) o Flow consulta a Sefaz de hora em hora e recebe as notas emitidas contra o restaurante. Elas aparecem em Financeiro › Lançamentos para alguém do fiscal revisar e lançar. Nada entra sozinho.</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="nfeSync()" title="A Sefaz é consultada sozinha a cada 15 min. Aqui você vê a última consulta e recarrega a lista.">⟳ Atualizar</button></div></div>
     <div id="nfe_status" class="gp-mini" style="margin-bottom:10px">Consultando…</div>
     <div class="grid-2">
       <div class="field"><label>CNPJ do restaurante</label><input class="input" id="nfe_cnpj" placeholder="00.000.000/0000-00" value="${esc((DB.conta&&DB.conta.cnpj)||'')}"></div>
@@ -8584,7 +8656,7 @@ function nfeLerArquivo(inp){return new Promise(res=>{const f=inp&&inp.files&&inp
 async function nfeSalvar(){const body={acao:'config',orgId:ORG.id,cnpj:($('#nfe_cnpj').value||'').replace(/\D/g,''),cuf_autor:parseInt($('#nfe_uf').value)||26,ciencia_auto:!!$('#nfe_ciencia').checked};
   const cert=await nfeLerArquivo($('#nfe_cert')),key=await nfeLerArquivo($('#nfe_key'));if(cert)body.cert_pem=cert;if(key)body.key_pem=key;
   toast('Salvando…');const r=await chamarFn('nfe-sync',body);if(!r.data||!r.data.ok)return toast('Sefaz: '+((r.data&&r.data.erro)||'falha'),8000);
-  DB.fin.nfeSefaz=true;save();if($('#nfe_cert'))$('#nfe_cert').value='';if($('#nfe_key'))$('#nfe_key').value='';toast('Integração salva. Clique em "Consultar agora" para a primeira leitura.',6000);nfeCarregarStatus();}
+  DB.fin.nfeSefaz=true;save();if($('#nfe_cert'))$('#nfe_cert').value='';if($('#nfe_key'))$('#nfe_key').value='';toast('Integração salva. A primeira consulta à Sefaz acontece sozinha em até 15 min.',6000);nfeCarregarStatus();}
 async function nfeLigar(on){const r=await chamarFn('nfe-sync',{acao:on?'ligar':'desligar',orgId:ORG.id});if(!r.data||!r.data.ok)return toast('Sefaz: '+((r.data&&r.data.erro)||'falha'),7000);DB.fin.nfeSefaz=!!on;save();toast(on?'Consulta à Sefaz ligada':'Consulta à Sefaz desligada');nfeCarregarStatus();}
 /* ----- Editar a nota inteira (todos os lançamentos da mesma NF + fornecedor) ----- */
 function notaItens(nfe,fornecedor){const k=nfKey(nfe);if(!k)return [];const f=(fornecedor||'').trim().toLowerCase();
@@ -14994,6 +15066,26 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&
 function ddMais(inner,label){return `<div class="dd"><button class="btn btn-ghost" onclick="ddToggle(this)">${label||'⋯ Mais'}</button><div class="dd-menu" onclick="ddFechar()">${inner}</div></div>`;}
 function ddToggle(btn){const dd=btn.closest('.dd');const aberto=dd.classList.contains('open');document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));if(!aberto){dd.classList.add('open');setTimeout(()=>document.addEventListener('click',ddFora),0);}}
 function ddFora(e){if(!e.target.closest('.dd')){ddFechar();}}
+/* Dica (i) (#269): abre no mouse (hover), no toque/clique (fica aberta) e no teclado (Enter; Esc fecha). Texto sempre por esc(). */
+let DICA_AB=null,DICA_TM=0;
+function dicaHTML(texto,o){o=o||{};const t=o.titulo||'';return `<button type="button" class="dica-bt no-print" aria-label="${esc(t?'O que é: '+t:'Explicação')}" aria-expanded="false" data-dica="${esc(texto)}" data-dica-t="${esc(t)}" onclick="dicaClick(this)" onpointerenter="dicaHover(this,event)" onpointerleave="dicaSai(event)">i</button>`;}
+function dicaBal(){let b=document.getElementById('dicaBal');if(!b){b=document.createElement('div');b.id='dicaBal';b.className='dica-bal';b.setAttribute('role','tooltip');b.hidden=true;b.innerHTML='<b class="dica-t"></b><span class="dica-x"></span><button type="button" class="dica-fx" onclick="dicaFechar(true)">Fechar</button>';b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')clearTimeout(DICA_TM);});b.addEventListener('pointerleave',dicaSai);document.body.appendChild(b);}return b;}
+function dicaHover(b,e){if(e.pointerType!=='mouse')return;clearTimeout(DICA_TM);if(DICA_AB&&DICA_AB.b===b)return;if(DICA_AB&&DICA_AB.fixo)return;dicaAbrir(b,false);}
+function dicaSai(e){if(e.pointerType!=='mouse'||!DICA_AB||DICA_AB.fixo)return;clearTimeout(DICA_TM);DICA_TM=setTimeout(()=>{if(DICA_AB&&!DICA_AB.fixo)dicaFechar();},150);}
+function dicaClick(b){if(DICA_AB&&DICA_AB.b===b&&DICA_AB.fixo){dicaFechar();return;}dicaAbrir(b,true);}
+function dicaAbrir(b,fixo){dicaFechar();const bal=dicaBal(),txt=b.dataset.dica||'',tit=b.dataset.dicaT||'';
+  bal.querySelector('.dica-t').textContent=tit;bal.querySelector('.dica-t').style.display=tit?'':'none';bal.querySelector('.dica-x').textContent=txt;
+  const folha=ehMobile()&&txt.length>110;bal.classList.toggle('folha',folha);bal.hidden=false;bal.style.left=bal.style.top='';bal.style.width='';
+  if(!folha){const r=b.getBoundingClientRect(),W=document.documentElement.clientWidth,bw=Math.min(300,W-24);bal.style.width=bw+'px';bal.style.left=Math.max(12,Math.min(r.left+r.width/2-bw/2,W-bw-12))+'px';
+    const h=bal.offsetHeight;let top=r.bottom+8;if(top+h>innerHeight-12&&r.top-8-h>12)top=r.top-8-h;bal.style.top=Math.max(12,top)+'px';}
+  b.setAttribute('aria-expanded','true');b.setAttribute('aria-describedby','dicaBal');DICA_AB={b,fixo};
+  document.addEventListener('pointerdown',dicaFora,true);document.addEventListener('keydown',dicaTecla,true);window.addEventListener('scroll',dicaRola,true);window.addEventListener('resize',dicaRola);}
+function dicaFechar(foco){const a=DICA_AB;clearTimeout(DICA_TM);DICA_AB=null;const bal=document.getElementById('dicaBal');if(bal)bal.hidden=true;
+  document.removeEventListener('pointerdown',dicaFora,true);document.removeEventListener('keydown',dicaTecla,true);window.removeEventListener('scroll',dicaRola,true);window.removeEventListener('resize',dicaRola);
+  if(a){a.b.setAttribute('aria-expanded','false');a.b.removeAttribute('aria-describedby');if(foco&&document.contains(a.b))a.b.focus();}}
+function dicaFora(e){if(!DICA_AB)return;const t=e.target;if(t.closest&&(t.closest('#dicaBal')||t.closest('.dica-bt')===DICA_AB.b))return;dicaFechar();}
+function dicaTecla(e){if(DICA_AB&&e.key==='Escape'){e.stopPropagation();e.preventDefault();dicaFechar(true);}}
+function dicaRola(e){if(!DICA_AB)return;if(e&&e.target&&e.target.closest&&e.target.closest('#dicaBal'))return;dicaFechar();}
 function ddFechar(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));document.removeEventListener('click',ddFora);if(_topAdiado)topFitAgenda();}
 /* Topo em tela média (#76): o título não encolhe. Se as ações não cabem numa linha, em ordem: (1) o caminho perde o meio,
    que repete o título; (2) os botões secundários, do fim para o começo, vão para o "⋯ Mais" da tela (ou um criado aqui);
@@ -15207,16 +15299,37 @@ function merge3(base,mine,theirs){
   if(Array.isArray(mine))return (mine.every(_isRec)&&theirs.every(_isRec))?_mergeArr(base,mine,theirs):_mergeUnion(base,mine,theirs);
   return _mergeObj(base,mine,theirs,_isIdMap(mine)||_isIdMap(theirs));
 }
+/* ===== Falha ao salvar na nuvem: registro (#255) =====
+   Antes, uma gravação que falhava só mostrava "Sem conexão · salvo neste aparelho" e não deixava rastro: não dava para
+   saber se foi rede, tempo esgotado, login vencido ou tamanho. Agora cada falha guarda no aparelho a mensagem e o
+   contexto (tamanho do que ia, tempo, tentativa, rede, aba visível) e vai para app_erros no próximo salvamento que der
+   certo, quando há conexão com certeza. Repetições da mesma falha viram um contador. Nada de dado do restaurante. */
+function salvarFalhaChave(){return 'flow_salvar_falha_'+((ORG&&ORG.id)||'x');}
+function salvarFalhaReg(etapa,err,ms,att,status){try{
+  const e=err||{};
+  const msg='Salvar na nuvem falhou ('+etapa+'): '+String(e.message||e.msg||e||'sem mensagem').slice(0,200)+(e.code?' [código '+e.code+']':'')+(status?' [HTTP '+status+']':'');
+  let kb=null;try{kb=Math.round(JSON.stringify(DB).length/1024);}catch(_){}
+  const c=navigator.connection||{};
+  const det={kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
+  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));}catch(_){}
+  if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;}else f={msg,n:1,primeira:det,ultima:det};
+  localStorage.setItem(salvarFalhaChave(),JSON.stringify(f));}catch(_){}}
+function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
+  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));localStorage.removeItem(salvarFalhaChave());}catch(_){}
+  if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
     let q=sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id);
     if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
-    const {data,error}=await q.select('atualizado_em').maybeSingle();
-    if(error)return 'error';
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);return 'saved';}
+    const t0=performance.now();
+    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+    const {data,error,status}=res;
+    if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
+    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);salvarFalhaEnviar();return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
-    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){return 'error';}
-    if(!cur||!cur.data)return 'error';
+    const t1=performance.now();
+    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
+    if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
     if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
@@ -15224,6 +15337,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     if(typeof normData==='function')normData();
     _mergeHouve=true;                                               // regrava o resultado no próximo giro do laço
   }
+  salvarFalhaReg('conflito','5 mesclagens seguidas sem conseguir gravar',0,5);
   return 'unresolved';
 }
 async function cloudFlush(){
@@ -15235,7 +15349,7 @@ async function cloudFlush(){
       if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
-  }catch(e){setSaveStatus('error');scheduleRetry();}
+  }catch(e){salvarFalhaReg('excecao',e,0,0);setSaveStatus('error');scheduleRetry();}
 }
 function scheduleRetry(){
   SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
@@ -15638,7 +15752,20 @@ async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protoco
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}
     const r=await fetch('versao.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&typeof j.maior==='string'&&/^\d{4}-\d{2}-\d{2}/.test(j.maior)&&j.maior>VER_MAIOR)verAviso();}catch(e){}}
-function verAtualizar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+/* "Atualizar agora" (e quem mais recarrega o app) espera o salvamento terminar (#255): recarregar com gravação pendente
+   deixava a alteração só no aparelho. Se ainda assim não salvou, pergunta antes de recarregar. */
+async function salvarAntesDeSair(maxMs=20000){ // true = nada pendente
+  if(typeof CLOUD==='undefined'||!CLOUD)return true;
+  const t0=Date.now();
+  while(SAVE_STATE==='saving'&&Date.now()-t0<maxMs)await new Promise(r=>setTimeout(r,250));
+  if(SAVE_STATE==='pending'||SAVE_STATE==='error'){try{await saveNow();}catch(e){}}
+  return !['pending','saving','error','conflict'].includes(SAVE_STATE);}
+function verRecarregar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+async function verAtualizar(){
+  if(typeof CLOUD!=='undefined'&&CLOUD&&SAVE_STATE!=='saved'&&SAVE_STATE!=='idle')toast('Salvando antes de atualizar…');
+  if(await salvarAntesDeSair())return verRecarregar();
+  uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
+    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece juntar quando abrir de novo.'},verRecarregar);}
 function verAviso(){if(document.getElementById('verAviso'))return;const d=document.createElement('div');d.id='verAviso';
   d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 24px)';
   d.innerHTML='<span>Saiu uma versão nova do Flow.</span><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="verAtualizar()">Atualizar agora</button><button style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px" onclick="this.parentElement.remove()" aria-label="Depois" title="Depois">×</button>';
