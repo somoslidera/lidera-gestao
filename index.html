@@ -313,6 +313,8 @@ body.dark .rasc-bar{background:rgba(164,138,87,.14);border-color:rgba(164,138,87
 .msel.open .msel-btn svg{transform:rotate(180deg)}
 .msel-pop{display:none;position:absolute;left:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px rgba(15,26,54,.18);z-index:80;flex-direction:column;overflow:hidden}
 .msel.open .msel-pop{display:flex}
+/* #301: barra presa (sticky) cria o próprio contexto de empilhamento; a lista aberta de um filtro dentro dela ficava por baixo da barra presa seguinte (mesmo z-index, a de baixo vence). Enquanto há um .msel.open, quem o contém sobe acima de todas as barras e cabeçalhos presos (2 a 6) e abaixo do topo do painel (40), do menu (50) e dos modais (500). Vale para toda barra presa, sem regra por tela. */
+:is(.thf-barra,.aba-fixa,.dn-subabas-bar,.kpi-sec,.thf-cab,.lc-forn-cab):has(.msel.open){z-index:30!important}
 .msel-head{padding:12px 12px 8px;border-bottom:1px solid var(--line)}
 .msel-head .t{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--soft);font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .msel-head .t a{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--navy);cursor:pointer}
