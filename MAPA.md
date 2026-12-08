@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2620 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2622 símbolos.
 
 ## nucleo
 
@@ -108,17 +108,17 @@ src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:1 ===== Categorias +
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:40 ===== período livre do Financeiro · vale para Lançamentos, Contas a Pagar/Receber e Fluxo
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:98 ===== COMPETÊNCIA × CAIXA
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:114 ===== FISCAL × FINANCEIRO · pagamento definido depois da nota
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:206 ===== BOLETOS · leitura da linha digitável e do código de barras, sem IA e sem serviço externo
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js:213 ===== BOLETOS · leitura da linha digitável e do código de barras, sem IA e sem serviço externo
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: CMV_SUBS_PADRAO:2 CMV_SUBS_ANTIGAS:3 migrarSubsCMV:4 DRE_DEFAULT:18 FORMAS_DEFAULT:33 hojeISO:34 ymOf:35 fmtDataBR:36 ymLabel:37 finRangeAtivo:42 finRange:43 finSetDe:44 finSetAte:45 finLimparPeriodo:46 finAtalho:47 finPeriodoHTML:49
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: finFiltroAtivo:57 finFiltroOk:58 finFiltroBarHTML:59 liqDoPeriodo:66 lancSetFiltro:68 lancSetFiltroData:69 lancLimparFiltro:70 NF_INT_RE:75 nfInterna:76 nfKey:77 nfProximaInterna:78 lmNumerarSemNF:83 nfJaLancada:90 curYM:93 ymNow:94
 src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: ymMinus1:95 grupoTipo:96 lancMes:97 diasSoma:104 mesesSoma:106 liqValor:111 sepAtivo:119 podeFinPagto:120 podeFinNota:121 finSoLanc:122 finTabsPermitidas:123 podeAbrirDre:125 finTabAjustar:126 liqCobr:128 liqExtras:129 liqPagoDe:131
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqExtrasDe:132 liqExtrasTxt:133 pagtoPendentes:134 pagtoNavBadge:139 pagtoPendHTML:140 pagtoDefinirModal:155 pagtoSalvar:162 lmParcCancelar:168 prmSepSet:169 prmSepHTML:170 liqDe:175 liqDoMes:182 liqAtrasadasAntes:192 liqNome:197
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqAgrupar:200 BOL_BANCOS:210 BOL_SEGMENTOS:211 bolDig:212 bolMod10:213 bolMod11Banco:214 bolMod11Arrec:215 bolISO:216 bolVencDoFator:218 bolCodParaLinha:220 bolLinhaParaCod:222 bolLer:225 bolLinhaFmt:242 bolAcharNoTexto:245 BOL_ITF:252
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolITFModulos:253 bolITFSvg:254 BOL_BUCKET:261 bolMapa:264 bolPode:265 bolNuvem:266 bolChaveG:267 bolDeG:268 bolDeConta:270 bolAlvoG:271 bolAlvoConta:272 bolAlvoRasc:273 bolAlvoRec:274 bolAlvoInfo:278 bolLimpaVazio:281 bolNomeRec:282
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolOndeEsta:284 bolTam:285 bolH:286 bolSelo:288 bolConfere:290 bolSecHTML:294 bolSecRender:327 viewFinanceiroSoLista:328 bolMsg:330 bolInput:331 bolAplicar:336 bolRemoverLinha:342 bolCopiarTxt:343 bolCopiar:345 bolAmpliar:346
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolAmpliarFechar:351 bolB64Blob:353 bolAnexar:354 bolAbrirAnexo:378 bolRemoverAnexo:383 bolScript:388 bolDetector:389 bolDetectar:393 bolCanvasDe:395 bolImgDe:397 bolLerImagem:398 bolLerPdf:400 bolLerArquivo:409 bolLerDeArquivo:410
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolCamera:413 bolCamMsg:425 bolCamAbrir:426 bolCamLuz:447 bolCamZoom:448 bolCamFoto:449 bolCamFechar:451 bolGruposAbertos:453 bolDias:454 bolCandidatos:455 bolBuscarModal:461 bolBuscaInput:475 bolBuscaLer:478 bolBuscaMostrar:479
-src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolIrPara:490 bolGravarEm:491 bolBuscaVincular:492 bolBuscaAvulsa:499 bolSecG:504
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqExtrasDe:132 liqExtrasTxt:133 pagtoPendentes:134 pagtoNavBadge:139 pagtoPendHTML:140 pagtoDefinirModal:155 pagtoSalvar:162 lmParcCopia:170 lmParcGuardar:171 lmParcCancelar:172 prmSepSet:176 prmSepHTML:177 liqDe:182 liqDoMes:189
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: liqAtrasadasAntes:199 liqNome:204 liqAgrupar:207 BOL_BANCOS:217 BOL_SEGMENTOS:218 bolDig:219 bolMod10:220 bolMod11Banco:221 bolMod11Arrec:222 bolISO:223 bolVencDoFator:225 bolCodParaLinha:227 bolLinhaParaCod:229 bolLer:232 bolLinhaFmt:249
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolAcharNoTexto:252 BOL_ITF:259 bolITFModulos:260 bolITFSvg:261 BOL_BUCKET:268 bolMapa:271 bolPode:272 bolNuvem:273 bolChaveG:274 bolDeG:275 bolDeConta:277 bolAlvoG:278 bolAlvoConta:279 bolAlvoRasc:280 bolAlvoRec:281 bolAlvoInfo:285
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolLimpaVazio:288 bolNomeRec:289 bolOndeEsta:291 bolTam:292 bolH:293 bolSelo:295 bolConfere:297 bolSecHTML:301 bolSecRender:334 viewFinanceiroSoLista:335 bolMsg:337 bolInput:338 bolAplicar:343 bolRemoverLinha:349 bolCopiarTxt:350
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolCopiar:352 bolAmpliar:353 bolAmpliarFechar:358 bolB64Blob:360 bolAnexar:361 bolAbrirAnexo:385 bolRemoverAnexo:390 bolScript:395 bolDetector:396 bolDetectar:400 bolCanvasDe:402 bolImgDe:404 bolLerImagem:405 bolLerPdf:407
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolLerArquivo:416 bolLerDeArquivo:417 bolCamera:420 bolCamMsg:432 bolCamAbrir:433 bolCamLuz:454 bolCamZoom:455 bolCamFoto:456 bolCamFechar:458 bolGruposAbertos:460 bolDias:461 bolCandidatos:462 bolBuscarModal:468 bolBuscaInput:482
+src/js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js: bolBuscaLer:485 bolBuscaMostrar:486 bolIrPara:497 bolGravarEm:498 bolBuscaVincular:499 bolBuscaAvulsa:506 bolSecG:511
 src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:1 ===== Detalhe da parcela / boleto: de Contas a Pagar/Receber, clicar na parcela mostra vencimen…
 src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:27 ===== CNPJ do beneficiário e pagamento em lote pelo DDA
 src/js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js:121 ===== Baixa com a forma e a data reais

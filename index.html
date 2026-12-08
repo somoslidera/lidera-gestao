@@ -7053,7 +7053,14 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
   itens.forEach((l,k)=>{const row=lancDraft[k];l.forma=r.forma||'';if((r.obsPagto||'').trim())l.obsPagto=r.obsPagto.trim();else delete l.obsPagto;delete l.pagtoPendente;l.pagtoDefinidoEm=hojeISO();l.pagtoPor=quemSou();
     if(row.parcelasLista&&row.parcelasLista.length)l.liquidacoes=row.parcelasLista.map(x=>Object.assign({data:x.data,valor:+x.valor||0,pago:false},liqExtrasDe(x)));else delete l.liquidacoes;});
   lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();viewFinanceiro();pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x':'à vista'));}
-function lmParcCancelar(i){if(lmParcPagto){lmParcPagto=null;lmNotaRow=null;lancDraft=[];closeModal();return;}lmParcFechar(i);}
+/* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
+let lmParcSnap=null;
+function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}
+function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas}:null;}
+function lmParcCancelar(i){if(lmParcPagto){lmParcPagto=null;lmNotaRow=null;lancDraft=[];lmParcSnap=null;closeModal();return;}
+  if(i<0)lmNotaRow=null;   // a nota inteira é uma linha virtual: nada foi aplicado aos itens ainda
+  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;}}
+  lmParcSnap=null;lancarModal(true);}
 function prmSepSet(v){DB.fin=DB.fin||{};DB.fin.sepFiscalFin=!!v;save();viewFinanceiro();toast(v?'Fiscal e financeiro separados: a nota pode ser lançada sem pagamento':'Uma pessoa lança nota e pagamento juntos');}
 function prmSepHTML(){const on=sepAtivo();return `<div class="card card-pad" style="max-width:820px;margin-top:14px">
     <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Quem define o pagamento</div><div class="desc">Para restaurantes com uma pessoa no fiscal e outra no financeiro.</div></div></div>
@@ -8364,7 +8371,7 @@ function lmParcelasModal(i){const r=lmRow(i);if(!r)return;
   const total=lmTotalLinha(r);
   if(!(total>0))return toast('Informe o valor da linha antes de parcelar');
   if(!r.parcelasLista||!r.parcelasLista.length)r.parcelasLista=[];
-  lmParcRender(i);}
+  lmParcGuardar(i);lmParcRender(i);}
 function lmParcGerar(i,n,intervalo){const r=lmRow(i);if(!r)return; // 'M' = mesmo dia do mês seguinte; número = dias corridos
   r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
 function lmParcGerarSel(i){const n=parseInt(($('#pc_n')||{}).value)||0;
@@ -8429,7 +8436,7 @@ function lmParcFechar(i){const r=lmRow(i);const lista=r.parcelasLista||[];
     return toast('A soma das parcelas ('+fmtBRL(soma)+') não bate com o valor da linha ('+fmtBRL(total)+')');
   if(lista.some(x=>!x.data))return toast('Toda parcela precisa de uma data de vencimento');
   {const _p=lista.find(x=>dataForaDoComum(x.data,3000,400));if(_p)return toast('Parcela com vencimento em '+fmtDataBR(_p.data)+': confira o ano antes de continuar.',6000);}
-  r.parcelas=lista.length||1;
+  r.parcelas=lista.length||1;lmParcSnap=null;
   if(lmParcPagto)return pagtoSalvar(lista);
   if(i<0)lmNotaAplicarParcelas(lista);
   lancarModal(true);}
