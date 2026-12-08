@@ -8460,7 +8460,7 @@ function nfeInboxRender(){const el=$('#nfeInbox');if(!el||!NFE_CACHE)return;cons
   const ab=NFE_CACHE.filter(n=>['nova','resumo','cancelada'].includes(n.status));
   const novas=ab.filter(n=>n.status==='nova'),resumos=ab.filter(n=>n.status==='resumo'),canc=ab.filter(n=>n.status==='cancelada');
   const feitas=NFE_CACHE.filter(n=>n.status==='lancada'||n.status==='ignorada').slice(0,8);
-  if(!ab.length&&!feitas.length){el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:700">📨 Notas recebidas da Sefaz</div><div class="gp-mini">Nenhuma nota nova. A Sefaz é consultada de hora em hora.</div></div><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button></div>`;return;}
+  if(!ab.length&&!feitas.length){el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-weight:700">📨 Notas recebidas da Sefaz</div><div class="gp-mini">Nenhuma nota nova. A Sefaz é consultada de hora em hora.</div></div><button class="btn btn-ghost btn-sm" onclick="nfeSync()" title="A Sefaz é consultada sozinha a cada 15 min. Aqui você vê a última consulta e recarrega a lista.">⟳ Atualizar</button></div>`;return;}
   const linha=n=>{const dup=n.status==='nova'&&(nfeChaveLancada(n.chave)||nfJaLancada(n.nnf,n.fornecedor));const dias=n.dhEmi?Math.max(0,Math.round((new Date(h+'T12:00:00')-new Date(String(n.dhEmi).slice(0,10)+'T12:00:00'))/86400000)):0;
     const st=n.status==='resumo'?'<span class="tag tag-gray" title="A Sefaz ainda não liberou o XML completo. A ciência da operação é registrada automaticamente e o XML chega na próxima hora.">aguardando XML</span>':n.status==='cancelada'?'<span class="tag tag-red">cancelada pelo fornecedor</span>':dup?'<span class="tag tag-amber" title="Já existe lançamento com este número de NF e fornecedor">já lançada?</span>':(dias>3?'<span class="tag tag-amber">há '+dias+' dias</span>':'');
     const tpTag=n.tipoNota==='bonif'?' <span class="tag tag-green" title="Natureza da operação: '+esc(n.natOp||'')+'. Entra no estoque sem custo, fora do DRE e do caixa">bonificação</span>':n.tipoNota==='troca'?' <span class="tag tag-gray" title="Natureza da operação: '+esc(n.natOp||'')+'">troca</span>':(n.semPagto&&n.status==='nova'?' <span class="tag tag-gray" title="Nota sem pagamento e sem boleto. Pode ser bonificação, troca ou remessa">sem pagamento</span>':'');
@@ -8474,11 +8474,16 @@ function nfeInboxRender(){const el=$('#nfeInbox');if(!el||!NFE_CACHE)return;cons
   const tot=novas.filter(n=>!n.tipoNota).reduce((s,n)=>s+(+n.valor||0),0);
   el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
       <div><div style="font-weight:700">📨 Notas recebidas da Sefaz <span class="tag tag-gold" style="font-size:9px;letter-spacing:.3px">${novas.length} para revisar · ${fmtBRL(tot)}</span></div><div class="gp-mini">Chegam sozinhas de hora em hora. Nada entra nos lançamentos sem alguém revisar itens, quantidades e o vínculo com o cadastro.${resumos.length?' <b>'+resumos.length+'</b> aguardando o XML completo.':''}</div></div>
-      <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button>${feitas.length?`<button class="btn btn-ghost btn-sm" onclick="nfeHistoricoModal()">Histórico</button>`:''}</div></div>
+      <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="nfeSync()" title="A Sefaz é consultada sozinha a cada 15 min. Aqui você vê a última consulta e recarrega a lista.">⟳ Atualizar</button>${feitas.length?`<button class="btn btn-ghost btn-sm" onclick="nfeHistoricoModal()">Histórico</button>`:''}</div></div>
     ${ab.length?ab.sort((a,b)=>String(b.dhEmi||'').localeCompare(String(a.dhEmi||''))).map(linha).join(''):'<div class="gp-mini" style="padding:6px 0">Nenhuma nota nova para revisar.</div>'}`;}
 function nfeNavBadge(){lancAbaBadge();navSubAtualiza();}   // o número fica no subitem Lançamentos do menu (navContadores, #135)
-async function nfeSync(){toast('Consultando a Sefaz…');const r=await chamarFn('nfe-sync',{acao:'sync',orgId:ORG.id});const d=r.data||{};
-  if(!d.ok)return toast('Sefaz: '+(d.erro||'falha'),8000);if(d.pulado)toast(d.pulado,7000);else toast('Sefaz '+d.cStat+' · '+(d.novas||0)+' nota(s) nova(s)'+(d.resumos?' · '+d.resumos+' resumo(s)':'')+(d.canceladas?' · '+d.canceladas+' cancelada(s)':''),8000);
+async function nfeSync(){   // a Edge Function não fecha TLS com a Sefaz nacional (renegociação, rustls): quem consulta é a automação, a cada 15 min. O botão só mostra a última consulta e recarrega a caixa.
+  toast('Atualizando…');const r=await chamarFn('nfe-sync',{acao:'status',orgId:ORG.id});const d=r.data||{};const c=d.cfg;
+  if(!d.ok)return toast('Não foi possível ler a consulta à Sefaz: '+(d.erro||r.status||'falha'),8000);
+  if(!c)return toast('A consulta à Sefaz ainda não está configurada para esta empresa.',8000);
+  if(!c.ativo)return toast('A consulta à Sefaz está desligada para esta empresa.',8000);
+  const ult=c.log&&c.log[0];const q=c.ultimo_sync?'Última consulta há '+notifQuando(c.ultimo_sync):'Ainda sem consulta registrada';
+  toast(q+(ult?' · Sefaz '+ult.cStat+' '+(ult.xMotivo||'')+(ult.novas?' · '+ult.novas+' nota(s) nova(s)':''):'')+(c.ultimo_erro?' · erro: '+c.ultimo_erro:'')+'. A Sefaz é consultada sozinha a cada 15 min.',9000);
   nfeInboxCarregar();const st=$('#nfe_status');if(st)nfeCarregarStatus();}
 async function nfeIgnorar(chave,motivoFixo){const motivo=motivoFixo||prompt('Motivo para ignorar esta nota (ex.: equipamento, nota de terceiro, devolução):');if(motivo==null)return;
   const r=await chamarFn('nfe-sync',{acao:'ignorar',orgId:ORG.id,chave,motivo});if(!r.data||!r.data.ok)return toast('Não foi possível: '+((r.data&&r.data.erro)||'falha'));toast('Nota ignorada');nfeInboxCarregar();}
@@ -8521,7 +8526,7 @@ async function nfeRevisar(chave){lancarModal();lmLoading(true,'Abrindo a nota da
 function nfeCardHTML(){if(!(typeof sb!=='undefined'&&sb&&CLOUD&&ORG))return '';setTimeout(nfeCarregarStatus,60);
   return `<div class="card card-pad" style="grid-column:1/-1">
     <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Notas fiscais da Sefaz · caixa de entrada</div><div class="desc">Com o certificado digital (e-CNPJ A1) o Flow consulta a Sefaz de hora em hora e recebe as notas emitidas contra o restaurante. Elas aparecem em Financeiro › Lançamentos para alguém do fiscal revisar e lançar. Nada entra sozinho.</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="nfeSync()">⟳ Consultar agora</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="nfeSync()" title="A Sefaz é consultada sozinha a cada 15 min. Aqui você vê a última consulta e recarrega a lista.">⟳ Atualizar</button></div></div>
     <div id="nfe_status" class="gp-mini" style="margin-bottom:10px">Consultando…</div>
     <div class="grid-2">
       <div class="field"><label>CNPJ do restaurante</label><input class="input" id="nfe_cnpj" placeholder="00.000.000/0000-00" value="${esc((DB.conta&&DB.conta.cnpj)||'')}"></div>
@@ -8548,7 +8553,7 @@ function nfeLerArquivo(inp){return new Promise(res=>{const f=inp&&inp.files&&inp
 async function nfeSalvar(){const body={acao:'config',orgId:ORG.id,cnpj:($('#nfe_cnpj').value||'').replace(/\D/g,''),cuf_autor:parseInt($('#nfe_uf').value)||26,ciencia_auto:!!$('#nfe_ciencia').checked};
   const cert=await nfeLerArquivo($('#nfe_cert')),key=await nfeLerArquivo($('#nfe_key'));if(cert)body.cert_pem=cert;if(key)body.key_pem=key;
   toast('Salvando…');const r=await chamarFn('nfe-sync',body);if(!r.data||!r.data.ok)return toast('Sefaz: '+((r.data&&r.data.erro)||'falha'),8000);
-  DB.fin.nfeSefaz=true;save();if($('#nfe_cert'))$('#nfe_cert').value='';if($('#nfe_key'))$('#nfe_key').value='';toast('Integração salva. Clique em "Consultar agora" para a primeira leitura.',6000);nfeCarregarStatus();}
+  DB.fin.nfeSefaz=true;save();if($('#nfe_cert'))$('#nfe_cert').value='';if($('#nfe_key'))$('#nfe_key').value='';toast('Integração salva. A primeira consulta à Sefaz acontece sozinha em até 15 min.',6000);nfeCarregarStatus();}
 async function nfeLigar(on){const r=await chamarFn('nfe-sync',{acao:on?'ligar':'desligar',orgId:ORG.id});if(!r.data||!r.data.ok)return toast('Sefaz: '+((r.data&&r.data.erro)||'falha'),7000);DB.fin.nfeSefaz=!!on;save();toast(on?'Consulta à Sefaz ligada':'Consulta à Sefaz desligada');nfeCarregarStatus();}
 /* ----- Editar a nota inteira (todos os lançamentos da mesma NF + fornecedor) ----- */
 function notaItens(nfe,fornecedor){const k=nfKey(nfe);if(!k)return [];const f=(fornecedor||'').trim().toLowerCase();
@@ -15171,16 +15176,37 @@ function merge3(base,mine,theirs){
   if(Array.isArray(mine))return (mine.every(_isRec)&&theirs.every(_isRec))?_mergeArr(base,mine,theirs):_mergeUnion(base,mine,theirs);
   return _mergeObj(base,mine,theirs,_isIdMap(mine)||_isIdMap(theirs));
 }
+/* ===== Falha ao salvar na nuvem: registro (#255) =====
+   Antes, uma gravação que falhava só mostrava "Sem conexão · salvo neste aparelho" e não deixava rastro: não dava para
+   saber se foi rede, tempo esgotado, login vencido ou tamanho. Agora cada falha guarda no aparelho a mensagem e o
+   contexto (tamanho do que ia, tempo, tentativa, rede, aba visível) e vai para app_erros no próximo salvamento que der
+   certo, quando há conexão com certeza. Repetições da mesma falha viram um contador. Nada de dado do restaurante. */
+function salvarFalhaChave(){return 'flow_salvar_falha_'+((ORG&&ORG.id)||'x');}
+function salvarFalhaReg(etapa,err,ms,att,status){try{
+  const e=err||{};
+  const msg='Salvar na nuvem falhou ('+etapa+'): '+String(e.message||e.msg||e||'sem mensagem').slice(0,200)+(e.code?' [código '+e.code+']':'')+(status?' [HTTP '+status+']':'');
+  let kb=null;try{kb=Math.round(JSON.stringify(DB).length/1024);}catch(_){}
+  const c=navigator.connection||{};
+  const det={kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
+  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));}catch(_){}
+  if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;}else f={msg,n:1,primeira:det,ultima:det};
+  localStorage.setItem(salvarFalhaChave(),JSON.stringify(f));}catch(_){}}
+function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
+  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));localStorage.removeItem(salvarFalhaChave());}catch(_){}
+  if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
     let q=sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id);
     if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
-    const {data,error}=await q.select('atualizado_em').maybeSingle();
-    if(error)return 'error';
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);return 'saved';}
+    const t0=performance.now();
+    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+    const {data,error,status}=res;
+    if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
+    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);salvarFalhaEnviar();return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
-    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){return 'error';}
-    if(!cur||!cur.data)return 'error';
+    const t1=performance.now();
+    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
+    if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
     if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
@@ -15188,6 +15214,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     if(typeof normData==='function')normData();
     _mergeHouve=true;                                               // regrava o resultado no próximo giro do laço
   }
+  salvarFalhaReg('conflito','5 mesclagens seguidas sem conseguir gravar',0,5);
   return 'unresolved';
 }
 async function cloudFlush(){
@@ -15199,7 +15226,7 @@ async function cloudFlush(){
       if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
-  }catch(e){setSaveStatus('error');scheduleRetry();}
+  }catch(e){salvarFalhaReg('excecao',e,0,0);setSaveStatus('error');scheduleRetry();}
 }
 function scheduleRetry(){
   SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
@@ -15602,7 +15629,20 @@ async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protoco
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}
     const r=await fetch('versao.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&typeof j.maior==='string'&&/^\d{4}-\d{2}-\d{2}/.test(j.maior)&&j.maior>VER_MAIOR)verAviso();}catch(e){}}
-function verAtualizar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+/* "Atualizar agora" (e quem mais recarrega o app) espera o salvamento terminar (#255): recarregar com gravação pendente
+   deixava a alteração só no aparelho. Se ainda assim não salvou, pergunta antes de recarregar. */
+async function salvarAntesDeSair(maxMs=20000){ // true = nada pendente
+  if(typeof CLOUD==='undefined'||!CLOUD)return true;
+  const t0=Date.now();
+  while(SAVE_STATE==='saving'&&Date.now()-t0<maxMs)await new Promise(r=>setTimeout(r,250));
+  if(SAVE_STATE==='pending'||SAVE_STATE==='error'){try{await saveNow();}catch(e){}}
+  return !['pending','saving','error','conflict'].includes(SAVE_STATE);}
+function verRecarregar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+async function verAtualizar(){
+  if(typeof CLOUD!=='undefined'&&CLOUD&&SAVE_STATE!=='saved'&&SAVE_STATE!=='idle')toast('Salvando antes de atualizar…');
+  if(await salvarAntesDeSair())return verRecarregar();
+  uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
+    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece juntar quando abrir de novo.'},verRecarregar);}
 function verAviso(){if(document.getElementById('verAviso'))return;const d=document.createElement('div');d.id='verAviso';
   d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 24px)';
   d.innerHTML='<span>Saiu uma versão nova do Flow.</span><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="verAtualizar()">Atualizar agora</button><button style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px" onclick="this.parentElement.remove()" aria-label="Depois" title="Depois">×</button>';
