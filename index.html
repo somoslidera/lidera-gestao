@@ -15171,16 +15171,37 @@ function merge3(base,mine,theirs){
   if(Array.isArray(mine))return (mine.every(_isRec)&&theirs.every(_isRec))?_mergeArr(base,mine,theirs):_mergeUnion(base,mine,theirs);
   return _mergeObj(base,mine,theirs,_isIdMap(mine)||_isIdMap(theirs));
 }
+/* ===== Falha ao salvar na nuvem: registro (#255) =====
+   Antes, uma gravação que falhava só mostrava "Sem conexão · salvo neste aparelho" e não deixava rastro: não dava para
+   saber se foi rede, tempo esgotado, login vencido ou tamanho. Agora cada falha guarda no aparelho a mensagem e o
+   contexto (tamanho do que ia, tempo, tentativa, rede, aba visível) e vai para app_erros no próximo salvamento que der
+   certo, quando há conexão com certeza. Repetições da mesma falha viram um contador. Nada de dado do restaurante. */
+function salvarFalhaChave(){return 'flow_salvar_falha_'+((ORG&&ORG.id)||'x');}
+function salvarFalhaReg(etapa,err,ms,att,status){try{
+  const e=err||{};
+  const msg='Salvar na nuvem falhou ('+etapa+'): '+String(e.message||e.msg||e||'sem mensagem').slice(0,200)+(e.code?' [código '+e.code+']':'')+(status?' [HTTP '+status+']':'');
+  let kb=null;try{kb=Math.round(JSON.stringify(DB).length/1024);}catch(_){}
+  const c=navigator.connection||{};
+  const det={kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
+  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));}catch(_){}
+  if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;}else f={msg,n:1,primeira:det,ultima:det};
+  localStorage.setItem(salvarFalhaChave(),JSON.stringify(f));}catch(_){}}
+function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
+  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));localStorage.removeItem(salvarFalhaChave());}catch(_){}
+  if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
     let q=sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id);
     if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
-    const {data,error}=await q.select('atualizado_em').maybeSingle();
-    if(error)return 'error';
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);return 'saved';}
+    const t0=performance.now();
+    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+    const {data,error,status}=res;
+    if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
+    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);salvarFalhaEnviar();return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
-    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){return 'error';}
-    if(!cur||!cur.data)return 'error';
+    const t1=performance.now();
+    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
+    if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
     if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
@@ -15188,6 +15209,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     if(typeof normData==='function')normData();
     _mergeHouve=true;                                               // regrava o resultado no próximo giro do laço
   }
+  salvarFalhaReg('conflito','5 mesclagens seguidas sem conseguir gravar',0,5);
   return 'unresolved';
 }
 async function cloudFlush(){
@@ -15199,7 +15221,7 @@ async function cloudFlush(){
       if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
-  }catch(e){setSaveStatus('error');scheduleRetry();}
+  }catch(e){salvarFalhaReg('excecao',e,0,0);setSaveStatus('error');scheduleRetry();}
 }
 function scheduleRetry(){
   SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
@@ -15602,7 +15624,20 @@ async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protoco
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}
     const r=await fetch('versao.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j&&typeof j.maior==='string'&&/^\d{4}-\d{2}-\d{2}/.test(j.maior)&&j.maior>VER_MAIOR)verAviso();}catch(e){}}
-function verAtualizar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+/* "Atualizar agora" (e quem mais recarrega o app) espera o salvamento terminar (#255): recarregar com gravação pendente
+   deixava a alteração só no aparelho. Se ainda assim não salvou, pergunta antes de recarregar. */
+async function salvarAntesDeSair(maxMs=20000){ // true = nada pendente
+  if(typeof CLOUD==='undefined'||!CLOUD)return true;
+  const t0=Date.now();
+  while(SAVE_STATE==='saving'&&Date.now()-t0<maxMs)await new Promise(r=>setTimeout(r,250));
+  if(SAVE_STATE==='pending'||SAVE_STATE==='error'){try{await saveNow();}catch(e){}}
+  return !['pending','saving','error','conflict'].includes(SAVE_STATE);}
+function verRecarregar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+async function verAtualizar(){
+  if(typeof CLOUD!=='undefined'&&CLOUD&&SAVE_STATE!=='saved'&&SAVE_STATE!=='idle')toast('Salvando antes de atualizar…');
+  if(await salvarAntesDeSair())return verRecarregar();
+  uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
+    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece juntar quando abrir de novo.'},verRecarregar);}
 function verAviso(){if(document.getElementById('verAviso'))return;const d=document.createElement('div');d.id='verAviso';
   d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 24px)';
   d.innerHTML='<span>Saiu uma versão nova do Flow.</span><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="verAtualizar()">Atualizar agora</button><button style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px" onclick="this.parentElement.remove()" aria-label="Depois" title="Depois">×</button>';
