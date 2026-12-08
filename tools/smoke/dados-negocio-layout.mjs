@@ -1,7 +1,8 @@
-// Teste do layout de Configurações → Dados do negócio (#108): seções recolhidas com resumo do que está preenchido (sem
-// aviso nem obrigação), índice lateral fixo no computador e seletor "Ir para a seção" no celular, "Abrir todas", campos
-// de valor em 3 por linha no computador e 1 por linha no celular, e o Salvar por seção continua valendo.
-// Sem rolagem lateral e sem erro de JS, em 1280 e 390 px.
+// Teste do layout de Configurações → Dados do negócio (#108, padrão de configurações): lista de seções ao lado no computador
+// (a ativa com fundo) e subabas presas no topo no celular; um cartão por seção, com título, descrição de uma linha, campos e
+// rodapé com a dica à esquerda e o Salvar à direita (desligado enquanto nada mudou); a logo num cartão próprio, com a imagem à
+// direita e menu Trocar/Remover; campos de valor 3 por linha no computador e 1 no celular. Sem rolagem lateral e sem erro de JS,
+// em 1280 e 390 px.
 //
 //   python3 ../preview_build.py && node dados-negocio-layout.mjs
 import { chromium } from "playwright";
@@ -60,66 +61,74 @@ async function pagina(largura, url) {
   const rot = `${largura}${url ? " base vazia" : ""}`;
   const s = await abrir(largura, url); const { pag } = s;
   await pag.evaluate(() => dnAbrir()); await pag.waitForTimeout(400);
-  const e = await pag.evaluate(() => ({
-    n: document.querySelectorAll("#view .dn-sec").length,
-    abertas: document.querySelectorAll("#view .dn-sec.dn-aberta").length,
-    corpoVisivel: [...document.querySelectorAll("#view .dn-corpo")].filter((c) => c.offsetParent !== null).length,
-    resumos: [...document.querySelectorAll("#view [data-dn-res]")].map((r) => r.textContent),
-    pontos: document.querySelectorAll("#view .dn-sec .dn-pt.on").length,
-    obrigacao: /obrigat[óo]ri[ao]s?:|preencha agora|faltam/i.test(document.getElementById("dn_page").textContent.replace("nada aqui é obrigatório", "")),
-  }));
-  checa(e.n === 16 && e.abertas === 0 && e.corpoVisivel === 0, `${rot}: seções deviam vir recolhidas (${JSON.stringify({ n: e.n, abertas: e.abertas, vis: e.corpoVisivel })})`);
-  checa(e.resumos.length === 16 && e.resumos.every((t) => /^(Nada preenchido|\d+ (item|itens|preenchidos?))$/.test(t)), `${rot}: resumo de cada seção (${JSON.stringify(e.resumos)})`);
-  checa(!e.obrigacao, `${rot}: a página cobra preenchimento`);
-  if (url) checa(e.resumos.filter((t) => t === "Nada preenchido").length >= 8, `${rot}: base vazia devia mostrar "Nada preenchido" (${JSON.stringify(e.resumos)})`);
-  else checa(e.pontos >= 10, `${rot}: demo devia ter seções preenchidas (${e.pontos})`);
+  const rail = await vis(pag, ".dn-rail"), abas = await vis(pag, ".dn-subabas");
 
-  // navegação: índice lateral no computador, seletor no celular
-  const rail = await vis(pag, ".dn-rail"), sel = await vis(pag, "#dn_ir");
-  if (cel(largura)) checa(!rail && sel, `${rot}: celular devia ter só o seletor (rail=${rail} sel=${sel})`);
-  else if (!url) checa(rail && !sel, `${rot}: computador devia ter o índice lateral e não o seletor (rail=${rail} sel=${sel})`);
-  if (rail) {
-    const r = await pag.locator(".dn-rail").boundingBox(); const m = await pag.locator(".dn-main").boundingBox();
-    checa(r.x + r.width <= m.x + 1, `${rot}: índice lateral por cima das seções`);
-    await pag.locator('[data-dn-rail="veiculos"]').click(); await pag.waitForTimeout(300);
-    const ir = await pag.evaluate(() => { const b = document.getElementById("dn_veiculos"), r = b.getBoundingClientRect(); return { aberta: b.classList.contains("dn-aberta"), topo: r.top >= -2 && r.top < innerHeight / 2 }; });
-    checa(ir.aberta && ir.topo, `${rot}: o índice não abriu e levou a Veículos (${JSON.stringify(ir)})`);
+  // um cartão por vez, com título forte e descrição de uma linha
+  const e = await pag.evaluate(() => {
+    const vis = [...document.querySelectorAll("#view .dn-card")].filter((c) => c.offsetParent !== null);
+    const sec = vis.find((c) => c.dataset.dnId);
+    const d = sec && sec.querySelector(".dn-desc");
+    return { n: document.querySelectorAll("#view .dn-sec").length, visiveis: vis.length, ativa: sec && sec.dataset.dnId, titulo: sec && sec.querySelector(".dn-ttl").textContent, descLinha: !!d && d.scrollHeight <= d.clientHeight + 2 && d.getBoundingClientRect().height < 24,
+      peso: sec ? +getComputedStyle(sec.querySelector(".dn-ttl")).fontWeight : 0, serifa: [...document.querySelectorAll("#dn_page *")].some((x) => /serif/i.test(getComputedStyle(x).fontFamily) && !/sans-serif|Inter/i.test(getComputedStyle(x).fontFamily)),
+      obrigacao: /preencha agora|faltam|obrigat[óo]rio:/i.test(document.getElementById("dn_page").textContent) };
+  });
+  checa(e.n === 16 && e.visiveis === 1 && e.ativa === "seus-dados" && e.titulo === "Seus dados", `${rot}: devia abrir um cartão só, o primeiro (${JSON.stringify(e)})`);
+  checa(e.descLinha && e.peso >= 600, `${rot}: descrição em mais de uma linha ou título fraco (${JSON.stringify(e)})`);
+  checa(!e.serifa && !e.obrigacao, `${rot}: fonte com serifa ou texto de cobrança (${JSON.stringify(e)})`);
+
+  // navegação: lista vertical com a ativa destacada no computador; subabas presas no topo no celular
+  if (cel(largura)) {
+    checa(abas && !rail, `${rot}: celular devia ter só as subabas (rail=${rail} abas=${abas})`);
+    checa(await pag.evaluate(() => !!document.querySelector(".dn-subabas.pill-filter.subabas") && document.querySelector(".dn-subabas button.on").dataset.aba === "seus-dados"), `${rot}: subabas do Flow sem a ativa`);
   } else {
-    await pag.selectOption("#dn_ir", "veiculos"); await pag.waitForTimeout(300);
-    checa(await pag.evaluate(() => document.getElementById("dn_veiculos").classList.contains("dn-aberta")), `${rot}: o seletor não abriu Veículos`);
+    checa(rail && !abas, `${rot}: computador devia ter a lista ao lado e não as subabas (rail=${rail} abas=${abas})`);
+    const lado = await pag.evaluate(() => { const r = document.querySelector(".dn-rail").getBoundingClientRect(), m = document.querySelector(".dn-main").getBoundingClientRect(), on = document.querySelector(".dn-rail a.on");
+      return { ladoEsq: r.right <= m.left + 1, largura: Math.round(m.width), fundo: getComputedStyle(on).backgroundColor, ativa: on.dataset.dnRail, vertical: new Set([...document.querySelectorAll(".dn-rail a")].map((a) => Math.round(a.getBoundingClientRect().left))).size === 1 }; });
+    checa(lado.ladoEsq && lado.largura <= 881 && lado.fundo !== "rgba(0, 0, 0, 0)" && lado.ativa === "seus-dados" && lado.vertical, `${rot}: lista ao lado (${JSON.stringify(lado)})`);
   }
+  // trocar de seção troca o cartão e o destaque
+  const troca = async (id) => { if (rail) await pag.locator(`.dn-rail a[data-dn-rail="${id}"]`).click(); else await pag.locator(`.dn-subabas button[data-aba="${id}"]`).click(); await pag.waitForTimeout(250); };
+  await troca("utilidades");
+  const t = await pag.evaluate((rail) => ({ vis: [...document.querySelectorAll("#view .dn-card")].filter((c) => c.offsetParent !== null).map((c) => c.dataset.dnId || "logo"), on: rail ? document.querySelector(".dn-rail a.on").dataset.dnRail : document.querySelector(".dn-subabas button.on").dataset.aba }), rail);
+  checa(JSON.stringify(t.vis) === '["utilidades"]' && t.on === "utilidades", `${rot}: trocar de seção (${JSON.stringify(t)})`);
 
-  // abrir/recolher pelo cabeçalho; só uma seção abre
-  await pag.locator("#dn_utilidades .dn-head").click(); await pag.waitForTimeout(200);
-  checa(await pag.evaluate(() => { const h = document.querySelector("#dn_utilidades .dn-head"); return h.getAttribute("aria-expanded") === "true" && document.querySelector("#dn_utilidades .dn-corpo").offsetParent !== null; }), `${rot}: o cabeçalho não abriu Utilidades`);
   // campos de valor: 3 por linha no computador, 1 no celular
   const tops = await pag.evaluate(() => [...document.querySelectorAll("#dn_utilidades .dn-body .field")].map((f) => Math.round(f.getBoundingClientRect().top)));
-  const porLinha = tops.filter((t) => t === tops[0]).length;
-  const esperado = cel(largura) ? 1 : (await vis(pag, ".dn-rail") ? 3 : 2);
-  checa(tops.length === 6 && porLinha >= esperado && (cel(largura) ? porLinha === 1 : true), `${rot}: campos de Utilidades por linha = ${porLinha}, esperado ${esperado} (${tops})`);
-  await pag.locator("#dn_utilidades .dn-head").click(); await pag.waitForTimeout(200);
-  checa(await pag.evaluate(() => document.querySelector("#dn_utilidades .dn-corpo").offsetParent === null), `${rot}: o segundo clique não recolheu Utilidades`);
+  const porLinha = tops.filter((x) => x === tops[0]).length;
+  checa(tops.length === 6 && (cel(largura) ? porLinha === 1 : porLinha === 3), `${rot}: campos de Utilidades por linha = ${porLinha} (${tops})`);
 
-  // editar marca "Não salvo" no cabeçalho e no índice; Salvar limpa; o resumo acompanha
+  // rodapé do cartão: dica à esquerda, Salvar à direita, linha separando; desligado enquanto nada mudou
+  const rod = await pag.evaluate(() => { const c = document.getElementById("dn_utilidades"), r = c.querySelector(".dn-rod"), d = r.querySelector(".dn-dica"), b = r.querySelector("[data-dn-salvar]"), rb = r.getBoundingClientRect(), bb = b.getBoundingClientRect(), db = d.getBoundingClientRect();
+    return { dica: d.textContent.trim(), borda: getComputedStyle(r).borderTopWidth, esq: db.left < bb.left, dir: bb.right > rb.right - 40, off: b.disabled, fimDoCartao: Math.abs(rb.bottom - c.getBoundingClientRect().bottom) < 2 }; });
+  checa(rod.dica && rod.dica.length <= 80 && rod.borda !== "0px" && rod.esq && rod.dir && rod.off && rod.fimDoCartao, `${rot}: rodapé do cartão (${JSON.stringify(rod)})`);
+
+  // editar liga o Salvar só daquele cartão, marca "não salvo"; salvar grava e desliga
   if (!url) {
-    await pag.locator("#dn_imovel .dn-head").click(); await pag.waitForTimeout(150);
-    await digitar(pag, '#dn_imovel [data-p="fin.imovel.aluguel"]', "700000");
-    const d = await pag.evaluate(() => ({ cab: !document.querySelector("#dn_imovel [data-dn-sujo]").hidden, ponto: document.querySelector("#dn_imovel .dn-pt").classList.contains("sujo") }));
-    checa(d.cab && d.ponto, `${rot}: seção alterada sem a marca "Não salvo" (${JSON.stringify(d)})`);
-    await pag.locator("#dn_imovel .dn-head").click(); await pag.waitForTimeout(150);
-    checa(await pag.evaluate(() => document.getElementById("dn_imovel").classList.contains("dn-aberta")), `${rot}: seção com alteração não salva recolheu e escondeu o Salvar`);
-    await pag.click("#dn_imovel [data-dn-salvar]"); await pag.waitForTimeout(300);
-    const dep = await pag.evaluate(() => ({ db: DB.fin.imovel.aluguel, cab: document.querySelector("#dn_imovel [data-dn-sujo]").hidden, bt: document.querySelector("#dn_imovel [data-dn-salvar]").disabled }));
-    checa(dep.db === 7000 && dep.cab && dep.bt, `${rot}: Salvar do Imóvel (${JSON.stringify(dep)})`);
-  } else {
-    await pag.click("#dn_todas"); await pag.waitForTimeout(200);
-    checa(await pag.evaluate(() => document.querySelectorAll("#view .dn-sec.dn-aberta").length === 16 && document.getElementById("dn_todas").textContent === "Recolher todas"), `${rot}: "Abrir todas" não abriu as 16`);
-    await pag.click("#dn_todas"); await pag.waitForTimeout(200);
-    checa(await pag.evaluate(() => document.querySelectorAll("#view .dn-sec.dn-aberta").length === 0), `${rot}: "Recolher todas" não recolheu`);
-    await pag.locator("#dn_equipamentos .dn-head").click(); await pag.locator("#dn_equipamentos").locator("button", { hasText: "Adicionar equipamento" }).click(); await pag.waitForTimeout(200);
-    checa(await pag.evaluate(() => document.querySelector("#dn_equipamentos .dn-pt").classList.contains("sujo")), `${rot}: adicionar item não marcou a seção como não salva`);
+    await digitar(pag, '#dn_utilidades [data-p="fin.utilidades.agua"]', "70000");
+    const d = await pag.evaluate(() => ({ btn: !document.querySelector("#dn_utilidades [data-dn-salvar]").disabled, st: document.querySelector("#dn_utilidades [data-dn-st]").textContent, ponto: document.querySelector('.dn-rail [data-dn-rail="utilidades"] .dn-pt, .dn-subabas [data-aba="utilidades"] .dn-pt-s').className, outro: document.querySelector("#dn_imovel [data-dn-salvar]").disabled }));
+    checa(d.btn && /não salvas/.test(d.st) && /sujo|dn-pt-s/.test(d.ponto) && d.outro, `${rot}: Salvar do cartão (${JSON.stringify(d)})`);
+    await pag.click("#dn_utilidades [data-dn-salvar]"); await pag.waitForTimeout(300);
+    const dep = await pag.evaluate(() => ({ db: DB.fin.utilidades.agua, off: document.querySelector("#dn_utilidades [data-dn-salvar]").disabled, st: document.querySelector("#dn_utilidades [data-dn-st]").textContent }));
+    checa(dep.db === 700 && dep.off && !dep.st, `${rot}: gravar pelo cartão (${JSON.stringify(dep)})`);
   }
+
+  // logo: cartão próprio na seção Identidade, imagem à direita e menu Trocar/Remover
+  await troca("identidade");
+  const lg = await pag.evaluate(() => { const c = document.querySelector(".dn-logo"), av = c.querySelector(".org-av"), h = c.querySelector(".dn-card-h"), m = c.querySelector(".dd"), cr = c.getBoundingClientRect();
+    return { visivel: c.offsetParent !== null, direita: av.getBoundingClientRect().left > h.getBoundingClientRect().left + 100, temImg: !!av.querySelector("img"), menu: !!m, antes: c.compareDocumentPosition(document.getElementById("dn_identidade")) & Node.DOCUMENT_POSITION_FOLLOWING, titulo: c.querySelector(".dn-ttl").textContent, dica: c.querySelector(".dn-dica").textContent.length > 0, dentro: cr.right <= innerWidth + 1 }; });
+  checa(lg.visivel && lg.direita && lg.menu && lg.dica && lg.antes && lg.dentro, `${rot}: cartão da logo (${JSON.stringify(lg)})`);
+  await pag.locator(".dn-logo .dd > button").click(); await pag.waitForTimeout(200);
+  const mn = await pag.evaluate(() => [...document.querySelectorAll(".dn-logo .dd-menu .btn")].filter((b) => b.offsetParent !== null).map((b) => b.textContent.trim()));
+  checa(mn.length >= 1 && /logo/i.test(mn.join(" ")) && (url ? true : mn.length === 2 && /Remover/.test(mn.join(" ")) && /Trocar/.test(mn.join(" "))), `${rot}: menu da logo (${JSON.stringify(mn)})`);
+  await pag.keyboard.press("Escape"); await pag.mouse.click(5, 5);
+  checa(await pag.evaluate(() => [...document.querySelectorAll("#dn_identidade [data-p]")].length > 0 && !document.querySelector("#dn_identidade input[type=file]")), `${rot}: a logo ainda está dentro do cartão de Identidade`);
+
   checa(await sobra(pag) <= 1, `${rot}: rolagem lateral (${await sobra(pag)}px)`);
+  if (cel(largura)) {   // as subabas ficam presas no topo ao rolar
+    await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, 400); const c = document.querySelector(".content"); if (c) c.scrollTop = 400; }); await pag.waitForTimeout(250);
+    const pr = await pag.evaluate(() => { const b = document.querySelector(".dn-subabas-bar").getBoundingClientRect(); return b.top >= -1 && b.top < 140 && b.height > 20; });
+    checa(pr, `${rot}: as subabas não ficaram presas no topo`);
+  }
   await pag.screenshot({ path: join(PRINTS, `dados-negocio-layout${url ? "-vazio" : ""}-${largura}.png`) });
   await fechar(s, rot);
 }

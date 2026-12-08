@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2584 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2579 símbolos.
 
 ## nucleo
 
@@ -254,8 +254,8 @@ src/js/configuracoes/03-configuracoes-conta.js:1 ===== CONFIGURAÇÕES / CONTA
 src/js/configuracoes/03-configuracoes-conta.js: RECURSOS_CLIENTE:5 recursoOn:6 souLidera:7 recursoSet:8 recursosCardHtml:11 esc:15 exportDados:16 importarBackup:17 comecarVazio:18 navMenuCardHtml:22 viewConta:35
 src/js/configuracoes/04-dados-do-negocio-104.js:1 ===== DADOS DO NEGÓCIO
 src/js/configuracoes/04-dados-do-negocio-104.js: DN_CONTA:9 DN_FIN:10 DN_LISTAS:11 dnClone:12 dnGet:13 dnSet:14 dnIdPos:15 dnIdsLista:16 dnProjeta:17 dnFonte:24 dnNaFonte:25 dnMontar:26 dnVazio:28 dnSecVal:29 dnSujo:30 dnAplica:32 dnRebaseSec:49 dnRebaseLista:55 dnRebaseLimpos:58 dnSync:60 dnV:69
-src/js/configuracoes/04-dados-do-negocio-104.js: dnPut:70 dnLbl:71 fNum:72 fInt:73 fMoney:74 fTxt:75 fSel:76 fSeg:77 fFoto:78 dnFoto:79 dnAdd:80 dnDel:81 subBox:82 dnNada:83 dnBtnAdd:84 dnEhSocio:85 DN_SECOES:87 dnLogoHTML:172 dnResumo:180 dnAberta:184 dnSecHTML:185 dnPaginaInner:199 dnSetAberta:215
-src/js/configuracoes/04-dados-do-negocio-104.js: dnTodasRot:217 dnToggle:218 dnAbrirTodas:220 dnIndic:222 dnRender:226 dnPaginaApp:228 dnAbrir:232 dnIrPara:233 dnIdx:235 dnMarca:236 dnRefresh:240 dnSalvar:245 dnAdminLer:254 dnAdminHTML:255 dnAdminSalvar:260
+src/js/configuracoes/04-dados-do-negocio-104.js: dnPut:70 dnLbl:71 fNum:72 fInt:73 fMoney:74 fTxt:75 fSel:76 fSeg:77 fFoto:78 dnFoto:79 dnAdd:80 dnDel:81 subBox:82 dnNada:83 dnBtnAdd:84 dnEhSocio:85 DN_SECOES:87 dnLogoCardHTML:171 dnResumo:183 dnSecHTML:186 dnPaginaInner:193 dnIndic:207 dnRender:210
+src/js/configuracoes/04-dados-do-negocio-104.js: dnPaginaApp:212 dnAbrir:216 dnIrPara:217 dnIdx:224 dnMarca:225 dnRefresh:229 dnSalvar:234 dnAdminLer:243 dnAdminHTML:244 dnAdminSalvar:249
 
 ## addons
 
