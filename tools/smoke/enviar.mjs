@@ -42,8 +42,7 @@ for (const [nome, ctxOpts] of [["390", { ...devices["iPhone 13"], viewport: { wi
   pag.on("pageerror", (e) => erros.push(String(e)));
 
   // --- página pública ---
-  // demo: sem banco (host trocado pelo preview_build) → modo demonstração
-  await pag.goto(`${BASE}/enviar/#t=${"a".repeat(43)}`);
+  await pag.goto(`${BASE}/enviar/#t=${"a".repeat(43)}`); // demo: modo demonstração da página /enviar/ (sem banco, host trocado pelo preview_build)
   await pag.waitForSelector("#form:not(.oculto)");
   checa((await pag.textContent("#para")).includes("Restaurante Demo"), `${nome}: não mostrou o restaurante do link`);
   checa(!(await pag.evaluate(() => location.hash)), `${nome}: o token ficou na barra de endereço`);
@@ -109,7 +108,7 @@ for (const [nome, ctxOpts] of [["390", { ...devices["iPhone 13"], viewport: { wi
   await pag.waitForSelector("#feito:not(.oculto)");
 
   // --- admin ---
-  await pag.goto(`${BASE}/enviar/admin.html`); // demo: sem banco
+  await pag.goto(`${BASE}/enviar/admin.html`); // demo: modo demonstração da página /enviar/admin.html (sem banco)
   await pag.waitForSelector("#app:not(.oculto)");
   await pag.waitForSelector(".env");
   const txtAdmin = await pag.textContent("body");
