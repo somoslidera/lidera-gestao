@@ -16118,6 +16118,7 @@ function cadastroHTML(o){const c=cadDe(o);
         :`<input class="input" ${k==='segmento'?'list="cad_seg_opts"':''} ${tipo==='date'?'type="date"':k==='email'?'type="email"':k==='drive'?'type="url"':''} value="${esc(c[k]||(k==='ingresso'?(o.criado_em||'').slice(0,10):''))}" placeholder="${esc(ph)}" oninput="cadSet('${o.id}','${k}',this.value)" onchange="renderAdminList();if('${k}'==='ingresso'||'${k}'==='drive'||'${k}'==='email'||'${k}'==='whatsapp')renderAdminMain()">`}</div>${k==='drive'?cadIfoodHTML(o):''}`;}).join('')}
     <div style="font-size:11.5px;color:var(--soft);margin-top:4px">Salva sozinho ao digitar. O segmento aparece na lista de clientes e serve para buscar (ex.: digite "pizzaria" na busca).</div>
   </div>
+  ${cadCliHTML(o)}
   <div class="card card-pad" style="max-width:760px;margin-top:14px;border-left:4px solid var(--red)">
     <div class="ttl" style="margin-bottom:2px">Zona de risco · zerar movimentações de estoque</div>
     <div class="desc" style="margin-bottom:10px">Para depois de um período de teste da equipe. Apaga contagens, requisições, retornos, transferências, baixas por venda, produções, ajustes e os saldos gerados por eles até a data de corte. <b>Não apaga</b> produtos, fichas, preparados, categorias e vínculos com estoques, estoques cadastrados, mínimo e crítico, usuários, fornecedores, notas e financeiro.</div>
@@ -16152,6 +16153,75 @@ async function cadNomeSave(o,v){const st=$('#cad_status');
   try{await orgDadosAplicar(o.id,d=>{d.conta=Object.assign({},d.conta||{},{restaurante:v});},{chaves:['conta']});
     if(st){st.textContent='Salvo ✓';st.style.color='var(--green)';}}
   catch(e){if(st){st.textContent='Erro ao salvar';st.style.color='var(--red)';}toast('Erro ao salvar o nome');}}
+/* ---- Dados do cliente (no app), pelo admin (#92): os campos de dados.conta que o dono edita em Configurações → Conta.
+   Mesmo padrão do Dados do negócio: lê o dados inteiro ao abrir, guarda um rascunho, e o Salvar relê o dados e grava só os campos
+   que mudaram (orgDadosAplicar), sem desfazer o que o cliente salvou enquanto isso. O e-mail da conta é à parte (administrador). ---- */
+const CAD_CLI_CAMPOS=[['nome','Nome completo','Nome de quem é o dono','text'],['telefone','Telefone','(11) 99999-9999','tel'],['cpf','CPF','000.000.000-00','text'],['nascimento','Data de nascimento','','date'],['cnpj','CNPJ do restaurante','00.000.000/0000-00','text'],['tipoNegocio','Tipo de negócio','','sel']];
+const CAD_TIPOS_NEGOCIO=['Buffet / por quilo','À la carte','Fast-food','Hamburgueria','Pizzaria','Cafeteria / Padaria','Bar / Petiscaria','Outro'];
+let CADCLI=null;
+async function cadAcessosOrg(orgId){if(!sb)return [];const r=await sb.from('perfis').select('id,nome,email').eq('org_id',orgId);if(r.error)throw r.error;return r.data||[];}
+function cadCliBase(conta){const b={};CAD_CLI_CAMPOS.forEach(([k])=>{b[k]=conta&&conta[k]!=null?String(conta[k]):'';});return b;}
+function cadCliSujo(){return !!(CADCLI&&CADCLI.base&&CAD_CLI_CAMPOS.some(([k])=>CADCLI.base[k]!==CADCLI.rasc[k]));}
+function cadCliHTML(o){
+  if(!CADCLI||CADCLI.orgId!==o.id){const id=o.id;CADCLI={orgId:id,carregando:true,salvando:false,email:''};
+    Promise.resolve().then(()=>dnAdminLer(id)).then(d=>{if(CADCLI&&CADCLI.orgId===id){const c=(d&&d.conta)||{};CADCLI.carregando=false;CADCLI.base=cadCliBase(c);CADCLI.rasc=Object.assign({},CADCLI.base);CADCLI.email=(c.email||'').trim();cadCliRender();}})
+      .catch(e=>{if(CADCLI&&CADCLI.orgId===id){CADCLI.carregando=false;CADCLI.erro=(e&&e.message)||String(e);cadCliRender();}});}
+  return `<div id="cadcli" style="max-width:760px;margin-top:14px">${cadCliInner()}</div>`;}
+function cadCliRender(){const el=document.getElementById('cadcli');if(el)el.innerHTML=cadCliInner();}
+function cadCliInner(){const c=CADCLI;if(!c)return '';
+  if(c.carregando)return `<div class="card card-pad"><div class="desc">Carregando os dados do cliente…</div></div>`;
+  if(c.erro)return `<div class="card card-pad"><div class="alert alert-red">${icoWarn}<div>Não foi possível carregar os dados do cliente: ${esc(c.erro)}</div></div><button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="CADCLI=null;renderAdminMain()">Tentar de novo</button></div>`;
+  const suj=cadCliSujo();
+  const campo=([k,l,ph,t])=>t==='sel'
+    ?`<div class="field"><label>${l}</label><select class="input" data-cadcli="${k}" onchange="cadCliPut('${k}',this.value)"><option value="">— selecione —</option>${(CAD_TIPOS_NEGOCIO.includes(c.rasc[k])||!c.rasc[k]?CAD_TIPOS_NEGOCIO:CAD_TIPOS_NEGOCIO.concat([c.rasc[k]])).map(x=>`<option ${x===c.rasc[k]?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`
+    :`<div class="field"><label>${l}</label><input class="input" data-cadcli="${k}" type="${t==='date'?'date':t==='tel'?'tel':'text'}" value="${esc(c.rasc[k])}" placeholder="${esc(ph)}" oninput="cadCliPut('${k}',this.value)"></div>`;
+  return `<div class="card card-pad" id="cadcli_dados">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="ttl">Dados do cliente (no app)</div><div class="desc">O que o dono preenche em Configurações → Conta. Você edita pelo cliente, sem entrar na conta dele. Salvar grava só o que você mudou, sem desfazer o que ele salvou no meio.</div></div></div>
+      <div class="grid-2">${CAD_CLI_CAMPOS.map(campo).join('')}</div>
+      <div class="dn-foot"><span class="dn-st" data-cadcli-st>${c.salvando?'Salvando…':suj?'Alterações não salvas':''}</span><button type="button" class="btn btn-primary btn-sm" data-cadcli-salvar onclick="cadCliSalvar()" ${suj&&!c.salvando?'':'disabled'}>Salvar</button></div>
+    </div>
+    <div class="card card-pad" id="cadcli_adm" style="margin-top:14px">
+      <div class="section-head" style="margin-bottom:10px"><div><div class="ttl">Administrador da conta</div><div class="desc">O e-mail abaixo é quem entra com acesso total neste restaurante. Trocar passa o acesso total para outro e-mail: o sistema mostra quem perde e quem ganha antes de gravar. Só aceita um e-mail que já tenha login neste restaurante ou esteja na Equipe dele.</div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0;flex:1 1 260px"><label for="cadcli_email">E-mail do administrador</label><input class="input" id="cadcli_email" type="email" value="${esc(c.email)}" placeholder="dono@email.com"></div>
+      <button type="button" class="btn btn-ghost" id="cadcli_trocar" onclick="cadAdminTrocar()">Trocar administrador…</button></div>
+    </div>`;}
+function cadCliPut(k,v){if(!CADCLI||!CADCLI.rasc)return;CADCLI.rasc[k]=v;const suj=cadCliSujo();
+  const st=document.querySelector('[data-cadcli-st]'),bt=document.querySelector('[data-cadcli-salvar]');if(st)st.textContent=suj?'Alterações não salvas':'';if(bt)bt.disabled=!suj||!!CADCLI.salvando;}
+async function cadCliSalvar(){const c=CADCLI;if(!c||!c.base||c.salvando||!cadCliSujo())return;
+  const base=Object.assign({},c.base),rasc=Object.assign({},c.rasc);const mudar=CAD_CLI_CAMPOS.map(x=>x[0]).filter(k=>base[k]!==rasc[k]);
+  c.salvando=true;cadCliRender();
+  try{const d=await orgDadosAplicar(c.orgId,d=>{d.conta=Object.assign({},d.conta||{});mudar.forEach(k=>{d.conta[k]=rasc[k];});},{chaves:['conta']});
+    if(CADCLI!==c)return;c.salvando=false;
+    // o que mudou no rascunho durante a gravação continua como "não salvo"
+    const depois=Object.assign({},c.rasc);c.base=cadCliBase(d.conta);const nova=Object.assign({},c.base);
+    CAD_CLI_CAMPOS.forEach(([k])=>{if(depois[k]!==rasc[k])nova[k]=depois[k];});c.rasc=nova;c.email=((d.conta||{}).email||'').trim();
+    DN=null;   // o Dados do negócio do cliente relê o que valia ao abrir
+    cadCliRender();try{renderAdminList();}catch(e){}toast('Dados do cliente: salvo no cliente');}
+  catch(e){if(CADCLI===c){c.salvando=false;cadCliRender();}toast('Não foi possível salvar: '+((e&&e.message)||e));}}
+/* trocar o administrador (conta.email): confirma mostrando quem perde e quem ganha o acesso total */
+async function cadAdminTrocar(){const c=CADCLI;if(!c||c.salvando)return;const inp=document.getElementById('cadcli_email');const novo=((inp&&inp.value)||'').trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(novo))return toast('Digite um e-mail válido para o administrador');
+  const id=c.orgId;let d,perfis;
+  try{d=await dnAdminLer(id);perfis=await cadAcessosOrg(id);}catch(e){return toast('Não foi possível conferir os acessos: '+((e&&e.message)||e));}
+  if(CADCLI!==c)return;
+  const atual=(((d||{}).conta||{}).email||'').trim().toLowerCase();
+  if(novo===atual)return toast('Este e-mail já é o administrador da conta');
+  const eq=Array.isArray(d.equipe)?d.equipe:[];const emEq=x=>eq.find(m=>m&&(m.email||'').trim().toLowerCase()===x)||null;const emPf=x=>(perfis||[]).find(p=>(p.email||'').trim().toLowerCase()===x)||null;
+  if(!emEq(novo)&&!emPf(novo))return toast('Esse e-mail não tem login neste restaurante nem está na Equipe. Cadastre a pessoa na Equipe do cliente ou crie o acesso antes.',6000);
+  const nome=x=>{const m=emEq(x)||null,p=emPf(x)||null;return (m&&m.nome)||(p&&p.nome)||'';};
+  const quem=(x)=>`<b>${esc(x)}</b>${nome(x)?' · '+esc(nome(x)):''}`;
+  const perde=atual?`${quem(atual)}${emEq(atual)?'. Continua na Equipe, só com as permissões que já tem lá.':'. Como não está na Equipe, deixa de ter acesso ao restaurante.'}`:'Ninguém: esta conta ainda não tinha administrador gravado.';
+  modal(`<div class="modal-head"><h3>Trocar o administrador da conta?</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+    <div class="modal-body"><div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>O administrador tem acesso total a todos os módulos do restaurante.</div></div>
+      <div class="field"><label>Perde o acesso total</label><div>${perde}</div></div>
+      <div class="field"><label>Ganha o acesso total</label><div>${quem(novo)}</div></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="cadcli_conf" onclick="cadAdminGravar(${esc(JSON.stringify(JSON.stringify([id,novo,atual])))})">Trocar administrador</button></div>`);}
+async function cadAdminGravar(arg){let id,novo,atual;try{[id,novo,atual]=JSON.parse(arg);}catch(e){return;}
+  try{const d=await orgDadosAplicar(id,d=>{const agora=((d.conta||{}).email||'').trim().toLowerCase();
+      if(agora!==atual)throw new Error('o administrador mudou enquanto você confirmava; abra a troca de novo');
+      d.conta=Object.assign({},d.conta||{},{email:novo});},{chaves:['conta']});
+    closeModal();if(CADCLI&&CADCLI.orgId===id){CADCLI.email=((d.conta||{}).email||'').trim();}DN=null;cadCliRender();toast('Administrador da conta trocado');}
+  catch(e){closeModal();toast('Não foi possível trocar o administrador: '+((e&&e.message)||e),6000);}}
 function cadSet(orgId,campo,valor){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;o.dados=o.dados||{};o.dados._cadastro=o.dados._cadastro||{};o.dados._cadastro[campo]=valor;
   const st=$('#cad_status');if(st){st.textContent='Salvando…';st.style.color='var(--amber)';}
   clearTimeout(_cadSaveT);_cadSaveT=setTimeout(()=>cadSaveOrg(o),700);}

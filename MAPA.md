@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2577 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2589 símbolos.
 
 ## nucleo
 
@@ -290,8 +290,9 @@ src/js/consultoria/02-uso-do-flow-issue-82.js: adminKpisBuscar:170 adminCarregar
 src/js/consultoria/02-uso-do-flow-issue-82.js: renderAdminSide:226 renderAdminList:237 adminSelOrg:259 renderAdminMain:264 iaUsoCarregar:292 gpResumoClienteHTML:304 CAD_SEGMENTOS:316 CAD_CAMPOS:317 cadDe:327 IFOOD_PORTAL:328 cadIfoodHTML:329 grupoUnidadesHTML:331 grupoVincularModal:337
 src/js/consultoria/02-uso-do-flow-issue-82.js: grupoVincular:342 grupoDesvincular:345 grupoNovaUnidade:348 grupoNovaUnidadeSalvar:354 grupoCriarModal:358 grupoCriar:366 LOGO_BUCKET:385 orgLogo:386 orgIniciais:387 orgAvatarHTML:390 orgAvatar:391 logoQuadrado:392 logoDataURL:400 logoEnviarArquivo:402
 src/js/consultoria/02-uso-do-flow-issue-82.js: logoCaminhoNoBucket:408 logoApagarAntigo:409 logoCampoHTML:410 cadLogoSalvar:416 cadLogoArquivo:419 cadLogoRemover:422 contaLogoArquivo:425 contaLogoRemover:430 MARCAS:432 marcaAplica:434 marcaDe:437 marcaGridHTML:438 cadContaSalvar:441 cadMarcaSet:443
-src/js/consultoria/02-uso-do-flow-issue-82.js: contaMarcaSet:445 marcaContaHtml:446 cadSociosLinha:448 cadLink:449 cadIngresso:457 cadDesdeLabel:458 cadAtalhosHTML:459 mesesSoma:466 projRefBase:467 projRefEtapa:468 projRefTag:470 projRefSet:471 cadSubHTML:473 cadastroHTML:475 ZERAR_LISTAS:494
-src/js/consultoria/02-uso-do-flow-issue-82.js: adminZerarResumo:495 adminZerarEstoqueModal:496 adminZerarEstoqueExec:503 cadNomeSet:515 cadNomeSave:519 cadSet:523 cadSaveOrg:526 dadosHTML:531
+src/js/consultoria/02-uso-do-flow-issue-82.js: contaMarcaSet:445 marcaContaHtml:446 cadSociosLinha:448 cadLink:449 cadIngresso:457 cadDesdeLabel:458 cadAtalhosHTML:459 mesesSoma:466 projRefBase:467 projRefEtapa:468 projRefTag:470 projRefSet:471 cadSubHTML:473 cadastroHTML:475 ZERAR_LISTAS:495
+src/js/consultoria/02-uso-do-flow-issue-82.js: adminZerarResumo:496 adminZerarEstoqueModal:497 adminZerarEstoqueExec:504 cadNomeSet:516 cadNomeSave:520 CAD_CLI_CAMPOS:527 CAD_TIPOS_NEGOCIO:528 cadAcessosOrg:530 cadCliBase:531 cadCliSujo:532 cadCliHTML:533 cadCliRender:538 cadCliInner:539
+src/js/consultoria/02-uso-do-flow-issue-82.js: cadCliPut:556 cadCliSalvar:558 cadAdminTrocar:570 cadAdminGravar:587 cadSet:593 cadSaveOrg:596 dadosHTML:601
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js:1 ===== CONTROLE DE PROJETO v2 · portões, modelo, travado, temas, recorrentes
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: PROJ_TEMAS:6 projTemaCor:7 projTemaTag:8 PROJ_FREQS:9 projFreqRot:10 PLANO_TPL:12 PLANO_REC_TPL:64 projModelo:79 projNNoModelo:80 projFasesLista:81 projFaseN:82 projFaseNoModelo:84 projFasesVisiveis:85 projTarefasContam:86
 src/js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js: projBloqueio:87 projEtapaInferida:89 projEtapaEfetiva:94 pgEtapaCliente:95 pgFaseAbertaCliente:96 pgPodeMarcar:97 pgToggle:98 projFaseAberta:102 projFaseAnterior:103 projProxFase:104 projPortao:105 projPortaoFechado:106 projTravado:107
