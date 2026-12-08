@@ -6954,8 +6954,12 @@ function finFiltroBarHTML(){const fl=lancFiltro;const grupos=ordPt(Object.keys(D
     ${txt('sub','Subcategoria',150)}${txt('desc','Descrição',170)}${txt('fornecedor','Fornecedor',150)}${txt('nf','NF nº',110)}
     ${mselHTML('ffFormaDd',{rot:'Forma',todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',sm:true,buscaPh:'Buscar forma…'})}
     ${ativo?`<a class="gp-link" style="font-size:12px" onclick="lancLimparFiltro()">Limpar filtros ✕</a>`:''}</div>`;}
-function liqDoPeriodo(tipo,de,ate){const out=[];(DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes)||!l.liquidacoes.length||foraDoCaixa(l))return;const ehRec=grupoTipo(l.grupo)==='receita';if((tipo==='receber')!==ehRec)return;
-  l.liquidacoes.forEach((x,idx)=>{if(!x||!x.data)return;if(x.data>=de&&x.data<=ate)out.push({lanc:l,idx,liq:x});});});return out.sort((a,b)=>(a.liq.data||'').localeCompare(b.liq.data||''));}
+function liqDoPeriodo(tipo,de,ate,comSemData){const out=[];(DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes)||!l.liquidacoes.length||foraDoCaixa(l))return;const ehRec=grupoTipo(l.grupo)==='receita';if((tipo==='receber')!==ehRec)return;
+  l.liquidacoes.forEach((x,idx)=>{if(!x)return;
+    if(!x.data){if(comSemData&&!x.pago)out.push({lanc:l,idx,liq:x,semData:true});return;}   // parcela pendente sem vencimento (#304): só quem pede (Contas a Pagar/Receber) a vê, como o Fluxo (#279)
+    if(x.data>=de&&x.data<=ate)out.push({lanc:l,idx,liq:x});});});return out.sort((a,b)=>liqDataExib(a).localeCompare(liqDataExib(b)));}
+/* data de exibição de uma parcela de liqDoPeriodo/liqDoMes: o vencimento; sem ele (#304), a data do lançamento, igual ao Fluxo (liqDe). Não grava nada */
+function liqDataExib(x){return x.liq.data||(x.semData?(x.lanc.data||hojeISO()):'');}
 function lancSetFiltro(k,v){lancFiltro[k]=v;lancRefreshTabela();}
 function lancSetFiltroData(v){lancFiltro.data=v;const nym=v?ymOf(v):null;if(!finRangeAtivo()&&nym&&nym!==curYM()){lancYM=nym;viewFinanceiro();}else{lancRefreshTabela();}}
 function lancLimparFiltro(){lancFiltro={data:'',grupo:'',sub:'',desc:'',nf:'',fornecedor:'',forma:''};viewFinanceiro();}
@@ -7079,9 +7083,10 @@ function liqDoMes(tipo,ym){ // tipo: 'pagar' | 'receber'
     if(!Array.isArray(l.liquidacoes)||!l.liquidacoes.length||foraDoCaixa(l))return;      // à vista nao vira conta; permuta, bonificação e troca também não
     const ehRec=grupoTipo(l.grupo)==='receita';
     if((tipo==='receber')!==ehRec)return;
-    l.liquidacoes.forEach((x,idx)=>{if(!x||!x.data)return;
+    l.liquidacoes.forEach((x,idx)=>{if(!x)return;
+      if(!x.data){if(!x.pago)out.push({lanc:l,idx,liq:x,semData:true});return;}   // parcela pendente sem vencimento (#304): aparece sempre, como no Fluxo (#279)
       if(ymOf(x.data)===ym)out.push({lanc:l,idx,liq:x});});});           // só o mês escolhido
-  return out.sort((a,b)=>(a.liq.data||'').localeCompare(b.liq.data||''));}
+  return out.sort((a,b)=>liqDataExib(a).localeCompare(liqDataExib(b)));}
 /* quantas parcelas ficaram para tras sem baixa (aparecem no mes delas, nao aqui) */
 function liqAtrasadasAntes(tipo,ym){const ini=(ym||'').length>7?ym:ym+'-01';let n=0,v=0;
   (DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes))return;
@@ -7093,8 +7098,8 @@ function liqNome(l){const f=(l.fornecedor||'').trim(),nf=(l.nfe||'').trim();
 /* parcelas dos itens de uma mesma nota (NF + fornecedor + vencimento + nº da parcela) viram UMA linha no Contas a Pagar */
 function liqAgrupar(parc){const map=new Map();
   parc.forEach(x=>{const l=x.lanc;const mr=grupoTipo(l.grupo)==='receita'?meioDoLanc(l):null;const rec=mr&&meioRegra(mr)!=='prazo';
-    const k=rec?('rec|'+mr.id+'|'+x.liq.data):nfKey(l.nfe)?('nf|'+nfKey(l.nfe)+'|'+(l.fornecedor||'').trim().toLowerCase()+'|'+x.liq.data+'|'+x.idx):('id|'+l.id+'|'+x.idx);
-    let g=map.get(k);if(!g){g={key:k,nome:rec?mr.nome:liqNome(l),data:x.liq.data,idx:rec?0:x.idx,n:rec?1:(l.liquidacoes||[]).length,valor:0,base:0,extras:false,obs:'',pago:true,ids:[],itens:[],cats:new Set(),vendas:!!rec};map.set(k,g);}
+    const dx=liqDataExib(x),sd=x.semData?'|sd':'';const k=rec?('rec|'+mr.id+'|'+dx+sd):nfKey(l.nfe)?('nf|'+nfKey(l.nfe)+'|'+(l.fornecedor||'').trim().toLowerCase()+'|'+dx+'|'+x.idx+sd):('id|'+l.id+'|'+x.idx);
+    let g=map.get(k);if(!g){g={key:k,nome:rec?mr.nome:liqNome(l),data:dx,semData:!!x.semData,idx:rec?0:x.idx,n:rec?1:(l.liquidacoes||[]).length,valor:0,base:0,extras:false,obs:'',pago:true,ids:[],itens:[],cats:new Set(),vendas:!!rec};map.set(k,g);}
     g.valor=+(g.valor+liqCobr(x.liq)).toFixed(2);g.base=+(g.base+(+x.liq.valor||0)).toFixed(2);g.extras=g.extras||liqExtras(x.liq);if(!g.obs)g.obs=x.liq.obs||l.obsPagto||'';g.pago=g.pago&&!!x.liq.pago;g.ids.push(l.id);g.itens.push(x);g.cats.add((l.grupo||'')+(l.sub?' · '+l.sub:''));});
   return Array.from(map.values()).map(g=>{g.cat=g.cats.size===1?[...g.cats][0]:[...new Set(g.itens.map(x=>x.lanc.grupo||''))].join(', ');return g;}).sort((a,b)=>(a.data||'').localeCompare(b.data||''));}
 /* ===== BOLETOS (12/11/2026) · leitura da linha digitável e do código de barras, sem IA e sem serviço externo =====
@@ -7492,7 +7497,7 @@ function liqDetalheRender(g){const l=g.itens[0].lanc;const rec=grupoTipo(l.grupo
   const pagoEm=g.itens.map(x=>x.liq.pagoEm||'').sort().slice(-1)[0]||'';const conc=g.itens.some(x=>x.liq.conc||x.lanc.conc);
   const formas=[...new Set(g.itens.map(x=>x.lanc.forma).filter(Boolean))].join(', ');
   const ext=g.extras?g.itens.map(x=>x.liq).reduce((a,x)=>({juros:(+a.juros||0)+(+x.juros||0),multa:(+a.multa||0)+(+x.multa||0),desconto:(+a.desconto||0)+(+x.desconto||0)}),{}):null;
-  const parcela=G(C('Vencimento',fmtDataBR(g.data))+C(g.extras?'Valor cobrado':'Valor',fmtBRL(g.valor))+C('Situação',liqSitTxt(g.pago,g.data,pagoEm,rec)+(conc?' <span class="tag tag-green" style="font-size:9px;padding:0 5px">✓ BANCO</span>':''))+C('Forma',(()=>{const b=g.pago&&!g.vendas?baixaDe(g.ids[0],g.idx):null;if(!b)return formas?esc(formas):'—';return (formas?'<span style="color:var(--soft);font-weight:500">previsto: '+esc(formas)+'</span><br>':'')+(rec?'recebido: ':'pago: ')+esc(b.forma)+' em '+fmtDataBR(b.data);})()))
+  const parcela=(g.semData?`<div class="alert alert-amber cp-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div>Esta parcela está <b>sem data de vencimento</b>. Ela aparece na data do lançamento (${fmtDataBR(g.data)}) só para não sumir. Abra a nota e informe o vencimento.</div></div>`:'')+G(C('Vencimento',g.semData?'<span style="color:var(--red)">⚠ sem data</span>':fmtDataBR(g.data))+C(g.extras?'Valor cobrado':'Valor',fmtBRL(g.valor))+C('Situação',(g.semData&&!g.pago?'<span style="color:var(--red)">Pendente · sem vencimento</span>':liqSitTxt(g.pago,g.data,pagoEm,rec))+(conc?' <span class="tag tag-green" style="font-size:9px;padding:0 5px">✓ BANCO</span>':''))+C('Forma',(()=>{const b=g.pago&&!g.vendas?baixaDe(g.ids[0],g.idx):null;if(!b)return formas?esc(formas):'—';return (formas?'<span style="color:var(--soft);font-weight:500">previsto: '+esc(formas)+'</span><br>':'')+(rec?'recebido: ':'pago: ')+esc(b.forma)+' em '+fmtDataBR(b.data);})()))
     +(ext?`<div class="gp-mini" style="margin-top:8px">Valor da nota nesta parcela ${fmtBRL(g.base)} · ${esc(liqExtrasTxt(ext))}</div>`:'')+(g.obs?`<div style="font-size:12.5px;margin-top:8px">📝 ${esc(g.obs)}</div>`:'');
   let meio='';
   if(g.vendas){meio=H(g.itens.length+' venda'+(g.itens.length>1?'s':'')+' neste recebimento')+g.itens.slice(0,60).map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtDataBR(x.lanc.data)} · ${esc(x.lanc.descricao||x.lanc.sub||'')}</span><b style="white-space:nowrap">${fmtBRL(liqCobr(x.liq))}</b></div>`).join('')+(g.itens.length>60?`<div class="gp-mini" style="padding-top:6px">e mais ${g.itens.length-60}</div>`:'');}
@@ -9714,9 +9719,9 @@ function cpListaHTML(key,parc,all,noPer){const isPagar=key==='contasPagar',cf=is
   const etq=k=>`<span class="tag ${ET[k][1]}" style="font-size:9px;letter-spacing:.3px;white-space:nowrap" title="${esc(ET[k][2])}">${ET[k][0]}</span>`;
   const btn=(feito,js,dica)=>`<button class="icon-btn" onclick="${js}" title="${esc(dica)}" style="white-space:nowrap;width:auto;padding:0 10px;${feito?'background:var(--green-bg);color:var(--green);border-color:var(--green)':''}">${feito?'✓ ':'○ '}${fLabel}</button>`;
   const linha=it=>{let k,abre,desc,mini,venc,atras,valorH,cat,feito,baixa,selos='';
-    if(it.t==='nota'){const g=it.g;k=g.vendas?'vendas':'nota';abre=`liqDetalhe(${it.gi})`;desc=g.nome+(g.n>1?' · '+(g.idx+1)+'/'+g.n:'');feito=g.pago;atras=!g.pago&&g.data<hoje;venc=fmtDataBR(g.data);cat=g.cat;
+    if(it.t==='nota'){const g=it.g;k=g.vendas?'vendas':'nota';abre=`liqDetalhe(${it.gi})`;desc=g.nome+(g.n>1?' · '+(g.idx+1)+'/'+g.n:'');feito=g.pago;atras=!g.pago&&!g.semData&&g.data<hoje;venc=g.semData?'<span class="cp-semdata" style="color:var(--red);font-weight:700" title="Esta parcela está sem data de vencimento. Ela aparece na data do lançamento. Abra a nota e informe a data.">⚠ sem data</span>':fmtDataBR(g.data);cat=g.cat;
       selos=g.vendas?`<span class="tag tag-navy" style="font-size:9px;letter-spacing:.3px;flex:0 0 auto">${g.itens.length} VENDA${g.itens.length>1?'S':''}</span>`:g.itens.length>1?`<span class="tag tag-gray" style="font-size:9px;letter-spacing:.3px;flex:0 0 auto">${g.itens.length} ITENS</span>`:'';
-      mini=liqMiniInfo(g)+bolSelo(bolDeG(g));
+      mini=liqMiniInfo(g)+bolSelo(bolDeG(g))+(g.semData?` · <a href="#" class="cp-semdata-atalho" onclick="${podeFinNota()?`editNota('${g.ids[0]}')`:`liqIrParaNota('${g.ids[0]}')`};return false" style="color:var(--red);font-weight:600">${podeFinNota()?'abrir a nota e informar a data':'ver a nota'}</a>`:'');
       valorH=fmtBRL(g.valor)+(g.extras?` <span class="tag tag-gold" style="font-size:9px;padding:0 5px" title="${esc('Nota '+fmtBRL(g.base)+' · '+liqExtrasTxt(g.itens.map(x=>x.liq).reduce((a,x)=>({juros:(+a.juros||0)+(+x.juros||0),multa:(+a.multa||0)+(+x.multa||0),desconto:(+a.desconto||0)+(+x.desconto||0)}),{}))+' = cobrança '+fmtBRL(g.valor))}">J/M/D</span>`:'')+(g.obs?` <span title="${esc(g.obs)}" style="cursor:help">📝</span>`:'');
       baixa=btn(feito,`liqTogglePagoMulti('${g.ids.join(',')}',${g.idx})`,(feito?'Desfazer a baixa':'Marcar como '+fLabel.toLowerCase())+(g.itens.length>1?' (todos os itens da nota)':''));}
     else{const row=it.row;k=it.t;abre=`contaModal('${key}',${it.i})`;desc=row.descricao||'(sem descrição)';feito=!!row[cf];atras=!feito&&!!row.vencimento&&row.vencimento<hoje;
@@ -9797,7 +9802,7 @@ function finContas(key){
   const total=noMes.reduce((s,c)=>s+(c.valor||0),0);
   const aberto=noMes.filter(c=>!c[cf]).reduce((s,c)=>s+(c.valor||0),0);
   const feito=noMes.filter(c=>c[cf]).reduce((s,c)=>s+(c.valor||0),0);
-  const parc=liqDoPeriodo(isPagar?'pagar':'receber',PR.de,PR.ate).filter(x=>finFiltroOk(x.lanc));
+  const parc=liqDoPeriodo(isPagar?'pagar':'receber',PR.de,PR.ate,true).filter(x=>finFiltroOk(x.lanc));
   const pAberto=parc.filter(x=>!x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
   const pFeito=parc.filter(x=>x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
   return `<div class="card card-pad" style="max-width:1220px">
