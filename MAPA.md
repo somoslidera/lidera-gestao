@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2620 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2623 símbolos.
 
 ## nucleo
 
@@ -34,13 +34,13 @@ src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddTog
 src/js/nucleo/04-helpers.js: bellToggle:223 bellFora:224 bellLerTodas:226 bellRedesenha:233 bellVerTodas:234 notifDiaRot:237 notifListaFiltrada:238 notifListaInner:241 notifListaPag:244 viewNotificacoes:245 bellMarcar:255 bellDesmarcarTodas:259 bellAbrir:260 iniciarPoll:268 cloudPoll:270
 src/js/nucleo/04-helpers.js: cloudPollUma:271 emptyDB:281 dbDaOrg:283 ORG_GRAVAR_TENTATIVAS:294 orgDadosAplicar:295 orgDadosCache:303 localBackupKey:306 localBackupBaseKey:307 bkpGravar:313 bkpLimpar:321 bkpLer:322 setSaveStatus:328 pushCloud:342
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:52 ===== Falha ao salvar na nuvem: registro
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:224 ===== Alterações que não chegaram à nuvem
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _mergeObj:37 merge3:45 salvarFalhaChave:57 salvarFalhaReg:58 salvarFalhaEnviar:67 cloudCommit:70 cloudFlush:93 scheduleRetry:104
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: avisarConflito:109 conflitoRecarregar:120 conflitoSobrescrever:121 reRenderVista:129 chamarFn:135 bootApp:138 afterAuth:145 entrarClienteRouter:158 showUnidades:170 abrirUnidade:180 acessoLogin:185 entrarComoCliente:189 BKP_ROTULOS:232
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: bkpResumo:234 bkpAvaliar:246 bkpJuntar:252 checarBackupPendente:256 descartarBackup:279 restaurarBackup:280 aplicarAcessoMembro:293 OLHO_ICO:303 senhaCampo:306 senhaOlhoSegura:309 senhaOlhoEstado:310 senhaOlho:311 senhaEsconder:316
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: LOGIN_ARTE:327 authHTML:331 authBox:339 showLogin:340 hideLogin:350 authErr:351 doLogin:352 doSignup:354 sairConfirma:358 logout:362 secMsg:365 trocarSenha:367 telaEsqueci:381 doEsqueci:392 telaNovaSenha:405 doNovaSenha:415 telaMensagem:426
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: bannerCloud:429 adminBox:433 hideAdmin:434 withDB:435
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:70 ===== Falha ao salvar na nuvem: registro
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:242 ===== Alterações que não chegaram à nuvem
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _isObjPlano:43 _mergeRegistro:44 _mergeCampos:48 _mergeObj:55 merge3:63 salvarFalhaChave:75 salvarFalhaReg:76 salvarFalhaEnviar:85
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: cloudCommit:88 cloudFlush:111 scheduleRetry:122 avisarConflito:127 conflitoRecarregar:138 conflitoSobrescrever:139 reRenderVista:147 chamarFn:153 bootApp:156 afterAuth:163 entrarClienteRouter:176 showUnidades:188 abrirUnidade:198
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: acessoLogin:203 entrarComoCliente:207 BKP_ROTULOS:250 bkpResumo:252 bkpAvaliar:264 bkpJuntar:270 checarBackupPendente:274 descartarBackup:297 restaurarBackup:298 aplicarAcessoMembro:311 OLHO_ICO:321 senhaCampo:324 senhaOlhoSegura:327
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaOlhoEstado:328 senhaOlho:329 senhaEsconder:334 LOGIN_ARTE:345 authHTML:349 authBox:357 showLogin:358 hideLogin:368 authErr:369 doLogin:370 doSignup:372 sairConfirma:376 logout:380 secMsg:383 trocarSenha:385 telaEsqueci:399 doEsqueci:410
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: telaNovaSenha:423 doNovaSenha:433 telaMensagem:444 bannerCloud:447 adminBox:451 hideAdmin:452 withDB:453
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 salvarAntesDeSair:72 verRecarregar:78 verAtualizar:79 verAviso:84 NOVIDADES:90 novChave:102 novVista:103 novFechar:104 novChecar:105

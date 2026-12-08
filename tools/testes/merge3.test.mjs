@@ -1,5 +1,5 @@
 // merge3: mesclagem em 3 vias do salvamento multiusuário (CLAUDE.md → "Modelo de dados e salvamento"). #204.
-// Trava o comportamento de HOJE, inclusive os que parecem bug (marcados com BUG DOCUMENTADO). Não corrige nada.
+// Trava o comportamento, inclusive os que parecem bug (marcados com BUG DOCUMENTADO). O #278 trocou o do registro inteiro pela mesclagem campo a campo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from './demo.mjs';
@@ -56,12 +56,67 @@ test('coleção com id: apagar de um lado só vale se o outro não mexeu no regi
   assert.deepEqual(m3(base, mine, theirs2).fichas, { f1: { id: 'f1', n: 2 }, f2: { id: 'f2', n: 1 } });
 });
 
-test('BUG DOCUMENTADO: mapa com id, os dois mexeram no mesmo registro em campos diferentes: o registro inteiro do meu vence', () => {
-  // O mapa de registros é "atômico": não mescla campo a campo. A mudança dele (preco) some. Só o saldo de estoque é tratado (#255).
+// ---- Mesclagem campo a campo do registro com id (#278) ----
+test('mapa com id, os dois mexeram no mesmo registro em campos diferentes: cada campo fica com quem mudou (#278)', () => {
+  // Antes (BUG DOCUMENTADO no #204): o registro inteiro do meu vencia e a mudança dele (preco) sumia.
   const base = { insumos: { i1: { id: 'i1', nome: 'Arroz', preco: 5 } } };
   const mine = { insumos: { i1: { id: 'i1', nome: 'Arroz tipo 1', preco: 5 } } };
   const theirs = { insumos: { i1: { id: 'i1', nome: 'Arroz', preco: 6 } } };
-  assert.deepEqual(m3(base, mine, theirs).insumos.i1, { id: 'i1', nome: 'Arroz tipo 1', preco: 5 });
+  assert.deepEqual(m3(base, mine, theirs).insumos.i1, { id: 'i1', nome: 'Arroz tipo 1', preco: 6 });
+});
+
+test('mapa com id: os dois mudaram o MESMO campo, vence o meu; os outros campos seguem quem mudou', () => {
+  const base = { insumos: { i1: { id: 'i1', nome: 'Arroz', preco: 5, minimo: 2 } } };
+  const mine = { insumos: { i1: { id: 'i1', nome: 'Arroz', preco: 7, minimo: 2 } } };
+  const theirs = { insumos: { i1: { id: 'i1', nome: 'Arroz', preco: 6, minimo: 4 } } };
+  assert.deepEqual(m3(base, mine, theirs).insumos.i1, { id: 'i1', nome: 'Arroz', preco: 7, minimo: 4 });
+});
+
+test('lista com id (lancamentos): campos diferentes do mesmo registro se juntam; no mesmo campo vence o meu (#278)', () => {
+  const base = [{ id: 'a', valor: 10, pago: false, obs: '' }];
+  const mine = [{ id: 'a', valor: 10, pago: true, obs: '' }];
+  const theirs = [{ id: 'a', valor: 12, pago: false, obs: 'conferido' }];
+  assert.deepEqual(m3(base, mine, theirs), [{ id: 'a', valor: 12, pago: true, obs: 'conferido' }]);
+  const theirs2 = [{ id: 'a', valor: 10, pago: false, obs: 'x' }];
+  assert.deepEqual(m3(base, [{ id: 'a', valor: 11, pago: true, obs: 'y' }], theirs2), [{ id: 'a', valor: 11, pago: true, obs: 'y' }]);
+});
+
+test('registro com id: campo que um lado apagou e o outro editou fica com a edição; campo que um apagou e o outro nao mexeu some (#278)', () => {
+  const base = { insumos: { i1: { id: 'i1', nome: 'Arroz', obs: 'a', marca: 'M' } } };
+  const mine = { insumos: { i1: { id: 'i1', nome: 'Arroz 2' } } };                                 // apaguei obs e marca
+  const theirs = { insumos: { i1: { id: 'i1', nome: 'Arroz', obs: 'b', marca: 'M' } } };           // ele editou obs
+  assert.deepEqual(m3(base, mine, theirs).insumos.i1, { id: 'i1', nome: 'Arroz 2', obs: 'b' });    // obs: edição dele fica; marca: ele nao mexeu, some
+  const r = m3(base, { insumos: { i1: { id: 'i1', nome: 'Arroz', obs: 'a', marca: 'M', cor: 'v' } } }, { insumos: { i1: { id: 'i1', nome: 'Arroz', obs: 'a' } } });
+  assert.deepEqual(r.insumos.i1, { id: 'i1', nome: 'Arroz', obs: 'a', cor: 'v' });                 // ele apagou marca (eu nao mexi): some; campo novo meu fica
+});
+
+test('registro com id: campo aninhado é um valor só; se os dois mudaram, vence o meu inteiro (conservador, #278)', () => {
+  const base = { fichas: { f1: { id: 'f1', nome: 'Prato', ing: [{ i: 'a', q: 1 }], tags: { x: 1, y: 1 } } } };
+  const mine = { fichas: { f1: { id: 'f1', nome: 'Prato', ing: [{ i: 'a', q: 2 }], tags: { x: 1, y: 1 } } } };
+  const theirs = { fichas: { f1: { id: 'f1', nome: 'Prato 2', ing: [{ i: 'a', q: 1 }, { i: 'b', q: 1 }], tags: { x: 1, y: 9 } } } };
+  const r = m3(base, mine, theirs).fichas.f1;
+  assert.deepEqual(r.ing, [{ i: 'a', q: 2 }]);        // os dois mudaram a lista: a minha, sem misturar
+  assert.equal(r.nome, 'Prato 2');                    // só ele mudou
+  assert.deepEqual(r.tags, { x: 1, y: 9 });           // só ele mudou o objeto: o dele
+});
+
+test('registro com id: se só um lado mexeu, vale o registro dele inteiro (nada muda no que já funcionava)', () => {
+  const base = { insumos: { i1: { id: 'i1', preco: 5 } } };
+  assert.deepEqual(m3(base, base, { insumos: { i1: { id: 'i1', preco: 6, nova: 1 } } }).insumos.i1, { id: 'i1', preco: 6, nova: 1 });
+  assert.deepEqual(m3(base, { insumos: { i1: { id: 'i1', preco: 7 } } }, base).insumos.i1, { id: 'i1', preco: 7 });
+});
+
+test('registro apagado de um lado e editado do outro: a edição mantém o registro (igual a antes, #278 não muda)', () => {
+  const base = { insumos: { i1: { id: 'i1', preco: 5, minimo: 1 } } };
+  assert.deepEqual(m3(base, { insumos: {} }, { insumos: { i1: { id: 'i1', preco: 6, minimo: 1 } } }).insumos, { i1: { id: 'i1', preco: 6, minimo: 1 } });
+  assert.deepEqual(m3(base, { insumos: { i1: { id: 'i1', preco: 6, minimo: 1 } } }, { insumos: {} }).insumos, { i1: { id: 'i1', preco: 6, minimo: 1 } });
+});
+
+test('registro com id: tipo diferente de um lado (objeto contra valor): vence o meu, sem quebrar (#278)', () => {
+  const base = { insumos: { i1: { id: 'i1', a: 1 } } };
+  const mine = { insumos: { i1: { id: 'i1', a: 2 } } };
+  const theirs = { insumos: { i1: null } };
+  assert.deepEqual(m3(base, mine, theirs).insumos.i1, { id: 'i1', a: 2 });
 });
 
 test('lista de registros com id: união por id, na ordem meus primeiro, depois os dele', () => {
