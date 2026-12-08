@@ -119,11 +119,15 @@ async function app(largura) {
   checa(/Líquido/.test(vals.calc), `${rot}: o cálculo do pró-labore sumiu`);
   checa(await sobra(pag) <= 1, `${rot}: Dados do negócio rola na horizontal (${await sobra(pag)}px)`);
   await pag.screenshot({ path: join(PRINTS, `dados-negocio-pagina-${largura}.png`) });
+  await pag.screenshot({ path: join(PRINTS, `dados-negocio-recolhida-${largura}.png`) });
+  await pag.click("#dn_todas"); await pag.waitForTimeout(200);   // seções vêm recolhidas (#108): abre todas para editar
   await sec(pag, "imovel").scrollIntoViewIfNeeded();
   await pag.screenshot({ path: join(PRINTS, `dados-negocio-imovel-${largura}.png`) });
 
   // ir para a seção
-  await pag.selectOption("#dn_ir", "veiculos"); await pag.waitForTimeout(300);
+  if (await pag.locator("#dn_ir").isVisible()) await pag.selectOption("#dn_ir", "veiculos");
+  else await pag.locator('[data-dn-rail="veiculos"]').click();
+  await pag.waitForTimeout(300);
   const ir = await pag.evaluate(() => { const r = document.getElementById("dn_veiculos").getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; });
   checa(ir, `${rot}: "Ir para a seção" não levou a Veículos`);
 
@@ -161,6 +165,7 @@ async function app(largura) {
 
   // registro antigo sem id (gravado pelo assistente antigo) é achado pela posição
   await pag.evaluate(() => { DB.fin.veiculos.forEach((v) => delete v.id); DB.fin.veiculos.push({ nome: "Moto", parcela: 300 }); DN = null; contaTab = "negocio"; viewConta(); });
+  await pag.click("#dn_todas"); await pag.waitForTimeout(200);
   await digitar(pag, '#dn_veiculos [data-p="fin.veiculos.1.parcela"]', "45000");
   await pag.click("#dn_veiculos [data-dn-salvar]"); await pag.waitForTimeout(300);
   const ve = await pag.evaluate(() => DB.fin.veiculos.map((v) => [v.nome, v.parcela, !!v.id]));
@@ -219,6 +224,7 @@ async function admin(largura) {
   const v = await pag.evaluate(() => ({ n: document.querySelectorAll("#admin_main .dn-sec").length, alug: (document.querySelector('#admin_main [data-p="fin.imovel.aluguel"]') || {}).value, socios: document.querySelectorAll("#dn_socios .wiz-sub").length, funcs: document.querySelectorAll("#dn_funcionarios .wiz-sub").length, tipo: (document.querySelector('#admin_main [data-p="conta.tipoNegocio"]') || {}).value }));
   checa(v.n === 16 && v.alug === "5.200,00" && v.socios === 1 && v.funcs === 1 && v.tipo === "Hamburgueria", `${rot}: Dados do negócio do cliente (${JSON.stringify(v)})`);
   await pag.screenshot({ path: join(PRINTS, `dados-negocio-admin-${largura}.png`) });
+  await pag.click("#dn_todas"); await pag.waitForTimeout(200);
 
   // a Lidera muda o aluguel; no meio, o cliente muda a água e o cadastro de relacionamento continua lá
   const id = await pag.evaluate(() => adminSel);

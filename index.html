@@ -1382,13 +1382,50 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .wiz-calc{background:var(--amber-bg);border:1px solid var(--gold-soft);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:6px}
 .wiz-calc b{font-family:var(--font-num);font-variant-numeric:tabular-nums}
 /* Configurações → Dados do negócio (#104): seções de uma página, cada uma com o seu Salvar */
-.dn-intro,.dn-sec,.dn-grupo{max-width:860px}
+#dn_page{container:dn/inline-size}
 .dn-intro{margin-bottom:6px}
+.dn-tools{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.dn-wrap{max-width:1180px}
+.dn-rail{display:none}
 .dn-grupo{font-size:11.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);margin:22px 0 8px}
-.dn-sec{margin-bottom:12px;scroll-margin-top:14px}
+.dn-sec{margin-bottom:10px;scroll-margin-top:calc(var(--abas-alt-pag,var(--abas-alt,0px)) + 12px)}
+.dn-head{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:var(--radius)}
+.dn-head:hover{background:rgba(127,140,170,.1)}
+.dn-head:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.dn-hl{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dn-ttl{font-size:15px;font-weight:700;color:var(--ink)}
+.dn-res{font-size:12.5px;color:var(--soft)}
+.dn-sujo{font-size:12px;font-weight:600;color:var(--amber);white-space:nowrap}
+.dn-pt{flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--soft);box-sizing:border-box;display:inline-block}
+.dn-pt.on{background:var(--navy);border-color:var(--navy)}
+.dn-pt.sujo{background:var(--amber);border-color:var(--amber)}
+.dn-chev{flex:none;width:8px;height:8px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .15s}
+.dn-aberta .dn-chev{transform:rotate(225deg);margin-bottom:-3px}
+@media(prefers-reduced-motion:reduce){.dn-chev{transition:none}}
+.dn-corpo{display:none;padding:0 16px 16px;border-top:1px solid var(--line)}
+.dn-aberta .dn-corpo{display:block}
+.dn-ctx{margin:12px 0 14px}
+/* campos em grade: 3 por linha onde cabe, 1 no celular; as linhas de 2 campos do código viram parte da grade */
+.dn-body,.dn-body .wiz-sub{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:14px;align-items:start}
+.dn-body .wiz-sub{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.dn-body>*,.dn-body .wiz-sub>*{grid-column:1/-1}
+.dn-body .grid-2{display:contents}
+.dn-body>.field,.dn-body>.grid-2>.field,.dn-body .wiz-sub>.field,.dn-body .wiz-sub>.grid-2>.field{grid-column:auto}
+.dn-body .field.f-wide.f-wide{grid-column:1/-1}
 .dn-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .dn-st{font-size:12px;color:var(--amber);margin-right:auto}
 .dn-foot .btn[disabled]{opacity:.45;cursor:default}
+@container dn (min-width:900px){
+  .dn-wrap{display:grid;grid-template-columns:200px minmax(0,1fr);gap:28px;align-items:start}
+  .dn-ir{display:none}
+  .dn-rail{display:block;position:sticky;top:calc(var(--abas-alt-pag,var(--abas-alt,0px)) + 14px);max-height:calc(100vh - var(--abas-alt-pag,var(--abas-alt,0px)) - 28px);overflow:auto;padding-top:12px}
+  .dn-rail-g{font-size:12px;font-weight:700;color:var(--ink);margin:14px 0 4px}
+  .dn-rail-g:first-child{margin-top:0}
+  .dn-rail a{display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:8px;font-size:13px;color:var(--muted);text-decoration:none}
+  .dn-rail a:hover{background:rgba(127,140,170,.12);color:var(--ink)}
+  .dn-rail a:focus-visible{outline:2px solid var(--gold)}
+  .dn-grupo{display:none}
+}
 @media(max-width:640px){.dn-foot .btn{min-height:44px;padding-left:22px;padding-right:22px}.wiz-sub .mini-del{width:36px;height:36px}}
 .wiz-seg{display:flex;gap:8px;flex-wrap:wrap}
 .wiz-seg button{flex:1;min-width:90px;padding:11px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s}
@@ -18009,8 +18046,8 @@ function fInt(path,label,hint,recalc){const v=dnV(path);return `<div class="fiel
 function fMoney(path,label,hint,recalc){const v=dnV(path)||0;return `<div class="field">${dnLbl(label,hint)}<div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="numeric" data-p="${path}" value="${fmtMoneyInput(+v||0)}" oninput="dnPut(this,'${path}',moneyMask(this))" ${recalc?'onchange="dnRefresh(this)"':''}></div></div>`;}
 function fTxt(path,label,hint,ph){const v=dnV(path);return `<div class="field">${dnLbl(label,hint)}<input class="input" data-p="${path}" value="${esc(v||'')}" placeholder="${esc(ph||'')}" oninput="dnPut(this,'${path}',this.value)"></div>`;}
 function fSel(path,label,opts){const v=dnV(path)||'';return `<div class="field">${dnLbl(label)}<select class="input" data-p="${path}" onchange="dnPut(this,'${path}',this.value)"><option value="">— selecione —</option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></div>`;}
-function fSeg(path,label,opts){const v=dnV(path);return `<div class="field">${dnLbl(label)}<div class="wiz-seg">${opts.map(o=>`<button type="button" class="${String(v)===String(o.v)?'on':''}" aria-pressed="${String(v)===String(o.v)}" onclick="dnPut(this,'${path}',${typeof o.v==='string'?`'${o.v}'`:o.v});dnRefresh(this)">${o.l}</button>`).join('')}</div></div>`;}
-function fFoto(path,label){const v=dnV(path);const ok=typeof v==='string'&&/^data:image\//.test(v);return `<div class="field">${dnLbl(label,'opcional')}<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${ok?`<img src="${esc(v)}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid var(--line)">`:''}<label class="btn btn-ghost btn-sm" style="cursor:pointer">${ok?'Alterar':'Anexar'} foto<input type="file" accept="image/*" style="display:none" onchange="dnFoto('${path}',this)"></label>${ok?`<button type="button" class="btn btn-ghost btn-sm" onclick="dnPut(this,'${path}','');dnRefresh(this)">Remover</button>`:''}</div></div>`;}
+function fSeg(path,label,opts){const v=dnV(path);return `<div class="field f-wide">${dnLbl(label)}<div class="wiz-seg">${opts.map(o=>`<button type="button" class="${String(v)===String(o.v)?'on':''}" aria-pressed="${String(v)===String(o.v)}" onclick="dnPut(this,'${path}',${typeof o.v==='string'?`'${o.v}'`:o.v});dnRefresh(this)">${o.l}</button>`).join('')}</div></div>`;}
+function fFoto(path,label){const v=dnV(path);const ok=typeof v==='string'&&/^data:image\//.test(v);return `<div class="field f-wide">${dnLbl(label,'opcional')}<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${ok?`<img src="${esc(v)}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid var(--line)">`:''}<label class="btn btn-ghost btn-sm" style="cursor:pointer">${ok?'Alterar':'Anexar'} foto<input type="file" accept="image/*" style="display:none" onchange="dnFoto('${path}',this)"></label>${ok?`<button type="button" class="btn btn-ghost btn-sm" onclick="dnPut(this,'${path}','');dnRefresh(this)">Remover</button>`:''}</div></div>`;}
 function dnFoto(path,input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const max=128;let w=img.width,h=img.height;const sc=Math.min(1,max/Math.max(w,h));w=Math.round(w*sc);h=Math.round(h*sc);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);dnPut(input,path,c.toDataURL('image/jpeg',0.8));dnRefresh(input);};img.src=r.result;};r.readAsDataURL(f);}
 function dnAdd(el,arrPath,obj){if(!DN||!DN.rasc)return;let a=dnGet(DN.rasc,arrPath);if(!Array.isArray(a)){a=[];dnSet(DN.rasc,arrPath,a);}a.push(Object.assign({id:uid()},obj));dnMarca(el);dnRefresh(el);}
 function dnDel(el,arrPath,idx){if(!DN||!DN.rasc)return;const a=dnGet(DN.rasc,arrPath)||[];a.splice(idx,1);dnMarca(el);dnRefresh(el);}
@@ -18085,7 +18122,7 @@ const DN_SECOES=[
    +(a.length?a.map((c,i)=>subBox('Canal '+(i+1),
      `<div class="grid-2">`+fTxt('fin.marketing.canais.'+i+'.nome','Canal','','Ex.: Meta Ads, Google Ads, rádio…')+fMoney('fin.marketing.canais.'+i+'.valor','Investimento mensal')+`</div>`,'fin.marketing.canais',i)).join(''):dnNada('Nenhum canal de mídia.'))
    +dnBtnAdd('fin.marketing.canais',{nome:'',valor:0},'Adicionar canal')
-   +`<div class="grid-2" style="margin-top:14px">`+fMoney('fin.marketing.brindeUnit','Custo do brinde (unitário)')+fInt('fin.marketing.brindeQtd','Brindes por mês')+`</div>`;}},
+   +`<div class="grid-2">`+fMoney('fin.marketing.brindeUnit','Custo do brinde (unitário)')+fInt('fin.marketing.brindeQtd','Brindes por mês')+`</div>`;}},
  {id:'marketplaces',g:'Marketing e vendas',t:'Marketplaces (delivery)',ctx:'Seus canais de venda por delivery. A comissão e o % das vendas entram na precificação (até 3 canais).',campos:[],listas:[{p:'fin.marketplaces'}],sync:['canais'],body:()=>{
    const a=dnV('fin.marketplaces')||[];return (a.length?a.map((m,i)=>subBox('Canal '+(i+1),
      fTxt('fin.marketplaces.'+i+'.plataforma','Plataforma','','Ex.: iFood')
@@ -18111,25 +18148,53 @@ function dnLogoHTML(){
   DB.conta=DB.conta||{};return logoCampoHTML(DB.conta.restaurante||(typeof ORG!=='undefined'&&ORG&&ORG.nome)||'',orgLogo({dados:DB}),'contaLogoArquivo(this)','contaLogoRemover()','conta_logo_st');}
 
 /* ---- página ---- */
-function dnSecHTML(i){const s=DN_SECOES[i];const suj=dnSujo(s);const salv=DN.salvando&&DN.salvando[i];
+/* resumo de quanto já está preenchido: informativo, nada obriga a preencher (#104) */
+function dnResumo(sec){let n=0;(sec.campos||[]).forEach(p=>{const v=dnV(p);if(v!=null&&v!==''&&v!==0&&v!==false)n++;});
+  (sec.listas||[]).forEach(l=>{n+=(dnV(l.p)||[]).filter(x=>x&&typeof x==='object'&&(!l.f||l.f(x))).length;});
+  const so=!(sec.campos||[]).length;
+  return {n,txt:n?(so?(n===1?'1 item':n+' itens'):(n===1?'1 preenchido':n+' preenchidos')):'Nada preenchido'};}
+function dnAberta(sec,suj){return !!(DN&&DN.abertas&&DN.abertas[sec.id])||!!suj;}
+function dnSecHTML(i){const s=DN_SECOES[i];const suj=dnSujo(s);const salv=DN.salvando&&DN.salvando[i];const ab=dnAberta(s,suj);const r=dnResumo(s);
   let corpo='';try{corpo=dnNaFonte(()=>s.body());}catch(e){corpo=dnNada('Não foi possível mostrar esta seção.');try{errRegistrar((e&&e.message)||e,'dados-negocio:'+s.id,e&&e.stack);}catch(e2){}}
-  return `<section class="card card-pad dn-sec" id="dn_${s.id}" data-dn-sec="${i}" data-dn-id="${s.id}">
-    <div class="section-head" style="margin-bottom:10px"><div><div class="ttl">${s.t}</div><div class="desc">${s.ctx}</div></div></div>
-    <div class="dn-body">${corpo}</div>
-    <div class="dn-foot"><span class="dn-st" data-dn-st>${salv?'Salvando…':suj?'Alterações não salvas':''}</span><button type="button" class="btn btn-primary btn-sm" data-dn-salvar onclick="dnSalvar(${i})" ${suj&&!salv?'':'disabled'}>Salvar</button></div>
+  return `<section class="card dn-sec${ab?' dn-aberta':''}" id="dn_${s.id}" data-dn-sec="${i}" data-dn-id="${s.id}">
+    <button type="button" class="dn-head" aria-expanded="${ab}" aria-controls="dn_c_${s.id}" onclick="dnToggle(${i})">
+      <i class="dn-pt${r.n?' on':''}${suj?' sujo':''}" aria-hidden="true"></i>
+      <span class="dn-hl"><span class="dn-ttl">${s.t}</span><span class="dn-res" data-dn-res>${r.txt}</span></span>
+      <span class="dn-sujo" data-dn-sujo ${suj?'':'hidden'}>Não salvo</span><i class="dn-chev" aria-hidden="true"></i>
+    </button>
+    <div class="dn-corpo" id="dn_c_${s.id}">
+      <div class="desc dn-ctx">${s.ctx}</div>
+      <div class="dn-body">${corpo}</div>
+      <div class="dn-foot"><span class="dn-st" data-dn-st>${salv?'Salvando…':suj?'Alterações não salvas':''}</span><button type="button" class="btn btn-primary btn-sm" data-dn-salvar onclick="dnSalvar(${i})" ${suj&&!salv?'':'disabled'}>Salvar</button></div>
+    </div>
   </section>`;}
 function dnPaginaInner(){
   if(!DN)return '';
   if(DN.carregando)return `<div class="card card-pad dn-intro"><div class="desc">Carregando os dados do negócio…</div></div>`;
   if(DN.erro)return `<div class="card card-pad dn-intro"><div class="alert alert-red">${icoWarn}<div>Não foi possível carregar os dados do negócio: ${esc(DN.erro)}</div></div><button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="DN=null;renderAdminMain()">Tentar de novo</button></div>`;
+  if(!DN.abertas)DN.abertas={};
   const grupos=[];DN_SECOES.forEach((s,i)=>{let g=grupos.find(x=>x.g===s.g);if(!g)grupos.push(g={g:s.g,its:[]});g.its.push(i);});
   const adm=DN.modo==='admin';
+  const rail=`<nav class="dn-rail" aria-label="Seções dos dados do negócio">${grupos.map(g=>`<div class="dn-rail-g">${esc(g.g)}</div>${g.its.map(i=>{const s=DN_SECOES[i],r=dnResumo(s);return `<a href="#dn_${s.id}" data-dn-rail="${s.id}" onclick="dnIrPara('${s.id}');return false"><i class="dn-pt${r.n?' on':''}${dnSujo(s)?' sujo':''}" aria-hidden="true"></i><span>${s.t}</span></a>`;}).join('')}`).join('')}</nav>`;
   return `<div class="card card-pad dn-intro">
       <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Dados do negócio</div>
       <div class="desc">${adm?'Você está preenchendo pelo cliente. Cada seção tem o seu Salvar e grava só o que você mudou, sem desfazer o que o cliente estiver editando no app.':'Preencha quando quiser: nada aqui é obrigatório. Cada seção tem o seu Salvar. Esses números ajudam a montar custos fixos, folha e precificação. A Lidera também pode preencher para você.'}</div></div></div>
-      <div class="field" style="margin:0;max-width:360px"><label for="dn_ir">Ir para a seção</label><select class="input" id="dn_ir" onchange="dnIrPara(this.value);this.value=''"><option value="">Escolha…</option>${grupos.map(g=>`<optgroup label="${esc(g.g)}">${g.its.map(i=>`<option value="${DN_SECOES[i].id}">${esc(DN_SECOES[i].t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="dn-tools"><div class="field dn-ir" style="margin:0;max-width:360px;flex:1 1 240px"><label for="dn_ir">Ir para a seção</label><select class="input" id="dn_ir" onchange="dnIrPara(this.value);this.value=''"><option value="">Escolha…</option>${grupos.map(g=>`<optgroup label="${esc(g.g)}">${g.its.map(i=>`<option value="${DN_SECOES[i].id}">${esc(DN_SECOES[i].t)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <button type="button" class="btn btn-ghost btn-sm" id="dn_todas" onclick="dnAbrirTodas()">${DN_SECOES.every(s=>dnAberta(s,dnSujo(s)))?'Recolher todas':'Abrir todas'}</button></div>
     </div>
-    ${grupos.map(g=>`<div class="dn-grupo">${esc(g.g)}</div>${g.its.map(dnSecHTML).join('')}`).join('')}`;}
+    <div class="dn-wrap">${rail}<div class="dn-main">${grupos.map(g=>`<div class="dn-grupo">${esc(g.g)}</div>${g.its.map(dnSecHTML).join('')}`).join('')}</div></div>`;}
+/* abre/recolhe sem redesenhar (o que a pessoa digitou fica) */
+function dnSetAberta(i,on){const s=DN_SECOES[i];if(!DN||!s)return;if(!DN.abertas)DN.abertas={};DN.abertas[s.id]=!!on;
+  const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box){box.classList.toggle('dn-aberta',dnAberta(s,dnSujo(s)));const h=box.querySelector('.dn-head');if(h)h.setAttribute('aria-expanded',box.classList.contains('dn-aberta'));}}
+function dnTodasRot(){const b=document.getElementById('dn_todas');if(b&&DN)b.textContent=DN_SECOES.every(s=>dnAberta(s,dnSujo(s)))?'Recolher todas':'Abrir todas';}
+function dnToggle(i){const s=DN_SECOES[i];if(!DN||!s)return;const box=document.querySelector(`[data-dn-sec="${i}"]`);
+  dnSetAberta(i,!(box&&box.classList.contains('dn-aberta')));dnTodasRot();}
+function dnAbrirTodas(){if(!DN)return;const abrir=!DN_SECOES.every(s=>dnAberta(s,dnSujo(s)));DN_SECOES.forEach((s,i)=>dnSetAberta(i,abrir));dnTodasRot();}
+/* indicadores da seção e do índice: preenchido, vazio, não salvo */
+function dnIndic(i){const s=DN_SECOES[i];if(!DN||!DN.rasc||!s)return;const suj=dnSujo(s),r=dnResumo(s);
+  document.querySelectorAll(`[data-dn-sec="${i}"] .dn-pt,[data-dn-rail="${s.id}"] .dn-pt`).forEach(p=>{p.classList.toggle('on',r.n>0);p.classList.toggle('sujo',suj);});
+  const box=document.querySelector(`[data-dn-sec="${i}"]`);if(!box)return;const rs=box.querySelector('[data-dn-res]'),sj=box.querySelector('[data-dn-sujo]');
+  if(rs)rs.textContent=r.txt;if(sj)sj.hidden=!suj;}
 function dnRender(){const el=document.getElementById('dn_page');if(el)el.innerHTML=dnPaginaInner();}
 /* app: Configurações → Dados do negócio */
 function dnPaginaApp(){normData();const org=(typeof ORG!=='undefined'&&ORG&&ORG.id)||'local';
@@ -18137,24 +18202,24 @@ function dnPaginaApp(){normData();const org=(typeof ORG!=='undefined'&&ORG&&ORG.
   return `<div id="dn_page">${dnPaginaInner()}</div>`;}
 /* engrenagem do rodapé do menu (e atalhos): abre Configurações já em Dados do negócio */
 function dnAbrir(secId){contaTab='negocio';try{toggleSidebar(false);}catch(e){}go('conta');if(secId)setTimeout(()=>dnIrPara(secId),60);}
-function dnIrPara(id){const el=id&&document.getElementById('dn_'+id);if(!el)return;try{el.scrollIntoView({block:'start'});}catch(e){}
+function dnIrPara(id){const el=id&&document.getElementById('dn_'+id);if(!el)return;if(DN&&el.dataset.dnSec!=null){dnSetAberta(+el.dataset.dnSec,true);dnTodasRot();}try{el.scrollIntoView({block:'start'});}catch(e){}
   const f=el.querySelector('input:not([type=file]),select');if(f&&!ehMobile())try{f.focus({preventScroll:true});}catch(e){}}
 function dnIdx(el){const s=el&&el.closest?el.closest('[data-dn-sec]'):null;return s?+s.dataset.dnSec:-1;}
 function dnMarca(el){const i=typeof el==='number'?el:dnIdx(el);if(i<0)return;const box=document.querySelector(`[data-dn-sec="${i}"]`);if(!box)return;
   const suj=dnSujo(DN_SECOES[i]),salv=DN.salvando&&DN.salvando[i];const st=box.querySelector('[data-dn-st]'),bt=box.querySelector('[data-dn-salvar]');
-  if(st)st.textContent=salv?'Salvando…':suj?'Alterações não salvas':'';if(bt)bt.disabled=!suj||!!salv;}
+  if(st)st.textContent=salv?'Salvando…':suj?'Alterações não salvas':'';if(bt)bt.disabled=!suj||!!salv;dnIndic(i);}
 /* redesenha só a seção (recalcula os totais), devolvendo o foco ao campo em que a pessoa estava */
 function dnRefresh(x){const i=typeof x==='number'?x:dnIdx(x);if(i<0)return;
   setTimeout(()=>{const box=document.querySelector(`[data-dn-sec="${i}"]`);if(!box||!DN)return;const a=document.activeElement;
     const p=(a&&box.contains(a)&&a.dataset)?a.dataset.p:null;let ss=null;try{ss=[a.selectionStart,a.selectionEnd];}catch(e){}
-    box.outerHTML=dnSecHTML(i);
+    box.outerHTML=dnSecHTML(i);dnIndic(i);
     if(p){const n=document.querySelector(`[data-dn-sec="${i}"] [data-p="${p}"]`);if(n){try{n.focus({preventScroll:true});if(ss&&ss[0]!=null)n.setSelectionRange(ss[0],ss[1]);}catch(e){}}}},0);}
 function dnSalvar(i){const sec=DN_SECOES[i];if(!DN||!sec||!dnSujo(sec))return;
   if(DN.modo==='admin')return dnAdminSalvar(i);
   normData();const mudou=dnAplica(DB,DN.base,DN.rasc,sec);
   if(mudou){if(sec.sync)dnSync(sec.sync);save();}
   dnRebaseSec(sec,DB);
-  const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box)box.outerHTML=dnSecHTML(i);
+  const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box)box.outerHTML=dnSecHTML(i);dnIndic(i);
   if(sec.campos.some(p=>p.indexOf('conta.')===0))try{renderFoot();}catch(e){}
   toast(sec.t+': salvo');}
 /* ---- admin (Cadastro do cliente → Dados do negócio): lê o dados inteiro; grava só o que mudou, com trava ---- */
@@ -18173,7 +18238,7 @@ async function dnAdminSalvar(i){const sec=DN_SECOES[i];const ctx=DN;if(!ctx||ctx
     if(dnSecVal(depois,sec)!==dnSecVal(rasc,sec)){sec.campos.forEach(p=>dnSet(ctx.rasc,p,dnClone(dnGet(depois,p))));(sec.listas||[]).forEach(l=>dnSet(ctx.rasc,l.p,dnClone(dnGet(depois,l.p))));}
     const o=(typeof ADMIN_ORGS!=='undefined'?ADMIN_ORGS:[]).find(x=>x.id===ctx.orgId);
     if(o&&sec.campos.some(p=>p.indexOf('conta.')===0)){o.dados=o.dados||{};o.dados.conta=Object.assign({},o.dados.conta||{},dados.conta||{});try{renderAdminList();}catch(e){}}
-    const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box)box.outerHTML=dnSecHTML(i);toast(sec.t+': salvo no cliente');}
+    const box=document.querySelector(`[data-dn-sec="${i}"]`);if(box)box.outerHTML=dnSecHTML(i);dnIndic(i);toast(sec.t+': salvo no cliente');}
   catch(e){if(DN===ctx){ctx.salvando[i]=false;dnMarca(i);}toast('Não foi possível salvar: '+((e&&e.message)||e));}}
 
 applyTheme((function(){try{return localStorage.getItem('flow_theme')||'light';}catch(e){return 'light';}})());
