@@ -3211,11 +3211,11 @@ function save(){try{if(typeof bolColher==='function')bolColher();}catch(e){}   /
   if(typeof CLOUD!=='undefined'&&CLOUD){pushCloud();renderFoot();return;}try{localStorage.setItem(STORE_KEY,JSON.stringify(DB));}catch(e){if(window.toast)toast('Não foi possível salvar (armazenamento cheio ou bloqueado)');}renderFoot();}
 async function saveNow(){clearTimeout(window._cloudT);renderFoot();
   if(typeof CLOUD!=='undefined'&&CLOUD&&typeof sb!=='undefined'&&sb&&typeof ORG!=='undefined'&&ORG){
-    try{localStorage.setItem(localBackupKey(),JSON.stringify({dados:DB,ts:Date.now()}));}catch(e){}
+    bkpGravar();
     if(CLOUD_CONFLICT){setSaveStatus('conflict');avisarConflito();return false;}
     setSaveStatus('saving');_mergeHouve=false;
     const r=await cloudCommit();
-    if(r==='saved'){try{localStorage.removeItem(localBackupKey());}catch(e){}setSaveStatus('saved');if(_mergeHouve)toast('Alterações de outra pessoa foram mescladas');return true;}
+    if(r==='saved'){bkpLimpar();setSaveStatus('saved');if(_mergeHouve)toast('Alterações de outra pessoa foram mescladas');return true;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return false;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito();return false;
   }
@@ -15077,6 +15077,27 @@ function orgDadosCache(orgId,dados,chaves){if(!chaves||!chaves.length||typeof AD
   const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;o.dados=o.dados||{};
   chaves.forEach(k=>{if(k in dados)o.dados[k]=dados[k];else delete o.dados[k];});}
 function localBackupKey(){return 'flow_bkp_'+((ORG&&ORG.id)||'x');}
+function localBackupBaseKey(){return 'flow_bkp_base_'+((ORG&&ORG.id)||'x');}
+/* Cópia no aparelho do que ainda não chegou à nuvem (#255). Guarda também a BASE: a versão da nuvem de onde estas
+   mudanças partiram (CLOUD_BASE, com o atualizado_em dela). É ela que permite juntar depois sem desfazer nada
+   (restaurarBackup → merge3). A base fica numa chave própria e só é regravada quando muda; sem espaço para ela,
+   fica só o atualizado_em, e a cópia só se junta se a nuvem não mudou desde então. */
+let _bkpBaseTs=null;
+function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o lugar a ela
+  const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
+  try{localStorage.setItem(localBackupKey(),copia);}
+  catch(e){try{localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);}catch(_){}return;}
+  if(CLOUD_BASE&&_bkpBaseTs!==baseTs&&_bkpBaseTs!=='sem-espaco:'+baseTs){
+    try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({baseTs,base:CLOUD_BASE}));_bkpBaseTs=baseTs;}
+    catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}
+}
+function bkpLimpar(){try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());}catch(e){}_bkpBaseTs=null;}
+function bkpLer(){ // → {dados,ts,baseTs,base?} ou null; a base só vale se for a mesma de onde a cópia partiu
+  let bkp=null,b=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
+  if(!bkp||!bkp.dados)return null;
+  try{b=JSON.parse(localStorage.getItem(localBackupBaseKey()));}catch(e){}
+  if(b&&b.base&&bkp.baseTs&&b.baseTs===bkp.baseTs)bkp.base=b.base;
+  return bkp;}
 function setSaveStatus(state){
   SAVE_STATE=state;const el=document.getElementById('saveStatus');if(!el)return;
   if(!CLOUD){el.style.display='none';return;}
@@ -15094,7 +15115,7 @@ function setSaveStatus(state){
 function pushCloud(){
   if(!CLOUD||!sb||!ORG)return;
   // backup local IMEDIATO: sobrevive a reload mesmo se a nuvem falhar
-  try{localStorage.setItem(localBackupKey(),JSON.stringify({dados:DB,ts:Date.now()}));}catch(e){}
+  bkpGravar();
   if(CLOUD_CONFLICT){setSaveStatus('conflict');return;} // aguarda decisão do usuário
   clearTimeout(window._cloudT);setSaveStatus('pending');
   window._cloudT=setTimeout(cloudFlush,800);
@@ -15163,6 +15184,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
     if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
+    CLOUD_BASE=_cloneDB(theirs);                                     // a nova base é a versão do servidor (CLOUD_TS já é a dela): se outra gravação entrar no meio, a próxima mescla parte daqui
     if(typeof normData==='function')normData();
     _mergeHouve=true;                                               // regrava o resultado no próximo giro do laço
   }
@@ -15173,7 +15195,7 @@ async function cloudFlush(){
   setSaveStatus('saving');_mergeHouve=false;
   try{
     const r=await cloudCommit();
-    if(r==='saved'){SAVE_RETRY=0;try{localStorage.removeItem(localBackupKey());}catch(e){}setSaveStatus('saved');
+    if(r==='saved'){SAVE_RETRY=0;bkpLimpar();setSaveStatus('saved');
       if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
@@ -15195,13 +15217,13 @@ function avisarConflito(){
     <button class="btn btn-primary" onclick="conflitoSobrescrever()">Salvar as minhas (sobrescreve a outra)</button>
   </div>`,true);
 }
-function conflitoRecarregar(){try{localStorage.removeItem(localBackupKey());}catch(e){}location.reload();}
+function conflitoRecarregar(){bkpLimpar();location.reload();}
 async function conflitoSobrescrever(){
   closeModal();CLOUD_CONFLICT=false;setSaveStatus('saving');
   try{
     const {data,error}=await sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id).select('atualizado_em').maybeSingle();
     if(error||!data){setSaveStatus('error');scheduleRetry();return;}
-    CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);try{localStorage.removeItem(localBackupKey());}catch(e){}setSaveStatus('saved');
+    CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);bkpLimpar();setSaveStatus('saved');
   }catch(e){setSaveStatus('error');scheduleRetry();}
 }
 function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se for seguro (sem modal aberto nem input em foco)
@@ -15299,27 +15321,74 @@ async function entrarComoCliente(orgId,email){
   setTimeout(checarBackupPendente,600);
   {const quem=DONO_UID||emailLogin;setTimeout(()=>boasVindasAuto(quem),1200);}
 }
-// Se a sessão anterior fechou/caiu com alterações não confirmadas na nuvem, oferece restaurá-las
+/* ===== Alterações que não chegaram à nuvem (#255) =====
+   Se a gravação falhou e o app fechou, a cópia do aparelho (bkpGravar) fica guardada. Ao entrar de novo, o app oferece
+   JUNTAR essa cópia com a nuvem pela mesma mesclagem em 3 vias do salvamento (merge3), a partir da versão de onde as
+   mudanças partiram. Nunca substitui a nuvem inteira: antes, "Restaurar" trocava o banco todo pela cópia, e o que fora
+   salvo depois (por esta pessoa em outro aparelho, ou por outra pessoa) era desfeito.
+   bkpAvaliar decide sem tocar na rede: 'vazio' (a cópia não traz nada além da nuvem → some sem perguntar), 'juntar'
+   (há a base → dá para mesclar) ou 'sem_base' (cópia antiga ou sem espaço para a base, e a nuvem mudou desde então:
+   não dá para juntar sem risco, então só descartar). */
+const BKP_ROTULOS={lancamentos:['lançamento','lançamentos'],estoqueMov:['movimentação de estoque','movimentações de estoque'],
+  insumos:['produto','produtos'],fichas:['ficha técnica','fichas técnicas'],contagens:['contagem','contagens'],boletos:['boleto','boletos']};
+function bkpResumo(base,dados){ // o que a cópia tem de diferente da base, por coleção; [] = nada
+  base=base||{};dados=dados||{};const out=[];let outros=0;
+  const porId=v=>{const m={};if(Array.isArray(v))v.forEach(x=>{if(x&&x.id!=null)m[String(x.id)]=x;});else if(_isIdMap(v))Object.assign(m,v);return m;};
+  new Set([...Object.keys(base),...Object.keys(dados)]).forEach(k=>{
+    const b=base[k],d=dados[k];if(_eq(b,d))return;
+    const col=(Array.isArray(d)&&d.every(_isRec))||_isIdMap(d);
+    if(!col||!BKP_ROTULOS[k]){outros++;return;}
+    const mb=porId(b),md=porId(d);let n=0;
+    new Set([...Object.keys(mb),...Object.keys(md)]).forEach(id=>{if(!_eq(mb[id],md[id]))n++;});
+    if(n)out.push(n+' '+BKP_ROTULOS[k][n===1?0:1]);else outros++;});
+  if(outros)out.push(outros===1?'outro ajuste':'outros '+outros+' ajustes');
+  return out;}
+function bkpAvaliar(bkp,nuvem,nuvemTs){
+  if(!bkp||!bkp.dados)return {modo:'vazio',resumo:[]};
+  const base=bkp.base||((bkp.baseTs&&nuvemTs&&bkp.baseTs===nuvemTs)?nuvem:null);
+  if(!base){const resumo=bkpResumo(nuvem,bkp.dados);return {modo:resumo.length?'sem_base':'vazio',resumo};}
+  const resumo=bkpResumo(base,bkp.dados);
+  return resumo.length?{modo:'juntar',resumo,base}:{modo:'vazio',resumo};}
+function bkpJuntar(bkp,nuvem,nuvemTs){ // → {ok,dados}: a nuvem atual com as mudanças da cópia por cima
+  const av=bkpAvaliar(bkp,nuvem,nuvemTs);
+  if(av.modo!=='juntar')return {ok:av.modo==='vazio',dados:nuvem,modo:av.modo};
+  return {ok:true,dados:merge3(_cloneDB(av.base),_cloneDB(bkp.dados),_cloneDB(nuvem)),modo:'juntar'};}
 function checarBackupPendente(){
   if(!CLOUD||!ORG)return;
-  let bkp=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
-  if(!bkp||!bkp.dados)return;
-  modal(`<div class="modal-head"><h3>Alterações não enviadas</h3></div>
+  const bkp=bkpLer();if(!bkp)return;
+  const av=bkpAvaliar(bkp,CLOUD_BASE,CLOUD_TS);
+  if(av.modo==='vazio'){bkpLimpar();return;}
+  const quando=bkp.ts?new Date(bkp.ts):null;
+  const qTxt=quando?(String(quando.getDate()).padStart(2,'0')+'/'+String(quando.getMonth()+1).padStart(2,'0')+' às '+String(quando.getHours()).padStart(2,'0')+':'+String(quando.getMinutes()).padStart(2,'0')):'';
+  const lista=`<ul style="margin:6px 0 0 18px;padding:0">${av.resumo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  const juntar=av.modo==='juntar';
+  modal(`<div class="modal-head"><h3>Alterações que não chegaram à nuvem</h3></div>
   <div class="modal-body">
-    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Encontramos alterações feitas neste aparelho que <b>não chegaram a ser salvas na nuvem</b> (provavelmente a conexão caiu numa sessão anterior).</div></div>
-    <div style="font-size:13px;color:var(--muted)">Restaurar vai <b>substituir a versão atual da nuvem</b> por essas alterações locais. Se você já editou em outro lugar depois, prefira descartar.</div>
+    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>${qTxt?'Em <b>'+qTxt+'</b>, este':'Este'} aparelho guardou alterações que <b>não foram salvas na nuvem</b> (a gravação falhou: sem internet, ou o app fechou antes de terminar). Ficou só aqui:${lista}</div></div>
+    <div style="font-size:13px;color:var(--muted)">${juntar
+      ?'<b>Juntar com a nuvem</b> traz essas alterações sem apagar nada do que foi salvo depois, por você ou por outra pessoa. Se o mesmo item mudou nos dois lugares, fica a versão deste aparelho.'
+      :'A nuvem mudou depois disso, e esta cópia não guarda a versão de onde partiu. Juntar agora poderia desfazer o que foi salvo depois, por isso o Flow não junta. Confira na tela o que está salvo e refaça o que faltar.'}</div>
   </div>
   <div class="modal-foot">
-    <button class="btn btn-ghost" onclick="descartarBackup()">Descartar</button>
-    <button class="btn btn-primary" onclick="restaurarBackup()">Restaurar minhas alterações</button>
+    ${juntar?`<button class="btn btn-ghost" onclick="descartarBackup()">Descartar</button>
+    <button class="btn btn-primary" onclick="restaurarBackup()">Juntar com a nuvem</button>`
+    :`<button class="btn btn-ghost" onclick="closeModal()">Agora não</button>
+    <button class="btn btn-primary" onclick="descartarBackup()">Descartar a cópia</button>`}
   </div>`,true);
 }
-function descartarBackup(){try{localStorage.removeItem(localBackupKey());}catch(e){}closeModal();}
-function restaurarBackup(){
-  let bkp=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
-  closeModal();if(!bkp||!bkp.dados)return;
-  DB=bkp.dados;CLOUD_CONFLICT=false;renderFoot();go('dashboard');
-  cloudFlush();toast('Alterações restauradas e sendo salvas');
+function descartarBackup(){bkpLimpar();closeModal();}
+async function restaurarBackup(){
+  const bkp=bkpLer();closeModal();if(!bkp)return;
+  setSaveStatus('saving');
+  let cur=null;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){}
+  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para juntar.');return;}
+  const nuvem=cur.data.dados||{};const j=bkpJuntar(bkp,nuvem,cur.data.atualizado_em);
+  if(j.modo!=='juntar'){setSaveStatus('saved');if(j.modo==='vazio')bkpLimpar();return checarBackupPendente();}
+  DB=j.dados;CLOUD_TS=cur.data.atualizado_em;CLOUD_BASE=_cloneDB(nuvem);CLOUD_CONFLICT=false;
+  if(typeof normData==='function')normData();
+  renderFoot();go('dashboard');
+  await cloudFlush();   // grava com a trava de sempre; se alguém salvou no meio, mescla de novo
+  toast('Alterações do aparelho juntadas com a nuvem');
 }
 function aplicarAcessoMembro(){
   document.querySelectorAll('#nav a[data-route]').forEach(a=>{a.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes(a.dataset.route))?'':'none';});
