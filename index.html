@@ -1124,6 +1124,7 @@ body.dark .empty svg{opacity:.4}
 .folhapg{width:100%;border-collapse:collapse;table-layout:fixed;border:0}
 .folhapg>thead>tr>td,.folhapg>tfoot>tr>td{height:11mm;border:0!important;padding:0!important;background:none!important}
 .folhapg>tbody>tr>td{padding:0 10mm!important;border:0!important;vertical-align:top;background:none!important;height:auto!important;text-align:left;white-space:normal}
+.pg-logo{height:11mm;margin:0 0 3mm}.pg-logo img{display:block;height:100%;max-width:45mm;object-fit:contain}
 .folhapg-rel>thead>tr>td,.folhapg-rel>tfoot>tr>td{height:12mm}
 .folhapg-rel-l>thead>tr>td,.folhapg-rel-l>tfoot>tr>td{height:10mm}
 .folhapg-ct>tbody>tr>td{padding:0 12mm!important}
@@ -6523,7 +6524,7 @@ function imprimirFicha(){
     return `<tr><td>${esc(ins.nome)}</td><td>${nNum(q||0)} ${u}</td><td>${fc.toFixed(2).replace('.',',')}</td><td>${nNum(Math.round((q||0)*fc*1000)/1000)} ${u}</td></tr>`;}).join('');
   const passos=(f.modoPreparo||[]).filter(s=>(s||'').trim());
   let pa=document.getElementById('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa);}
-  pa.innerHTML=`<table class="fp-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="fp">
+  pa.innerHTML=`<table class="fp-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="fp">${folhaLogoHTML()}
     <div class="fp-title">FICHA TÉCNICA – ${esc((f.nome||'').toUpperCase())}</div>
     <div class="fp-meta"><span><b>Categoria:</b> ${esc(f.cat||'—')}</span><span><b>Preparo:</b> ${f.tempoPreparo?f.tempoPreparo+' min':'—'}</span><span><b>Rendimento:</b> ${f.rendGramas?nNum(f.rendGramas)+' '+uSym(f.rendUni||'g'):'—'}</span><span><b>Utensílios:</b> ${esc(f.utensilios||'—')}</span></div>
     <div class="fp-row">
@@ -6554,7 +6555,7 @@ function imprimirPreparado(id){
     return `<tr><td>${esc(ins.nome)}${ins.tipo==='preparado'?' <span style="color:#777;font-size:11px">(preparado)</span>':''}</td><td>${nNum(q||0)} ${u}</td><td>${fc.toFixed(2).replace('.',',')}</td><td>${nNum(Math.round((q||0)*fc*1000)/1000)} ${u}</td></tr>`;}).join('');
   const passos=(f.modoPreparo||[]).filter(x=>(x||'').trim());
   let pa=document.getElementById('printArea');if(!pa){pa=document.createElement('div');pa.id='printArea';document.body.appendChild(pa);}
-  pa.innerHTML=`<table class="fp-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="fp">
+  pa.innerHTML=`<table class="fp-page"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="fp">${folhaLogoHTML()}
     <div class="fp-title">${f.estocavel?'SUBPRODUTO':'PREPARADO'} – ${esc((f.nome||'').toUpperCase())}</div>
     <div class="fp-meta"><span><b>Categoria:</b> ${esc(f.cat||'—')}</span><span><b>Preparo:</b> ${f.tempoPreparo?f.tempoPreparo+' min':'—'}</span><span><b>Rendimento esperado:</b> ${f.rendimento?nNum(f.rendimento)+' '+uSym(f.uni||'g'):'—'}${prepPorcao(f)?' = '+prepPorcaoTxt(f,f.rendimento||1)+' de '+estQ(prepPorcao(f).base,bSym(f.uni||'g')):''}</span>${(f.rendMin>0)?`<span><b>Mínimo aceito:</b> ${nNum(f.rendMin)} ${uSym(f.uni||'g')}${(+f.toler>0)?' (tolerância '+f.toler+'%, piso '+nNum(estR(f.rendMin*(1-(+f.toler)/100),3))+' '+uSym(f.uni||'g')+')':''} · abaixo disso, chame o responsável</span>`:''}${(Array.isArray(f.rendForn)&&f.rendForn.length)?`<span><b>Por fornecedor:</b> ${f.rendForn.map(r=>esc(r.forn)+' '+nNum(r.rend)+' '+uSym(f.uni||'g')).join(' · ')}</span>`:''}<span><b>Utensílios:</b> ${esc(f.utensilios||'—')}</span></div>
     <div class="fp-row">
@@ -14868,7 +14869,9 @@ function ntfSwipeInit(){if(window._ntfSwipe)return;window._ntfSwipe=1;let st=nul
 function notifQuando(iso){if(!iso)return '';const d=new Date(iso);const dif=(Date.now()-d.getTime())/60000;if(dif<1)return 'agora';if(dif<60)return Math.round(dif)+' min';if(dif<60*24)return Math.round(dif/60)+' h';return fmtDataBR(iso.slice(0,10))+' '+iso.slice(11,16);}
 /* Imprime (ou salva em PDF) a tela atual: clona o conteúdo, troca campos por texto e põe cabeçalho com restaurante, tela, período e data */
 /* ---- apoio das impressões ---- */
-function pgWrap(html,tipo){return '<table class="folhapg'+(tipo?' folhapg-'+tipo:'')+'"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>'+html+'</td></tr></tbody></table>';}
+/* logo da organização (#154) pequena no topo da folha, de conta.logo; sem logo a folha sai como sempre (sem iniciais). Nenhuma folha leva rodapé. */
+function folhaLogoHTML(){let lg='';try{lg=orgLogo({dados:DB});}catch(e){}return lg?`<div class="pg-logo"><img src="${esc(lg)}" alt=""></div>`:'';}
+function pgWrap(html,tipo){return '<table class="folhapg'+(tipo?' folhapg-'+tipo:'')+'"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>'+folhaLogoHTML()+html+'</td></tr></tbody></table>';}
 function prLimpo(t){return (t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu,'').replace(/\s+/g,' ').trim();}
 /* tira da cópia o que só serve na tela: ajuda recolhida, avisos que pedem um clique, filtros sem escolha */
 function prEnxuga(clone){
