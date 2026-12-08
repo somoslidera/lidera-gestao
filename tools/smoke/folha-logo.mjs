@@ -110,8 +110,8 @@ async function sessao(largura) {
   // Dados do negócio grava em conta.logo
   await pag.evaluate(() => dnAbrir()); await pag.waitForTimeout(300);
   if (await pag.locator("#dn_todas").count()) { await pag.click("#dn_todas"); await pag.waitForTimeout(200); }   // seções recolhidas (#108)
-  checa(await pag.locator("#dn_identidade img[src^='data:image']").count() >= 1, `${rot}: Dados do negócio não mostra a logo de conta.logo`);
-  await pag.locator("#dn_identidade input[type=file]").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+  checa(await pag.locator(".dn-logo img[src^='data:image'], #dn_identidade img[src^='data:image']").count() >= 1, `${rot}: Dados do negócio não mostra a logo de conta.logo`);
+  await pag.locator(".dn-logo input[type=file], #dn_identidade input[type=file]").first().setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
   await pag.waitForTimeout(1200);
   checa(await pag.evaluate(() => /^data:image\//.test(DB.conta.logo || "") && DB.conta.logo.indexOf("PHN2Zy") < 0 && !("logoEmbutida" in DB.conta)), `${rot}: o logo enviado não ficou em conta.logo`);
 
