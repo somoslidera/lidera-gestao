@@ -1,8 +1,8 @@
-// Teste da foto ilustrativa do prato (#271): ficha sem foto própria mostra a imagem da categoria, com o selo "ilustrativa";
+// Teste do ícone ilustrativo do prato (#271): ficha sem foto própria mostra o ícone da categoria (Lucide, ouro sobre azul);
 // sem categoria que combine, o logo do restaurante; sem logo, as iniciais do prato. Foto própria sempre vence.
 // - Grade de Fichas Técnicas e editor da ficha (a escolha acompanha o nome e a categoria enquanto se digita).
+// - Sem selo "ilustrativa" e sem arquivo de imagem: o ícone é SVG no próprio HTML.
 // - NADA é gravado: a ficha continua sem foto depois de abrir o editor e salvar.
-// - Imagem que não existe (categoria ainda sem arquivo) não quebra a tela: some a ilustrativa e o selo, fica o logo.
 // - 1280 e 390 px (sem rolagem lateral, sem erro de JS, sem chamada ao banco); print em prints/foto-ilustrativa-390.png.
 //
 //   python3 ../preview_build.py && node foto-ilustrativa.mjs
@@ -65,10 +65,13 @@ async function cartao(pag, id) {
   return pag.evaluate((id) => {
     const e = document.querySelector(`#fgrid > [data-id="${id}"]`);
     if (!e) return null;
-    const ilus = e.querySelector(".fc-ilus"), selo = e.querySelector(".fc-ilus-selo"), propria = e.querySelector(".fc-foto > img:not(.fc-ilus)");
+    const ico = e.querySelector(".fc-foto.fc-ico .fc-ico-sv"), propria = e.querySelector(".fc-foto > img");
     const av = e.querySelector(".org-av"), logo = av && av.querySelector("img");
-    return { ilus: ilus ? { src: ilus.getAttribute("src"), carregou: ilus.complete && ilus.naturalWidth > 0 } : null,
-      selo: selo ? selo.textContent.trim() : null, propria: !!propria, logo: logo ? { src: logo.getAttribute("src"), carregou: logo.complete && logo.naturalWidth > 0 } : null,
+    const cor = ico ? getComputedStyle(ico.parentElement).backgroundColor : "";
+    const traco = ico ? getComputedStyle(ico.querySelector("svg")).color : "";
+    return { ico: ico ? { k: ico.dataset.pfc, paths: ico.querySelectorAll("svg > *").length, cor, traco, w: ico.querySelector("svg").getBoundingClientRect().width } : null,
+      selo: !!e.querySelector(".fc-ilus-selo"), imgIlus: !!e.querySelector("img.fc-ilus"), propria: !!propria,
+      logo: logo ? { carregou: logo.complete && logo.naturalWidth > 0 } : null,
       iniciais: av ? [...av.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("") : "" };
   }, id);
 }
@@ -80,71 +83,71 @@ try {
     const ids = await pag.evaluate(PREPARA);
     await pag.waitForTimeout(700);   // deixa as imagens (e os 404 das que não existem) resolverem
 
-    // 1) nome casável, sem foto: ilustrativa da categoria + selo
+    // 1) nome casável, sem foto: ícone da categoria, ouro sobre azul, sem selo e sem imagem
     const x = await cartao(pag, ids.xburguer);
-    checa(x && x.ilus && /pratos\/hamburguer\.webp$/.test(x.ilus.src), `${L}: "X-Burguer da casa" sem foto não mostra a ilustrativa de hambúrguer (${JSON.stringify(x)})`);
-    checa(x && x.ilus && x.ilus.carregou, `${L}: a ilustrativa de hambúrguer não carregou`);
-    checa(x && x.selo === "ilustrativa", `${L}: falta o selo "ilustrativa" no cartão (${x && x.selo})`);
+    checa(x && x.ico && x.ico.k === "hamburguer" && x.ico.paths >= 3, `${L}: "X-Burguer da casa" sem foto não mostra o ícone de hambúrguer (${JSON.stringify(x)})`);
+    checa(x && x.ico && x.ico.cor === "rgb(29, 53, 115)", `${L}: fundo do cartão de ícone não é o azul #1D3573 (${x && x.ico && x.ico.cor})`);
+    checa(x && x.ico && /^rgb\(1(64|94), 1(38|68), (87|117)\)$/.test(x.ico.traco), `${L}: ícone não está em dourado (${x && x.ico && x.ico.traco})`);
+    checa(x && x.ico && x.ico.w >= 30, `${L}: ícone pequeno demais (${x && x.ico && x.ico.w} px)`);
+    checa(x && !x.selo && !x.imgIlus, `${L}: sobrou selo "ilustrativa" ou imagem (${JSON.stringify(x)})`);
     const c = await cartao(pag, ids.calabresa);
-    checa(c && c.ilus && /pratos\/pizza\.webp$/.test(c.ilus.src) && c.selo === "ilustrativa", `${L}: "Calabresa" não caiu em pizza (${JSON.stringify(c)})`);
+    checa(c && c.ico && c.ico.k === "pizza", `${L}: "Calabresa" não caiu em pizza (${JSON.stringify(c)})`);
     // 2) nome não casa, categoria casa
     const pc = await cartao(pag, ids.porCat);
-    checa(pc && pc.ilus && /pratos\/massa\.webp$/.test(pc.ilus.src), `${L}: sem casar o nome, a categoria "Massas" não escolheu massa (${JSON.stringify(pc)})`);
-    // 3) nada casa: o logo do restaurante, sem selo
+    checa(pc && pc.ico && pc.ico.k === "massa", `${L}: sem casar o nome, a categoria "Massas" não escolheu massa (${JSON.stringify(pc)})`);
+    // 3) toda categoria da tabela tem ícone desenhado e palavra-chave
+    const tab = await pag.evaluate(() => PRATO_FOTO_CATS.map((k) => ({ k: k.k, ok: !!PRATO_ICO[k.ic] && k.kw.length > 0, casa: (pratoFotoCasa(k.kw[0]) || {}).k })));
+    checa(tab.length >= 15 && tab.every((t) => t.ok), `${L}: categoria sem ícone ou sem palavra-chave: ${JSON.stringify(tab.filter((t) => !t.ok))}`);
+    checa(tab.every((t) => t.casa), `${L}: palavra-chave que não casa com nenhuma categoria`);
+    // 4) nada casa: o logo do restaurante, sem ícone
     const z = await cartao(pag, ids.zeta);
-    checa(z && !z.ilus && !z.selo, `${L}: "Prato Zeta" não tem categoria e mostrou ilustrativa ou selo (${JSON.stringify(z)})`);
-    checa(z && z.logo && z.logo.carregou, `${L}: sem ilustrativa, o cartão não mostra o logo do restaurante (${JSON.stringify(z)})`);
-    // 4) categoria que ainda não tem arquivo (sobremesa): nem pede a imagem, fica o logo
-    const pu0 = await cartao(pag, ids.pudim);
-    checa(pu0 && !pu0.ilus && !pu0.selo && pu0.logo && pu0.logo.carregou, `${L}: "Pudim" (categoria sem arquivo) deveria mostrar o logo (${JSON.stringify(pu0)})`);
-    // 4b) liga a categoria SEM o arquivo existir (404): a imagem some sozinha e o selo junto, o cartão não quebra
-    await pag.evaluate(() => { PRATO_FOTO_CATS.find((k) => k.k === "sobremesa").tem = true; viewFichas(); });
-    await pag.waitForTimeout(700);
+    checa(z && !z.ico && !z.selo, `${L}: "Prato Zeta" não tem categoria e mostrou ícone (${JSON.stringify(z)})`);
+    checa(z && z.logo && z.logo.carregou, `${L}: sem ícone, o cartão não mostra o logo do restaurante (${JSON.stringify(z)})`);
+    // 5) sobremesa tem ícone próprio (nenhuma categoria depende de arquivo)
     const pu = await cartao(pag, ids.pudim);
-    checa(pu && !pu.ilus && !pu.selo && pu.logo && pu.logo.carregou, `${L}: imagem que não existe quebrou o cartão: sobra ilustrativa/selo ou falta o logo (${JSON.stringify(pu)})`);
-    await pag.evaluate(() => { PRATO_FOTO_CATS.find((k) => k.k === "sobremesa").tem = false; viewFichas(); });
-    // 5) foto própria vence, sem selo
+    checa(pu && pu.ico && pu.ico.k === "sobremesa", `${L}: "Pudim de leite" não mostra o ícone de sobremesa (${JSON.stringify(pu)})`);
+    // 6) foto própria vence
     const pr = await cartao(pag, ids.propria);
-    checa(pr && pr.propria && !pr.ilus && !pr.selo, `${L}: ficha com foto própria mostrou a ilustrativa ou o selo (${JSON.stringify(pr)})`);
-    // 6) sem logo: iniciais do prato
+    checa(pr && pr.propria && !pr.ico && !pr.selo, `${L}: ficha com foto própria mostrou o ícone (${JSON.stringify(pr)})`);
+    // 7) sem logo: iniciais do prato
     await pag.evaluate(() => { window.__logo = DB.conta.logo; DB.conta.logo = ""; viewFichas(); });
     const zi = await cartao(pag, ids.zeta);
     checa(zi && !zi.logo && zi.iniciais === "PZ", `${L}: sem logo, o cartão não mostra as iniciais do prato "PZ" (${JSON.stringify(zi)})`);
     await pag.evaluate(() => { DB.conta.logo = window.__logo; viewFichas(); });
     await pag.waitForTimeout(300);
 
-    // 7) editor: ilustrativa acompanha o que se digita; foto própria vence; nada é gravado
+    // 8) editor: ícone acompanha o que se digita; foto própria vence; nada é gravado
     const antes = await pag.evaluate((id) => JSON.stringify(DB.fichas[id]), ids.xburguer);
     await pag.evaluate((id) => editFicha(id), ids.xburguer);
     await pag.waitForSelector("#f_foto_area", { state: "attached", timeout: 5000 });
     // a área de foto fica na aba "Operação" no celular/estreito: o DOM existe de qualquer jeito
-    const ed = () => pag.evaluate(() => { const a = document.querySelector("#f_foto_area"); const i = a.querySelector(".fc-ilus"); const lg = a.querySelector(".org-av img");
-      return { src: i && i.getAttribute("src"), selo: (a.querySelector(".fc-ilus-selo") || {}).textContent || "", logo: !!lg, texto: a.textContent }; });
+    const ed = () => pag.evaluate(() => { const a = document.querySelector("#f_foto_area"); const i = a.querySelector(".fc-ico-sv"); const lg = a.querySelector(".org-av img");
+      return { k: i && i.dataset.pfc, selo: !!a.querySelector(".fc-ilus-selo"), logo: !!lg, texto: a.textContent }; });
     let e1 = await ed();
-    checa(/pratos\/hamburguer\.webp$/.test(e1.src || "") && e1.selo === "ilustrativa", `${L}: editor sem a ilustrativa de hambúrguer e o selo (${JSON.stringify(e1)})`);
+    checa(e1.k === "hamburguer" && !e1.selo, `${L}: editor sem o ícone de hambúrguer (${JSON.stringify(e1)})`);
     checa(/Toque para adicionar foto/.test(e1.texto), `${L}: editor sem o convite "Toque para adicionar foto"`);
     await pag.fill("#f_nome", "Pizza de calabresa");
     e1 = await ed();
-    checa(/pratos\/pizza\.webp$/.test(e1.src || ""), `${L}: ao digitar "Pizza de calabresa" a ilustrativa não trocou para pizza (${JSON.stringify(e1)})`);
+    checa(e1.k === "pizza", `${L}: ao digitar "Pizza de calabresa" o ícone não trocou para pizza (${JSON.stringify(e1)})`);
     await pag.fill("#f_nome", "Prato Zeta");
-    await pag.selectOption("#f_cat", { index: 0 }).catch(() => {});
     e1 = await ed();
     const catAtual = await pag.evaluate(() => (document.querySelector("#f_cat") || {}).value);
-    if (!/massa|pizza|lanche|hamb|sobremesa|bebida|salada|carne|frango|peixe|porc|sandu/i.test(catAtual || "")) checa(!e1.src && !e1.selo && e1.logo, `${L}: sem casamento, o editor deveria mostrar o logo (${JSON.stringify(e1)})`);
+    const catCasa = await pag.evaluate((c) => !!pratoFotoCasa(c), catAtual || "");
+    if (!catCasa) checa(!e1.k && e1.logo, `${L}: sem casamento, o editor deveria mostrar o logo (${JSON.stringify(e1)})`);
     await pag.fill("#f_nome", "X-Burguer da casa");
     // salvar não grava foto nenhuma
     await pag.evaluate((id) => saveFicha(id), ids.xburguer);
     await pag.waitForTimeout(300);
     const depois = await pag.evaluate((id) => { const f = DB.fichas[id]; return { foto: f.foto, chaves: Object.keys(f), json: JSON.stringify(f) }; }, ids.xburguer);
     checa(!depois.foto, `${L}: a ficha ganhou foto depois de abrir e salvar (${String(depois.foto).slice(0, 60)})`);
-    checa(!depois.chaves.some((k) => /ilus|pratoFoto|fotoCat/i.test(k)), `${L}: a ficha ganhou um campo da ilustrativa: ${depois.chaves.join(",")}`);
-    checa(!/pratos\//.test(depois.json), `${L}: o caminho da imagem ilustrativa foi gravado na ficha`);
+    checa(!depois.chaves.some((k) => /ilus|pratoFoto|fotoCat|icone|ico/i.test(k)), `${L}: a ficha ganhou um campo da ilustrativa: ${depois.chaves.join(",")}`);
+    checa(!/pratos\/|<svg|pfc/.test(depois.json), `${L}: o ícone ou caminho ilustrativo foi gravado na ficha`);
     checa(JSON.parse(antes).foto === "", `${L}: ficha de teste já nasceu com foto`);
     // foto própria no editor: aparece sem selo
     await pag.evaluate((id) => editFicha(id), ids.propria);
     await pag.waitForSelector("#f_foto_area", { state: "attached", timeout: 5000 });
     const ep = await ed();
-    checa(!ep.src && !ep.selo, `${L}: ficha com foto própria mostrou a ilustrativa no editor`);
+    checa(!ep.k && !ep.selo, `${L}: ficha com foto própria mostrou o ícone no editor`);
     await pag.evaluate(() => closeModal());
 
     // grade de volta: sem rolagem lateral e print
