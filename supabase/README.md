@@ -12,6 +12,7 @@ Cada `functions/<nome>/index.ts` foi baixado em **26/11/2026** da versão **publ
 | `ler-nota` | 39 | **sim** |
 | `criar-cliente` | 27 | não (confere no código que é admin) |
 | `anexos-limpar` | 5 | não (`x-cron`) |
+| `cofre` | **ainda não publicada** (PR do cofre de acessos) | não (token do link na página `/enviar/`; ações de admin conferem o JWT e o papel no código) |
 
 As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `nfe-sync`, `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
 
@@ -31,5 +32,7 @@ As outras funções do Flow continuam fora do git por enquanto e entram nos pró
   ```
 
 ## SQL
+
+- `cofre-setup.sql`: tabelas `cofre_links` e `cofre_envios` (RLS ligado, sem políticas: só a função lê) e o bucket privado `cofre`. Secrets da função `cofre`: `COFRE_CHAVE` (32 bytes em base64, gerar com `openssl rand -base64 32`), `COFRE_INFISICAL_CLIENT_ID`, `COFRE_INFISICAL_CLIENT_SECRET`, `COFRE_INFISICAL_PROJECT_ID`, `COFRE_INFISICAL_PATH`; opcionais `COFRE_INFISICAL_ENV` (padrão `prod`), `COFRE_SITE`, `COFRE_AVISO_URL`.
 
 O SQL de criação das tabelas ainda está no Drive do responsável técnico. Ele entra num PR próprio do Marco 0. `anexos-setup.sql` já estava aqui.
