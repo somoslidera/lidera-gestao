@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2595 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2600 símbolos.
 
 ## nucleo
 
@@ -34,14 +34,16 @@ src/js/nucleo/04-helpers.js: imprimirTela:120 ddMais:163 ddToggle:164 ddFora:165
 src/js/nucleo/04-helpers.js: bellFora:222 bellLerTodas:224 bellRedesenha:231 bellVerTodas:232 notifDiaRot:235 notifListaFiltrada:236 notifListaInner:239 notifListaPag:242 viewNotificacoes:243 bellMarcar:253 bellDesmarcarTodas:257 bellAbrir:258 iniciarPoll:266 cloudPoll:268 cloudPollUma:269
 src/js/nucleo/04-helpers.js: emptyDB:279 dbDaOrg:281 ORG_GRAVAR_TENTATIVAS:292 orgDadosAplicar:293 orgDadosCache:301 localBackupKey:304 localBackupBaseKey:305 bkpGravar:311 bkpLimpar:319 bkpLer:320 setSaveStatus:326 pushCloud:340
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:202 ===== Alterações que não chegaram à nuvem
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _mergeObj:37 merge3:45 cloudCommit:52 cloudFlush:71 scheduleRetry:82 avisarConflito:87 conflitoRecarregar:98 conflitoSobrescrever:99
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: reRenderVista:107 chamarFn:113 bootApp:116 afterAuth:123 entrarClienteRouter:136 showUnidades:148 abrirUnidade:158 acessoLogin:163 entrarComoCliente:167 BKP_ROTULOS:210 bkpResumo:212 bkpAvaliar:224 bkpJuntar:230 checarBackupPendente:234
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: descartarBackup:257 restaurarBackup:258 aplicarAcessoMembro:271 OLHO_ICO:281 senhaCampo:284 senhaOlhoSegura:287 senhaOlhoEstado:288 senhaOlho:289 senhaEsconder:294 LOGIN_ARTE:305 authHTML:309 authBox:317 showLogin:318 hideLogin:328
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: authErr:329 doLogin:330 doSignup:332 sairConfirma:336 logout:340 secMsg:343 trocarSenha:345 telaEsqueci:359 doEsqueci:370 telaNovaSenha:383 doNovaSenha:393 telaMensagem:404 bannerCloud:407 adminBox:411 hideAdmin:412 withDB:413
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:52 ===== Falha ao salvar na nuvem: registro
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:224 ===== Alterações que não chegaram à nuvem
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _mergeObj:37 merge3:45 salvarFalhaChave:57 salvarFalhaReg:58 salvarFalhaEnviar:67 cloudCommit:70 cloudFlush:93 scheduleRetry:104
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: avisarConflito:109 conflitoRecarregar:120 conflitoSobrescrever:121 reRenderVista:129 chamarFn:135 bootApp:138 afterAuth:145 entrarClienteRouter:158 showUnidades:170 abrirUnidade:180 acessoLogin:185 entrarComoCliente:189 BKP_ROTULOS:232
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: bkpResumo:234 bkpAvaliar:246 bkpJuntar:252 checarBackupPendente:256 descartarBackup:279 restaurarBackup:280 aplicarAcessoMembro:293 OLHO_ICO:303 senhaCampo:306 senhaOlhoSegura:309 senhaOlhoEstado:310 senhaOlho:311 senhaEsconder:316
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: LOGIN_ARTE:327 authHTML:331 authBox:339 showLogin:340 hideLogin:350 authErr:351 doLogin:352 doSignup:354 sairConfirma:358 logout:362 secMsg:365 trocarSenha:367 telaEsqueci:381 doEsqueci:392 telaNovaSenha:405 doNovaSenha:415 telaMensagem:426
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: bannerCloud:429 adminBox:433 hideAdmin:434 withDB:435
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
-src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 verAtualizar:70 verAviso:71 NOVIDADES:77 novChave:89 novVista:90 novFechar:91 novChecar:92
+src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 salvarAntesDeSair:72 verRecarregar:78 verAtualizar:79 verAviso:84 NOVIDADES:90 novChave:102 novVista:103 novFechar:104 novChecar:105
 src/js/nucleo/07-rascunho-no-aparelho-e-tela-estavel-29.js:1 ===== Rascunho no aparelho e tela estável
 src/js/nucleo/07-rascunho-no-aparelho-e-tela-estavel-29.js: RASC_DIAS:8 RASC_FEM:9 RASC_NOMES:10 rascUsuario:11 rascOrg:12 rascChave:13 rascLer:14 rascLimpar:15 rascNaoTerminado:16 RASC_ULT:17 rascPreenchido:18 rascEstado:20 rascResumo:34 rascQuando:43 rascTick:46 rascBarHTML:52 rascOferecerModal:53
 src/js/nucleo/07-rascunho-no-aparelho-e-tela-estavel-29.js: rascContinuar:56 rascAvisoInicial:80 telaEmAndamento:91 telaRedesenhar:99 telaAvisoNovidades:103 telaDepoisDaNuvem:107
@@ -264,12 +266,12 @@ src/js/configuracoes/04-dados-do-negocio-104.js: dnIrPara:205 dnIdx:207 dnMarca:
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:1 ===== NF-e recebidas da Sefaz
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:3 ===== Aviso de vencimento do certificado digital
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: CERT_AVISO_DIAS:8 certDias:9 certQuando:10 certAvisoHTML:11 certChecar:14 adminCertsCarregar:18 adminCertsHTML:20 nfeAtivo:24 nfeChaveLancada:25 normUniNfe:26 embDaUnidade:27 nfeInboxHTML:28 nfeInboxCarregar:30 nfeInboxRender:34 nfeNavBadge:54
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeSync:55 nfeIgnorar:58 nfeMarcarLancada:60 nfeReabrir:61 nfeHistoricoModal:62 nfeRevisar:67 nfeCardHTML:96 nfeCarregarStatus:115 nfeLerArquivo:122 nfeSalvar:123 nfeLigar:127 notaItens:129 editNota:131 lancarModalSalvarEdicao:139
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmSemVinculo:171 lmSemVinculoAviso:172 lmParcAviso:189 lancarModalSalvar:202 lmSemConvMsg:247 delLancamento:248 formaSelect:251 formasEditRows:252 fpRefresh:257 addForma:258 renForma:261 delForma:269 finFormasInner:273 elSubRefresh:277
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: editLancamento:278 saveLancamento:305 lancFiltrados:314 lancInfoHTML:329 lancCardsHTML:331 lancMobileHTML:341 lancRowsHTML:348 lancFootHTML:352 lancRefreshTabela:353 lancTotaisPeriodo:362 lancAbaAtual:365 lancAbaNovas:366 lancAbaBadge:367
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancAbaContar:368 lancAbasHTML:370 finLancamentos:372 finLancNovo:373 finLancFeitos:385 fluxoSetJanela:423 FLUXO_VISOES:427 FLUXO_ABERTOS:428 fluxoVisao:429 fluxoSetVisao:430 fluxoSemIni:431 fluxoGrupo:432 fluxoGrpToggle:434 FLUXO_MODOS:441
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_PL_ABERTOS:442 fluxoModo:443 fluxoSetModo:444 fluxoPlToggle:445 FXP_POR_FOLHA:448 fluxoPlanilhaHTML:449 finFluxo:484 parseDataISO:601 mesNum:607 lancModeloAOA:609 baixarModeloLanc:615 modeloLancModal:619 normHdr:627 colIdx:628
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: importarLancamentos:629 catAddSub:664 saveNovoSub:669 ngTipo:672 catDelSub:673 catAddGrupo:674 saveNovoGrupo:689 catDelGrupo:692 finCategorias:693
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeSync:55 nfeIgnorar:63 nfeMarcarLancada:65 nfeReabrir:66 nfeHistoricoModal:67 nfeRevisar:72 nfeCardHTML:101 nfeCarregarStatus:120 nfeLerArquivo:127 nfeSalvar:128 nfeLigar:132 notaItens:134 editNota:136 lancarModalSalvarEdicao:144
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmSemVinculo:176 lmSemVinculoAviso:177 lmParcAviso:194 lancarModalSalvar:207 lmSemConvMsg:252 delLancamento:253 formaSelect:256 formasEditRows:257 fpRefresh:262 addForma:263 renForma:266 delForma:274 finFormasInner:278 elSubRefresh:282
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: editLancamento:283 saveLancamento:310 lancFiltrados:319 lancInfoHTML:334 lancCardsHTML:336 lancMobileHTML:346 lancRowsHTML:353 lancFootHTML:357 lancRefreshTabela:358 lancTotaisPeriodo:367 lancAbaAtual:370 lancAbaNovas:371 lancAbaBadge:372
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancAbaContar:373 lancAbasHTML:375 finLancamentos:377 finLancNovo:378 finLancFeitos:390 fluxoSetJanela:428 FLUXO_VISOES:432 FLUXO_ABERTOS:433 fluxoVisao:434 fluxoSetVisao:435 fluxoSemIni:436 fluxoGrupo:437 fluxoGrpToggle:439 FLUXO_MODOS:446
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_PL_ABERTOS:447 fluxoModo:448 fluxoSetModo:449 fluxoPlToggle:450 FXP_POR_FOLHA:453 fluxoPlanilhaHTML:454 finFluxo:489 parseDataISO:606 mesNum:612 lancModeloAOA:614 baixarModeloLanc:620 modeloLancModal:624 normHdr:632 colIdx:633
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: importarLancamentos:634 catAddSub:669 saveNovoSub:674 ngTipo:677 catDelSub:678 catAddGrupo:679 saveNovoGrupo:694 catDelGrupo:697 finCategorias:698
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:1 ===== Bancos e Conciliação bancária · as credenciais ficam só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:198 ===== Integração Takeat · a chave fica só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 finConciliacao:96
