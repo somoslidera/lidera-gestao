@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Acessos recebidos · Flow by Lidera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<style>
+:root{--azul:#1D3573;--ouro:#A48A57;--fundo:#F2F2F2;--ink:#1b2333;--muted:#5d6678;--line:#dde1e8;--ok:#1f7a55;--err:#b42318;--amb:#b45309}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fundo);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.marca{font-weight:700;color:var(--azul);font-size:18px}.marca span{color:var(--ouro)}
+header a{margin-left:auto;color:var(--azul);font-size:14px;text-decoration:none;font-weight:600}
+h1{font-size:21px;margin:0 0 4px}h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.grade{display:grid;grid-template-columns:2fr 1.5fr .7fr auto;gap:10px;align-items:end}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+input,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;background:#fff;color:var(--ink)}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:0 14px;min-height:42px;font-weight:600;font-size:14px;white-space:nowrap}
+.btn-p{background:var(--azul);color:#fff}.btn-g{border:1.5px solid var(--line);background:#fff}.btn-r{border:1.5px solid #f3c7c2;color:var(--err);background:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+.novo{margin-top:12px;padding:12px;border-radius:10px;background:#eef2fa;font-size:14px;word-break:break-all}
+.novo .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.env{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.env-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 9px;background:#eef0f4;color:var(--muted)}
+.tag.recebido{background:#fff4e5;color:var(--amb)}.tag.no_cofre{background:#e8f5ee;color:var(--ok)}.tag.concluido{background:#eef0f4;color:var(--muted)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:14px;margin:10px 0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-all}
+.cofre{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px}
+.cofre input{max-width:260px}
+.res{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px}
+.res.ok{background:#e8f5ee;color:var(--ok)}.res.err{background:#fdecea;color:var(--err)}
+.vazio{color:var(--muted);font-size:14px}
+.lk{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0;font-size:14px;flex-wrap:wrap}
+.lk span{flex:1;min-width:180px}
+.oculto{display:none!important}
+.anx{all:unset;cursor:pointer;color:var(--azul);text-decoration:underline}
+@media(max-width:640px){.grade{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="marca">Flow <span>by Lidera</span></div><a href="../">← Voltar ao Flow</a></header>
+  <h1>Acessos recebidos</h1>
+  <p class="sub">Peça chave de API, acesso a banco ou certificado por um link, em vez do WhatsApp. A senha nunca aparece nesta tela: ela vai direto para o cofre.</p>
+
+  <div id="sem_login" class="card oculto">Entre no Flow com a conta da Lidera (admin) e abra esta página de novo.</div>
+
+  <div id="app" class="oculto">
+    <div class="card">
+      <h2>Pedir um acesso</h2>
+      <div class="grade">
+        <div><label for="org">Restaurante</label><select id="org"></select></div>
+        <div><label for="rotulo">Para quê</label><input id="rotulo" placeholder="Ex.: PDV Legal, Certificado NF-e"></div>
+        <div><label for="dias">Vale (dias)</label><input id="dias" type="number" min="1" max="30" value="7" inputmode="numeric"></div>
+        <button class="btn btn-p" id="gerar">Gerar link</button>
+      </div>
+      <div id="novo" class="novo oculto"></div>
+    </div>
+
+    <div class="card"><h2>Recebidos</h2><div id="envios" class="vazio">Carregando…</div></div>
+    <div class="card"><h2>Links dos últimos 60 dias</h2><div id="links" class="vazio">Carregando…</div></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const SUPA_URL='https://fvcbxorfstqqeewocxkf.supabase.co', SUPA_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2Y2J4b3Jmc3RxcWVld29jeGtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyNzM5MjgsImV4cCI6MjA5Njg0OTkyOH0.X9gnZt535F1ASHpUaL24eEZysHHECwzfBwjaR4kVnyw';
+const FN=SUPA_URL+'/functions/v1/cofre';
+const DEMO=new URLSearchParams(location.search).has('demo')||SUPA_URL.includes('.invalid');
+const sb=(!DEMO&&window.supabase)?window.supabase.createClient(SUPA_URL,SUPA_ANON):null;
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dataBR=(d)=>d?new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+const TIPO_NOME={api:'Acesso a sistema (API)',banco:'Banco de dados',certificado:'Certificado digital A1',outro:'Outro'};
+const STATUS_NOME={recebido:'Recebido',no_cofre:'No cofre',concluido:'Concluído'};
+const slug=(s)=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40);
+let DADOS={links:[],envios:[]};
+
+async function chamar(corpo){
+  if(DEMO)return demo(corpo);
+  const {data:{session}}=await sb.auth.getSession();
+  const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_ANON,Authorization:'Bearer '+(session?session.access_token:'')},body:JSON.stringify(corpo)});
+  return r.json().catch(()=>({ok:false,erro:'Resposta inválida do servidor.'}));
+}
+const DEMO_DB={
+  links:[{id:'l1',restaurante:'Restaurante Demo',rotulo:'PDV Legal',criado_em:new Date(Date.now()-864e5).toISOString(),expira_em:new Date(Date.now()+6*864e5).toISOString(),revogado:false,usos:1}],
+  envios:[
+    {id:'e1',restaurante:'Restaurante Demo',tipo:'api',sistema:'PDV Legal',status:'recebido',criado_em:new Date(Date.now()-3600e3).toISOString(),
+     resumo:{campos:[{rotulo:'Sistema',secreto:false,valor:'PDV Legal'},{rotulo:'Documentação',secreto:false,valor:'https://exemplo.invalid/docs'},{rotulo:'Identificador',secreto:false,valor:'12345'},{rotulo:'Chave',secreto:true,tamanho:32}]},
+     anexos:[{nome:'tela-credenciais.png',mime:'image/png',tamanho:84211,secreto:false}]},
+    {id:'e2',restaurante:'Restaurante Demo',tipo:'certificado',sistema:'Certificado A1',status:'no_cofre',criado_em:new Date(Date.now()-2*864e5).toISOString(),infisical_nomes:{path:'/clientes/DEMO',nomes:['CERT_A1_SENHA','CERT_A1_CERTIFICADO_PFX_B64']},
+     resumo:{campos:[{rotulo:'Senha',secreto:true,tamanho:10}],certificado:{titular:'RESTAURANTE DEMO LTDA',cnpj:'00000000000191',validade:new Date(Date.now()+200*864e5).toISOString(),vencido:false}},
+     anexos:[{nome:'certificado.pfx',mime:'application/x-pkcs12',tamanho:6120,secreto:true}]}]};
+function demo(c){return new Promise((ok)=>setTimeout(()=>{
+  if(c.acao==='listar')ok({ok:true,...DEMO_DB});
+  else if(c.acao==='link_criar')ok({ok:true,url:location.origin+location.pathname.replace(/admin\.html$/,'')+'#t='+'demo-'.padEnd(40,'x'),expira_em:new Date(Date.now()+(+c.dias||7)*864e5).toISOString(),restaurante:'Restaurante Demo'});
+  else if(c.acao==='infisical'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);const nomes=[c.prefixo+'_SISTEMA',c.prefixo+'_IDENTIFICADOR',c.prefixo+'_CHAVE'];e.status='no_cofre';e.infisical_nomes={path:'/clientes/DEMO',nomes};ok({ok:true,path:'/clientes/DEMO',nomes});}
+  else if(c.acao==='concluir'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);e.status='concluido';e.anexos=e.anexos.map((a)=>a);ok({ok:true});}
+  else if(c.acao==='anexo_ver')ok({ok:true,nome:'tela-credenciais.png',mime:'image/png',base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='});
+  else ok({ok:true});
+},200));}
+
+function envHTML(e){
+  const r=e.resumo||{};const campos=r.campos||[];
+  const cert=r.certificado?`<dt>Certificado</dt><dd>${r.certificado.vencido?'⚠️ vencido em ':'válido até '}${esc(new Date(r.certificado.validade).toLocaleDateString('pt-BR'))} · ${esc(r.certificado.titular)}${r.certificado.cnpj?' · CNPJ '+esc(r.certificado.cnpj):''}</dd>`:'';
+  const kv=campos.map((c)=>`<dt>${esc(c.rotulo)}</dt><dd>${c.secreto?`🔒 secreto (${c.tamanho||'?'} caracteres)`:esc(c.valor)}</dd>`).join('')+cert
+    +((e.anexos||[]).length?`<dt>Anexos</dt><dd>${e.anexos.map((a,i)=>a.secreto?`🔒 ${esc(a.nome)}`:(e.status==='concluido'?esc(a.nome):`<button class="anx" data-ver="${e.id}" data-idx="${i}">${esc(a.nome)}</button>`)).join(' · ')}</dd>`:'');
+  const noCofre=e.infisical_nomes?`<div class="res ok">No cofre em <b>${esc(e.infisical_nomes.path)}</b>: ${e.infisical_nomes.nomes.map(esc).join(', ')}</div>`:'';
+  const acoes=e.status==='concluido'?'':`<div class="cofre"><div><label for="px_${e.id}">Prefixo no cofre</label><input id="px_${e.id}" value="${esc(slug((e.sistema||e.tipo)+' '+(e.restaurante||'').split(' ')[0]))}"></div>
+      <button class="btn btn-p" data-cofre="${e.id}">${e.status==='no_cofre'?'Mandar de novo':'Mandar para o cofre'}</button>
+      <button class="btn btn-r" data-concluir="${e.id}" ${e.status==='no_cofre'?'':'title="Mande para o cofre antes de concluir"'}>Concluir e apagar</button></div><div id="res_${e.id}"></div>`;
+  return `<div class="env"><div class="env-top"><b>${esc(e.restaurante)}</b><span class="tag">${esc(TIPO_NOME[e.tipo]||e.tipo)}</span><span class="tag ${esc(e.status)}">${esc(STATUS_NOME[e.status]||e.status)}</span><span style="margin-left:auto;color:var(--muted);font-size:13px">${esc(dataBR(e.criado_em))}</span></div>
+    <dl class="kv">${kv}</dl>${noCofre}${acoes}</div>`;
+}
+function render(){
+  const env=DADOS.envios||[];
+  $('#envios').innerHTML=env.length?env.map(envHTML).join(''):'Nenhum envio ainda.';
+  const lk=(DADOS.links||[]);
+  $('#links').innerHTML=lk.length?lk.map((l)=>{const venc=Date.parse(l.expira_em)<Date.now();return `<div class="lk"><span><b>${esc(l.restaurante)}</b>${l.rotulo?' · '+esc(l.rotulo):''}<br><small style="color:var(--muted)">criado ${esc(dataBR(l.criado_em))} · ${l.revogado?'cancelado':venc?'vencido':'vale até '+esc(dataBR(l.expira_em))} · ${l.usos} envio(s)</small></span>${(!l.revogado&&!venc)?`<button class="btn btn-g" data-revogar="${l.id}">Cancelar link</button>`:''}</div>`;}).join(''):'Nenhum link ainda.';
+}
+async function carregar(){const r=await chamar({acao:'listar'});if(!r.ok){$('#envios').textContent=r.erro||'Falha ao carregar.';return;}DADOS=r;render();}
+
+async function gerar(){
+  const orgId=$('#org').value;if(!orgId)return;
+  const bt=$('#gerar');bt.disabled=true;
+  const r=await chamar({acao:'link_criar',orgId,rotulo:$('#rotulo').value,dias:$('#dias').value});
+  bt.disabled=false;
+  if(!r.ok){$('#novo').innerHTML=`<div class="res err">${esc(r.erro)}</div>`;$('#novo').classList.remove('oculto');return;}
+  const ate=new Date(r.expira_em).toLocaleDateString('pt-BR');
+  const texto=`Para mandar o acesso${$('#rotulo').value?' ('+$('#rotulo').value+')':''} com segurança, use este link (vale até ${ate}): ${r.url}\nNão mande senha, chave nem print com senha pelo WhatsApp.`;
+  $('#novo').innerHTML=`<b>Link para ${esc(r.restaurante)}</b> (vale até ${esc(ate)})<br><span id="novo_url">${esc(r.url)}</span>
+    <div class="acoes"><button class="btn btn-g" id="cp_link">Copiar link</button><button class="btn btn-p" id="cp_msg">Copiar mensagem para o WhatsApp</button></div>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:8px">O link só aparece agora. Se perder, gere outro.</div>`;
+  $('#novo').classList.remove('oculto');
+  $('#cp_link').onclick=()=>copiar(r.url,'#cp_link');$('#cp_msg').onclick=()=>copiar(texto,'#cp_msg');
+  carregar();
+}
+function copiar(t,b){navigator.clipboard.writeText(t).then(()=>{const e=$(b),o=e.textContent;e.textContent='Copiado ✓';setTimeout(()=>e.textContent=o,1600);});}
+
+document.addEventListener('click',async(ev)=>{
+  const c=ev.target.closest('[data-cofre]');
+  if(c){const id=c.dataset.cofre;const px=$('#px_'+id).value;c.disabled=true;const r=await chamar({acao:'infisical',id,prefixo:px});c.disabled=false;
+    if(!r.ok){$('#res_'+id).innerHTML=`<div class="res err">${esc(r.erro)}</div>`;return;}await carregar();return;}
+  const k=ev.target.closest('[data-concluir]');
+  if(k){const id=k.dataset.concluir;const e=(DADOS.envios||[]).find((x)=>x.id===id);
+    const aviso=e&&e.status!=='no_cofre'?'\n\nATENÇÃO: este envio ainda NÃO foi para o cofre. Concluir agora perde os dados.':'';
+    if(!window.confirm('Concluir apaga o que foi enviado (dados e arquivos) do Flow. Continuar?'+aviso))return;
+    const r=await chamar({acao:'concluir',id});if(!r.ok){$('#res_'+id).innerHTML=`<div class="res err">${esc(r.erro)}</div>`;return;}await carregar();return;}
+  const v=ev.target.closest('[data-ver]');
+  if(v){const r=await chamar({acao:'anexo_ver',id:v.dataset.ver,idx:+v.dataset.idx});if(!r.ok){alert(r.erro);return;}
+    const bin=Uint8Array.from(atob(r.base64),(ch)=>ch.charCodeAt(0));const u=URL.createObjectURL(new Blob([bin],{type:r.mime}));window.open(u,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(u),60000);return;}
+  const rv=ev.target.closest('[data-revogar]');
+  if(rv){if(!window.confirm('Cancelar este link? Quem tiver o link não consegue mais enviar.'))return;await chamar({acao:'link_revogar',id:rv.dataset.revogar});carregar();}
+});
+$('#gerar').onclick=gerar;
+
+(async()=>{
+  let orgs=[];
+  if(DEMO)orgs=[{id:'demo',nome:'Restaurante Demo'}];
+  else{
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){$('#sem_login').classList.remove('oculto');return;}
+    const {data:p}=await sb.from('perfis').select('papel').eq('id',session.user.id).maybeSingle();
+    if(!p||p.papel!=='admin'){$('#sem_login').textContent='Esta página é só para admin da Lidera.';$('#sem_login').classList.remove('oculto');return;}
+    const {data}=await sb.from('organizacoes').select('id,nome').order('nome');orgs=data||[];
+  }
+  const pre=new URLSearchParams(location.search).get('org');
+  $('#org').innerHTML='<option value="">Escolha…</option>'+orgs.map((o)=>`<option value="${esc(o.id)}" ${o.id===pre?'selected':''}>${esc(o.nome)}</option>`).join('');
+  $('#app').classList.remove('oculto');carregar();
+})();
+</script>
+</body>
+</html>
