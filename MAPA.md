@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2607 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2608 símbolos.
 
 ## nucleo
 
@@ -27,12 +27,12 @@ src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPre
 src/js/nucleo/04-helpers.js:1 ===== HELPERS
 src/js/nucleo/04-helpers.js:5 ===== SAAS: AUTH + NUVEM + ADMIN
 src/js/nucleo/04-helpers.js:23 ===== Notificações internas. Ficam no JSON do restaurante; cada sessão puxa a nuvem a cada 45 s.
-src/js/nucleo/04-helpers.js:282 ===== Gravação de chaves no JSON de outro restaurante
+src/js/nucleo/04-helpers.js:284 ===== Gravação de chaves no JSON de outro restaurante
 src/js/nucleo/04-helpers.js: filtrarLinhas:2 emptyState:3 SUPA_URL:6 pode:10 podeArea:12 meusSetores:13 setorPermitido:14 podeIdeal:16 souDoPrincipal:17 podeVerValores:19 armazensPermitidos:20 quemSou:21 meuEmail:22 notifs:25 notificar:26 notifParaMim:28 notifMinhas:31 notifLida:32 renderBell:33
-src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOTIF_AREAS:43 notifIco:44 notifSwitchHTML:47 notifItemHTML:49 bellListaHTML:51 NTF_MOV:57 ntfSaiDaLista:59 ntfSome:60 ntfSwipeInit:64 notifQuando:73 pgWrap:76 prLimpo:77 prEnxuga:79 prVazios:87 estPosImprimir:89
-src/js/nucleo/04-helpers.js: imprimirTela:120 ddMais:163 ddToggle:164 ddFora:165 dicaHTML:168 dicaBal:169 dicaHover:170 dicaSai:171 dicaClick:172 dicaAbrir:173 dicaFechar:180 dicaFora:183 dicaTecla:184 dicaRola:185 ddFechar:186 topFit:192 topFitAgenda:216 topFitIniciar:217 bellToggle:221
-src/js/nucleo/04-helpers.js: bellFora:222 bellLerTodas:224 bellRedesenha:231 bellVerTodas:232 notifDiaRot:235 notifListaFiltrada:236 notifListaInner:239 notifListaPag:242 viewNotificacoes:243 bellMarcar:253 bellDesmarcarTodas:257 bellAbrir:258 iniciarPoll:266 cloudPoll:268 cloudPollUma:269
-src/js/nucleo/04-helpers.js: emptyDB:279 dbDaOrg:281 ORG_GRAVAR_TENTATIVAS:292 orgDadosAplicar:293 orgDadosCache:301 localBackupKey:304 localBackupBaseKey:305 bkpGravar:311 bkpLimpar:319 bkpLer:320 setSaveStatus:326 pushCloud:340
+src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOTIF_AREAS:43 notifIco:44 notifSwitchHTML:47 notifItemHTML:49 bellListaHTML:51 NTF_MOV:57 ntfSaiDaLista:59 ntfSome:60 ntfSwipeInit:64 notifQuando:73 folhaLogoHTML:77 pgWrap:78 prLimpo:79 prEnxuga:81 prVazios:89
+src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaHTML:170 dicaBal:171 dicaHover:172 dicaSai:173 dicaClick:174 dicaAbrir:175 dicaFechar:182 dicaFora:185 dicaTecla:186 dicaRola:187 ddFechar:188 topFit:194 topFitAgenda:218 topFitIniciar:219
+src/js/nucleo/04-helpers.js: bellToggle:223 bellFora:224 bellLerTodas:226 bellRedesenha:233 bellVerTodas:234 notifDiaRot:237 notifListaFiltrada:238 notifListaInner:241 notifListaPag:244 viewNotificacoes:245 bellMarcar:255 bellDesmarcarTodas:259 bellAbrir:260 iniciarPoll:268 cloudPoll:270
+src/js/nucleo/04-helpers.js: cloudPollUma:271 emptyDB:281 dbDaOrg:283 ORG_GRAVAR_TENTATIVAS:294 orgDadosAplicar:295 orgDadosCache:303 localBackupKey:306 localBackupBaseKey:307 bkpGravar:313 bkpLimpar:321 bkpLer:322 setSaveStatus:328 pushCloud:342
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:52 ===== Falha ao salvar na nuvem: registro
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:224 ===== Alterações que não chegaram à nuvem
@@ -343,7 +343,7 @@ src/css/02-celular-a-maioria-dos-clientes-usa-o.css:118 ===== Painel: barra can�
 src/css/02-celular-a-maioria-dos-clientes-usa-o.css:189 ===== Painel Lidera → Início: fundo orbital e cards amplos
 src/css/03-marca-flow-botao-de-tema.css:1 ===== marca Flow + botão de tema
 src/css/03-marca-flow-botao-de-tema.css:13 ===== TEMA ESCURO
-src/css/03-marca-flow-botao-de-tema.css:204 ===== UX v2, polimento premium
+src/css/03-marca-flow-botao-de-tema.css:205 ===== UX v2, polimento premium
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:1 ===== Ficha técnica, modal em 2 painéis
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:72 ===== Impressão da ficha técnica
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:104 ===== Impressão da planilha de desperdícios
