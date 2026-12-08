@@ -28,6 +28,15 @@ jobs:
           python3 tools/test_cortar.py
           python3 tools/test_mapa.py
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Caracterização da lógica de dados e de dinheiro (#204): trava merge3, normData, dbDaOrg, DRE e caixa.
+      # Golden só muda com a mudança explicada no PR (CLAUDE.md).
+      - name: Testes da lógica de dados e de dinheiro
+        run: node --test "tools/testes/*.test.mjs"
+
       - name: Cortar o index.html em src/
         run: python3 tools/cortar.py --saida "$RUNNER_TEMP/src"
 

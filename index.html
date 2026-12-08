@@ -6018,7 +6018,7 @@ function preparadoCard(p){
   </div>`;
 }
 function duplicarFicha(id){const f=DB.fichas[id];if(!f)return;const c=JSON.parse(JSON.stringify(f));c.id=uid();c.nome=f.nome+' (cópia)';c.criada=hoje();delete c.revenda;delete c.revDose;delete c.nomeAuto;delete c.insumoId;DB.fichas[c.id]=c;save();viewFichas();toast('Ficha duplicada');}
-function filtrarCards(input,sel){const q=(input.value||'').toLowerCase();document.querySelectorAll(sel+' > [data-nome]').forEach(el=>{el.style.display=(el.dataset.nome||'').toLowerCase().includes(q)?'':'none';});}
+function filtrarCards(input,sel){const q=lmNorm(input.value);document.querySelectorAll(sel+' > [data-nome]').forEach(el=>{el.style.display=lmNorm(el.dataset.nome).includes(q)?'':'none';});}
 function novoPreparado(){editPreparado();}
 function prepTab(t){$('#ptab_c').classList.toggle('on',t==='c');$('#ptab_o').classList.toggle('on',t==='o');$('#ptab_custos').style.display=t==='c'?'block':'none';$('#ptab_op').style.display=t==='o'?'block':'none';const lc=$('#fx_left_custos'),lo=$('#fx_left_op');if(lc)lc.style.display=t==='c'?'flex':'none';if(lo)lo.style.display=t==='o'?'block':'none';}
 function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
@@ -6422,10 +6422,10 @@ function fichaCompQty(idx,val){const ins=DB.insumos[draftComps[idx]&&draftComps[
   const c=$('#f_cst'+idx);if(c)c.textContent=fmtBRL(custoInsumoBase(ins)*(draftComps[idx][1]||0));
   recalcFicha();}
 function fichaCompUnit(idx,u){if(!draftComps[idx])return;draftComps[idx][2]=u;renderInsumosPanel();recalcFicha();}
-function fichaInsumoSearch(){const q=($('#f_ins_search').value||'').trim().toLowerCase();const box=$('#f_ins_results');if(!box)return;
+function fichaInsumoSearch(){const q=lmNorm($('#f_ins_search').value);const box=$('#f_ins_results');if(!box)return;
   if(!q){box.innerHTML='';return;}
   const usados=new Set(draftComps.map(c=>c[0]));
-  const ms=Object.values(DB.insumos).filter(i=>!usados.has(i.id)&&(i.nome||'').toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome)).slice(0,8);
+  const ms=Object.values(DB.insumos).filter(i=>!usados.has(i.id)&&lmNorm(i.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome)).slice(0,8);
   box.innerHTML=ms.length?`<div class="ins-results">${ms.map(i=>`<div onclick="addCompById('${i.id}')">${esc(i.nome)}${i.tipo==='preparado'?' (preparado)':''} <span style="float:right;color:var(--soft)">${fmtBRL(custoInsumoBase(i))}/${bSym(i.uni)}</span></div>`).join('')}</div>`
     :`<div style="font-size:12px;color:var(--soft);padding:6px 2px">Nenhum produto encontrado. Use “Adicionar Produto” para cadastrar.</div>`;
 }
@@ -6839,7 +6839,7 @@ function finPeriodoHTML(modo){const rng=finRangeAtivo();const ym=curYM();
   return `<div class="fin-per fin-per-m">${mes}<button type="button" class="btn btn-ghost btn-sm" onclick="finPerAberto=!finPerAberto;viewFinanceiro()">${aberto?'Fechar período':'Outro período'}</button>${aberto?`<div class="fin-per-x">${livre}${atalhos}</div>`:''}</div>`;}
 /* filtros de texto (os mesmos dos Lançamentos) aplicados a contas e ao fluxo */
 function finFiltroAtivo(){const fl=lancFiltro;return !!(fl.grupo||fl.sub||fl.desc||fl.fornecedor||fl.forma||nfKey(fl.nf));}
-function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo===fl.grupo)&&(!fl.sub||(o.sub||'').toLowerCase().includes(fl.sub.toLowerCase()))&&(!fl.desc||(o.descricao||'').toLowerCase().includes(fl.desc.toLowerCase()))&&(!fl.fornecedor||(o.fornecedor||'').toLowerCase().includes(fl.fornecedor.toLowerCase()))&&(!fl.forma||(o.forma||'')===fl.forma)&&(!nfKey(fl.nf)||nfKey(o.nfe).includes(nfKey(fl.nf)));}
+function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo===fl.grupo)&&(!fl.sub||lmNorm(o.sub).includes(lmNorm(fl.sub)))&&(!fl.desc||lmNorm(o.descricao).includes(lmNorm(fl.desc)))&&(!fl.fornecedor||lmNorm(o.fornecedor).includes(lmNorm(fl.fornecedor)))&&(!fl.forma||(o.forma||'')===fl.forma)&&(!nfKey(fl.nf)||nfKey(o.nfe).includes(nfKey(fl.nf)));}
 function finFiltroBarHTML(){const fl=lancFiltro;const grupos=ordPt(Object.keys(DB.categorias||{}));const formas=ordPt(DB.formasPagamento||[]);const ativo=finFiltroAtivo();
   const txt=(k,ph,w)=>`<input class="input" data-ff="${k}" style="max-width:${w}px;padding:6px 8px;font-size:12.5px" placeholder="${ph}" value="${(fl[k]||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._ff_${k});window._ff_${k}=setTimeout(()=>lancSetFiltro('${k}',this.value),400)">`;
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -8742,10 +8742,10 @@ function lancFiltrados(ym){
   const ls=base.filter(l=>
     (!fl.data||l.data===fl.data)&&
     (!fl.grupo||l.grupo===fl.grupo)&&
-    (!fl.sub||(l.sub||'').toLowerCase().includes(fl.sub.toLowerCase()))&&
-    (!fl.desc||(l.descricao||'').toLowerCase().includes(fl.desc.toLowerCase()))&&
+    (!fl.sub||lmNorm(l.sub).includes(lmNorm(fl.sub)))&&
+    (!fl.desc||lmNorm(l.descricao).includes(lmNorm(fl.desc)))&&
     (!fl.nf||(nfKey(fl.nf)?nfKey(l.nfe).includes(nfKey(fl.nf)):true))&&
-    (!fl.fornecedor||(l.fornecedor||'').toLowerCase().includes(fl.fornecedor.toLowerCase()))&&
+    (!fl.fornecedor||lmNorm(l.fornecedor).includes(lmNorm(fl.fornecedor)))&&
     (!fl.forma||(l.forma||'')===fl.forma)
   ).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||0);
   const filtTot=ls.reduce((s,l)=>s+(grupoTipo(l.grupo)==='receita'?(l.valor||0):-(l.valor||0)),0);
@@ -12215,9 +12215,9 @@ function despItensFlat(){const arr=[];
   Object.values(DB.fichas||{}).forEach(f=>arr.push({tipo:'ficha',id:f.id,nome:f.nome,grupo:'Ficha'}));
   return arr.sort((a,b)=>a.nome.localeCompare(b.nome));}
 function despNome(tipo,id){if(tipo==='ficha')return (DB.fichas[id]||{}).nome||'—';const i=DB.insumos[id]||{};return (i.nome||'—')+(i.tipo==='preparado'?' (preparado)':'');}
-function despSearch(){const q=($('#desp_search').value||'').trim().toLowerCase();const box=$('#desp_results');if(!box)return;
+function despSearch(){const q=lmNorm($('#desp_search').value);const box=$('#desp_results');if(!box)return;
   if(!q){box.innerHTML='';return;}
-  const ms=despItensFlat().filter(it=>it.nome.toLowerCase().includes(q)).slice(0,8);
+  const ms=despItensFlat().filter(it=>lmNorm(it.nome).includes(q)).slice(0,8);
   box.innerHTML=ms.length?`<div class="ins-results" style="position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px">${ms.map(it=>`<div onclick="despPick('${it.tipo}','${it.id}')">${esc(it.nome)} <span style="float:right;color:var(--soft)">${esc(it.grupo)}</span></div>`).join('')}</div>`:`<div class="ins-results" style="position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px"><div style="color:var(--soft)">Nada encontrado.</div></div>`;}
 function despPick(tipo,id){despSel={tipo,id,nome:despNome(tipo,id)};const s=$('#desp_search');if(s)s.value=despSel.nome;const r=$('#desp_results');if(r)r.innerHTML='';despRefresh();const q=$('#desp_qtd');if(q)q.focus();}
 function despRefresh(){const u=despSel?despUnitItem(despSel.tipo,despSel.id):{sym:'—',custo:0};const qty=parseFloat($('#desp_qtd')?.value)||0;
@@ -15941,8 +15941,8 @@ function renderAdminList(){const el=$('#admin_listc');if(!el)return;
   if(IS_SUPER&&adminConsFiltro){if(adminConsFiltro==='__lidera__')lista=lista.filter(o=>!orgDeConsultor(o));else lista=lista.filter(o=>o.consultor_id===adminConsFiltro);}
   if(adminTab==='ativos')lista=lista.filter(o=>!grupoDe(o));   // unidades de um cliente-grupo ficam dentro do grupo
   if(adminTab==='arquivados')lista=lista.filter(o=>{const g=grupoDe(o);return !(g&&arqd(g));});   // arquivadas junto com o grupo aparecem dentro dele
-  const q=adminBusca.trim().toLowerCase();
-  if(q)lista=lista.filter(o=>(o.nome||'').toLowerCase().includes(q)||(cadDe(o).segmento||'').toLowerCase().includes(q)||(cadDe(o).socios||'').toLowerCase().includes(q));
+  const q=lmNorm(adminBusca);
+  if(q)lista=lista.filter(o=>lmNorm(o.nome).includes(q)||lmNorm(cadDe(o).segmento).includes(q)||lmNorm(cadDe(o).socios).includes(q));
   lista=lista.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{sensitivity:'base'}));
   el.innerHTML=lista.length?lista.map(o=>{const p=(o.dados&&o.dados._projeto)?o.dados._projeto:null;const pct=p?projPct(p):0;const atr=p?projAtrasadas(p):0;const sel=o.id===adminSel;const susp=o.status==='suspenso';return `
     <div onclick="adminSelOrg('${o.id}')" style="cursor:pointer;padding:9px 10px;border-radius:9px;margin:2px 0;${sel?'background:var(--navy);color:#fff':''}">
