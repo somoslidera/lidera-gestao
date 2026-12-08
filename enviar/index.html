@@ -35,7 +35,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--azul);box-shadow:0 0 
 .olho{all:unset;cursor:pointer;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .linha2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .extra{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
-.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:0 18px;min-height:46px;font-weight:600;font-size:15px}
+.btn{all:unset;box-sizing:border-box;max-width:100%;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:0 18px;min-height:46px;font-weight:600;font-size:15px}
 .btn-p{background:var(--azul);color:#fff;width:100%;box-sizing:border-box}
 .btn-p[disabled]{opacity:.55;cursor:default}
 .btn-g{border:1.5px solid var(--line);background:#fff;color:var(--ink);min-height:40px;font-size:14px;padding:0 12px}
@@ -71,7 +71,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--azul);box-shadow:0 0 
       <div class="tipos" role="group" aria-label="Tipo de envio">
         <button class="tipo" data-tipo="api" aria-pressed="false"><span class="ico">🔌</span><b>Acesso a sistema (API)</b><small>Chave, token ou client_id/secret de PDV, iFood, ERP…</small></button>
         <button class="tipo" data-tipo="banco" aria-pressed="false"><span class="ico">🗄️</span><b>Banco de dados</b><small>Endereço, porta, usuário e senha</small></button>
-        <button class="tipo" data-tipo="certificado" aria-pressed="false"><span class="ico">📜</span><b>Certificado digital A1</b><small>Arquivo .pfx e a senha dele</small></button>
+        <button class="tipo" data-tipo="certificado" aria-pressed="false"><span class="ico">📜</span><b>Certificado digital A1</b><small>.pfx, .p12 ou .pem/.crt com a chave</small></button>
         <button class="tipo" data-tipo="outro" aria-pressed="false"><span class="ico">✉️</span><b>Outro</b><small>Qualquer outro acesso</small></button>
       </div>
     </div>
@@ -124,7 +124,8 @@ async function chamar(corpo){
 function demo(c){
   return new Promise((ok)=>setTimeout(()=>{
     if(c.acao==='link_info')ok({ok:true,restaurante:'Restaurante Demo',rotulo:'Integração de PDV',expira_em:new Date(Date.now()+6*864e5).toISOString()});
-    else if(c.acao==='cert_conferir')ok(c.senha==='errada'?{ok:false,erro:'Não conseguimos abrir o certificado. Confira a senha e se o arquivo é o .pfx (ou .p12).'}:{ok:true,titular:'RESTAURANTE DEMO LTDA',cnpj:'00000000000191',validade:new Date(Date.now()+200*864e5).toISOString(),vencido:false});
+    else if(c.acao==='cert_conferir'){const nomes=(c.arquivos||[]).map((a)=>a.nome).join(' ');const chave=/\.(pfx|p12|key)\b/i.test(nomes);
+      ok(c.senha==='errada'?{ok:false,erro:'Não conseguimos abrir o certificado. Confira a senha e se o arquivo é o .pfx (ou .p12).'}:{ok:true,titular:'RESTAURANTE DEMO LTDA',cnpj:'00000000000191',validade:new Date(Date.now()+200*864e5).toISOString(),vencido:false,temChave:chave,aviso:chave?'':'Veio só o certificado, sem a chave privada. Para a NF-e é preciso a chave (o .pfx, ou o .key junto).'});}
     else ok({ok:true});
   },250));
 }
@@ -139,7 +140,7 @@ const CAMPOS={
          {id:'banco',rot:'Nome do banco',opc:1},
          {id:'usuario',rot:'Usuário',obr:1},
          {id:'senha',rot:'Senha',sec:1,obr:1}],
-  certificado:[{id:'senha',rot:'Senha do certificado',sec:1,obr:1,ajuda:'A senha que foi definida quando o certificado foi emitido ou exportado.'}],
+  certificado:[{id:'senha',rot:'Senha do certificado',sec:1,ajuda:'A senha definida quando o certificado foi emitido ou exportado. Se a chave não tem senha, deixe em branco.'}],
   outro:[{id:'sistema',rot:'Do que é o acesso?',ph:'Ex.: banco Santander, portal da prefeitura',obr:1},
          {id:'usuario',rot:'Usuário ou login',opc:1},
          {id:'senha',rot:'Senha ou chave',sec:1,opc:1}],
@@ -156,7 +157,7 @@ function campoHTML(c){
 }
 function montarCampos(){
   const cert=TIPO==='certificado';
-  $('#campos').innerHTML=(cert?`<label>Arquivo do certificado (.pfx ou .p12)</label><button type="button" class="btn btn-g" id="cert_btn" style="width:100%">📎 Escolher o arquivo .pfx</button><input type="file" id="cert_arq" accept=".pfx,.p12,application/x-pkcs12" class="oculto"><div class="ajuda" id="cert_nome">É o certificado A1 instalado no computador. No Windows, exporte "com a chave privada".</div>`:'')
+  $('#campos').innerHTML=(cert?`<label>Arquivos do certificado</label><button type="button" class="btn btn-g" id="cert_btn" style="width:100%">📎 Escolher o certificado</button><input type="file" id="cert_arq" multiple accept=".pfx,.p12,.pem,.crt,.cer,.der,.key,application/x-pkcs12" class="oculto"><ul class="arqs" id="cert_lista"></ul><div class="ajuda" id="cert_nome">O mais comum é um arquivo só, .pfx ou .p12 (no Windows, exporte "com a chave privada"). Também vale o certificado em .pem, .crt ou .cer junto com a chave em .key: escolha os dois.</div>`:'')
     +CAMPOS[TIPO].map(campoHTML).join('')
     +(cert?'<div id="cert_msg"></div>':`<div id="extras"></div><button type="button" class="btn btn-g" id="mais" style="margin-top:12px">+ Outro campo</button>`);
   $('#campos').classList.remove('oculto');$('#anexos_card').classList.remove('oculto');$('#enviar_card').classList.remove('oculto');
@@ -170,22 +171,30 @@ function addExtra(){
   d.innerHTML=`<div><label>Nome do campo</label><input type="text" class="ex_rot" placeholder="Ex.: ID da filial" autocomplete="off"></div><div><label>Valor</label><input type="text" class="ex_val" autocomplete="off" spellcheck="false"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 12px;font-weight:500"><input type="checkbox" class="ex_sec" checked> secreto</label>`;
   $('#extras').appendChild(d);d.querySelector('.ex_rot').focus();
 }
-let CERT=null;
+let CERT=[];
 function lerArq(f){return new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=er;r.readAsDataURL(f);});}
 async function certEscolhido(e){
-  const f=e.target.files[0];if(!f)return;
-  if(f.size>5*1024*1024){$('#cert_msg').innerHTML='<div class="aviso err">O arquivo passa de 5 MB.</div>';return;}
-  CERT={nome:f.name,mime:f.type||'application/x-pkcs12',base64:await lerArq(f),secreto:true};
-  $('#cert_nome').textContent='📎 '+f.name;certConferir();
+  for(const f of [...e.target.files]){
+    if(CERT.length>=3)break;
+    if(f.size>5*1024*1024){$('#cert_msg').innerHTML='<div class="aviso err">'+esc(f.name)+' passa de 5 MB.</div>';continue;}
+    CERT=CERT.filter((a)=>a.nome!==f.name).concat([{nome:f.name,mime:f.type||'application/octet-stream',base64:await lerArq(f),secreto:true}]);
+  }
+  e.target.value='';certRender();certConferir();
 }
+function certRender(){$('#cert_lista').innerHTML=CERT.map((a,i)=>`<li>📎 <span>${esc(a.nome)}</span><button type="button" data-tiracert="${i}" aria-label="Tirar ${esc(a.nome)}">tirar</button></li>`).join('');
+  $('#cert_btn').textContent=CERT.length?'📎 Escolher outro arquivo':'📎 Escolher o certificado';}
+const temPfx=()=>CERT.some((a)=>/\.(pfx|p12)$/i.test(a.nome));
 async function certConferir(){
-  CERT_OK=null;const s=$('#c_senha').value;if(!CERT||!s){return;}
+  CERT_OK=null;const s=$('#c_senha').value;
+  if(!CERT.length){$('#cert_msg').innerHTML='';return;}
+  if(temPfx()&&!s){$('#cert_msg').innerHTML='<div class="aviso info">Digite a senha do certificado para conferir.</div>';return;}
   $('#cert_msg').innerHTML='<div class="aviso info">Conferindo o certificado…</div>';
-  const r=await chamar({acao:'cert_conferir',pfx:CERT.base64,senha:s});
+  const r=await chamar({acao:'cert_conferir',arquivos:CERT.map((a)=>({nome:a.nome,base64:a.base64})),senha:s});
   if(!r.ok){$('#cert_msg').innerHTML=`<div class="aviso err">${esc(r.erro)}</div>`;return;}
   CERT_OK=r;const dt=new Date(r.validade).toLocaleDateString('pt-BR');
   const cnpj=r.cnpj?r.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'):'';
-  $('#cert_msg').innerHTML=`<div class="aviso ${r.vencido?'err':'ok'}">${r.vencido?'⚠️ Certificado vencido em ':'✓ Certificado válido até '}<b>${dt}</b><br>${esc(r.titular)}${cnpj?' · CNPJ '+cnpj:''}</div>`;
+  $('#cert_msg').innerHTML=`<div class="aviso ${r.vencido?'err':'ok'}">${r.vencido?'⚠️ Certificado vencido em ':'✓ Certificado válido até '}<b>${dt}</b><br>${esc(r.titular)}${cnpj?' · CNPJ '+cnpj:''}</div>`
+    +(r.aviso?`<div class="aviso info">${esc(r.aviso)}</div>`:'');
 }
 
 function arqsRender(){$('#lista').innerHTML=ARQS.map((a,i)=>`<li>📄 <span>${esc(a.nome)}</span><button type="button" data-tira="${i}" aria-label="Tirar ${esc(a.nome)}">tirar</button></li>`).join('');}
@@ -204,28 +213,29 @@ async function enviar(){
   const lista=CAMPOS[TIPO].map((c)=>({c,v:($('#c_'+c.id)||{}).value||''}));
   const falta=lista.find((x)=>x.c.obr&&!x.v.trim());
   if(falta){msg('err',`Preencha: ${falta.c.rot}.`);$('#c_'+falta.c.id).focus();return;}
-  if(TIPO==='certificado'){if(!CERT){msg('err','Escolha o arquivo do certificado.');return;}if(!CERT_OK){await certConferir();if(!CERT_OK){msg('err','O certificado não abriu com essa senha.');return;}}}
+  if(TIPO==='certificado'){if(!CERT.length){msg('err','Escolha o arquivo do certificado.');return;}if(!CERT_OK){await certConferir();if(!CERT_OK){msg('err','O certificado não abriu com essa senha.');return;}}}
   const campos=lista.filter((x)=>x.v.trim()).map((x)=>({rotulo:ROT[x.c.id]||x.c.rot,valor:x.v,secreto:!!x.c.sec}));
   const porta=$('#c_porta');if(porta&&porta.value.trim())campos.push({rotulo:'Porta',valor:porta.value.trim(),secreto:false});
   document.querySelectorAll('.extra').forEach((d)=>{const r=d.querySelector('.ex_rot').value.trim(),v=d.querySelector('.ex_val').value;if(r&&v.trim())campos.push({rotulo:r,valor:v,secreto:d.querySelector('.ex_sec').checked});});
   const sistema=(lista.find((x)=>x.c.id==='sistema')||{}).v||(TIPO==='certificado'?'Certificado A1':'');
-  const anexos=(CERT?[CERT]:[]).concat(ARQS);
+  const anexos=CERT.concat(ARQS);
   const bt=$('#enviar');bt.disabled=true;bt.textContent='Enviando…';
   const r=await chamar({acao:'enviar',tipo:TIPO,sistema,campos,obs:$('#obs').value,anexos});
   bt.disabled=false;bt.textContent='Enviar com segurança';
   if(!r.ok){msg('err',r.erro||'Não foi possível enviar.');return;}
   // limpa tudo da tela e da memória antes de mostrar o recibo
   document.querySelectorAll('#form input, #form textarea').forEach((i)=>{if(i.type==='file')i.value='';else if(i.type!=='checkbox')i.value='';});
-  ARQS=[];CERT=null;CERT_OK=null;
+  ARQS=[];CERT=[];CERT_OK=null;
   $('#form').classList.add('oculto');$('#feito').classList.remove('oculto');window.scrollTo(0,0);
 }
 
 document.addEventListener('click',(e)=>{
   const t=e.target.closest('.tipo');
-  if(t){TIPO=t.dataset.tipo;document.querySelectorAll('.tipo').forEach((x)=>x.setAttribute('aria-pressed',x===t?'true':'false'));CERT=null;CERT_OK=null;montarCampos();const p=$('#campos input');if(p)p.focus({preventScroll:true});$('#campos').scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(t){TIPO=t.dataset.tipo;document.querySelectorAll('.tipo').forEach((x)=>x.setAttribute('aria-pressed',x===t?'true':'false'));CERT=[];CERT_OK=null;montarCampos();const p=$('#campos input');if(p)p.focus({preventScroll:true});$('#campos').scrollIntoView({behavior:'smooth',block:'start'});return;}
   const o=e.target.closest('[data-olho]');
   if(o){const i=document.getElementById(o.dataset.olho);const ver=i.type==='password';i.type=ver?'text':'password';o.textContent=ver?'ocultar':'ver';o.setAttribute('aria-pressed',ver?'true':'false');o.setAttribute('aria-label',ver?'Ocultar':'Mostrar');i.focus();return;}
   const x=e.target.closest('[data-tira]');if(x){ARQS.splice(+x.dataset.tira,1);arqsRender();}
+  const xc=e.target.closest('[data-tiracert]');if(xc){CERT.splice(+xc.dataset.tiracert,1);certRender();certConferir();}
 });
 $('#drop').onclick=()=>$('#arquivo').click();
 $('#drop').onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#arquivo').click();}};

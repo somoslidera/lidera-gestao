@@ -12,7 +12,7 @@
 // Secrets da função (Deno.env): COFRE_CHAVE (32 bytes em base64), opcionais COFRE_SITE, COFRE_AVISO_URL,
 // COFRE_INFISICAL_{CLIENT_ID,CLIENT_SECRET,PROJECT_ID,ENV,PATH}, COFRE_INFISICAL_URL.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import forge from 'npm:node-forge@1.3.1'
+import { lerCertificado, EXT_PFX, EXT_CERT, EXT_KEY, type Arq } from './certificado.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -45,37 +45,17 @@ async function chave() {
   _chave = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt'])
   return _chave
 }
-async function cifrar(dados: Uint8Array) {
+async function cifrar(entrada: Uint8Array) {
+  const dados = new Uint8Array(entrada)   // cópia com ArrayBuffer próprio (exigência de tipo do WebCrypto)
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chave(), dados))
   const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out
 }
 async function decifrar(dados: Uint8Array) {
-  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: dados.subarray(0, 12) }, await chave(), dados.subarray(12)))
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(dados.subarray(0, 12)) }, await chave(), new Uint8Array(dados.subarray(12))))
 }
 const txt = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max)
 const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'CAMPO'
-
-// Certificado A1 (.pfx/.p12): abre com a senha e devolve só o que é público (titular, CNPJ, validade).
-function lerCertificado(b64: string, senha: string) {
-  let p12
-  try {
-    p12 = forge.pkcs12.pkcs12FromAsn1(forge.asn1.fromDer(forge.util.decode64(b64)), senha)
-  } catch (_e) {
-    return { ok: false, erro: 'Não conseguimos abrir o certificado. Confira a senha e se o arquivo é o .pfx (ou .p12).' }
-  }
-  const certs = (p12.getBags({ bagType: forge.pki.oids.certBag })[forge.pki.oids.certBag] || []).map((b: any) => b.cert).filter(Boolean)
-  const temChave = ((p12.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[forge.pki.oids.pkcs8ShroudedKeyBag] || []).length +
-    (p12.getBags({ bagType: forge.pki.oids.keyBag })[forge.pki.oids.keyBag] || []).length) > 0
-  if (!certs.length) return { ok: false, erro: 'O arquivo não tem certificado dentro.' }
-  if (!temChave) return { ok: false, erro: 'O arquivo não tem a chave privada. Exporte o certificado A1 completo (.pfx).' }
-  // o do titular é o que não é autoridade (sem basicConstraints cA)
-  const titular = certs.find((c: any) => !(c.getExtension('basicConstraints') || {}).cA) || certs[0]
-  const cn = String((titular.subject.getField('CN') || {}).value || '')
-  const cnpj = (cn.match(/(\d{14})\s*$/) || [])[1] || ''
-  const validade = titular.validity.notAfter.toISOString()
-  return { ok: true, titular: cn.replace(/:\d{11,14}\s*$/, ''), cnpj, validade, vencido: Date.parse(validade) < Date.now() }
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -103,7 +83,10 @@ Deno.serve(async (req) => {
       }
 
       if (acao === 'cert_conferir') {
-        const r = lerCertificado(String(b.pfx || ''), String(b.senha || ''))
+        const arqs: Arq[] = (Array.isArray(b.arquivos) ? b.arquivos : []).slice(0, 4)
+          .map((a: any) => ({ nome: txt(a.nome, 120), base64: String(a.base64 || '') })).filter((a: Arq) => a.base64)
+        if (arqs.some((a) => a.base64.length > MAX_ARQ * 1.4)) return erro('O arquivo passa de 5 MB.')
+        const r = lerCertificado(arqs, String(b.senha || ''))
         return json(r, r.ok ? 200 : 400)
       }
 
@@ -133,12 +116,12 @@ Deno.serve(async (req) => {
 
       const resumo: any = { tipo, sistema, campos: campos.map((c: any) => c.secreto ? { rotulo: c.rotulo, secreto: true, tamanho: c.valor.length } : { rotulo: c.rotulo, secreto: false, valor: c.valor }) }
       if (tipo === 'certificado') {
-        const pfx = arquivos.find((a) => /\.(pfx|p12)$/i.test(a.nome))
+        const arqsCert = arquivos.filter((a) => EXT_PFX.test(a.nome) || EXT_CERT.test(a.nome) || EXT_KEY.test(a.nome))
+        if (!arqsCert.length) return erro('Anexe o certificado (.pfx, .p12, .pem, .crt ou .cer).')
         const senha = campos.find((c: any) => /senha/i.test(c.rotulo))?.valor || ''
-        if (!pfx) return erro('Anexe o arquivo do certificado (.pfx ou .p12).')
-        const r = lerCertificado(b64e(pfx.bytes), senha)
+        const r = lerCertificado(arqsCert.map((a) => ({ nome: a.nome, base64: b64e(a.bytes) })), senha)
         if (!r.ok) return erro(r.erro!)
-        resumo.certificado = { titular: r.titular, cnpj: r.cnpj, validade: r.validade, vencido: r.vencido }
+        resumo.certificado = { titular: r.titular, cnpj: r.cnpj, validade: r.validade, vencido: r.vencido, temChave: r.temChave }
       }
 
       const envioId = crypto.randomUUID()

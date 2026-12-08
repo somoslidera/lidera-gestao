@@ -80,15 +80,33 @@ for (const [nome, ctxOpts] of [["390", { ...devices["iPhone 13"], viewport: { wi
   checa(!(await pag.evaluate((s) => [...document.querySelectorAll("input")].some((i) => i.value === s), SEGREDO)), `${nome}: a chave ficou num campo depois de enviar`);
   await pag.screenshot({ path: join(PRINTS, `enviar-feito-${nome}.png`), fullPage: true });
 
-  // certificado: mostra a validade
+  // certificado: o botão cabe no cartão; aceita .pfx e também .crt + .key; mostra a validade
   await pag.click("#outro");
   await pag.click('.tipo[data-tipo="certificado"]');
+  const bt = await pag.locator("#cert_btn").boundingBox(), card = await pag.locator("#campos").boundingBox();
+  checa(bt && card && bt.x >= card.x && bt.x + bt.width <= card.x + card.width + 0.5, `${nome}: o botão do certificado passa da borda do cartão`);
+  const aceita = await pag.getAttribute("#cert_arq", "accept");
+  for (const ext of [".pfx", ".p12", ".pem", ".crt", ".cer", ".key"]) checa(aceita.includes(ext), `${nome}: o campo do certificado não aceita ${ext}`);
   await pag.setInputFiles("#cert_arq", { name: "certificado.pfx", mimeType: "application/x-pkcs12", buffer: Buffer.from("3082", "hex") });
+  await pag.waitForSelector("#cert_msg .aviso.info");
+  checa((await pag.textContent("#cert_msg")).includes("senha"), `${nome}: .pfx sem senha não pediu a senha`);
   await pag.fill("#c_senha", "senha-certa");
   await pag.locator("#c_senha").dispatchEvent("change");
   await pag.waitForSelector("#cert_msg .aviso.ok");
   checa((await pag.textContent("#cert_msg")).includes("válido até"), `${nome}: certificado sem a validade`);
   await pag.screenshot({ path: join(PRINTS, `enviar-cert-${nome}.png`), fullPage: true });
+  // troca por .crt + .key (sem senha): vale também
+  await pag.click('[data-tiracert="0"]');
+  await pag.fill("#c_senha", "");
+  await pag.setInputFiles("#cert_arq", [
+    { name: "certificado.crt", mimeType: "application/x-x509-ca-cert", buffer: Buffer.from("2d2d2d2d2d", "hex") },
+    { name: "chave.key", mimeType: "application/octet-stream", buffer: Buffer.from("2d2d2d2d2d", "hex") },
+  ]);
+  await pag.waitForSelector("#cert_msg .aviso.ok");
+  checa((await pag.locator("#cert_lista li").count()) === 2, `${nome}: .crt + .key não listou os 2 arquivos`);
+  checa(!(await pag.textContent("#cert_msg")).includes("sem a chave"), `${nome}: .crt + .key avisou que falta a chave`);
+  await pag.click("#enviar");
+  await pag.waitForSelector("#feito:not(.oculto)");
 
   // --- admin ---
   await pag.goto(`${BASE}/enviar/admin.html`); // demo: sem banco
