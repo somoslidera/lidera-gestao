@@ -9,7 +9,7 @@
 -- Quem grava: só o próprio usuário (user_id = auth.uid()), só na organização dele (perfis.org_id) ou numa unidade que ele administra
 -- (organizacoes.consultor_id = ele, sendo cliente). Admin e consultor não gravam: o front também não manda quando eles entram no cliente.
 -- Quem lê: admin (eh_admin) e o consultor da carteira (organizacoes.consultor_id = ele, com papel consultor). O cliente não lê.
--- Ninguém altera nem apaga pelo app (sem policy de update/delete). Retenção: 12 meses (job proposto no fim, comentado).
+-- Ninguém altera nem apaga pelo app (sem policy de update/delete). Retenção: 12 meses (job no fim).
 --
 -- Depende de public.eh_admin() e public.minha_org(), as mesmas de anexos-setup.sql.
 
@@ -52,7 +52,11 @@ revoke all on function public.uso_pode_ler(uuid) from public, anon;
 grant execute on function public.uso_pode_ler(uuid) to authenticated;
 
 alter table public.app_uso enable row level security;
-revoke all on public.app_uso from public, anon;
+-- FORCE: sem ele, o dono da tabela ignora a própria RLS. (O job de retenção roda como postgres, que tem bypassrls; continua apagando.)
+alter table public.app_uso force row level security;
+-- Os privilégios padrão do schema public dão ALL (inclusive UPDATE, DELETE e TRUNCATE) a anon e authenticated em toda tabela nova.
+-- Um GRANT só soma; por isso o REVOKE inclui authenticated antes de devolver só SELECT e INSERT.
+revoke all on public.app_uso from public, anon, authenticated;
 grant select, insert on public.app_uso to authenticated;
 
 drop policy if exists app_uso_ins on public.app_uso;
@@ -66,9 +70,16 @@ create policy app_uso_ins on public.app_uso for insert to authenticated
 create policy app_uso_sel on public.app_uso for select to authenticated
   using (public.uso_pode_ler(org_id));
 
--- conferência
+-- conferência (authenticated deve ter só SELECT e INSERT; anon, nada)
 select count(*) as linhas from public.app_uso;
+select c.relrowsecurity as rls, c.relforcerowsecurity as forcada,
+       has_table_privilege('authenticated', c.oid, 'SELECT') as auth_sel, has_table_privilege('authenticated', c.oid, 'INSERT') as auth_ins,
+       has_table_privilege('authenticated', c.oid, 'UPDATE') as auth_upd, has_table_privilege('authenticated', c.oid, 'DELETE') as auth_del,
+       has_table_privilege('authenticated', c.oid, 'TRUNCATE') as auth_trunc, has_table_privilege('anon', c.oid, 'SELECT') as anon_sel
+from pg_class c where c.oid = 'public.app_uso'::regclass;
 select policyname, cmd from pg_policies where schemaname = 'public' and tablename = 'app_uso' order by 1;
 
--- Retenção de 12 meses (PROPOSTA, não aplicar junto): um job diário no pg_cron, depois de combinado com a Lidera.
--- select cron.schedule('app_uso_retencao', '30 3 * * *', $$delete from public.app_uso where criado_em < now() - interval '12 months'$$);
+-- Retenção de 12 meses (combinada em 08/12/2026): job diário no pg_cron, às 3h30 UTC.
+-- cron.schedule com o mesmo nome atualiza o job existente, então rodar de novo não duplica.
+select cron.schedule('app_uso_retencao', '30 3 * * *', $$delete from public.app_uso where criado_em < now() - interval '12 months'$$);
+select jobname, schedule from cron.job where jobname = 'app_uso_retencao';
