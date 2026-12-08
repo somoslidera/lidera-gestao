@@ -33,6 +33,7 @@ jobs:
           cp -R pdv _publicar/pdv
           if [ -d assets ]; then cp -R assets _publicar/assets; fi
           if [ -d dev ]; then cp -R dev _publicar/dev; fi
+          if [ -d enviar ]; then cp -R enviar _publicar/enviar; fi
           touch _publicar/.nojekyll
           find _publicar -type f | sort
 
