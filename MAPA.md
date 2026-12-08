@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2626 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2630 símbolos.
 
 ## nucleo
 
@@ -270,10 +270,10 @@ src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:3 ===== Aviso de vencimento
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: CERT_AVISO_DIAS:8 certDias:9 certQuando:10 certAvisoHTML:11 certChecar:14 adminCertsCarregar:18 adminCertsHTML:20 nfeAtivo:24 nfeChaveLancada:25 normUniNfe:26 embDaUnidade:27 nfeInboxHTML:28 nfeInboxCarregar:30 nfeInboxRender:34 nfeNavBadge:54
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeSync:55 nfeIgnorar:63 nfeMarcarLancada:65 nfeReabrir:66 nfeHistoricoModal:67 nfeRevisar:72 nfeCardHTML:101 nfeCarregarStatus:120 nfeLerArquivo:127 nfeSalvar:128 nfeLigar:132 notaItens:134 editNota:136 lancarModalSalvarEdicao:144
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmSemVinculo:176 lmSemVinculoAviso:177 lmParcAviso:194 lancarModalSalvar:207 lmSemConvMsg:253 delLancamento:254 formaSelect:257 formasEditRows:258 fpRefresh:263 addForma:264 renForma:267 delForma:275 finFormasInner:279 elSubRefresh:283
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: editLancamento:284 saveLancamento:311 lancFiltrados:320 lancInfoHTML:335 lancCardsHTML:337 lancMobileHTML:347 lancRowsHTML:354 lancFootHTML:358 lancRefreshTabela:359 lancTotaisPeriodo:368 lancAbaAtual:371 lancAbaNovas:372 lancAbaBadge:373
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancAbaContar:374 lancAbasHTML:376 finLancamentos:378 finLancNovo:379 finLancFeitos:391 fluxoSetJanela:429 FLUXO_VISOES:433 FLUXO_ABERTOS:434 fluxoVisao:435 fluxoSetVisao:436 fluxoSemIni:437 fluxoGrupo:438 fluxoGrpToggle:440 FLUXO_MODOS:447
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_PL_ABERTOS:448 fluxoModo:449 fluxoSetModo:450 fluxoPlToggle:451 FXP_POR_FOLHA:454 fluxoPlanilhaHTML:455 finFluxo:490 parseDataISO:609 mesNum:615 lancModeloAOA:617 baixarModeloLanc:623 modeloLancModal:627 normHdr:635 colIdx:636
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: importarLancamentos:637 catAddSub:672 saveNovoSub:677 ngTipo:680 catDelSub:681 catAddGrupo:682 saveNovoGrupo:697 catDelGrupo:700 finCategorias:701
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: semDataDe:286 semDataPodeNota:287 semDataBtn:288 semDataAbrir:289 editLancamento:292 saveLancamento:320 lancFiltrados:329 lancInfoHTML:344 lancCardsHTML:346 lancMobileHTML:356 lancRowsHTML:363 lancFootHTML:367 lancRefreshTabela:368
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancTotaisPeriodo:377 lancAbaAtual:380 lancAbaNovas:381 lancAbaBadge:382 lancAbaContar:383 lancAbasHTML:385 finLancamentos:387 finLancNovo:388 finLancFeitos:400 fluxoSetJanela:438 FLUXO_VISOES:442 FLUXO_ABERTOS:443 fluxoVisao:444
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: fluxoSetVisao:445 fluxoSemIni:446 fluxoGrupo:447 fluxoGrpToggle:449 FLUXO_MODOS:456 FLUXO_PL_ABERTOS:457 fluxoModo:458 fluxoSetModo:459 fluxoPlToggle:460 FXP_POR_FOLHA:463 fluxoPlanilhaHTML:464 finFluxo:499 parseDataISO:618 mesNum:624
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancModeloAOA:626 baixarModeloLanc:632 modeloLancModal:636 normHdr:644 colIdx:645 importarLancamentos:646 catAddSub:681 saveNovoSub:686 ngTipo:689 catDelSub:690 catAddGrupo:691 saveNovoGrupo:706 catDelGrupo:709 finCategorias:710
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:1 ===== Bancos e Conciliação bancária · as credenciais ficam só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:198 ===== Integração Takeat · a chave fica só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 finConciliacao:96
