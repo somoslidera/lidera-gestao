@@ -15163,11 +15163,11 @@ function _cloneDB(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return o
 function _eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 function _isRec(v){return v&&typeof v==='object'&&!Array.isArray(v)&&('id' in v);}
 function _isIdMap(o){if(!o||typeof o!=='object'||Array.isArray(o))return false;const v=Object.values(o);return v.length>0&&v.every(_isRec);}
-function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/só-dele preservados; ambos-mudaram → meu)
+function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/só-dele preservados; ambos-mudaram o mesmo registro → campo a campo, #278)
   const map=a=>{const m={};(a||[]).forEach(x=>{if(x&&x.id!=null)m[String(x.id)]=x;});return m;};
   const b=map(base),mi=map(mine),th=map(theirs),pick={};
   new Set([...Object.keys(b),...Object.keys(mi),...Object.keys(th)]).forEach(k=>{const iB=k in b,iM=k in mi,iT=k in th;
-    if(iM&&iT)pick[k]=_eq(mi[k],b[k])?th[k]:mi[k];
+    if(iM&&iT)pick[k]=_eq(mi[k],b[k])?th[k]:_eq(th[k],b[k])?mi[k]:_mergeRegistro(b[k],mi[k],th[k]);
     else if(iM&&!iT){if(!(iB&&_eq(mi[k],b[k])))pick[k]=mi[k];}      // ele apagou e eu não mexi → some; senão mantém o meu
     else if(!iM&&iT){if(!(iB&&_eq(th[k],b[k])))pick[k]=th[k];}});   // eu apaguei e ele não mexeu → some; senão mantém o dele
   const out=[],seen=new Set();
@@ -15188,16 +15188,34 @@ function _mergeUnion(base,mine,theirs){mine=mine||[];theirs=theirs||[];const b=A
 function _temSaldo(r){return !!(r&&typeof r==='object'&&('estoqueAtual' in r||(r.estoquePor&&typeof r.estoquePor==='object')));}
 function _saldoPor(r){if(!r)return {};if(r.estoquePor&&typeof r.estoquePor==='object'&&!Array.isArray(r.estoquePor))return r.estoquePor;return {principal:+r.estoqueAtual||0};}
 function _mergeRegSaldo(b,m,t){
-  const out=_mergeObj(b,m,t,true);
+  const out=_mergeCampos(b,m,t);
   const pB=_saldoPor(b),pM=_saldoPor(m),pT=_saldoPor(t),por={},r3=v=>Math.round(v*1000)/1000;
   new Set([...Object.keys(pB),...Object.keys(pM),...Object.keys(pT)]).forEach(a=>{const v=r3((+pT[a]||0)+(+pM[a]||0)-(+pB[a]||0));if(v||a==='principal')por[a]=v;});
   if(m.estoquePor||t.estoquePor)out.estoquePor=por;
   out.estoqueAtual=r3(Object.values(por).reduce((s,v)=>s+(+v||0),0));
   return out;}
+/* Registro com id que os dois lados mudaram (#278): mescla CAMPO A CAMPO, não o registro inteiro. Cada campo fica com o
+   lado que o mudou em relação à base; se os dois mudaram o mesmo campo, vence o meu. Campo que um lado apagou e o outro
+   editou: fica a edição. Campo aninhado (objeto ou lista dentro do registro, ex.: ingredientes da ficha) é UM valor só:
+   se os dois lados o mudaram, vence o meu inteiro, sem entrar nele (conservador: não mistura listas sem id nem cria
+   combinação que ninguém digitou). Sem base do registro (os dois criaram o mesmo id) ou tipo diferente: vence o meu.
+   Registro com saldo de estoque: o saldo soma (_mergeRegSaldo, #255). */
+function _isObjPlano(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function _mergeRegistro(b,m,t){
+  if(!_isObjPlano(b)||!_isObjPlano(m)||!_isObjPlano(t))return m;
+  if(_temSaldo(m)&&_temSaldo(t)&&_temSaldo(b))return _mergeRegSaldo(b,m,t);
+  return _mergeCampos(b,m,t);}
+function _mergeCampos(base,mine,theirs){ // campo a campo, cada campo é um valor atômico (os dois mudaram → meu)
+  base=base||{};const out={};
+  new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const iB=k in base,iM=k in mine,iT=k in theirs;
+    if(iM&&iT)out[k]=_eq(mine[k],base[k])?theirs[k]:mine[k];
+    else if(iM&&!iT){if(!(iB&&_eq(mine[k],base[k])))out[k]=mine[k];}
+    else if(!iM&&iT){if(!(iB&&_eq(theirs[k],base[k])))out[k]=theirs[k];}});
+  return out;}
 function _mergeObj(base,mine,theirs,atomic){
   base=base||{};const out={};
   new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const iB=k in base,iM=k in mine,iT=k in theirs;
-    if(iM&&iT)out[k]=atomic?(_eq(mine[k],base[k])?theirs[k]:_eq(theirs[k],base[k])?mine[k]:(_temSaldo(mine[k])&&_temSaldo(theirs[k])&&_temSaldo(base[k]))?_mergeRegSaldo(base[k],mine[k],theirs[k]):mine[k]):merge3(base[k],mine[k],theirs[k]);
+    if(iM&&iT)out[k]=atomic?(_eq(mine[k],base[k])?theirs[k]:_eq(theirs[k],base[k])?mine[k]:_mergeRegistro(base[k],mine[k],theirs[k])):merge3(base[k],mine[k],theirs[k]);
     else if(iM&&!iT){if(!(iB&&_eq(mine[k],base[k])))out[k]=mine[k];}
     else if(!iM&&iT){if(!(iB&&_eq(theirs[k],base[k])))out[k]=theirs[k];}});
   return out;
