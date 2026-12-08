@@ -1594,6 +1594,13 @@ body.dark .fcard-acts .edit{color:#9DB4E8}
 .fc-ph{background:linear-gradient(135deg,hsl(var(--h) 62% 90%),hsl(calc(var(--h) + 24) 58% 82%));color:hsl(var(--h) 48% 32%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 body.dark .fc-ph{background:linear-gradient(135deg,hsl(var(--h) 34% 24%),hsl(calc(var(--h) + 24) 32% 18%));color:hsl(var(--h) 60% 80%)}
 .fc-ph-ic svg{width:28px;height:28px;opacity:.8}
+/* foto ilustrativa (#271): imagem da categoria por cima do reserva (logo/iniciais); some sozinha se o arquivo não existir */
+.fc-ilus{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.fc-ilus-selo{position:absolute;left:6px;bottom:6px;font-size:10px;font-weight:700;letter-spacing:.2px;padding:2px 7px;border-radius:999px;background:rgba(20,24,38,.72);color:#fff;pointer-events:none;line-height:1.3}
+.fc-ph-av{display:inline-flex}
+.foto-drop .fc-ilus-wrap{position:relative;width:100%;height:200px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.foto-drop .fc-ilus-wrap img.fc-ilus{height:100%}
+.foto-drop .fc-ilus-sub{padding:0 12px 10px;font-size:12px}
 .fc-ph-cat{font-size:11px;font-weight:600;letter-spacing:.3px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
 .fc-selos{position:absolute;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
 .fc-selos .fcard-badge{margin:0;font-size:11px;padding:2px 8px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
@@ -5964,8 +5971,48 @@ const FC_HUES=[18,140,205,275,42,335,172,226,96,8];
 function fcHue(cat){const s=lmNorm(cat||'—');let h=0;for(let k=0;k<s.length;k++)h=(h*31+s.charCodeAt(k))>>>0;return FC_HUES[h%FC_HUES.length];}
 /* foto: só imagem em data: ou http(s) entra no src (a foto é gravada pela própria edição da ficha, em data:image) */
 function fcFotoOk(u){u=(u||'')+'';return /^data:image\//i.test(u)||/^https?:\/\//i.test(u)?u:'';}
-function fcFotoHTML(foto,cat,selos,acao){const u=fcFotoOk(foto);
-  return `<div class="fc-foto${u?'':' fc-ph'}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
+/* ===== Foto ilustrativa do prato (#271) =====
+   Ficha sem foto própria mostra a imagem da categoria (selo "ilustrativa"); sem categoria que combine, o logo do restaurante;
+   sem logo, as iniciais do prato. É escolhida NA HORA DE MOSTRAR: nada disso é gravado na ficha, em DB nem no save().
+   Casamento por palavra (lmNorm: sem acento, minúsculas): vale o termo que aparece primeiro no nome do prato (empate: ordem da
+   tabela); se o nome não casa, tenta a categoria. Palavra com 5+ letras casa também no plural/derivado ("hamburgueres").
+   Imagem: assets/pratos/<categoria>.webp. `tem:true` marca a categoria cujo arquivo já está no catálogo (#273); sem `tem` a categoria
+   nem entra no casamento (não pede imagem que não existe). Se mesmo assim o arquivo falhar, o onerror tira a ilustração e fica o reserva. */
+const PRATO_FOTO_CATS=[
+ {k:'hamburguer',nome:'Hambúrguer',kw:['hamburguer','hamburger','burguer','burger','smash','cheeseburger','x','x tudo','x bacon']},
+ {k:'pizza',nome:'Pizza',kw:['pizza','calabresa','margherita','marguerita','mussarela','muçarela','portuguesa','napolitana','quatro queijos','broto']},
+ {k:'massa',nome:'Massa',kw:['massa','macarrao','espaguete','spaghetti','lasanha','nhoque','penne','fettuccine','talharim','ravioli','capeleti','carbonara','bolonhesa','yakisoba']},
+ {k:'salada',nome:'Salada',kw:['salada','caesar','cesar','mix de folhas','folhas','bowl']},
+ {k:'japonesa',nome:'Japonesa',kw:['sushi','sashimi','temaki','niguiri','uramaki','hot roll','japonesa','poke']},
+ {k:'peixe',nome:'Peixe e frutos do mar',kw:['peixe','salmao','tilapia','bacalhau','camarao','frutos do mar','moqueca','atum','pescada','merluza','tainha','polvo','lula','siri','caranguejo']},
+ {k:'frango',nome:'Frango',kw:['frango','galeto','galinha','coxa','sobrecoxa','asa','asinha','coxinha da asa','nuggets']},
+ {k:'carne',nome:'Carnes',kw:['carne','bife','picanha','churrasco','costela','file','contrafile','alcatra','maminha','fraldinha','cupim','bisteca','steak','espetinho','parrilla','linguica','costelinha','porco','suino']},
+ {k:'sanduiche',nome:'Sanduíche',kw:['sanduiche','sande','lanche','hot dog','cachorro quente','misto quente','wrap','baguete','bauru','panino','croissant','torrada']},
+ {k:'salgado',nome:'Salgados',kw:['salgado','pastel','coxinha','empada','esfiha','kibe','risole','pao de queijo','enroladinho','quibe','bolinho','mini salgados']},
+ {k:'porcao',nome:'Porções',kw:['porcao','porcoes','batata frita','fritas','isca','iscas','petisco','aneis de cebola','mandioca frita','polenta frita','tabua','tabua de frios']},
+ {k:'executivo',nome:'Prato executivo',kw:['executivo','pf','prato feito','marmita','marmitex','prato do dia','feijoada','parmegiana','strogonoff','almoco']},
+ {k:'sobremesa',nome:'Sobremesa',kw:['sobremesa','pudim','brownie','sorvete','mousse','torta','bolo','petit gateau','acai','brigadeiro','doce','cheesecake','sundae','casquinha','paleta','picole']},
+ {k:'cafe-manha',nome:'Café da manhã',kw:['cafe da manha','omelete','ovo','ovos','crepe','panqueca','tapioca','pao na chapa','brunch']},
+ {k:'bebida',nome:'Bebida',kw:['bebida','suco','refrigerante','refri','cerveja','chopp','chope','drink','drinks','caipirinha','caipiroska','agua','cha','cafe','vinho','guarana','coca','batida','energetico','long neck','gin','whisky','vodka','milkshake','shake','smoothie','limonada']}
+].map(c=>Object.assign(c,{img:'assets/pratos/'+c.k+'.webp',tem:['hamburguer','pizza','massa','bebida'].includes(c.k)}));   // por ora só as imagens de teste; o catálogo (#273) liga o resto
+let _pfcN=null;
+function pratoFotoCasa(txt){const ws=lmNorm(txt).split(' ').filter(Boolean);if(!ws.length)return null;
+  if(!_pfcN)_pfcN=PRATO_FOTO_CATS.map(c=>c.kw.map(k=>lmNorm(k).split(' ')));
+  let best=null,bi=1e9;
+  PRATO_FOTO_CATS.forEach((c,ci)=>{if(c.tem)_pfcN[ci].forEach(kw=>{for(let i=0;i<ws.length;i++){let ok=true;
+    for(let j=0;j<kw.length;j++){const w=ws[i+j],t=kw[j];if(w===undefined||!(w===t||(t.length>=5&&j===kw.length-1&&w.startsWith(t)))){ok=false;break;}}
+    if(ok){if(i<bi){bi=i;best=c;}break;}}});});
+  return best;}
+function pratoFotoCat(nome,cat){return pratoFotoCasa(nome)||pratoFotoCasa(cat);}
+function fcIlusFalha(img){const s=img.nextElementSibling;if(s&&s.classList.contains('fc-ilus-selo'))s.remove();img.remove();}
+/* só leitura: devolve a camada ilustrativa (img + selo) da categoria, ou '' se nada combina */
+function pratoIlusHTML(nome,cat){const c=pratoFotoCat(nome,cat);
+  return c?`<img class="fc-ilus" src="${esc(c.img)}" alt="" loading="lazy" data-pfc="${esc(c.k)}" onerror="fcIlusFalha(this)"><span class="fc-ilus-selo" title="Foto ilustrativa: ainda não há foto deste prato">ilustrativa</span>`:'';}
+/* nome (opcional, só nas fichas de prato): liga o reserva ilustrativa → logo → iniciais; sem nome (preparado) fica como era */
+function fcFotoHTML(foto,cat,selos,acao,nome){const u=fcFotoOk(foto);
+  const reserva=nome==null?`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`
+    :`<span class="fc-ph-av">${orgAvatarHTML(nome,orgLogo({dados:DB}),52)}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>${pratoIlusHTML(nome,cat)}`;
+  return `<div class="fc-foto${u?'':' fc-ph'}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${u?`<img src="${esc(u)}" alt="" loading="lazy">`:reserva}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
 function fcNumHTML(cels){return `<div class="fc-num">${cels.map(c=>c.pill!=null?`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l||'CMV'}</small><b class="fc-pill ${c.cls||''}">${c.pill}</b></span>`:`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l}</small><b${c.c?` style="color:${c.c}"`:''}>${c.v}</b></span>`).join('')}</div>`;}
 function fcActsHTML(editar,itens){return `<div class="fc-acts no-print"><button class="btn btn-ghost btn-sm fc-edit" onclick="${editar}">Editar</button>`
   +`<div class="dd fc-dd"><button class="btn btn-ghost btn-sm fc-mais" aria-label="Mais ações" title="Mais ações" onclick="event.stopPropagation();ddToggle(this)">⋯</button><div class="dd-menu" onclick="ddFechar()">${itens.map(x=>`<button class="btn btn-ghost${x.perigo?' fc-del':''}" data-acao="${x.k}" onclick="${x.on}"${x.t?` title="${esc(x.t)}"`:''}>${x.ic||''} ${x.l}</button>`).join('')}</div></div></div>`;}
@@ -5983,7 +6030,7 @@ function fichaCard(f,fixosPct){
     {l:'Venda',v:preco>0?fmtBRL(preco):'—',t:'Preço de venda no balcão'},
     {l:'MC',v:preco>0?fmtBRL(mc):'—',c:preco>0?(mc<0?'var(--red)':'var(--green)'):'',t:'Margem de contribuição no balcão'}]);
   return `<div class="fcard fc2" data-nome="${esc(f.nome)}" data-id="${esc(f.id)}">
-    ${fcFotoHTML(f.foto,f.cat,selos,`editFicha('${f.id}')`)}
+    ${fcFotoHTML(f.foto,f.cat,selos,`editFicha('${f.id}')`,f.nome)}
     <div class="fc-corpo"><div class="fcard-nm" title="${esc(f.nome)}">${esc(f.nome)}</div><div class="fcard-sub">${sub}</div>
     ${num}
     ${fcActsHTML(`editFicha('${f.id}')`,[
@@ -6301,9 +6348,9 @@ function editFicha(id){
       </div>
       <div class="fx-right-body">
         <div id="ftab_custos">
-          <div class="field"><label>Nome</label><input class="input" id="f_nome" value="${(f.nome||'').replace(/"/g,'&quot;')}" placeholder="Ex.: Arroz com Frango"></div>
+          <div class="field"><label>Nome</label><input class="input" id="f_nome" value="${(f.nome||'').replace(/"/g,'&quot;')}" oninput="renderFichaFoto()" placeholder="Ex.: Arroz com Frango"></div>
           <div class="fx-g2">
-            <div class="field"><label>Categoria</label><select class="input" id="f_cat">${catOptions('prato',f.cat)}</select></div>
+            <div class="field"><label>Categoria</label><select class="input" id="f_cat" onchange="renderFichaFoto()">${catOptions('prato',f.cat)}</select></div>
             <div class="field"><label>Código no PDV <span class="hint">como o prato aparece no sistema de vendas</span></label><input class="input" id="f_codpdv" value="${(f.codPdv||'').replace(/"/g,'&quot;')}" placeholder="Ex.: 1042 ou ALA MINUTA CARNE"></div>
           </div>
           ${estMultiArm()?`<div class="field"><label>Estoque de saída <span class="hint">de onde os insumos saem quando o item é vendido</span></label><select class="input" id="f_armvenda"><option value="">${estCfg().vendasNuncaPrincipal?'Sem estoque de saída (fica como pendência na baixa)':'Padrão ('+esc(estArmNome(estCfg().armVendas))+')'}</option>${setoresSemPrincipal().map(a=>`<option value="${a.id}" ${f.armVenda===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></div>`:''}
@@ -6367,6 +6414,9 @@ function fichaTab(t){
   $('#fx_left_custos').style.display=t==='c'?'flex':'none';$('#fx_left_op').style.display=t==='o'?'block':'none';
 }
 function renderFichaFoto(){const a=$('#f_foto_area');if(!a)return;
+  const nm=$('#f_nome'),ct=$('#f_cat');   // só o editor de ficha de prato (o de preparado não tem #f_nome): ilustrativa → logo → iniciais, só na tela
+  if(!draftFoto&&nm){const ilus=pratoIlusHTML(nm.value,ct&&ct.value);
+    a.innerHTML=`<div class="fc-ilus-wrap fc-ph" style="--h:${fcHue(ct&&ct.value)}"><span class="fc-ph-av">${orgAvatarHTML(nm.value||(DB.conta&&DB.conta.restaurante)||'',orgLogo({dados:DB}),72)}</span>${ilus}</div><div class="fc-ilus-sub">Toque para adicionar foto${ilus?' (esta é só ilustrativa, não fica salva na ficha)':''}</div>`;return;}
   a.innerHTML=draftFoto?`<img src="${draftFoto}">`:`<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><div>Toque para adicionar foto</div>`;
 }
 function fichaFoto(input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();

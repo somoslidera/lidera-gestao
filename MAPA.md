@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2577 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2582 símbolos.
 
 ## nucleo
 
@@ -55,15 +55,16 @@ src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: INSS_FAI
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: custosFixosAtivos:195 custosFixosTotais:196
 src/js/cardapio-producao/02-fichas-tecnicas.js:1 ===== FICHAS TÉCNICAS
 src/js/cardapio-producao/02-fichas-tecnicas.js:101 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
-src/js/cardapio-producao/02-fichas-tecnicas.js:136 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
-src/js/cardapio-producao/02-fichas-tecnicas.js:260 ===== FICHA MODULAR
+src/js/cardapio-producao/02-fichas-tecnicas.js:108 ===== Foto ilustrativa do prato
+src/js/cardapio-producao/02-fichas-tecnicas.js:176 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
+src/js/cardapio-producao/02-fichas-tecnicas.js:300 ===== FICHA MODULAR
 src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:46 subprodLotePreps:48 subprodLoteVisivel:49 subprodLoteVisiveis:50 subprodLoteFora:52 subprodLoteAbrir:54 subprodLoteModal:55 subprodLoteToggle:66 subprodLoteFiltrar:68 subprodLoteMarcar:70 subprodLoteMudancas:72
-src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:73 subprodLoteAplicar:75 fichasArmLoteModal:88 fichasArmLoteVisiveis:98 fichasArmLoteMarcar:99 fichasArmLoteAplicar:100 FC_HUES:104 fcHue:105 fcFotoOk:107 fcFotoHTML:108 fcNumHTML:110 fcActsHTML:111 fichaImprimirCard:113
-src/js/cardapio-producao/02-fichas-tecnicas.js: fichaNovaCard:114 fichaCard:116 prepPorcao:139 prepPlural:140 prepPorcoesDe:141 prepPorcaoTxt:142 prepCustoPorcao:143 preparadoCard:144 duplicarFicha:161 filtrarCards:162 novoPreparado:163 prepTab:164 updPrepPreview:165 fxResumo:172 editPreparado:174
-src/js/cardapio-producao/02-fichas-tecnicas.js: renderRendForn:242 savePreparado:245 duplicarPreparado:258 opcaoCusto:263 custoLink:264 custoModular:265 linkOpts:269 modOptRow:270 modularModalHTML:279 editModular:307 modRerender:312 modUpdCusto:313 modAddModulo:314 modDelModulo:315 modAddOpcao:316
-src/js/cardapio-producao/02-fichas-tecnicas.js: modDelOpcao:317 modSetPadrao:318 modToggleLink:319 saveModular:323 modularFichaCard:327 duplicarModular:340 delModular:341 simularPreco:343 simRecalc:363 fichaAOA:379 baixarModeloFichas:387 exportFichas:392 importarFichas:397 aplicarImportFichas:401
-src/js/cardapio-producao/02-fichas-tecnicas.js: editFicha:420 fichaTab:505 renderFichaFoto:510 fichaFoto:513 nNum:517 renderInsumosPanel:518 fichaCompQty:560 fichaCompUnit:565 fichaInsumoSearch:566 addCompById:573 toggleNovoInsumo:575 salvarNovoInsumoFicha:592 renderModoList:600 addModo:606
-src/js/cardapio-producao/02-fichas-tecnicas.js: fichaCustoAtual:607 recalcFicha:608 coletarPrecosCanais:640 coletarFichaForm:644 saveFicha:652 delFicha:657 imprimirFicha:658 imprimirPreparado:689
+src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:73 subprodLoteAplicar:75 fichasArmLoteModal:88 fichasArmLoteVisiveis:98 fichasArmLoteMarcar:99 fichasArmLoteAplicar:100 FC_HUES:104 fcHue:105 fcFotoOk:107 PRATO_FOTO_CATS:115 pratoFotoCasa:133 pratoFotoCat:140 fcIlusFalha:141
+src/js/cardapio-producao/02-fichas-tecnicas.js: pratoIlusHTML:143 fcFotoHTML:146 fcNumHTML:150 fcActsHTML:151 fichaImprimirCard:153 fichaNovaCard:154 fichaCard:156 prepPorcao:179 prepPlural:180 prepPorcoesDe:181 prepPorcaoTxt:182 prepCustoPorcao:183 preparadoCard:184 duplicarFicha:201
+src/js/cardapio-producao/02-fichas-tecnicas.js: filtrarCards:202 novoPreparado:203 prepTab:204 updPrepPreview:205 fxResumo:212 editPreparado:214 renderRendForn:282 savePreparado:285 duplicarPreparado:298 opcaoCusto:303 custoLink:304 custoModular:305 linkOpts:309 modOptRow:310 modularModalHTML:319
+src/js/cardapio-producao/02-fichas-tecnicas.js: editModular:347 modRerender:352 modUpdCusto:353 modAddModulo:354 modDelModulo:355 modAddOpcao:356 modDelOpcao:357 modSetPadrao:358 modToggleLink:359 saveModular:363 modularFichaCard:367 duplicarModular:380 delModular:381 simularPreco:383 simRecalc:403
+src/js/cardapio-producao/02-fichas-tecnicas.js: fichaAOA:419 baixarModeloFichas:427 exportFichas:432 importarFichas:437 aplicarImportFichas:441 editFicha:460 fichaTab:545 renderFichaFoto:550 fichaFoto:556 nNum:560 renderInsumosPanel:561 fichaCompQty:603 fichaCompUnit:608 fichaInsumoSearch:609
+src/js/cardapio-producao/02-fichas-tecnicas.js: addCompById:616 toggleNovoInsumo:618 salvarNovoInsumoFicha:635 renderModoList:643 addModo:649 fichaCustoAtual:650 recalcFicha:651 coletarPrecosCanais:683 coletarFichaForm:687 saveFicha:695 delFicha:700 imprimirFicha:701 imprimirPreparado:732
 src/js/cardapio-producao/03-engenharia-de-menu.js:1 ===== ENGENHARIA DE MENU
 src/js/cardapio-producao/03-engenharia-de-menu.js: engSetCat:7 engSetModo:8 classificar:9 ENG_COR:26 ENG_GLYPH:27 ENG_GUIA:28 ENG_GUIA_MC:29 ENG_QUAD_CMV:30 ENG_QUAD_MC:31 engTag:32 viewEngenharia:33
 src/js/cardapio-producao/04-mapa-do-buffet-nativo-usa-nossas-fichas.js:1 ===== MAPA DO BUFFET
@@ -340,7 +341,7 @@ src/css/03-marca-flow-botao-de-tema.css:204 ===== UX v2, polimento premium
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:1 ===== Ficha técnica, modal em 2 painéis
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:72 ===== Impressão da ficha técnica
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:104 ===== Impressão da planilha de desperdícios
-src/css/04-ficha-tecnica-modal-em-2-paineis.css:281 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
+src/css/04-ficha-tecnica-modal-em-2-paineis.css:288 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
 src/css/05-parametros-painel-de-configuracoes.css:1 ===== Parâmetros
 src/css/05-parametros-painel-de-configuracoes.css:31 ===== Dashboard
 src/css/05-parametros-painel-de-configuracoes.css:224 ===== Buffet do dia
