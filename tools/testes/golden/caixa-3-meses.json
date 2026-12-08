@@ -1,0 +1,49 @@
+{
+  "hoje": "2026-12-08",
+  "aberturaContas": 3850000,
+  "saldoHoje": 61790392,
+  "movimentosNoTotal": 5692,
+  "porMes": {
+    "2026-10": {
+      "entradaPaga": 19745784,
+      "entradaPrevista": 0,
+      "saidaPaga": 13247460,
+      "saidaPrevista": 0,
+      "movimentos": 512
+    },
+    "2026-11": {
+      "entradaPaga": 18953028,
+      "entradaPrevista": 0,
+      "saidaPaga": 13085767,
+      "saidaPrevista": 0,
+      "movimentos": 488
+    },
+    "2026-12": {
+      "entradaPaga": 4504227,
+      "entradaPrevista": 6519506,
+      "saidaPaga": 4309096,
+      "saidaPrevista": 3635174,
+      "movimentos": 313
+    },
+    "2027-01": {
+      "entradaPaga": 0,
+      "entradaPrevista": 1658161,
+      "saidaPaga": 0,
+      "saidaPrevista": 800964,
+      "movimentos": 85
+    },
+    "2027-02": {
+      "entradaPaga": 0,
+      "entradaPrevista": 0,
+      "saidaPaga": 0,
+      "saidaPrevista": 247039,
+      "movimentos": 23
+    }
+  },
+  "saldoNoFimDoMes": {
+    "2026-10": 55728000,
+    "2026-11": 61595261,
+    "2026-12": 61790392
+  },
+  "digestDeTodosOsMovimentos": "23efbbb80cf9abff2c6f2500ddd41addd072c7caa4efefcf859334768b8ba8ed"
+}

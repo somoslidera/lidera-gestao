@@ -159,6 +159,9 @@ const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Fun
 // desfeitos nas DUAS páginas (um <style> não entra no retrato); todo o resto continua tendo de bater. Desde que o #138 entrou,
 // a main de comparação também tem o cabeçalho fixo: desfazer só aqui fazia a Posição diferir da própria main (#164).
 const neutro125 = (pag) => pag.evaluate(() => {
+  // Dica (i) (#269): o botão (i) e o invólucro do rótulo dos KPIs do Dashboard são novos; saem das DUAS páginas para o resto da tela continuar tendo de bater.
+  document.querySelectorAll(".dica-bt").forEach((e) => e.remove());
+  document.querySelectorAll(".dsh-lblw").forEach((e) => e.replaceWith(...e.childNodes));
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
   // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
   // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.
