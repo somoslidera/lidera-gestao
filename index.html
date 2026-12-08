@@ -3219,11 +3219,11 @@ function save(){try{if(typeof bolColher==='function')bolColher();}catch(e){}   /
   if(typeof CLOUD!=='undefined'&&CLOUD){pushCloud();renderFoot();return;}try{localStorage.setItem(STORE_KEY,JSON.stringify(DB));}catch(e){if(window.toast)toast('Não foi possível salvar (armazenamento cheio ou bloqueado)');}renderFoot();}
 async function saveNow(){clearTimeout(window._cloudT);renderFoot();
   if(typeof CLOUD!=='undefined'&&CLOUD&&typeof sb!=='undefined'&&sb&&typeof ORG!=='undefined'&&ORG){
-    try{localStorage.setItem(localBackupKey(),JSON.stringify({dados:DB,ts:Date.now()}));}catch(e){}
+    bkpGravar();
     if(CLOUD_CONFLICT){setSaveStatus('conflict');avisarConflito();return false;}
     setSaveStatus('saving');_mergeHouve=false;
     const r=await cloudCommit();
-    if(r==='saved'){try{localStorage.removeItem(localBackupKey());}catch(e){}setSaveStatus('saved');if(_mergeHouve)toast('Alterações de outra pessoa foram mescladas');return true;}
+    if(r==='saved'){bkpLimpar();setSaveStatus('saved');if(_mergeHouve)toast('Alterações de outra pessoa foram mescladas');return true;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return false;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito();return false;
   }
@@ -6069,7 +6069,7 @@ function preparadoCard(p){
   </div>`;
 }
 function duplicarFicha(id){const f=DB.fichas[id];if(!f)return;const c=JSON.parse(JSON.stringify(f));c.id=uid();c.nome=f.nome+' (cópia)';c.criada=hoje();delete c.revenda;delete c.revDose;delete c.nomeAuto;delete c.insumoId;DB.fichas[c.id]=c;save();viewFichas();toast('Ficha duplicada');}
-function filtrarCards(input,sel){const q=(input.value||'').toLowerCase();document.querySelectorAll(sel+' > [data-nome]').forEach(el=>{el.style.display=(el.dataset.nome||'').toLowerCase().includes(q)?'':'none';});}
+function filtrarCards(input,sel){const q=lmNorm(input.value);document.querySelectorAll(sel+' > [data-nome]').forEach(el=>{el.style.display=lmNorm(el.dataset.nome).includes(q)?'':'none';});}
 function novoPreparado(){editPreparado();}
 function prepTab(t){$('#ptab_c').classList.toggle('on',t==='c');$('#ptab_o').classList.toggle('on',t==='o');$('#ptab_custos').style.display=t==='c'?'block':'none';$('#ptab_op').style.display=t==='o'?'block':'none';const lc=$('#fx_left_custos'),lo=$('#fx_left_op');if(lc)lc.style.display=t==='c'?'flex':'none';if(lo)lo.style.display=t==='o'?'block':'none';}
 function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
@@ -6476,10 +6476,10 @@ function fichaCompQty(idx,val){const ins=DB.insumos[draftComps[idx]&&draftComps[
   const c=$('#f_cst'+idx);if(c)c.textContent=fmtBRL(custoInsumoBase(ins)*(draftComps[idx][1]||0));
   recalcFicha();}
 function fichaCompUnit(idx,u){if(!draftComps[idx])return;draftComps[idx][2]=u;renderInsumosPanel();recalcFicha();}
-function fichaInsumoSearch(){const q=($('#f_ins_search').value||'').trim().toLowerCase();const box=$('#f_ins_results');if(!box)return;
+function fichaInsumoSearch(){const q=lmNorm($('#f_ins_search').value);const box=$('#f_ins_results');if(!box)return;
   if(!q){box.innerHTML='';return;}
   const usados=new Set(draftComps.map(c=>c[0]));
-  const ms=Object.values(DB.insumos).filter(i=>!usados.has(i.id)&&(i.nome||'').toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome)).slice(0,8);
+  const ms=Object.values(DB.insumos).filter(i=>!usados.has(i.id)&&lmNorm(i.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome)).slice(0,8);
   box.innerHTML=ms.length?`<div class="ins-results">${ms.map(i=>`<div onclick="addCompById('${i.id}')">${esc(i.nome)}${i.tipo==='preparado'?' (preparado)':''} <span style="float:right;color:var(--soft)">${fmtBRL(custoInsumoBase(i))}/${bSym(i.uni)}</span></div>`).join('')}</div>`
     :`<div style="font-size:12px;color:var(--soft);padding:6px 2px">Nenhum produto encontrado. Use “Adicionar Produto” para cadastrar.</div>`;
 }
@@ -6893,7 +6893,7 @@ function finPeriodoHTML(modo){const rng=finRangeAtivo();const ym=curYM();
   return `<div class="fin-per fin-per-m">${mes}<button type="button" class="btn btn-ghost btn-sm" onclick="finPerAberto=!finPerAberto;viewFinanceiro()">${aberto?'Fechar período':'Outro período'}</button>${aberto?`<div class="fin-per-x">${livre}${atalhos}</div>`:''}</div>`;}
 /* filtros de texto (os mesmos dos Lançamentos) aplicados a contas e ao fluxo */
 function finFiltroAtivo(){const fl=lancFiltro;return !!(fl.grupo||fl.sub||fl.desc||fl.fornecedor||fl.forma||nfKey(fl.nf));}
-function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo===fl.grupo)&&(!fl.sub||(o.sub||'').toLowerCase().includes(fl.sub.toLowerCase()))&&(!fl.desc||(o.descricao||'').toLowerCase().includes(fl.desc.toLowerCase()))&&(!fl.fornecedor||(o.fornecedor||'').toLowerCase().includes(fl.fornecedor.toLowerCase()))&&(!fl.forma||(o.forma||'')===fl.forma)&&(!nfKey(fl.nf)||nfKey(o.nfe).includes(nfKey(fl.nf)));}
+function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo===fl.grupo)&&(!fl.sub||lmNorm(o.sub).includes(lmNorm(fl.sub)))&&(!fl.desc||lmNorm(o.descricao).includes(lmNorm(fl.desc)))&&(!fl.fornecedor||lmNorm(o.fornecedor).includes(lmNorm(fl.fornecedor)))&&(!fl.forma||(o.forma||'')===fl.forma)&&(!nfKey(fl.nf)||nfKey(o.nfe).includes(nfKey(fl.nf)));}
 function finFiltroBarHTML(){const fl=lancFiltro;const grupos=ordPt(Object.keys(DB.categorias||{}));const formas=ordPt(DB.formasPagamento||[]);const ativo=finFiltroAtivo();
   const txt=(k,ph,w)=>`<input class="input" data-ff="${k}" style="max-width:${w}px;padding:6px 8px;font-size:12.5px" placeholder="${ph}" value="${(fl[k]||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._ff_${k});window._ff_${k}=setTimeout(()=>lancSetFiltro('${k}',this.value),400)">`;
   return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -8796,10 +8796,10 @@ function lancFiltrados(ym){
   const ls=base.filter(l=>
     (!fl.data||l.data===fl.data)&&
     (!fl.grupo||l.grupo===fl.grupo)&&
-    (!fl.sub||(l.sub||'').toLowerCase().includes(fl.sub.toLowerCase()))&&
-    (!fl.desc||(l.descricao||'').toLowerCase().includes(fl.desc.toLowerCase()))&&
+    (!fl.sub||lmNorm(l.sub).includes(lmNorm(fl.sub)))&&
+    (!fl.desc||lmNorm(l.descricao).includes(lmNorm(fl.desc)))&&
     (!fl.nf||(nfKey(fl.nf)?nfKey(l.nfe).includes(nfKey(fl.nf)):true))&&
-    (!fl.fornecedor||(l.fornecedor||'').toLowerCase().includes(fl.fornecedor.toLowerCase()))&&
+    (!fl.fornecedor||lmNorm(l.fornecedor).includes(lmNorm(fl.fornecedor)))&&
     (!fl.forma||(l.forma||'')===fl.forma)
   ).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||0);
   const filtTot=ls.reduce((s,l)=>s+(grupoTipo(l.grupo)==='receita'?(l.valor||0):-(l.valor||0)),0);
@@ -12269,9 +12269,9 @@ function despItensFlat(){const arr=[];
   Object.values(DB.fichas||{}).forEach(f=>arr.push({tipo:'ficha',id:f.id,nome:f.nome,grupo:'Ficha'}));
   return arr.sort((a,b)=>a.nome.localeCompare(b.nome));}
 function despNome(tipo,id){if(tipo==='ficha')return (DB.fichas[id]||{}).nome||'—';const i=DB.insumos[id]||{};return (i.nome||'—')+(i.tipo==='preparado'?' (preparado)':'');}
-function despSearch(){const q=($('#desp_search').value||'').trim().toLowerCase();const box=$('#desp_results');if(!box)return;
+function despSearch(){const q=lmNorm($('#desp_search').value);const box=$('#desp_results');if(!box)return;
   if(!q){box.innerHTML='';return;}
-  const ms=despItensFlat().filter(it=>it.nome.toLowerCase().includes(q)).slice(0,8);
+  const ms=despItensFlat().filter(it=>lmNorm(it.nome).includes(q)).slice(0,8);
   box.innerHTML=ms.length?`<div class="ins-results" style="position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px">${ms.map(it=>`<div onclick="despPick('${it.tipo}','${it.id}')">${esc(it.nome)} <span style="float:right;color:var(--soft)">${esc(it.grupo)}</span></div>`).join('')}</div>`:`<div class="ins-results" style="position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:4px"><div style="color:var(--soft)">Nada encontrado.</div></div>`;}
 function despPick(tipo,id){despSel={tipo,id,nome:despNome(tipo,id)};const s=$('#desp_search');if(s)s.value=despSel.nome;const r=$('#desp_results');if(r)r.innerHTML='';despRefresh();const q=$('#desp_qtd');if(q)q.focus();}
 function despRefresh(){const u=despSel?despUnitItem(despSel.tipo,despSel.id):{sym:'—',custo:0};const qty=parseFloat($('#desp_qtd')?.value)||0;
@@ -15131,6 +15131,27 @@ function orgDadosCache(orgId,dados,chaves){if(!chaves||!chaves.length||typeof AD
   const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;o.dados=o.dados||{};
   chaves.forEach(k=>{if(k in dados)o.dados[k]=dados[k];else delete o.dados[k];});}
 function localBackupKey(){return 'flow_bkp_'+((ORG&&ORG.id)||'x');}
+function localBackupBaseKey(){return 'flow_bkp_base_'+((ORG&&ORG.id)||'x');}
+/* Cópia no aparelho do que ainda não chegou à nuvem (#255). Guarda também a BASE: a versão da nuvem de onde estas
+   mudanças partiram (CLOUD_BASE, com o atualizado_em dela). É ela que permite juntar depois sem desfazer nada
+   (restaurarBackup → merge3). A base fica numa chave própria e só é regravada quando muda; sem espaço para ela,
+   fica só o atualizado_em, e a cópia só se junta se a nuvem não mudou desde então. */
+let _bkpBaseTs=null;
+function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o lugar a ela
+  const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
+  try{localStorage.setItem(localBackupKey(),copia);}
+  catch(e){try{localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);}catch(_){}return;}
+  if(CLOUD_BASE&&_bkpBaseTs!==baseTs&&_bkpBaseTs!=='sem-espaco:'+baseTs){
+    try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({baseTs,base:CLOUD_BASE}));_bkpBaseTs=baseTs;}
+    catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}
+}
+function bkpLimpar(){try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());}catch(e){}_bkpBaseTs=null;}
+function bkpLer(){ // → {dados,ts,baseTs,base?} ou null; a base só vale se for a mesma de onde a cópia partiu
+  let bkp=null,b=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
+  if(!bkp||!bkp.dados)return null;
+  try{b=JSON.parse(localStorage.getItem(localBackupBaseKey()));}catch(e){}
+  if(b&&b.base&&bkp.baseTs&&b.baseTs===bkp.baseTs)bkp.base=b.base;
+  return bkp;}
 function setSaveStatus(state){
   SAVE_STATE=state;const el=document.getElementById('saveStatus');if(!el)return;
   if(!CLOUD){el.style.display='none';return;}
@@ -15148,7 +15169,7 @@ function setSaveStatus(state){
 function pushCloud(){
   if(!CLOUD||!sb||!ORG)return;
   // backup local IMEDIATO: sobrevive a reload mesmo se a nuvem falhar
-  try{localStorage.setItem(localBackupKey(),JSON.stringify({dados:DB,ts:Date.now()}));}catch(e){}
+  bkpGravar();
   if(CLOUD_CONFLICT){setSaveStatus('conflict');return;} // aguarda decisão do usuário
   clearTimeout(window._cloudT);setSaveStatus('pending');
   window._cloudT=setTimeout(cloudFlush,800);
@@ -15217,6 +15238,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
     if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
+    CLOUD_BASE=_cloneDB(theirs);                                     // a nova base é a versão do servidor (CLOUD_TS já é a dela): se outra gravação entrar no meio, a próxima mescla parte daqui
     if(typeof normData==='function')normData();
     _mergeHouve=true;                                               // regrava o resultado no próximo giro do laço
   }
@@ -15227,7 +15249,7 @@ async function cloudFlush(){
   setSaveStatus('saving');_mergeHouve=false;
   try{
     const r=await cloudCommit();
-    if(r==='saved'){SAVE_RETRY=0;try{localStorage.removeItem(localBackupKey());}catch(e){}setSaveStatus('saved');
+    if(r==='saved'){SAVE_RETRY=0;bkpLimpar();setSaveStatus('saved');
       if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
     if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
     CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
@@ -15249,13 +15271,13 @@ function avisarConflito(){
     <button class="btn btn-primary" onclick="conflitoSobrescrever()">Salvar as minhas (sobrescreve a outra)</button>
   </div>`,true);
 }
-function conflitoRecarregar(){try{localStorage.removeItem(localBackupKey());}catch(e){}location.reload();}
+function conflitoRecarregar(){bkpLimpar();location.reload();}
 async function conflitoSobrescrever(){
   closeModal();CLOUD_CONFLICT=false;setSaveStatus('saving');
   try{
     const {data,error}=await sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id).select('atualizado_em').maybeSingle();
     if(error||!data){setSaveStatus('error');scheduleRetry();return;}
-    CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);try{localStorage.removeItem(localBackupKey());}catch(e){}setSaveStatus('saved');
+    CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);bkpLimpar();setSaveStatus('saved');
   }catch(e){setSaveStatus('error');scheduleRetry();}
 }
 function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se for seguro (sem modal aberto nem input em foco)
@@ -15353,27 +15375,74 @@ async function entrarComoCliente(orgId,email){
   setTimeout(checarBackupPendente,600);
   {const quem=DONO_UID||emailLogin;setTimeout(()=>boasVindasAuto(quem),1200);}
 }
-// Se a sessão anterior fechou/caiu com alterações não confirmadas na nuvem, oferece restaurá-las
+/* ===== Alterações que não chegaram à nuvem (#255) =====
+   Se a gravação falhou e o app fechou, a cópia do aparelho (bkpGravar) fica guardada. Ao entrar de novo, o app oferece
+   JUNTAR essa cópia com a nuvem pela mesma mesclagem em 3 vias do salvamento (merge3), a partir da versão de onde as
+   mudanças partiram. Nunca substitui a nuvem inteira: antes, "Restaurar" trocava o banco todo pela cópia, e o que fora
+   salvo depois (por esta pessoa em outro aparelho, ou por outra pessoa) era desfeito.
+   bkpAvaliar decide sem tocar na rede: 'vazio' (a cópia não traz nada além da nuvem → some sem perguntar), 'juntar'
+   (há a base → dá para mesclar) ou 'sem_base' (cópia antiga ou sem espaço para a base, e a nuvem mudou desde então:
+   não dá para juntar sem risco, então só descartar). */
+const BKP_ROTULOS={lancamentos:['lançamento','lançamentos'],estoqueMov:['movimentação de estoque','movimentações de estoque'],
+  insumos:['produto','produtos'],fichas:['ficha técnica','fichas técnicas'],contagens:['contagem','contagens'],boletos:['boleto','boletos']};
+function bkpResumo(base,dados){ // o que a cópia tem de diferente da base, por coleção; [] = nada
+  base=base||{};dados=dados||{};const out=[];let outros=0;
+  const porId=v=>{const m={};if(Array.isArray(v))v.forEach(x=>{if(x&&x.id!=null)m[String(x.id)]=x;});else if(_isIdMap(v))Object.assign(m,v);return m;};
+  new Set([...Object.keys(base),...Object.keys(dados)]).forEach(k=>{
+    const b=base[k],d=dados[k];if(_eq(b,d))return;
+    const col=(Array.isArray(d)&&d.every(_isRec))||_isIdMap(d);
+    if(!col||!BKP_ROTULOS[k]){outros++;return;}
+    const mb=porId(b),md=porId(d);let n=0;
+    new Set([...Object.keys(mb),...Object.keys(md)]).forEach(id=>{if(!_eq(mb[id],md[id]))n++;});
+    if(n)out.push(n+' '+BKP_ROTULOS[k][n===1?0:1]);else outros++;});
+  if(outros)out.push(outros===1?'outro ajuste':'outros '+outros+' ajustes');
+  return out;}
+function bkpAvaliar(bkp,nuvem,nuvemTs){
+  if(!bkp||!bkp.dados)return {modo:'vazio',resumo:[]};
+  const base=bkp.base||((bkp.baseTs&&nuvemTs&&bkp.baseTs===nuvemTs)?nuvem:null);
+  if(!base){const resumo=bkpResumo(nuvem,bkp.dados);return {modo:resumo.length?'sem_base':'vazio',resumo};}
+  const resumo=bkpResumo(base,bkp.dados);
+  return resumo.length?{modo:'juntar',resumo,base}:{modo:'vazio',resumo};}
+function bkpJuntar(bkp,nuvem,nuvemTs){ // → {ok,dados}: a nuvem atual com as mudanças da cópia por cima
+  const av=bkpAvaliar(bkp,nuvem,nuvemTs);
+  if(av.modo!=='juntar')return {ok:av.modo==='vazio',dados:nuvem,modo:av.modo};
+  return {ok:true,dados:merge3(_cloneDB(av.base),_cloneDB(bkp.dados),_cloneDB(nuvem)),modo:'juntar'};}
 function checarBackupPendente(){
   if(!CLOUD||!ORG)return;
-  let bkp=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
-  if(!bkp||!bkp.dados)return;
-  modal(`<div class="modal-head"><h3>Alterações não enviadas</h3></div>
+  const bkp=bkpLer();if(!bkp)return;
+  const av=bkpAvaliar(bkp,CLOUD_BASE,CLOUD_TS);
+  if(av.modo==='vazio'){bkpLimpar();return;}
+  const quando=bkp.ts?new Date(bkp.ts):null;
+  const qTxt=quando?(String(quando.getDate()).padStart(2,'0')+'/'+String(quando.getMonth()+1).padStart(2,'0')+' às '+String(quando.getHours()).padStart(2,'0')+':'+String(quando.getMinutes()).padStart(2,'0')):'';
+  const lista=`<ul style="margin:6px 0 0 18px;padding:0">${av.resumo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+  const juntar=av.modo==='juntar';
+  modal(`<div class="modal-head"><h3>Alterações que não chegaram à nuvem</h3></div>
   <div class="modal-body">
-    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Encontramos alterações feitas neste aparelho que <b>não chegaram a ser salvas na nuvem</b> (provavelmente a conexão caiu numa sessão anterior).</div></div>
-    <div style="font-size:13px;color:var(--muted)">Restaurar vai <b>substituir a versão atual da nuvem</b> por essas alterações locais. Se você já editou em outro lugar depois, prefira descartar.</div>
+    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>${qTxt?'Em <b>'+qTxt+'</b>, este':'Este'} aparelho guardou alterações que <b>não foram salvas na nuvem</b> (a gravação falhou: sem internet, ou o app fechou antes de terminar). Ficou só aqui:${lista}</div></div>
+    <div style="font-size:13px;color:var(--muted)">${juntar
+      ?'<b>Juntar com a nuvem</b> traz essas alterações sem apagar nada do que foi salvo depois, por você ou por outra pessoa. Se o mesmo item mudou nos dois lugares, fica a versão deste aparelho.'
+      :'A nuvem mudou depois disso, e esta cópia não guarda a versão de onde partiu. Juntar agora poderia desfazer o que foi salvo depois, por isso o Flow não junta. Confira na tela o que está salvo e refaça o que faltar.'}</div>
   </div>
   <div class="modal-foot">
-    <button class="btn btn-ghost" onclick="descartarBackup()">Descartar</button>
-    <button class="btn btn-primary" onclick="restaurarBackup()">Restaurar minhas alterações</button>
+    ${juntar?`<button class="btn btn-ghost" onclick="descartarBackup()">Descartar</button>
+    <button class="btn btn-primary" onclick="restaurarBackup()">Juntar com a nuvem</button>`
+    :`<button class="btn btn-ghost" onclick="closeModal()">Agora não</button>
+    <button class="btn btn-primary" onclick="descartarBackup()">Descartar a cópia</button>`}
   </div>`,true);
 }
-function descartarBackup(){try{localStorage.removeItem(localBackupKey());}catch(e){}closeModal();}
-function restaurarBackup(){
-  let bkp=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
-  closeModal();if(!bkp||!bkp.dados)return;
-  DB=bkp.dados;CLOUD_CONFLICT=false;renderFoot();go('dashboard');
-  cloudFlush();toast('Alterações restauradas e sendo salvas');
+function descartarBackup(){bkpLimpar();closeModal();}
+async function restaurarBackup(){
+  const bkp=bkpLer();closeModal();if(!bkp)return;
+  setSaveStatus('saving');
+  let cur=null;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){}
+  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para juntar.');return;}
+  const nuvem=cur.data.dados||{};const j=bkpJuntar(bkp,nuvem,cur.data.atualizado_em);
+  if(j.modo!=='juntar'){setSaveStatus('saved');if(j.modo==='vazio')bkpLimpar();return checarBackupPendente();}
+  DB=j.dados;CLOUD_TS=cur.data.atualizado_em;CLOUD_BASE=_cloneDB(nuvem);CLOUD_CONFLICT=false;
+  if(typeof normData==='function')normData();
+  renderFoot();go('dashboard');
+  await cloudFlush();   // grava com a trava de sempre; se alguém salvou no meio, mescla de novo
+  toast('Alterações do aparelho juntadas com a nuvem');
 }
 function aplicarAcessoMembro(){
   document.querySelectorAll('#nav a[data-route]').forEach(a=>{a.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes(a.dataset.route))?'':'none';});
@@ -15926,8 +15995,8 @@ function renderAdminList(){const el=$('#admin_listc');if(!el)return;
   if(IS_SUPER&&adminConsFiltro){if(adminConsFiltro==='__lidera__')lista=lista.filter(o=>!orgDeConsultor(o));else lista=lista.filter(o=>o.consultor_id===adminConsFiltro);}
   if(adminTab==='ativos')lista=lista.filter(o=>!grupoDe(o));   // unidades de um cliente-grupo ficam dentro do grupo
   if(adminTab==='arquivados')lista=lista.filter(o=>{const g=grupoDe(o);return !(g&&arqd(g));});   // arquivadas junto com o grupo aparecem dentro dele
-  const q=adminBusca.trim().toLowerCase();
-  if(q)lista=lista.filter(o=>(o.nome||'').toLowerCase().includes(q)||(cadDe(o).segmento||'').toLowerCase().includes(q)||(cadDe(o).socios||'').toLowerCase().includes(q));
+  const q=lmNorm(adminBusca);
+  if(q)lista=lista.filter(o=>lmNorm(o.nome).includes(q)||lmNorm(cadDe(o).segmento).includes(q)||lmNorm(cadDe(o).socios).includes(q));
   lista=lista.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt',{sensitivity:'base'}));
   el.innerHTML=lista.length?lista.map(o=>{const p=(o.dados&&o.dados._projeto)?o.dados._projeto:null;const pct=p?projPct(p):0;const atr=p?projAtrasadas(p):0;const sel=o.id===adminSel;const susp=o.status==='suspenso';return `
     <div onclick="adminSelOrg('${o.id}')" style="cursor:pointer;padding:9px 10px;border-radius:9px;margin:2px 0;${sel?'background:var(--navy);color:#fff':''}">
