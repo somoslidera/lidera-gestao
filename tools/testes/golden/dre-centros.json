@@ -1,0 +1,113 @@
+{
+  "2026-10": [
+    {
+      "id": "cmv",
+      "total": 5871916,
+      "itens": 13
+    },
+    {
+      "id": "cmo",
+      "total": 3071200,
+      "itens": 5
+    },
+    {
+      "id": "fixas",
+      "total": 2440131,
+      "itens": 15
+    },
+    {
+      "id": "impostos",
+      "total": 1196946,
+      "itens": 1
+    },
+    {
+      "id": "taxas",
+      "total": 418491,
+      "itens": 1
+    },
+    {
+      "id": "mkt",
+      "total": 377452,
+      "itens": 2
+    },
+    {
+      "id": "manut",
+      "total": 129774,
+      "itens": 2
+    }
+  ],
+  "2026-11": [
+    {
+      "id": "cmv",
+      "total": 5712012,
+      "itens": 13
+    },
+    {
+      "id": "cmo",
+      "total": 3071200,
+      "itens": 5
+    },
+    {
+      "id": "fixas",
+      "total": 2363708,
+      "itens": 15
+    },
+    {
+      "id": "impostos",
+      "total": 1256968,
+      "itens": 1
+    },
+    {
+      "id": "taxas",
+      "total": 386344,
+      "itens": 1
+    },
+    {
+      "id": "mkt",
+      "total": 366034,
+      "itens": 2
+    },
+    {
+      "id": "manut",
+      "total": 149271,
+      "itens": 2
+    }
+  ],
+  "2026-12": [
+    {
+      "id": "cmv",
+      "total": 1800611,
+      "itens": 13
+    },
+    {
+      "id": "cmo",
+      "total": 2459183,
+      "itens": 3
+    },
+    {
+      "id": "fixas",
+      "total": 2016615,
+      "itens": 11
+    },
+    {
+      "id": "impostos",
+      "total": 0,
+      "itens": 0
+    },
+    {
+      "id": "taxas",
+      "total": 107619,
+      "itens": 1
+    },
+    {
+      "id": "mkt",
+      "total": 280000,
+      "itens": 1
+    },
+    {
+      "id": "manut",
+      "total": 0,
+      "itens": 0
+    }
+  ]
+}

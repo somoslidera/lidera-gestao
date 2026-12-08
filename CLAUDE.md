@@ -28,6 +28,8 @@ Quem usa é dono de restaurante e a equipe dele, e **a maioria usa pelo celular*
 5. **Homologação:** quem vai usar testa no link do PR, no celular (390 px) e no computador, e comenta "homologado". Anexar o print no PR.
 6. Tirar a etiqueta `homologar` e fazer o merge. Conferir no ar que a mudança está lá (`flow.somoslidera.com.br`).
 
+**Testes de caracterização da lógica de dados e de dinheiro (#204):** `node --test "tools/testes/*.test.mjs"` (Node 22 ou mais novo, sem dependência nova, sem navegador, uns 2 s). Cobrem `merge3` (inclusive o saldo de estoque do #255), `normData`, `dbDaOrg`, `dreLanc`, `liqDe`, `fmtBRL` e `parseNumBR`, em cima do restaurante fictício de `tools/preview_mock.js` com o relógio congelado. Eles travam o comportamento de hoje, **inclusive os bugs** (os testes `BUG DOCUMENTADO` dizem qual). **PR que mexe em `nucleo/` ou `financeiro/` (hoje, o trecho equivalente do `index.html`) precisa desses testes verdes. O golden (`tools/testes/golden/`) só muda com a mudança explicada no PR:** rode `ATUALIZAR_GOLDEN=1 node --test "tools/testes/*.test.mjs"`, comite o diff do golden e diga no corpo do PR o que mudou e por quê. Teste vermelho por causa de uma correção de bug de propósito: atualize o teste no mesmo PR e diga que o comportamento mudou. Veja `tools/README.md`.
+
 **Aviso de versão nova:** numa atualização maior, suba no MESMO PR a constante `VER_MAIOR='AAAA-MM-DD'` do `index.html` e o `versao.json` (`{"maior":"AAAA-MM-DD"}`). O app confere o `versao.json` a cada 10 min e mostra "Saiu uma versão nova" só se a data do arquivo for maior que a dele. Ajuste pequeno não sobe a data. Para anunciar novidade, acrescente um item na lista `NOVIDADES` (aparece uma vez por pessoa e aparelho, só para quem tem acesso à área).
 
 **Uma aba aberta com código antigo continua rodando o código antigo** até recarregar, e salva na mesma base. Mudança que reescreve dados (migração no `normData`, por exemplo) precisa conviver com a versão anterior.
@@ -68,6 +70,7 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 | `supabase/functions/` | Edge Functions (Deno). |
 | `supabase/*.sql` | SQL do banco. A maior parte ainda vai entrar no repo. |
 | `tools/` | Preview sem banco, servidor local e smoke com Playwright. |
+| `tools/testes/` | Testes `node:test` da lógica de dados e de dinheiro, com golden (#204). Comando na seção "Como uma mudança chega ao ar". |
 | `MAPA.md` | Gerado (`python3 tools/mapa.py`, #201): cada função, constante e seção do app com o arquivo e a linha em `src/`, por módulo. Não edite à mão. |
 | `.ignore` | Tira `src/dados/` da busca do agente (ripgrep). |
 
