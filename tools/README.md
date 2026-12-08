@@ -121,6 +121,19 @@ Quem regenera: `mapa.py`, o `preview_build.py` (no fim do build, para quem testa
 
 O `.ignore` da raiz tira `src/dados/` da busca do ripgrep (Grep do Claude Code, Codex). `rg --no-ignore-dot` busca lá também.
 
+## Testes da lógica de dados e de dinheiro (`tools/testes/`, #204)
+
+```bash
+node --test "tools/testes/*.test.mjs"     # ~2 s, sem navegador, sem dependência nova (Node 22+)
+ATUALIZAR_GOLDEN=1 node --test "tools/testes/*.test.mjs"   # regrava o golden (só com a mudança explicada no PR)
+```
+
+- Cobrem `merge3` (coleção com `id`, lista simples, valor simples, registro sem `id` que duplica, saldo de estoque do #255), `normData`, `dbDaOrg`, `dreLanc`, `liqDe`, `fmtBRL` e `parseNumBR`.
+- **Travam o comportamento de hoje, inclusive os bugs.** Os testes `BUG DOCUMENTADO` descrevem o que parece errado e não corrigem nada: corrigir é outro PR, que muda o teste e diz isso.
+- **De onde vem o código:** `carregar.mjs` gera um `src/` numa pasta temporária com `tools/cortar.py` a partir do `index.html` e roda o app num `vm` do Node, com um DOM de mentira (Proxy), `localStorage` em memória, sem rede e com o relógio congelado em 2026-12-08 (fuso de Brasília). Depois do corte do #202, o `src/` existe de verdade: rode com `FLOW_SRC=src` ou troque `pastaSrc()` em `carregar.mjs` para `path.join(RAIZ, 'src')`. Nada mais muda.
+- **Entrada:** a demo de `tools/preview_mock.js` (`buildDemoDados(DEMO_SPECS[0])` + `flowPreviewMock.montar()`), a mesma do preview. O DRE e o caixa dos 3 últimos meses ficam em `tools/testes/golden/*.json`, em centavos inteiros. Mexeu no `preview_mock.js`? O golden muda junto: regrave e explique no PR.
+- Ainda não roda num check do PR (precisa de um passo novo no workflow). O passo está descrito no PR do #204.
+
 ## Rodar todos os smokes e o check do PR (`smoke/rodar.mjs`)
 
 `node tools/smoke/rodar.mjs` é o jeito de rodar a suíte inteira, aqui e no GitHub. Ele:
