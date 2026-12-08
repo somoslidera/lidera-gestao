@@ -5722,8 +5722,10 @@ function nfeCalcExtras(d){
   return d;
 }
 /* aplica as duplicatas da nota a um lançamento, na fatia que cabe a ele */
+let nfeDupSemVenc=false;   // alguma duplicata da nota veio sem vencimento (#279)
 function nfeAplicaDups(nv,d,fatia){const dups=(d&&d.dups)||[];
   if(dups.length<=1)return nv;                       // à vista ou parcela única
+  if(dups.some(x=>!x.venc))nfeDupSemVenc=true;       // não inventa a data: a parcela fica sem data e o Fluxo avisa
   const somaDup=dups.reduce((s,x)=>s+x.valor,0);if(somaDup<=0)return nv;
   const alvo=+nv.valor||0;let acc=0;
   nv.liquidacoes=dups.map((x,i)=>{const v=(i===dups.length-1)?+(alvo-acc).toFixed(2)
@@ -5897,6 +5899,7 @@ function nfeAplicar(){
     if(target&&target!=='novo'&&DB.insumos[target]){const ins=DB.insumos[target];if(it._vUnCusto>0)ins.preco=it._vUnCusto;if(d.fornecedor){ins.fornecedor=d.fornecedor;delete ins.fornecedorCompra;}upd++;linkIds[idx]=ins.id;}
     else{const nid=uid();DB.insumos[nid]={id:nid,nome:it.desc||'Item NF',cat:(it._sub||it._grupo||'Mercearia'),grupo:it._grupo||'CMV',sub:it._sub||'',tipo:'pronto',uni:normUni(it.uCom),qtd:1,preco:it._vUnCusto||0,fornecedor:d.fornecedor||''};cri++;linkIds[idx]=nid;}
   });
+  nfeDupSemVenc=false;
   if($('#nfe_lanc')&&$('#nfe_lanc').checked){DB.lancamentos=DB.lancamentos||[];
     const modo=(document.querySelector('input[name=nfe_modo]:checked')||{}).value||'item';
     if(modo==='item'){
@@ -5912,7 +5915,7 @@ function nfeAplicar(){
     }
   }
   const impMsg=(comImp&&(d.totalExtras||0)>0.01)?` · ${fmtBRL(d.totalExtras)} de impostos somados ao custo`:'';
-  window._nfe=null;save();closeModal();(current==='insumos'?viewInsumos():viewFinanceiro());toast(`NF importada · ${cri} novo(s), ${upd} atualizado(s)${impMsg}`);
+  window._nfe=null;save();closeModal();(current==='insumos'?viewInsumos():viewFinanceiro());toast(`NF importada · ${cri} novo(s), ${upd} atualizado(s)${impMsg}`+(nfeDupSemVenc?' · atenção: uma parcela da nota veio sem vencimento. Informe a data em Lançamentos.':''),nfeDupSemVenc?7000:undefined);
 }
 
 /* ===================== FICHAS TÉCNICAS ===================== */
@@ -7068,7 +7071,10 @@ function prmSepHTML(){const on=sepAtivo();return `<div class="card card-pad" sty
       <div style="font-size:12px;color:var(--soft);margin-top:6px">As permissões ficam em Equipe: "Financeiro: lançar notas (fiscal)" e "Financeiro: definir pagamentos (financeiro)". Perfis prontos: Fiscal e Financeiro.</div></div></label></div>`;}
 /* liquidações de um lançamento; sem elas, uma só, à vista */
 function liqDe(l){if(!l||l.pagtoPendente||foraDoCaixa(l))return [];const src=(l&&Array.isArray(l.liquidacoes))?l.liquidacoes:[];
-  const arr=[];src.forEach((x,idx)=>{const b=(x&&x.pago)?baixaDe(l.id,idx):null;if(x&&x.data)arr.push({data:(b&&b.data)||x.data,venc:x.data,valor:liqCobr(x),base:+x.valor||0,extras:liqExtras(x),obs:x.obs||'',pago:!!x.pago,idx,lanc:l});});
+  const arr=[];src.forEach((x,idx)=>{if(!x)return;const b=x.pago?baixaDe(l.id,idx):null;
+    if(x.data)arr.push({data:(b&&b.data)||x.data,venc:x.data,valor:liqCobr(x),base:+x.valor||0,extras:liqExtras(x),obs:x.obs||'',pago:!!x.pago,idx,lanc:l});
+    /* parcela sem vencimento (#279): não some e não vira paga. Fica pendente na data do lançamento, marcada semData, para o Fluxo avisar */
+    else arr.push({data:(b&&b.data)||l.data||hojeISO(),venc:'',semData:true,valor:liqCobr(x),base:+x.valor||0,extras:liqExtras(x),obs:x.obs||'',pago:!!x.pago,idx,lanc:l});});
   if(arr.length)return arr;
   return [{data:(l.fromConta&&l.caixaEm)||l.data,valor:liqValor(l,+l.valor||0),pago:true,idx:null,lanc:l}];}   // à vista: já liquidado (espelho de conta: na data do pagamento, #25)
 /* Parcelas em aberto viram Contas a Pagar/Receber. Elas JA estao no DRE
@@ -8429,6 +8435,9 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
   </div>
   <div class="modal-foot">${pagto?`<button class="btn btn-ghost" onclick="lmParcCancelar(${i})">Cancelar</button>`:''}<button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
 function lmParcLimpar(i){lmRow(i).parcelasLista=[];lmParcRender(i);}
+/* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
+function lmParcSemData(){const r=(lancDraft||[]).find(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
+  if(!r)return false;toast('Há parcela sem data de vencimento. Abra Parcelas e informe a data de todas.',6000);return true;}
 function lmParcFechar(i){const r=lmRow(i);const lista=r.parcelasLista||[];
   const total=lmTotalLinha(r);
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8746,6 +8755,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   // "Ignorar" no aviso de parcelas volta com 'parcOk': as validações já passaram e só falta o aviso de sem vínculo.
   if(semVinculoOk!==true){
     if(semVinculoOk!=='parcOk'){
+      if(lmParcSemData())return;
       if(!lmDatasConferir())return;
       if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
       if(lmParcAviso())return;}
@@ -9029,7 +9039,7 @@ function finFluxo(){
   const ym=curYM(), ini=rng?finDe:((ym+'-01')<hoje?(ym+'-01'):hoje);
   // tudo em aberto ate a janela (inclusive vencido de antes, que ainda vai sair do caixa)
   // + o que ja teve baixa dentro do periodo exibido
-  const movs=liqTodas().filter(x=>x.data&&x.data<=ate&&(rng?x.data>=ini:(!x.pago||x.data>=ini))&&finFiltroOk(x.lanc))
+  const movs=liqTodas().filter(x=>x.data&&(x.semData&&!x.pago||x.data<=ate&&(rng?x.data>=ini:(!x.pago||x.data>=ini)))&&finFiltroOk(x.lanc))   // parcela sem data pendente aparece sempre, fora da janela também (#279)
     .sort((a,b)=>(a.data||'').localeCompare(b.data||'')
       || ((grupoTipo(b.lanc.grupo)==='receita')-(grupoTipo(a.lanc.grupo)==='receita')));  // entradas antes das saídas no mesmo dia
   // acumulado parte do saldo real na véspera do primeiro movimento
@@ -9041,7 +9051,7 @@ function finFluxo(){
   const linhaHTML=(x,i)=>{
     const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
     const acc=accs[i];
-    const prev=!x.pago, atras=prev&&x.data<hoje;
+    const prev=!x.pago, atras=prev&&!x.semData&&x.data<hoje;
     const nParc=(l.liquidacoes||[]).length;
     // linha 2: tudo que ajuda a reconhecer o lançamento
     const info=[l.grupo?esc(l.grupo)+(l.sub?' · '+esc(l.sub):''):'',
@@ -9052,7 +9062,7 @@ function finFluxo(){
     const novoDia=x.data!==diaAnt; diaAnt=x.data;
     return `<tr${prev?' style="background:var(--bg)"':''}>
       <td style="white-space:nowrap;vertical-align:top;padding-top:11px">${novoDia?fmtDataBR(x.data):'<span style="color:var(--soft)">·</span>'}
-        ${atras?'<div style="font-size:10px;color:var(--red);font-weight:700">⚠ vencida</div>':(prev&&novoDia?'<div style="font-size:10px;color:var(--soft)">previsto</div>':'')}</td>
+        ${x.semData?'<div class="fx-semdata" style="font-size:10px;color:var(--red);font-weight:700" title="Esta parcela está sem data de vencimento. Abra a nota e informe a data.">⚠ sem data</div>':atras?'<div style="font-size:10px;color:var(--red);font-weight:700">⚠ vencida</div>':(prev&&novoDia?'<div style="font-size:10px;color:var(--soft)">previsto</div>':'')}</td>
       <td style="min-width:180px">
         <div style="font-size:13px;font-weight:500">${esc(l.descricao||'(sem descrição)')}</div>
         ${info?`<div style="font-size:11px;color:var(--soft);margin-top:2px">${info}</div>`:''}</td>
@@ -9065,11 +9075,11 @@ function finFluxo(){
   // versão celular: cartões em vez de tabela
   const cartaoHTML=(x,i)=>{const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
     const accM=accs[i];
-    const prev=!x.pago, atras=prev&&x.data<hoje;const nParc=(l.liquidacoes||[]).length;
+    const prev=!x.pago, atras=prev&&!x.semData&&x.data<hoje;const nParc=(l.liquidacoes||[]).length;
     const info=[l.grupo?esc(l.grupo)+(l.sub?' · '+esc(l.sub):''):'',l.fornecedor?esc(l.fornecedor):'',l.nfe?'NF '+esc(l.nfe):'',nParc>1?('parcela '+(x.idx+1)+'/'+nParc):''].filter(Boolean).join(' · ');
-    return `<div style="border:1px solid ${atras?'var(--red)':'var(--line)'};border-radius:12px;padding:11px 12px;margin-bottom:8px;${prev?'background:var(--bg)':''}">
+    return `<div style="border:1px solid ${atras||x.semData?'var(--red)':'var(--line)'};border-radius:12px;padding:11px 12px;margin-bottom:8px;${prev?'background:var(--bg)':''}">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-        <div style="font-size:12px;color:${atras?'var(--red)':'var(--soft)'};font-weight:${atras?'700':'500'}">${atras?'⚠ vencida · ':(prev?'previsto · ':'')}${fmtDataBR(x.data)}</div>
+        <div style="font-size:12px;color:${atras||x.semData?'var(--red)':'var(--soft)'};font-weight:${atras||x.semData?'700':'500'}">${x.semData?'<span class="fx-semdata">⚠ sem data de vencimento</span> · ':atras?'⚠ vencida · ':(prev?'previsto · ':'')}${fmtDataBR(x.data)}</div>
         <div style="font-size:15px;font-weight:700;color:${rec?'var(--green)':'var(--red)'}">${rec?'+':'−'} ${fmtBRL(x.valor)}</div></div>
       <div style="font-size:14px;font-weight:600;margin-top:3px">${esc(l.descricao||'(sem descrição)')}</div>
       ${info?`<div style="font-size:11.5px;color:var(--soft);margin-top:2px">${info}</div>`:''}
@@ -9108,7 +9118,8 @@ function finFluxo(){
   const modo=fluxoModo();
   const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
     <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}</div>`;
-  const vencidas=movs.filter(x=>!x.pago&&x.data<hoje);
+  const vencidas=movs.filter(x=>!x.pago&&!x.semData&&x.data<hoje);
+  const semData=movs.filter(x=>x.semData&&!x.pago);
   const futuros=movs.filter(x=>!x.pago);
   const aReceber=futuros.filter(x=>grupoTipo(x.lanc.grupo)==='receita').reduce((s,x)=>s+x.valor,0);
   const aPagar=futuros.filter(x=>grupoTipo(x.lanc.grupo)!=='receita').reduce((s,x)=>s+x.valor,0);
@@ -9127,6 +9138,7 @@ function finFluxo(){
     ${finFiltroBarHTML()}
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
+    ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Abra a nota em Lançamentos, informe o vencimento de cada parcela e salve.</div></div>`:''}
     ${barra}
     ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
@@ -15263,11 +15275,11 @@ function _cloneDB(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return o
 function _eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 function _isRec(v){return v&&typeof v==='object'&&!Array.isArray(v)&&('id' in v);}
 function _isIdMap(o){if(!o||typeof o!=='object'||Array.isArray(o))return false;const v=Object.values(o);return v.length>0&&v.every(_isRec);}
-function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/só-dele preservados; ambos-mudaram → meu)
+function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/só-dele preservados; ambos-mudaram o mesmo registro → campo a campo, #278)
   const map=a=>{const m={};(a||[]).forEach(x=>{if(x&&x.id!=null)m[String(x.id)]=x;});return m;};
   const b=map(base),mi=map(mine),th=map(theirs),pick={};
   new Set([...Object.keys(b),...Object.keys(mi),...Object.keys(th)]).forEach(k=>{const iB=k in b,iM=k in mi,iT=k in th;
-    if(iM&&iT)pick[k]=_eq(mi[k],b[k])?th[k]:mi[k];
+    if(iM&&iT)pick[k]=_eq(mi[k],b[k])?th[k]:_eq(th[k],b[k])?mi[k]:_mergeRegistro(b[k],mi[k],th[k]);
     else if(iM&&!iT){if(!(iB&&_eq(mi[k],b[k])))pick[k]=mi[k];}      // ele apagou e eu não mexi → some; senão mantém o meu
     else if(!iM&&iT){if(!(iB&&_eq(th[k],b[k])))pick[k]=th[k];}});   // eu apaguei e ele não mexeu → some; senão mantém o dele
   const out=[],seen=new Set();
@@ -15288,16 +15300,34 @@ function _mergeUnion(base,mine,theirs){mine=mine||[];theirs=theirs||[];const b=A
 function _temSaldo(r){return !!(r&&typeof r==='object'&&('estoqueAtual' in r||(r.estoquePor&&typeof r.estoquePor==='object')));}
 function _saldoPor(r){if(!r)return {};if(r.estoquePor&&typeof r.estoquePor==='object'&&!Array.isArray(r.estoquePor))return r.estoquePor;return {principal:+r.estoqueAtual||0};}
 function _mergeRegSaldo(b,m,t){
-  const out=_mergeObj(b,m,t,true);
+  const out=_mergeCampos(b,m,t);
   const pB=_saldoPor(b),pM=_saldoPor(m),pT=_saldoPor(t),por={},r3=v=>Math.round(v*1000)/1000;
   new Set([...Object.keys(pB),...Object.keys(pM),...Object.keys(pT)]).forEach(a=>{const v=r3((+pT[a]||0)+(+pM[a]||0)-(+pB[a]||0));if(v||a==='principal')por[a]=v;});
   if(m.estoquePor||t.estoquePor)out.estoquePor=por;
   out.estoqueAtual=r3(Object.values(por).reduce((s,v)=>s+(+v||0),0));
   return out;}
+/* Registro com id que os dois lados mudaram (#278): mescla CAMPO A CAMPO, não o registro inteiro. Cada campo fica com o
+   lado que o mudou em relação à base; se os dois mudaram o mesmo campo, vence o meu. Campo que um lado apagou e o outro
+   editou: fica a edição. Campo aninhado (objeto ou lista dentro do registro, ex.: ingredientes da ficha) é UM valor só:
+   se os dois lados o mudaram, vence o meu inteiro, sem entrar nele (conservador: não mistura listas sem id nem cria
+   combinação que ninguém digitou). Sem base do registro (os dois criaram o mesmo id) ou tipo diferente: vence o meu.
+   Registro com saldo de estoque: o saldo soma (_mergeRegSaldo, #255). */
+function _isObjPlano(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function _mergeRegistro(b,m,t){
+  if(!_isObjPlano(b)||!_isObjPlano(m)||!_isObjPlano(t))return m;
+  if(_temSaldo(m)&&_temSaldo(t)&&_temSaldo(b))return _mergeRegSaldo(b,m,t);
+  return _mergeCampos(b,m,t);}
+function _mergeCampos(base,mine,theirs){ // campo a campo, cada campo é um valor atômico (os dois mudaram → meu)
+  base=base||{};const out={};
+  new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const iB=k in base,iM=k in mine,iT=k in theirs;
+    if(iM&&iT)out[k]=_eq(mine[k],base[k])?theirs[k]:mine[k];
+    else if(iM&&!iT){if(!(iB&&_eq(mine[k],base[k])))out[k]=mine[k];}
+    else if(!iM&&iT){if(!(iB&&_eq(theirs[k],base[k])))out[k]=theirs[k];}});
+  return out;}
 function _mergeObj(base,mine,theirs,atomic){
   base=base||{};const out={};
   new Set([...Object.keys(base),...Object.keys(mine),...Object.keys(theirs)]).forEach(k=>{const iB=k in base,iM=k in mine,iT=k in theirs;
-    if(iM&&iT)out[k]=atomic?(_eq(mine[k],base[k])?theirs[k]:_eq(theirs[k],base[k])?mine[k]:(_temSaldo(mine[k])&&_temSaldo(theirs[k])&&_temSaldo(base[k]))?_mergeRegSaldo(base[k],mine[k],theirs[k]):mine[k]):merge3(base[k],mine[k],theirs[k]);
+    if(iM&&iT)out[k]=atomic?(_eq(mine[k],base[k])?theirs[k]:_eq(theirs[k],base[k])?mine[k]:_mergeRegistro(base[k],mine[k],theirs[k])):merge3(base[k],mine[k],theirs[k]);
     else if(iM&&!iT){if(!(iB&&_eq(mine[k],base[k])))out[k]=mine[k];}
     else if(!iM&&iT){if(!(iB&&_eq(theirs[k],base[k])))out[k]=theirs[k];}});
   return out;
