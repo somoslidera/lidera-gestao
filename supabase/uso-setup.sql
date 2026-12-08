@@ -1,5 +1,6 @@
 -- Registro de uso do Flow (issue #82) · 01/12/2026
--- ⚠ AINDA NÃO APLICADO. Só roda na produção com o OK do Founder (Adventure) e do responsável técnico da Lidera.
+-- ✓ APLICADO em produção em 08/12/2026, com o OK do Founder (Adventure) e do responsável técnico da Lidera, depois de ensaio em transação revertida.
+-- Rodar de novo é seguro: if not exists, create or replace, drop policy if exists e cron.schedule pelo nome.
 -- O front já convive com a tabela ausente: se o insert falhar, ele para de tentar na sessão, em silêncio.
 --
 -- O que grava: uma linha por troca de tela e por ação-chave (salvar lançamento, contagem, baixa por vendas, leitura de nota pela IA).
