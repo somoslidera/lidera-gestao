@@ -8439,7 +8439,7 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
     </div>`:''}
     ${i<0?`<div class="field" style="margin:12px 0 0"><label>Observações do pagamento <span class="hint">opcional</span></label><textarea class="input" id="pc_obs" rows="2" placeholder="Ex.: boleto renegociado, desconto por antecipação, código de barras…" oninput="lmRow(${i}).obsPagto=this.value">${esc(r.obsPagto||'')}</textarea></div>`:''}
   </div>
-  <div class="modal-foot">${pagto?`<button class="btn btn-ghost" onclick="lmParcCancelar(${i})">Cancelar</button>`:''}<button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
+  <div class="modal-foot"><button class="btn btn-ghost lm-parc-cancelar" onclick="lmParcCancelar(${i})" title="Sair sem mudar as parcelas">Cancelar</button><button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
 function lmParcLimpar(i){lmRow(i).parcelasLista=[];lmParcRender(i);}
 /* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
 function lmParcSemData(){const r=(lancDraft||[]).find(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));

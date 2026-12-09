@@ -91,7 +91,8 @@ async function rodar(largura) {
   let t = await titulos();
   checa(/Parcelamento/.test(t) && !/Parcela \d/.test(t), `${largura}: o link do detalhe não abriu a nota com o parcelamento (abriu: ${t})`);
   checa(await pag.evaluate(() => document.activeElement && document.activeElement.classList.contains("lm-parc-data-vazia")), `${largura}: o link do detalhe: o campo de vencimento vazio não ficou em foco`);
-  await pag.locator(".modal-head .x").last().click(); await pag.waitForTimeout(500);
+  checa(await pag.locator(".modal-foot .lm-parc-cancelar").count() >= 1, `${largura}: o Parcelamento não tem o botão Cancelar`);
+  await pag.locator(".modal-foot .lm-parc-cancelar").last().click(); await pag.waitForTimeout(500);
   t = await titulos();
   checa(/Editar nota/.test(t), `${largura}: ao fechar o parcelamento, a nota não ficou aberta (ficou: ${t})`);
   await pag.evaluate(() => { while (document.querySelector(".modal-head")) { const n = document.querySelectorAll(".modal-head").length; closeModal(); if (document.querySelectorAll(".modal-head").length === n) break; } });
