@@ -13,6 +13,7 @@ Cada `functions/<nome>/index.ts` foi baixado em **26/11/2026** da versão **publ
 | `criar-cliente` | 27 | não (confere no código que é admin) |
 | `anexos-limpar` | 5 | não (`x-cron`) |
 | `cofre` | **ainda não publicada** (PR do cofre de acessos) | não (token do link na página `/enviar/`; ações de admin conferem o JWT e o papel no código) |
+| `flow-observa` | **ainda não publicada** (#285; deploy na #286) | não (`x-cron`) |
 
 As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `nfe-sync`, `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
 
@@ -33,6 +34,8 @@ As outras funções do Flow continuam fora do git por enquanto e entram nos pró
 
 ## SQL
 
+- `uso-setup.sql`: tabela `app_uso` do registro de uso (#82), aplicada em 08/12/2026, com o job de retenção de 12 meses.
+- `observa-setup.sql`: tabela `observa_reports` do Flow Observa (#285). **Ainda não aplicada.** Secrets da função `flow-observa`: `OBSERVA_CRON_SECRET` (obrigatório); opcionais `OBSERVA_DESTAQUE_ORG` (id do cliente em destaque) e `OBSERVA_LINK` (link do painel). A decisão pura fica em `functions/flow-observa/decisao.mjs` e é testada por `tools/testes/observa.test.mjs`.
 - `cofre-setup.sql`: tabelas `cofre_links` e `cofre_envios` (RLS ligado, sem políticas: só a função lê) e o bucket privado `cofre`. Secrets da função `cofre`: `COFRE_CHAVE` (32 bytes em base64, gerar com `openssl rand -base64 32`), `COFRE_INFISICAL_CLIENT_ID`, `COFRE_INFISICAL_CLIENT_SECRET`, `COFRE_INFISICAL_PROJECT_ID`, `COFRE_INFISICAL_PATH`; opcionais `COFRE_INFISICAL_ENV` (padrão `prod`), `COFRE_SITE`, `COFRE_AVISO_URL`.
 
 O SQL de criação das tabelas ainda está no Drive do responsável técnico. Ele entra num PR próprio do Marco 0. `anexos-setup.sql` já estava aqui.

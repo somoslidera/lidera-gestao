@@ -29,11 +29,14 @@ jobs:
       - name: Separar só os arquivos do site
         run: |
           mkdir _publicar
-          cp index.html versao.json CNAME _publicar/
-          cp -R pdv _publicar/pdv
-          if [ -d assets ]; then cp -R assets _publicar/assets; fi
-          if [ -d dev ]; then cp -R dev _publicar/dev; fi
-          if [ -d enviar ]; then cp -R enviar _publicar/enviar; fi
+          # A lista do que vai ao ar é uma só: COPIAR, no tools/preview_build.py (a mesma do preview).
+          # Pasta nova entra lá e sai no preview e na produção juntas (antes, /enviar/ ficou fora daqui: #299).
+          python3 tools/preview_build.py --listar > /tmp/copiar.txt
+          while read -r nome; do
+            if [ -e "$nome" ]; then cp -R "$nome" _publicar/; fi
+          done < /tmp/copiar.txt
+          cp CNAME _publicar/
+          test -f _publicar/index.html && test -d _publicar/pdv
           touch _publicar/.nojekyll
           find _publicar -type f | sort
 

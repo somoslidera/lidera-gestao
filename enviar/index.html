@@ -149,10 +149,10 @@ const ROT={sistema:'Sistema',doc:'Documentação',ident:'Identificador',chave:'C
 
 function campoHTML(c){
   const inp=c.sec
-    ?`<div class="senha"><input type="password" id="c_${c.id}" autocomplete="off" spellcheck="false" ${c.obr?'required':''}><button type="button" class="olho" data-olho="c_${c.id}" aria-label="Mostrar" aria-pressed="false">ver</button></div>`
-    :`<input type="${c.tipo||'text'}" id="c_${c.id}" placeholder="${esc(c.ph||'')}" autocomplete="off" spellcheck="false" ${c.obr?'required':''}>`;
+    ?`<div class="senha"><input type="password" id="c_${c.id}" name="cofre_${c.id}" autocomplete="new-password" data-lpignore="true" data-1p-ignore spellcheck="false" ${c.obr?'required':''}><button type="button" class="olho" data-olho="c_${c.id}" aria-label="Mostrar" aria-pressed="false">ver</button></div>`
+    :`<input type="${c.tipo||'text'}" id="c_${c.id}" name="cofre_${c.id}" placeholder="${esc(c.ph||'')}" autocomplete="off" data-lpignore="true" data-1p-ignore spellcheck="false" ${c.obr?'required':''}>`;
   const lab=`<label for="c_${c.id}">${esc(c.rot)}${c.opc?' <span class="opc">(opcional)</span>':''}</label>`;
-  if(c.meia)return `<div class="linha2"><div>${lab}${inp}</div><div><label for="c_porta">Porta</label><input type="text" id="c_porta" inputmode="numeric" placeholder="3306" autocomplete="off"></div></div>`;
+  if(c.meia)return `<div class="linha2"><div>${lab}${inp}</div><div><label for="c_porta">Porta</label><input type="text" id="c_porta" name="cofre_porta" inputmode="numeric" placeholder="3306" autocomplete="off" data-lpignore="true" data-1p-ignore></div></div>`;
   return lab+inp+(c.ajuda?`<div class="ajuda">${esc(c.ajuda)}</div>`:'');
 }
 function montarCampos(){
@@ -168,7 +168,7 @@ function montarCampos(){
 function addExtra(){
   const n=document.querySelectorAll('.extra').length;if(n>=8)return;
   const d=document.createElement('div');d.className='extra';
-  d.innerHTML=`<div><label>Nome do campo</label><input type="text" class="ex_rot" placeholder="Ex.: ID da filial" autocomplete="off"></div><div><label>Valor</label><input type="text" class="ex_val" autocomplete="off" spellcheck="false"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 12px;font-weight:500"><input type="checkbox" class="ex_sec" checked> secreto</label>`;
+  d.innerHTML=`<div><label>Nome do campo</label><input type="text" class="ex_rot" placeholder="Ex.: ID da filial" autocomplete="off" data-lpignore="true" data-1p-ignore></div><div><label>Valor</label><input type="text" class="ex_val" autocomplete="new-password" data-lpignore="true" data-1p-ignore spellcheck="false"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 12px;font-weight:500"><input type="checkbox" class="ex_sec" checked> secreto</label>`;
   $('#extras').appendChild(d);d.querySelector('.ex_rot').focus();
 }
 let CERT=[];
