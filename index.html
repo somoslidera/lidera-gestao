@@ -14290,7 +14290,7 @@ function estContagemSalvar(modo){const d=estContDraft;if(!d)return;const itens=[
   const F=estContFaltam();if(F.length&&modo!=='manter'&&modo!=='zerar')return estContFaltaAviso(F);
   const naoContados=F.map(x=>{const teo=estContLivro(x.ins);if(modo==='zerar'){const dif=estR(-teo,3);itens.push({insumoId:x.ins.id,teorico:teo,contado:0,dif,valorDif:estR(dif*estCustoAtual(x.ins),2),valorCont:0,zerado:true});}
     return {insumoId:x.ins.id,teorico:teo,trat:modo==='zerar'?'zerado':'mantido'};});
-  const c={id:uid(),data,arm,itens,obs:(d.obs||'').trim(),totalDif:estR(itens.reduce((s,x)=>s+x.valorDif,0),2),totalCont:estR(itens.reduce((s,x)=>s+x.valorCont,0),2),por:quemSou(),em:new Date().toISOString()};
+  const c={id:uid(),data,arm,itens,obs:(d.obs||'').trim(),totalDif:estR(itens.reduce((s,x)=>s+x.valorDif,0),2),totalCont:estR(itens.reduce((s,x)=>s+x.contado*estCustoAtual(DB.insumos[x.insumoId]),0),2),por:quemSou(),em:new Date().toISOString()};
   if(naoContados.length)c.naoContados=naoContados;
   itens.forEach(x=>{if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm,origem:'contagem',refId:c.id,data,motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
   estContagens().push(c);estContDraft=null;rascLimpar('cont');usoReg('contagem','estoque/contar');save();closeModal();estoqueTab='contar';viewEstoque();
