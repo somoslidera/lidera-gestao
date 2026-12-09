@@ -13,8 +13,9 @@ Cada `functions/<nome>/index.ts` foi baixado em **26/11/2026** da versão **publ
 | `criar-cliente` | 27 | não (confere no código que é admin) |
 | `anexos-limpar` | 5 | não (`x-cron`) |
 | `cofre` | **ainda não publicada** (PR do cofre de acessos) | não (token do link na página `/enviar/`; ações de admin conferem o JWT e o papel no código) |
+| `nfe-sync` | baixada do painel em **09/12/2026** (#320); este PR muda a função | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
 
-As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `nfe-sync`, `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
+As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
 
 ## Regras
 
@@ -33,6 +34,7 @@ As outras funções do Flow continuam fora do git por enquanto e entram nos pró
 
 ## SQL
 
+- `nfe-multi-cnpj-1.sql` e `nfe-multi-cnpj-2.sql` (#320): NF-e com mais de um CNPJ por restaurante. **Ordem:** fase 1 (aditiva, a `nfe-sync` antiga segue funcionando) → deploy da `nfe-sync` nova → conferir que as consultas de hora em hora seguem andando → fase 2 (troca a chave primária; com a função antiga no ar, a ação `config` dela para). Teste local, sem produção: `bash supabase/functions/nfe-sync/teste-local/rodar.sh` (Docker, Deno e openssl).
 - `cofre-setup.sql`: tabelas `cofre_links` e `cofre_envios` (RLS ligado, sem políticas: só a função lê) e o bucket privado `cofre`. Secrets da função `cofre`: `COFRE_CHAVE` (32 bytes em base64, gerar com `openssl rand -base64 32`), `COFRE_INFISICAL_CLIENT_ID`, `COFRE_INFISICAL_CLIENT_SECRET`, `COFRE_INFISICAL_PROJECT_ID`, `COFRE_INFISICAL_PATH`; opcionais `COFRE_INFISICAL_ENV` (padrão `prod`), `COFRE_SITE`, `COFRE_AVISO_URL`.
 
 O SQL de criação das tabelas ainda está no Drive do responsável técnico. Ele entra num PR próprio do Marco 0. `anexos-setup.sql` já estava aqui.
