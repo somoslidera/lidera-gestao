@@ -13,9 +13,10 @@ Cada `functions/<nome>/index.ts` foi baixado em **26/11/2026** da versão **publ
 | `criar-cliente` | 27 | não (confere no código que é admin) |
 | `anexos-limpar` | 5 | não (`x-cron`) |
 | `cofre` | publicada em 08/12/2026; a ação `conferir` e o campo `destino` entram no deploy depois deste PR | não (token do link na página `/enviar/`; ações de admin conferem o JWT e o papel no código) |
+| `nfe-sync` | baixada do painel em **09/12/2026** (#320); o #322 muda a função | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
 | `flow-observa` | **ainda não publicada** (#285; deploy na #286) | não (`x-cron`) |
 
-As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `nfe-sync`, `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
+As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
 
 ## Regras
 
@@ -34,6 +35,7 @@ As outras funções do Flow continuam fora do git por enquanto e entram nos pró
 
 ## SQL
 
+- `nfe-multi-cnpj-1.sql` e `nfe-multi-cnpj-2.sql` (#320): NF-e com mais de um CNPJ por restaurante. **Ordem:** fase 1 (aditiva, a `nfe-sync` antiga segue funcionando) → deploy da `nfe-sync` nova → conferir que as consultas de hora em hora seguem andando → fase 2 (troca a chave primária; com a função antiga no ar, a ação `config` dela para). Teste local, sem produção: `bash supabase/functions/nfe-sync/teste-local/rodar.sh` (Docker, Deno e openssl).
 - `uso-setup.sql`: tabela `app_uso` do registro de uso (#82), aplicada em 08/12/2026, com o job de retenção de 12 meses.
 - `observa-setup.sql`: tabela `observa_reports` do Flow Observa (#285). **Ainda não aplicada.** Secrets da função `flow-observa`: `OBSERVA_CRON_SECRET` (obrigatório); opcionais `OBSERVA_DESTAQUE_ORG` (id do cliente em destaque) e `OBSERVA_LINK` (link do painel). A decisão pura fica em `functions/flow-observa/decisao.mjs` e é testada por `tools/testes/observa.test.mjs`.
 - `cofre-setup.sql`: tabelas `cofre_links` e `cofre_envios` (RLS ligado, sem políticas: só a função lê) e o bucket privado `cofre`. Secrets da função `cofre`: `COFRE_CHAVE` (32 bytes em base64, gerar com `openssl rand -base64 32`), `COFRE_INFISICAL_CLIENT_ID`, `COFRE_INFISICAL_CLIENT_SECRET`, `COFRE_INFISICAL_PROJECT_ID`, `COFRE_INFISICAL_PATH`; opcionais `COFRE_INFISICAL_ENV` (padrão `prod`), `COFRE_SITE`, `COFRE_AVISO_URL`. Sem os três `COFRE_INFISICAL_*` obrigatórios, o admin mostra a faixa "Cofre de destino não configurado". Para reler o estado depois de uma ação (concluir, cancelar link), a ação de admin `conferir` devolve só contagens: envios com conteúdo guardado, por status, arquivos no bucket, links ativos e se o destino está configurado.

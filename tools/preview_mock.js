@@ -13,7 +13,9 @@
      estTransferir / estPerdaDeDesp (saldo sempre pelo livro, via estAplicaSaldo), aplicarLiquidacoes,
      contasFixasMes (cópia de gerarRecorrentesMes) + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
    - Só nomes inventados e genéricos (Colaborador 1, Sócio 1, Distribuidora Exemplo, Hortifrúti Demo…).
-   - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview. */
+   - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview.
+   - Mock que grava no DB espera o DB._previewMock: o DB é trocado depois que este arquivo carrega, e o que
+     foi gravado antes some sem erro. Grave dentro de montar() (ou espere DB._previewMock), como o da NF-e. */
 (function(){
   'use strict';
   if(typeof sb!=='undefined'&&sb)return;                       // nunca roda conectado a banco
@@ -523,8 +525,53 @@
     }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
     finally{CLOUD=false;ORG=null;}})();}
 
-  window.flowPreviewMock={montar:function(){var ok=montar();sefazFicticia();return ok;},notaTroca:notaTroca};
+  /* ?nfe=1 (um CNPJ) ou ?nfe=2 (dois CNPJs, #320): uma nfe-sync de mentira em window.__MOCK_NFE, que o index.html usa no
+     lugar do servidor (nfeFn). Liga a caixa "Notas recebidas da Sefaz" em Lançamentos e o cartão em Parâmetros › Estoque e PDV.
+     Tudo em memória: salvar, ligar, desligar e ignorar mudam só esta aba. Nada vai para o banco (não há banco no preview). */
+  var NFE_PREV=(location.search.match(/[?&]nfe=(\d)/)||[])[1],nfpLigar=null;
+  if(NFE_PREV){
+    var NFP={cfgs:[],notas:[],antiga:/[?&]nfeantiga=1(&|$)/.test(location.search)};
+    var nfpCfg=function(cnpj,apelido,dias,nsu,ord){return {org_id:'preview',cnpj:cnpj,apelido:apelido,cuf_autor:43,cert_validade:null,_valDias:dias,ativo:true,ciencia_auto:true,ult_nsu:nsu,max_nsu:nsu,
+      proxima_em:null,ultimo_sync:null,ultimo_erro:null,log:[{cStat:'137',xMotivo:'Nenhum documento localizado',novas:0}],criado_em:'2026-0'+ord+'-01T12:00:00Z'};};
+    NFP.cfgs.push(nfpCfg('11222333000181','',220,'000000000004264',1));
+    if(NFE_PREV==='2')NFP.cfgs.push(nfpCfg('44555666000177','Delivery',232,'000000000000058',2));
+    var nfpNota=function(i,cnpj,forn,nnf,valor,status,itens){return {chave:'4325120000000000000000000000000000000000'+String(1000+i),cnpjDest:cnpj,status:status,fornecedor:forn,cnpj:'00000000000000',
+      nnf:nnf,serie:'1',valor:valor,nItens:itens,_h:8+i,eventos:[]};};
+    [['Distribuidora Exemplo','9101',812.4,'nova',3],['Laticínios Exemplo','4417',356.8,'nova',4],['Hortifrúti Demo','2230',198,'nova',5],['Atacado Exemplo','',143.2,'resumo',0]]
+      .forEach(function(a,i){NFP.notas.push(nfpNota(i,NFP.cfgs[0].cnpj,a[0],a[1],a[2],a[3],a[4]));});
+    if(NFE_PREV==='2')[['Embalagens Demo','5583',240.5,'nova',2],['Bebidas Exemplo','7710',189.9,'nova',6]]
+      .forEach(function(a,i){NFP.notas.push(nfpNota(10+i,NFP.cfgs[1].cnpj,a[0],a[1],a[2],a[3],a[4]));});
+    var nfpAgora=function(){var H=hojeISO();NFP.cfgs.forEach(function(c){if(!c.cert_validade&&c._valDias)c.cert_validade=diasSoma(H,c._valDias);if(!c.ultimo_sync&&c.cert_validade)c.ultimo_sync=new Date(Date.now()-20*60000).toISOString();});
+      NFP.notas.forEach(function(n){if(!n.dhEmi)n.dhEmi=H+'T'+String(n._h%24).padStart(2,'0')+':00:00';});};
+    var nfpPrinc=function(){return NFP.cfgs[0];};
+    var nfpAchar=function(cnpj){var c=String(cnpj||'').replace(/\D/g,'');return c?NFP.cfgs.filter(function(x){return x.cnpj===c;})[0]:nfpPrinc();};
+    var nfpCont=function(cnpj){var k={};NFP.notas.forEach(function(n){if(!cnpj||n.cnpjDest===cnpj)k[n.status]=(k[n.status]||0)+1;});return k;};
+    var nfpLeve=function(c,i){var o=JSON.parse(JSON.stringify(c));delete o._valDias;o.principal=i===0;o.contagem=nfpCont(c.cnpj);return o;};
+    var nfpOk=function(d){d.ok=d.ok!==false;return {status:200,data:d};};
+    window.__MOCK_NFE=function(b){nfpAgora();var a=b.acao,c;
+      if(a==='status'){c=nfpAchar(b.cnpj);var st={cfg:c?nfpLeve(c,NFP.cfgs.indexOf(c)):null,cfgs:NFP.cfgs.map(nfpLeve),contagem:nfpCont('')};
+        if(NFP.antiga){delete st.cfgs;if(st.cfg){delete st.cfg.principal;delete st.cfg.contagem;delete st.cfg.apelido;}}   // &nfeantiga=1: resposta da nfe-sync de antes de #320
+        return nfpOk(st);}
+      if(a==='lista'){var cn=String(b.cnpj||'').replace(/\D/g,'');return nfpOk({notas:NFP.notas.filter(function(n){return !cn||n.cnpjDest===cn;}).map(function(n){var o=JSON.parse(JSON.stringify(n));delete o._h;if(NFP.antiga)delete o.cnpjDest;return o;})});}
+      if(a==='config'){var cj=String(b.cnpj||'').replace(/\D/g,'');if(cj.length!==14)return {status:400,data:{erro:'CNPJ inválido'}};c=nfpAchar(cj);var novo=!c;
+        if(novo){c=nfpCfg(cj,'',0,'000000000000000',NFP.cfgs.length+1);c.ativo=!!(b.cert_pem&&b.key_pem);c.log=[];NFP.cfgs.push(c);}
+        if(b.apelido!=null)c.apelido=String(b.apelido).trim().slice(0,40);if(b.cuf_autor!=null)c.cuf_autor=+b.cuf_autor||26;if(b.ciencia_auto!=null)c.ciencia_auto=!!b.ciencia_auto;
+        if(b.cert_pem&&b.key_pem&&!c.cert_validade)c.cert_validade=diasSoma(hojeISO(),365);return nfpOk({cnpj:cj,novo:novo});}
+      if(a==='ligar'||a==='desligar'){c=nfpAchar(b.cnpj);if(!c)return {status:400,data:{erro:'Este CNPJ não está configurado na NF-e deste restaurante'}};c.ativo=a==='ligar';return nfpOk({cnpj:c.cnpj});}
+      if(a==='ignorar'||a==='lancada'||a==='reabrir'){var n=NFP.notas.filter(function(x){return x.chave===b.chave;})[0];if(!n)return {status:404,data:{erro:'nota não encontrada'}};
+        n.status=a==='reabrir'?'nova':(a==='ignorar'?'ignorada':'lancada');n.motivo=a==='ignorar'?String(b.motivo||''):null;return nfpOk({status:n.status});}
+      if(a==='nota')return {status:400,data:{erro:'no preview a nota não tem o XML completo'}};
+      if(a==='certs')return nfpOk({certs:[]});
+      return {status:400,data:{erro:'ação sem simulação no preview: '+a}};};
+    nfpLigar=function(){if(typeof DB==='undefined'||!DB||!DB.fin)return false;DB.fin.nfeSefaz=true;if(typeof NFE_CACHE!=='undefined')NFE_CACHE=null;   // a caixa busca a lista na nfe-sync de mentira
+      try{if(typeof navSubAtualiza==='function')navSubAtualiza();}catch(e){}return true;};
+    var tn=0;(function ligarNfe(){tn++;   // espera o restaurante fictício completo (o preview troca o DB ao montar)
+      var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof go==='function'&&document.getElementById('topActions');
+      if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}nfpLigar();})();
+  }
+
+  window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar)nfpLigar();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
-  sefazFicticia();
+  if(!NFE_PREV)sefazFicticia();
 })();
