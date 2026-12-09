@@ -89,14 +89,22 @@ async function rodar(largura) {
   await pag.locator(".cp-semdata-abrir").first().click();
   await pag.waitForTimeout(800);
   let t = await titulos();
-  checa(/Editar nota/.test(t) && !/Parcela/.test(t), `${largura}: o link do detalhe não abriu a nota (abriu: ${t})`);
+  checa(/Parcelamento/.test(t) && !/Parcela \d/.test(t), `${largura}: o link do detalhe não abriu a nota com o parcelamento (abriu: ${t})`);
+  checa(await pag.evaluate(() => document.activeElement && document.activeElement.classList.contains("lm-parc-data-vazia")), `${largura}: o link do detalhe: o campo de vencimento vazio não ficou em foco`);
+  await pag.locator(".modal-head .x").last().click(); await pag.waitForTimeout(500);
+  t = await titulos();
+  checa(/Editar nota/.test(t), `${largura}: ao fechar o parcelamento, a nota não ficou aberta (ficou: ${t})`);
   await pag.evaluate(() => { while (document.querySelector(".modal-head")) { const n = document.querySelectorAll(".modal-head").length; closeModal(); if (document.querySelectorAll(".modal-head").length === n) break; } });
   await abre("pagar");
   // clique de verdade no atalho da lista: abre a nota, não o detalhe da linha (o clique não pode vazar para a linha)
   await pag.locator(".cp-semdata-atalho").first().click();
   await pag.waitForTimeout(800);
   t = await titulos();
-  checa(/Editar nota/.test(t) && !/Parcela/.test(t), `${largura}: o atalho da lista não abriu a nota (abriu: ${t})`);
+  checa(/Parcelamento/.test(t) && !/Parcela \d/.test(t), `${largura}: o atalho da lista não abriu a nota com o parcelamento (abriu: ${t})`);
+  checa(await pag.evaluate(() => document.activeElement && document.activeElement.classList.contains("lm-parc-data-vazia")), `${largura}: o atalho da lista: o campo de vencimento vazio não ficou em foco`);
+  await pag.locator(".modal-head .x").last().click(); await pag.waitForTimeout(500);
+  t = await titulos();
+  checa(/Editar nota/.test(t), `${largura}: ao fechar o parcelamento, a nota não ficou aberta (ficou: ${t})`);
   await pag.evaluate(() => { while (document.querySelector(".modal-head")) { const n = document.querySelectorAll(".modal-head").length; closeModal(); if (document.querySelectorAll(".modal-head").length === n) break; } });
   await abre("pagar");
 
