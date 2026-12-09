@@ -295,6 +295,10 @@
       itens.forEach(function(x){if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm:arm,origem:'contagem',refId:c.id,data:data,hora:parcial?'09:40':'16:30',motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
       DB.contagens.push(c);return c;}
 
+    /* forma Boleto na lista de formas (só de pagar): sem ela o preview não deixa escolher Boleto em Lançar nota (#312) */
+    DB.formasPagamento=DB.formasPagamento||[];if(!DB.formasPagamento.some(function(x){return /^boleto/i.test(x);}))DB.formasPagamento.push('Boleto');
+    DB.formasLado=DB.formasLado||{};if(!DB.formasLado.boleto)DB.formasLado.boleto='pagar';
+
     /* ---------- custos fixos (viram contas a pagar todo mês) ---------- */
     f.custosFixos=(f.custosFixos||[]).map(function(c){return Object.assign(c,{desde:YM0});});
     [['Internet e telefone',189,'Utilidades','Telefonia / Internet',8],['Dedetização',280,'Terceiros','Limpeza / Higiene',12],['Sistema do PDV',199,'Terceiros','Informática / TI',5],['IPTU (parcela)',420,'Despesas Prediais','IPTU',20]]

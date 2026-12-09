@@ -65,7 +65,7 @@ async function rodar(largura) {
 
   // 2) Lançar nota: despesa x receita x lançamento antigo
   const opcoes = (i) => pag.evaluate((i) => {
-    const sels = [...document.querySelectorAll("#lm_rows select")].filter((s) => /\.forma=/.test(s.getAttribute("onchange") || ""));
+    const sels = [...document.querySelectorAll("#lm_rows select")].filter((s) => /lmFormaSet|\.forma=/.test(s.getAttribute("onchange") || ""));
     const s = sels[i]; return s ? [...s.options].map((o) => o.textContent.trim()) : null;
   }, i);
   const gs = await pag.evaluate(() => {
@@ -85,7 +85,7 @@ async function rodar(largura) {
   checa(rec && rec.includes("Voucher") && rec.includes("Vale X") && rec.includes("PIX") && rec.includes("Pix Loja"), `${largura}: receita devia oferecer os meios de recebimento: ${rec}`);
   checa(rec && !rec.includes("Boleto"), `${largura}: receita ainda oferece Boleto: ${rec}`);
   checa(ant && ant.includes("Voucher"), `${largura}: lançamento antigo perdeu a forma que já tinha: ${ant}`);
-  const selAnt = await pag.evaluate(() => { const s = [...document.querySelectorAll("#lm_rows select")].filter((s) => /\.forma=/.test(s.getAttribute("onchange") || ""))[2]; return s && s.value; });
+  const selAnt = await pag.evaluate(() => { const s = [...document.querySelectorAll("#lm_rows select")].filter((s) => /lmFormaSet|\.forma=/.test(s.getAttribute("onchange") || ""))[2]; return s && s.value; });
   checa(selAnt === "Voucher", `${largura}: lançamento antigo não mostra a forma gravada (${selAnt})`);
   await pag.screenshot({ path: join(PRINTS, `formas-lado-nota-${largura}.png`) });
 
