@@ -11089,6 +11089,10 @@ function viewConta(){
       <label class="btn btn-ghost" style="cursor:pointer">⬆ Importar backup<input type="file" accept="application/json,.json" style="display:none" onchange="importarBackup(this)"></label>
       <button class="btn btn-ghost" onclick="comecarVazio()">Começar do zero</button>
       <button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="if(confirm('Restaurar os dados de exemplo? Seus dados atuais serão substituídos.')){localStorage.removeItem(STORE_KEY);location.reload();}">${icoTrash} Restaurar exemplo</button>
+    </div>
+    <div id="privUso" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">
+      <div style="font-weight:600;margin-bottom:6px">Registro de uso</div>
+      <div style="font-size:13.5px;color:var(--muted);line-height:1.55">O Flow registra quais telas e funções são usadas, sem o que é digitado, para melhorar o produto e o suporte da consultoria. Fica guardado só a tela, a ação, o tipo de aparelho e a hora: nada de valores, textos, localização ou IP. O registro é mantido por 12 meses e depois apagado. Quem vê é a equipe da Lidera; o restaurante não vê o uso por pessoa.</div>
     </div></div>`;
   $('#view').innerHTML=`<div class="pill-filter" style="margin-bottom:18px">${tabs.map(([k,l])=>`<button class="${contaTab===k?'on':''}" onclick="contaTab='${k}';viewConta()">${l}</button>`).join('')}</div>${body}`;
 }
