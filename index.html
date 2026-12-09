@@ -15498,25 +15498,20 @@ function scheduleRetry(){
   const delay=Math.min(30000,1000*Math.pow(2,SAVE_RETRY));
   clearTimeout(window._cloudRetry);window._cloudRetry=setTimeout(cloudFlush,delay);
 }
-function avisarConflito(){
-  modal(`<div class="modal-head"><h3>Alterações não salvas</h3></div>
+function avisarConflito(){ // #307: nunca oferece sobrescrever a nuvem; só juntar de novo (merge3) ou descartar as minhas
+  modal(`<div class="modal-head"><h3>Alterações ainda não salvas</h3></div>
   <div class="modal-body">
-    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Este restaurante foi <b>editado em outra sessão ou aparelho</b> depois que você abriu esta tela. Para não apagar o que a outra pessoa fez, não gravamos as suas mudanças automaticamente.</div></div>
-    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Escolha:</div>
+    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>juntar as duas versões</b> agora.</div></div>
+    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente juntar de novo em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece juntar o que ficou aqui.</div>
   </div>
   <div class="modal-foot">
     <button class="btn btn-ghost" onclick="conflitoRecarregar()">Descartar as minhas e recarregar</button>
-    <button class="btn btn-primary" onclick="conflitoSobrescrever()">Salvar as minhas (sobrescreve a outra)</button>
+    <button class="btn btn-primary" onclick="conflitoJuntar()">Tentar juntar de novo</button>
   </div>`,true);
 }
 function conflitoRecarregar(){bkpLimpar();location.reload();}
-async function conflitoSobrescrever(){
-  closeModal();CLOUD_CONFLICT=false;setSaveStatus('saving');
-  try{
-    const {data,error}=await sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id).select('atualizado_em').maybeSingle();
-    if(error||!data){setSaveStatus('error');scheduleRetry();return;}
-    CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);bkpLimpar();setSaveStatus('saved');
-  }catch(e){setSaveStatus('error');scheduleRetry();}
+function conflitoJuntar(){ // relê a nuvem e mescla de novo pelo cloudCommit (merge3); se ainda não der, o aviso volta
+  closeModal();CLOUD_CONFLICT=false;cloudFlush();
 }
 function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se for seguro (sem modal aberto nem input em foco)
   if(document.querySelector('#modalRoot .modal-overlay'))return;
