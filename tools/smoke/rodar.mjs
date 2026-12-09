@@ -8,6 +8,7 @@
 //   node tools/smoke/rodar.mjs --tempo=900      # tempo-limite por smoke, em segundos (padrão 600)
 //   node tools/smoke/rodar.mjs --paralelo=2     # quantos smokes ao mesmo tempo (padrão 1; mais que isso pode dar falso vermelho por lentidão)
 //   node tools/smoke/rodar.mjs --parte=2/4      # só a 2ª de 4 partes da lista (o CI divide a suíte em máquinas paralelas)
+//   node tools/smoke/rodar.mjs --conferir       # só a conferência de demo, sem build nem navegador (o .githooks/pre-push roda)
 //
 // A saída completa de cada smoke fica em tools/smoke/logs/<nome>.log. No fim, imprime
 //   smokes=N falharam=M -> lista
@@ -96,6 +97,13 @@ function rodar(arq) {
       ok({ arq, passou, motivo, seg, saida });
     });
   });
+}
+
+if (args.includes("--conferir")) {
+  const erros = await conferirDemo(lista);
+  erros.forEach((e) => console.log("  - " + e));
+  console.log(erros.length ? `conferência de demo: ${erros.length} goto sem dizer qual demo abre` : `conferência de demo: ok (${lista.length} smokes)`);
+  process.exit(erros.length ? 1 : 0);
 }
 
 await mkdir(LOGS, { recursive: true });
