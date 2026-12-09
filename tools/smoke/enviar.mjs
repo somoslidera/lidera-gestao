@@ -56,6 +56,14 @@ for (const [nome, ctxOpts] of [["390", { ...devices["iPhone 13"], viewport: { wi
     checa(await semLateral(pag), `${nome}/${tipo}: rolagem lateral`);
   }
 
+  // nenhum campo pode receber o login salvo do navegador (o Chrome colou a senha do site num teste em produção)
+  for (const tipo of ["api", "banco", "certificado", "outro"]) {
+    await pag.click(`.tipo[data-tipo="${tipo}"]`);
+    const ruins = await pag.evaluate(() => [...document.querySelectorAll("#campos input")].filter((i) => i.type !== "file" && i.type !== "checkbox")
+      .filter((i) => (i.type === "password" ? i.autocomplete !== "new-password" : !["off", "new-password"].includes(i.autocomplete))).map((i) => i.id || i.className));
+    checa(!ruins.length, `${nome}/${tipo}: campo aceita preenchimento automático do navegador: ${ruins.join(", ")}`);
+  }
+
   // API: obrigatório vazio avisa; secreto escondido e "ver" alterna
   await pag.click('.tipo[data-tipo="api"]');
   await pag.click("#enviar");
