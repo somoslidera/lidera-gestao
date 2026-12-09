@@ -7661,10 +7661,14 @@ function liqParcelas(dataBase,total,n,primeiroVenc,intervaloDias){n=Math.max(1,p
 function contasAbertas(de,ate){const comLanc=new Set((DB.lancamentos||[]).map(l=>l.fromConta).filter(Boolean));
   return (((DB.fin||{}).contasPagar)||[]).filter(x=>!x.pago&&x.vencimento&&x.vencimento>=de&&x.vencimento<=ate&&!comLanc.has(x.id)&&grupoTipo(x.grupo)!=='receita');}
 function contasAbertasMes(ym){return contasAbertas(ym+'-01',ym+'-31');}
-function dreLanc(ym){
+/* DRE de QUALQUER período (#316): a regra é uma só (dreLancDe). O mês continua por dreLanc(ym), igual ao de sempre; dia, semana,
+   trimestre, semestre e ano usam o intervalo (dreLancIntervalo) com a mesma competência, as mesmas taxas calculadas e as mesmas
+   contas em aberto. Só leitura: a soma dos meses de um trimestre ou ano bate com cada dreLanc mensal. */
+function dreLanc(ym){return dreLancDe(lancMes(ym),contasAbertasMes(ym));}
+function dreLancIntervalo(de,ate){return dreLancDe((DB.lancamentos||[]).filter(l=>l.data>=de&&l.data<=ate),contasAbertas(de,ate));}
+function dreLancDe(ls,abertas){
   const receita={},despesa={};let recTot=0,despTot=0;
-  const ls=lancMes(ym);
-  contasAbertasMes(ym).forEach(x=>{const g=x.grupo||'Despesas Gerais',sub=(x.sub||'(sem subcategoria)')+' · em aberto';despesa[g]=despesa[g]||{};despesa[g][sub]=(despesa[g][sub]||0)+(+x.valor||0);despTot+=(+x.valor||0);});
+  abertas.forEach(x=>{const g=x.grupo||'Despesas Gerais',sub=(x.sub||'(sem subcategoria)')+' · em aberto';despesa[g]=despesa[g]||{};despesa[g][sub]=(despesa[g][sub]||0)+(+x.valor||0);despTot+=(+x.valor||0);});
   ls.forEach(l=>{const tipo=grupoTipo(l.grupo),bag=tipo==='receita'?receita:despesa,sub=l.sub||'(sem subcategoria)';
     bag[l.grupo]=bag[l.grupo]||{};bag[l.grupo][sub]=(bag[l.grupo][sub]||0)+(l.valor||0);
     if(tipo==='receita')recTot+=l.valor||0;else despTot+=l.valor||0;});
@@ -7677,7 +7681,8 @@ function dreLanc(ym){
 /* CMV dividido em Cozinha (produção) × Bebidas e revenda (09/11/2026): compra de produto marcado como revenda,
    ou de produto/subcategoria "Bebidas". Só visualização dentro do centro CMV e no card "CMV real". */
 function dreEhBebida(l){const ins=l&&l.insumoId?DB.insumos[l.insumoId]:null;if(ins&&ins.revenda)return true;const s=lmNorm((ins&&(ins.sub||ins.cat))||l.sub||'');return /bebid/.test(s);}
-function dreCmvSplit(ym){let beb=0,coz=0;const add=l=>{if(!l||lmNorm(l.grupo)!=='cmv')return;const v=+l.valor||0;if(dreEhBebida(l))beb+=v;else coz+=v;};lancMes(ym).forEach(add);try{contasAbertasMes(ym).forEach(add);}catch(e){}return {bebidas:beb,cozinha:coz};}
+function dreCmvSplit(ym){return dreCmvSplitDe(lancMes(ym),(function(){try{return contasAbertasMes(ym);}catch(e){return [];}})());}
+function dreCmvSplitDe(ls,abertas){let beb=0,coz=0;const add=l=>{if(!l||lmNorm(l.grupo)!=='cmv')return;const v=+l.valor||0;if(dreEhBebida(l))beb+=v;else coz+=v;};ls.forEach(add);abertas.forEach(add);return {bebidas:beb,cozinha:coz};}
 /* DRE condensado na Estrutura de Referência PLL. É SÓ visualização: categorias e lançamentos não mudam.
    Cada grupo/subcategoria do plano de contas cai em um dos 7 centros, nesta ordem. */
 const DRE_CENTROS=[
@@ -7853,34 +7858,96 @@ function ahHTML(p,bom){if(p==null)return '<span class="ah ah-nd" data-ah="">—<
   const cor=z||!bom?'var(--soft)':(p*bom>0?'var(--green)':'var(--red)');
   return `<span class="ah" data-ah="${p.toFixed(4)}" style="color:${cor}">${sinal}${t}%</span>`;}
 function ahBtnHTML(){const on=ahOn();return `<div class="pill-filter ah-tog" role="group" aria-label="Análise horizontal"><button type="button" data-ah-btn class="${on?'on':''}" aria-pressed="${on}" onclick="ahToggle()" title="Mostra a variação (A.H. %) de cada período contra o anterior">A.H.</button></div>`;}
+/* ----- DRE por período (#316): mesmas visões do Fluxo ----- */
+/* Ver por Dia · Semana · Mês · Trimestre · Semestre · Ano, e Lista (um período, como sempre foi o do mês) ou Planilha (períodos lado a lado,
+   só no computador). Tudo sai do mesmo dreLancDe; o que muda é só o recorte. Visão, agrupamento e A.H. ficam no aparelho. */
+const DRE_MODOS=[['lista','Lista'],['planilha','Planilha']];
+const DRE_COLS={dia:14,semana:8,mes:6,tri:4,sem:4,ano:3};   // quantos períodos a planilha mostra, terminando no escolhido
+let dreRef='';   // data dentro do período escolhido (só vale para os agrupamentos que não são mês)
+function dreAgr(){let v='';try{v=localStorage.getItem('flow_dre_agr')||'';}catch(e){}return AGR_ROT[v]?v:'mes';}
+function dreSetAgr(v){if(!AGR_ROT[v])return;try{localStorage.setItem('flow_dre_agr',v);}catch(e){}viewDRE();}
+function dreModo(){if(ehMobile())return 'lista';let v='';try{v=localStorage.getItem('flow_dre_modo')||'';}catch(e){}return v==='planilha'?'planilha':'lista';}
+function dreSetModo(v){if(!DRE_MODOS.some(([k])=>k===v))return;try{localStorage.setItem('flow_dre_modo',v);}catch(e){}viewDRE();}
+function dreSetRef(iso){if(!iso)return;dreRef=iso;lancYM=iso.slice(0,7);viewDRE();}
+function drePerAtual(){const agr=dreAgr();return agrPeriodo(agr==='mes'||!dreRef?curYM()+'-01':dreRef,agr);}
+function dreDe(p){return p.agr==='mes'?dreLanc(p.ym):dreLancIntervalo(p.de,p.ate);}
+function dreCmvDe(p){return p.agr==='mes'?dreCmvSplit(p.ym):dreCmvSplitDe((DB.lancamentos||[]).filter(l=>l.data>=p.de&&l.data<=p.ate),(function(){try{return contasAbertas(p.de,p.ate);}catch(e){return [];}})());}
+function dreTemLanc(p){return p.agr==='mes'?lancMes(p.ym).length>0:(DB.lancamentos||[]).some(l=>l.data>=p.de&&l.data<=p.ate);}
+function drePickHTML(p){if(p.agr==='mes')return `<input type="month" class="input" style="max-width:170px" value="${p.ym}" onchange="dreSetRef(this.value+'-01')" aria-label="Mês">`;
+  if(p.agr==='dia'||p.agr==='semana')return `<input type="date" class="input" style="max-width:170px" value="${p.de}" onchange="dreSetRef(this.value)" aria-label="${p.agr==='dia'?'Dia':'Semana que contém o dia'}">`;
+  const ds=(DB.lancamentos||[]).map(l=>l.data).filter(Boolean).sort();const ini=ds.length?ds[0]:hojeISO();let q=agrPeriodo(ini<p.de?ini:p.de,p.agr);const lim=agrPeriodo(hojeISO()>p.ate?hojeISO():p.ate,p.agr).k;
+  const ops=[];for(let i=0;i<60;i++){ops.push(q);if(q.k===lim)break;q=agrProximo(q);}
+  return `<select class="input" style="max-width:170px" onchange="dreSetRef(this.value)" aria-label="${AGR_ROT[p.agr]}">${ops.map(o=>`<option value="${o.de}"${o.k===p.k?' selected':''}>${esc(o.rot)}</option>`).join('')}</select>`;}
+function dreCabHTML(per,modo){const mob=ehMobile(),rot=per.agr==='mes'?ymLabel(per.ym):per.rot;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap">
+    <div style="font-size:13px;color:var(--muted)">${modo==='planilha'?'Até':'Período'}: <b style="color:var(--ink);text-transform:capitalize">${esc(rot)}</b> · alimentado pelos <b>Lançamentos</b> do Financeiro</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ahBtnHTML()}${drePickHTML(per)}</div></div>
+  <div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter dre-agr" role="group" aria-label="Ver o DRE por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-dreagr="${k}" class="${per.agr===k?'on':''}" aria-pressed="${per.agr===k}" onclick="dreSetAgr('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter dre-modo" role="group" aria-label="Mostrar o DRE em">${DRE_MODOS.map(([k,l])=>`<button type="button" data-drem="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="dreSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
+  <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${({dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'})[per.agr]}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()?' · com A.H. % contra o período anterior':''}</div>`;}
+function drePlanilha(){
+  const per=drePerAtual(),agr=per.agr;const r2=v=>+(+v||0).toFixed(2);
+  let ps=[per];for(let i=1;i<DRE_COLS[agr];i++)ps.unshift(agrAnterior(ps[0]));
+  let D=ps.map(p=>({p,d:dreDe(p)}));D.forEach(x=>{x.tem=Object.keys(x.d.receita).length>0||Object.keys(x.d.despesa).length>0;});
+  let i0=0;while(i0<D.length-1&&!D[i0].tem)i0++;D=D.slice(i0);
+  const dow=['dom','seg','ter','qua','qui','sex','sáb'];
+  const cols=D.map(x=>{const p=x.p;let cab=esc(p.rot);
+    if(agr==='dia')cab=`<span class="fxp-sem">${dow[new Date(p.de+'T12:00:00').getDay()]}</span>${fmtDataBR(p.de).slice(0,5)}`;
+    else if(agr==='semana')cab=`${fmtDataBR(p.de).slice(0,5)}<br>a ${fmtDataBR(p.ate).slice(0,5)}`;
+    return {k:p.k,cab,tit:p.rot};});
+  const mapa=f=>Object.fromEntries(D.map(x=>[x.p.k,r2(f(x))]));
+  const soma=o=>r2(Object.values(o).reduce((a,b)=>a+b,0));
+  const L=[];
+  const vRec=mapa(x=>x.d.recTot);
+  L.push({l:'rec',nome:'Receita bruta',v:vRec,tot:soma(vRec),cls:'fxp-tipo fxp-ent',k:'dre|rec',bom:1});
+  const subsRec={};D.forEach(x=>Object.keys(x.d.receita).forEach(g=>Object.keys(x.d.receita[g]).forEach(sb=>{subsRec[g+'\u0001'+sb]=[g,sb];})));
+  Object.keys(subsRec).sort((a,b)=>subsRec[a][1].localeCompare(subsRec[b][1],'pt-BR')).forEach(key=>{const [g,sb]=subsRec[key];const m=mapa(x=>(x.d.receita[g]||{})[sb]||0);
+    L.push({l:'rec-s',nome:sb,v:m,tot:soma(m),cls:'fxp-sub',pai:'dre|rec',bom:1});});
+  const CD=D.map(x=>dreCentros(x.d));const ids=reguaCentros().map(c=>c.id);
+  ids.forEach(id=>{const cs=CD.map(a=>a.find(c=>c.id===id));const nome=cs[0].nome;
+    const pos=Object.fromEntries(D.map((x,i)=>[x.p.k,r2(cs[i].total)]));const neg=Object.fromEntries(Object.entries(pos).map(([k,v])=>[k,v?-v:0]));
+    L.push({l:'cen',nome,v:neg,a:pos,tot:-soma(pos),cls:'fxp-tipo fxp-sai',k:'dre|c|'+id,bom:-1});
+    const its={};cs.forEach(c=>c.itens.forEach(it=>{its[it.g+'\u0001'+it.s]=[it.g,it.s];}));
+    Object.keys(its).sort((a,b)=>its[a][1].localeCompare(its[b][1],'pt-BR')).forEach(key=>{const [g,sb]=its[key];
+      const ps2=Object.fromEntries(D.map((x,i)=>[x.p.k,r2((cs[i].itens.find(it=>it.g===g&&it.s===sb)||{v:0}).v)]));
+      const ng=Object.fromEntries(Object.entries(ps2).map(([k,v])=>[k,v?-v:0]));
+      L.push({l:'cen-s',nome:g+' › '+sb,v:ng,a:ps2,tot:-soma(ps2),cls:'fxp-sub',pai:'dre|c|'+id,bom:-1});});});
+  const vLuc=mapa(x=>x.d.resultado);
+  L.push({l:'lucro',nome:'(=) Lucro líquido',v:vLuc,tot:soma(vLuc),cls:'fxp-saldo fxp-sep',sinal:1,bom:1});
+  const totRec=soma(vRec);
+  const mg=Object.fromEntries(D.map(x=>[x.p.k,x.d.recTot?r2(x.d.resultado/x.d.recTot*100):null]));
+  L.push({l:'margem',nome:'Margem líquida (% da receita)',v:mg,tot:totRec?r2(soma(vLuc)/totRec*100):null,cls:'fxp-saldo fxp-fim',fmt:'pct',semAh:true});
+  const vazio=!D.some(x=>x.tem);
+  $('#view').innerHTML=dreCabHTML(per,'planilha')+(vazio?`<div class="card card-pad">${emptyState('Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`
+    :`<div class="card card-pad" style="max-width:none"><div class="section-head"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Cada período com as mesmas regras do DRE mensal: competência, taxas de recebimento calculadas e centros da referência PLL. Despesas em negativo.</div></div></div>${plTabelaHTML(cols,L,{visao:agr,rotNm:'Valores em R$'})}</div>`);
+  if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
+}
 function viewDRE(){
-  const ym=curYM(), d=dreLanc(ym), rec=d.recTot;
+  if(dreModo()==='planilha'){drePlanilha();return;}
+  const per=drePerAtual(), ym=per.ym, d=dreDe(per), rec=d.recTot;
   const pct=v=>rec?v/rec*100:0;
   const pctTxt=v=>rec?fmtPct(v/rec*100):'—'; // sem receita lançada, % sobre receita não faz sentido
   const cmvRS=Object.values(d.despesa['CMV']||{}).reduce((a,b)=>a+b,0);
   const cmvPct=pct(cmvRS), alvo=DB.cmvAlvo||30;
   const cmvCls=cmvClasse(cmvPct);const cmvStatus=cmvCls==='excelente'?['CMV excelente','var(--green)']:cmvCls==='atencao'?['dentro do aceitável','var(--amber)']:['acima da meta','var(--red)'];
-  const centros=dreCentros(d);const cs2=dreCmvSplit(ym);
+  const centros=dreCentros(d);const cs2=dreCmvDe(per);
   const mob=ehMobile();   // no celular a referência vai embaixo do nome (3 colunas); no desktop tem coluna própria
   const recGrupos=Object.keys(d.receita);
   const lucro=d.resultado;
   const barC=v=>v>=15?'var(--green)':v>=0?'var(--amber)':'var(--red)';
-  const temLanc=lancMes(ym).length>0;
-  // A.H. % (#316): o mês anterior lido do mesmo dreLanc; sem lançamento nele, tudo vira "—"
-  const ah=ahOn(),ymA=ymMinus1(ym),dp=ah?dreLanc(ymA):null,dpOk=!!(dp&&(dp.recTot||dp.despTot));
+  const temLanc=dreTemLanc(per);
+  // A.H. % (#316): o período anterior da mesma visão, lido do mesmo dreLancDe; sem lançamento nele, tudo vira "—"
+  const ah=ahOn(),perA=agrAnterior(per),dp=ah?dreDe(perA):null,dpOk=!!(dp&&(dp.recTot||dp.despTot));
   const aRec=dpOk?dp.recTot:null,aLucro=dpOk?dp.resultado:null;
   const aRecSub=(g,s)=>dpOk&&dp.receita[g]&&dp.receita[g][s]!=null?dp.receita[g][s]:null;
   const aCentro={},aItem={};if(dpOk){dreCentros(dp).forEach(c=>{aCentro[c.id]=c.total;c.itens.forEach(x=>{aItem[x.g+'\u0001'+x.s]=x.v;});});}
-  const aCs2=dpOk?dreCmvSplit(ymA):{cozinha:null,bebidas:null};
-  const tdAH=(a,b,bom)=>ah?`<td class="num ah-c" title="contra ${esc(ymLabel(ymA))}">${ahHTML(ahPct(a,b),bom)}</td>`:'';
+  const aCs2=dpOk?dreCmvDe(perA):{cozinha:null,bebidas:null};
+  const tdAH=(a,b,bom)=>ah?`<td class="num ah-c" title="contra ${esc(perA.agr==='mes'?ymLabel(perA.ym):perA.rot)}">${ahHTML(ahPct(a,b),bom)}</td>`:'';
   const nCol=(mob?3:4)+(ah?1:0);
   $('#view').innerHTML=`
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
-    <div style="font-size:13px;color:var(--muted)">Período: <b style="color:var(--ink);text-transform:capitalize">${ymLabel(ym)}</b> · alimentado pelos <b>Lançamentos</b> do Financeiro</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ahBtnHTML()}<input type="month" class="input" style="max-width:170px" value="${ym}" onchange="lancYM=this.value;viewDRE()"></div></div>
-  ${!temLanc?`<div class="card card-pad">${emptyState('Sem lançamentos neste mês','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`:`
+  ${dreCabHTML(per,'lista')}
+  ${!temLanc?`<div class="card card-pad">${emptyState(per.agr==='mes'?'Sem lançamentos neste mês':'Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`:`
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
-    <div class="card"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real do mês, receitas e despesas lançadas</div></div>
+    <div class="card"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real ${per.agr==='mes'?'do mês':'do período'}, receitas e despesas lançadas</div></div>
       <table class="dre-table${ah?' dre-ah':''}"><tbody>
         <tr style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td>${ah?'<td class="num ah-c" style="padding:4px 6px;white-space:nowrap" title="Variação contra o mês anterior">A.H. %</td>':''}<td class="num" style="padding:4px 13px">% receita</td>${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
         ${(function(){const colR=dreCollapsed.has('__rec__');return `<tr class="grp" onclick="dreToggle('__rec__')" style="cursor:pointer"><td><span style="display:inline-block;width:12px;color:var(--muted)">${colR?'▸':'▾'}</span> Receita Bruta</td><td class="num">${fmtBRL(rec)}</td>${tdAH(rec,aRec,1)}<td class="num" style="color:var(--soft)">${rec?'100%':'—'}</td>${mob?'':'<td></td>'}</tr>`
@@ -9101,12 +9168,25 @@ function fluxoSetJanela(n){fluxoJanela=parseInt(n)||90;viewFinanceiro();}
 /* visão Dia · Semana · Mês (#51): só muda o agrupamento da tabela, nunca o cálculo. Lembrada no aparelho (flow_fluxo_visao);
    sem escolha, o computador abre em Dia (como antes) e o celular já abre por semana. Semana de segunda a domingo,
    a mesma do atalho "Esta semana" do período do Financeiro (finAtalho). */
-const FLUXO_VISOES=[['dia','Dia'],['semana','Semana'],['mes','Mês']];
+const FLUXO_VISOES=[['dia','Dia'],['semana','Semana'],['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano']];
 const FLUXO_ABERTOS=new Set();
 function fluxoVisao(){let v='';try{v=localStorage.getItem('flow_fluxo_visao')||'';}catch(e){}return FLUXO_VISOES.some(([k])=>k===v)?v:(ehMobile()?'semana':'dia');}
 function fluxoSetVisao(v){if(!FLUXO_VISOES.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_visao',v);}catch(e){}viewFinanceiro();}
 function fluxoSemIni(iso){const d=new Date(iso+'T12:00:00');return diasSoma(iso,-((d.getDay()+6)%7));}
-function fluxoGrupo(iso,visao){if(visao==='mes'){const ym=iso.slice(0,7),n=mesNomeYM(ym);return {k:'m'+ym,rot:n.charAt(0).toUpperCase()+n.slice(1)};}
+/* período do agrupamento (#316), o mesmo no Fluxo e no DRE: dia, semana (segunda a domingo), mês, trimestre, semestre e ano.
+   Devolve a chave, o rótulo e os limites (de, ate); o dia anterior ao "de" cai sempre no período anterior. */
+function agrPeriodo(iso,agr){const y=+iso.slice(0,4),m=+iso.slice(5,7),f2=n=>String(n).padStart(2,'0');
+  const ult=(yy,mm)=>new Date(yy,mm,0).getDate();
+  if(agr==='dia')return {agr,k:'d'+iso,rot:fmtDataBR(iso),de:iso,ate:iso};
+  if(agr==='semana'){const ini=fluxoSemIni(iso),fim=diasSoma(ini,6);return {agr,k:'s'+ini,rot:fmtDataBR(ini).slice(0,5)+' a '+fmtDataBR(fim).slice(0,5),de:ini,ate:fim};}
+  if(agr==='tri'){const q=Math.floor((m-1)/3),m0=q*3+1,m1=q*3+3;return {agr,k:'t'+y+'-'+(q+1),rot:(q+1)+'º tri/'+y,de:y+'-'+f2(m0)+'-01',ate:y+'-'+f2(m1)+'-'+f2(ult(y,m1))};}
+  if(agr==='sem'){const h=m<=6?0:1,m0=h*6+1,m1=h*6+6;return {agr,k:'h'+y+'-'+(h+1),rot:(h+1)+'º sem/'+y,de:y+'-'+f2(m0)+'-01',ate:y+'-'+f2(m1)+'-'+f2(ult(y,m1))};}
+  if(agr==='ano')return {agr,k:'a'+y,rot:''+y,de:y+'-01-01',ate:y+'-12-31'};
+  const ym=iso.slice(0,7),n=mesNomeYM(ym);return {agr:'mes',k:'m'+ym,rot:n.charAt(0).toUpperCase()+n.slice(1),de:ym+'-01',ate:ym+'-'+f2(ult(y,m)),ym};}
+function agrAnterior(p){return agrPeriodo(diasSoma(p.de,-1),p.agr);}
+function agrProximo(p){return agrPeriodo(diasSoma(p.ate,1),p.agr);}
+const AGR_ROT={dia:'Dia',semana:'Semana',mes:'Mês',tri:'Trimestre',sem:'Semestre',ano:'Ano'};
+function fluxoGrupo(iso,visao){if(visao==='mes'||visao==='tri'||visao==='sem'||visao==='ano'){const p=agrPeriodo(iso,visao);return {k:p.k,rot:p.rot};}
   const ini=fluxoSemIni(iso),fim=diasSoma(ini,6);return {k:'s'+ini,rot:fmtDataBR(ini).slice(0,5)+' a '+fmtDataBR(fim)};}
 function fluxoGrpToggle(btn){const tr=btn.closest('tr'),det=tr&&tr.nextElementSibling;if(!det)return;const on=!det.classList.contains('on');
   det.classList.toggle('on',on);btn.setAttribute('aria-expanded',on?'true':'false');
@@ -9123,6 +9203,19 @@ function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');const on=!FLUXO_P
   document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(tr=>{if(tr.getAttribute('data-k')===k)tr.classList.toggle('on',on);});
   document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});}
 const FXP_POR_FOLHA=8;   // na impressão, a planilha sai em blocos de 8 períodos, cada um repetindo a coluna de nomes
+/* tabela em planilha compartilhada (#316): Fluxo e DRE desenham pelo mesmo código. cols = [{k,cab,tit}], L = linhas
+   {l,nome,v:{k:valor},tot,cls,k?,pai?,sinal?,bom?,a?:{k:valor para a A.H.},fmt?}. o={visao,rotNm,total} */
+function plTabelaHTML(cols,L,o){const visao=o.visao;
+  const num=(v,ln)=>{if(v==null||v==='')return '<span class="fxp-zero">—</span>';if(ln.fmt==='pct')return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtPct(v)}</span>`;if(ln.sinal)return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtN(v,2)}</span>`;return v?fmtN(v,2):'<span class="fxp-zero">—</span>';};
+  const ah=ahOn();   // A.H. % (#316): ao lado de cada período, contra a coluna anterior da planilha (a 1ª não tem anterior: "—")
+  const ahCel=(ln,c)=>{if(ln.semAh)return '<td class="num fxp-ah"></td>';const i=cols.indexOf(c);return `<td class="num fxp-ah" data-fxp-ahc="${c.k}">${ahHTML(i>0?ahPct((ln.a||ln.v)[c.k],(ln.a||ln.v)[cols[i-1].k]):null,ln.bom)}</td>`;};
+  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"${ah?' data-fxp-ah="1"':''}><thead><tr><th class="fxp-nm">${o.rotNm||'Valores em R$'}</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>${ah?'<th class="num fxp-ah" title="Variação contra o período anterior">A.H. %</th>':''}`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
+    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
+      const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
+      return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>${ah?ahCel(ln,c):''}`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
+  const porFolha=ah?5:FXP_POR_FOLHA,blocos=[];for(let i=0;i<cols.length;i+=porFolha)blocos.push(cols.slice(i,i+porFolha));
+  return `<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
+    <div class="print-only fxp-pr">${blocos.map((b,i)=>tabela(b,i===blocos.length-1,false)).join('')}</div>`;}
 function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   if(!movs.length)return `<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`;
   const cols=[],porK={},arv={ent:{},sai:{}};
@@ -9150,16 +9243,7 @@ function fluxoPlanilhaHTML(movs,accs,acc0,visao){
       ordPt(Object.keys(G.subs)).forEach(sn=>L.push({l:t+'-s',nome:sn,v:mapa(c=>G.subs[sn][c.k]||0),tot:soma(G.subs[sn]),cls:'fxp-sub',pai:k,bom:t==='ent'?1:-1}));});}
   L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1,bom:1});
   L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1,bom:1});
-  const num=(v,ln)=>{if(ln.sinal)return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtN(v,2)}</span>`;return v?fmtN(v,2):'<span class="fxp-zero">—</span>';};
-  const ah=ahOn();   // A.H. % (#316): ao lado de cada período, contra a coluna anterior da planilha (a 1ª não tem anterior: "—")
-  const ahCel=(ln,c)=>{const i=cols.indexOf(c);return `<td class="num fxp-ah" data-fxp-ahc="${c.k}">${ahHTML(i>0?ahPct(ln.v[c.k],ln.v[cols[i-1].k]):null,ln.bom)}</td>`;};
-  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"${ah?' data-fxp-ah="1"':''}><thead><tr><th class="fxp-nm">Valores em R$</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>${ah?'<th class="num fxp-ah" title="Variação contra o período anterior">A.H. %</th>':''}`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
-    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
-      const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
-      return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>${ah?ahCel(ln,c):''}`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
-  const porFolha=ah?5:FXP_POR_FOLHA,blocos=[];for(let i=0;i<cols.length;i+=porFolha)blocos.push(cols.slice(i,i+porFolha));
-  return `<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
-    <div class="print-only fxp-pr">${blocos.map((b,i)=>tabela(b,i===blocos.length-1,false)).join('')}</div>`;}
+  return plTabelaHTML(cols,L,{visao});}
 function finFluxo(){
   const hoje=hojeISO();const rng=finRangeAtivo();const ate=rng?finAte:diasSoma(hoje,fluxoJanela);
   const abertura=saldoContas();
@@ -9245,7 +9329,7 @@ function finFluxo(){
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>${ahOnG?'<td></td>':''}
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
   const ah1=ahOn()&&visao!=='dia';   // na lista por dia não há período para comparar
-  const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês'}[visao];
+  const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'}[visao];
   const modo=fluxoModo();
   const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}${(modo==='planilha'||visao!=='dia')?`<span class="fx-rot fxp-rot no-print">Análise</span>${ahBtnHTML()}`:''}</div>
     <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()&&(modo==='planilha'||visao!=='dia')?' · com A.H. % contra o período anterior':''}</div>`;
@@ -9273,7 +9357,7 @@ function finFluxo(){
     ${barra}
     ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
-      ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${visao==='mes'?'Mês':'Semana'}</th><th class="num">Entradas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saídas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo do período</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo acumulado</th></tr></thead>
+      ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${AGR_ROT[visao]||'Período'}</th><th class="num">Entradas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saídas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo do período</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo acumulado</th></tr></thead>
     <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
     :ehMobile()
       ?(cards||`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
