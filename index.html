@@ -8335,7 +8335,8 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
 function lmParcelasCel(r,i){const n=(r.parcelasLista&&r.parcelasLista.length)||0;
   const txt=n>1?(n+'x'):(n===1?'1x':'à vista');
   const prim=n?fmtDataBR(r.parcelasLista[0].data):'';
-  return `<button class="btn btn-ghost btn-sm" title="${n?('Vencimentos: '+r.parcelasLista.map(x=>fmtDataBR(x.data)+' '+fmtBRL(x.valor)+(liqExtras(x)?' (cobrança '+fmtBRL(liqCobr(x))+')':'')).join(' · ')):'Clique para parcelar e definir os vencimentos'}" onclick="lmParcelasModal(${i})" style="min-width:0;padding:6px 6px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${n>1?'color:var(--navy);border-color:var(--navy)':'color:var(--soft)'}">${txt}${n>1?'<br><span style="font-size:9.5px;color:var(--soft)">1ª '+prim+'</span>':''}</button>`;}
+  const sd=n?r.parcelasLista.filter(x=>!x.data).length:0;   // parcela sem vencimento (#279): o chip avisa em vermelho
+  return `<button class="btn btn-ghost btn-sm${sd?' lm-parc-semdata':''}" title="${sd?sd+' parcela(s) sem data de vencimento. Clique para informar. ':''}${n?('Vencimentos: '+r.parcelasLista.map(x=>(x.data?fmtDataBR(x.data):'sem data')+' '+fmtBRL(x.valor)+(liqExtras(x)?' (cobrança '+fmtBRL(liqCobr(x))+')':'')).join(' · ')):'Clique para parcelar e definir os vencimentos'}" onclick="lmParcelasModal(${i})" style="min-width:0;padding:6px 6px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${sd?'color:var(--red);border-color:var(--red);font-weight:700':n>1?'color:var(--navy);border-color:var(--navy)':'color:var(--soft)'}">${txt}${sd?`<br><span style="font-size:9.5px;color:var(--red)">⚠ ${sd} sem data</span>`:n>1?'<br><span style="font-size:9.5px;color:var(--soft)">1ª '+prim+'</span>':''}</button>`;}
 /* Parcelamento da NOTA inteira: linha virtual (i=-1) com o total; ao concluir, cada item recebe a sua fatia de cada parcela
    (mesmas datas), e o Contas a Pagar agrupa por NF + fornecedor + vencimento, mostrando a nota inteira. */
 let lmNotaRow=null;
@@ -8826,11 +8827,25 @@ function finFormasInner(){return `<div style="max-width:520px">
     <div style="display:flex;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:14px"><input class="input" id="fp_novo" placeholder="Nova forma (ex.: Pix Loja)" onkeydown="if(event.key==='Enter')addForma()"><button class="btn btn-primary btn-sm" style="flex:0 0 auto" onclick="addForma()">${icoPlus} Adicionar</button></div>
   </div>`;}
 function elSubRefresh(){const g=$('#el_grupo'),s=$('#el_sub');if(!g||!s)return;const c=DB.categorias[g.value];s.innerHTML=ordPt(c?c.subs:[]).map(x=>`<option>${esc(x)}</option>`).join('');}
+/* Parcela sem vencimento (#279): atalho para onde a data se informa. A data das parcelas fica na janela da nota (Parcelas),
+   não na "Editar lançamento". Sem permissão de nota (ou sem número de nota para agrupar), leva até a nota em Lançamentos. */
+function semDataDe(l){return ((l&&l.liquidacoes)||[]).filter(x=>x&&!x.data&&!x.pago).length;}
+function semDataPodeNota(l){return !!(l&&podeFinNota()&&nfKey(l.nfe));}
+function semDataBtn(l,rot){return `<button class="btn btn-primary btn-sm sd-informar" onclick="semDataAbrir('${esc(l.id)}')">${esc(rot||(semDataPodeNota(l)?'Informar vencimento':'Ver a nota'))}</button>`;}
+function semDataAbrir(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!l)return;
+  if(!semDataPodeNota(l))return liqIrParaNota(id);
+  closeModal();editNota(id);
+  // abre direto as Parcelas da linha que está sem data (a do lançamento clicado, senão a primeira com parcela sem data)
+  const ix=(lancDraft||[]).findIndex(r=>r&&r._id===id&&(r.parcelasLista||[]).some(x=>!x.data));
+  const i=ix>=0?ix:(lancDraft||[]).findIndex(r=>r&&(r.parcelasLista||[]).some(x=>!x.data));
+  if(i>=0)lmParcelasModal(i);
+  toast('Informe a data da parcela sem vencimento, clique em Concluir e depois em Salvar alterações.',7000);}
 function editLancamento(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!l)return;if(ehNotaGratis(l))return editNota(id);   // bonificação e troca se editam na janela da nota
   const grupos=ordPt(Object.keys(DB.categorias));
   modal(`<div class="modal-head"><h3>Editar lançamento</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
     ${l.fromConta?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>Este lançamento veio de uma <b>Conta a Pagar/Receber</b>. Editar aqui altera só o lançamento; o ideal é ajustar na conta de origem.</div></div>`:''}
+    ${semDataDe(l)?`<div class="alert alert-amber el-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div>Este lançamento tem <b>${semDataDe(l)} parcela(s) sem data de vencimento</b>. A data das parcelas não se informa nesta janela: ela fica na nota. <div style="margin-top:8px">${semDataBtn(l)}</div></div></div>`:''}
     ${(()=>{const it=nfKey(l.nfe)?notaItens(l.nfe,l.fornecedor):[];if(!it.length)return '';const tot=it.reduce((s,x)=>s+(x.valor||0),0);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px">
         <div style="font-size:12.5px"><b>NF ${esc(l.nfe)}</b> · ${it.length} ${it.length===1?'item':'itens'} · ${fmtBRL(tot)}<div style="color:var(--soft);font-size:11.5px">Aqui você edita só este item.</div></div>
@@ -9062,7 +9077,7 @@ function finFluxo(){
     const novoDia=x.data!==diaAnt; diaAnt=x.data;
     return `<tr${prev?' style="background:var(--bg)"':''}>
       <td style="white-space:nowrap;vertical-align:top;padding-top:11px">${novoDia?fmtDataBR(x.data):'<span style="color:var(--soft)">·</span>'}
-        ${x.semData?'<div class="fx-semdata" style="font-size:10px;color:var(--red);font-weight:700" title="Esta parcela está sem data de vencimento. Abra a nota e informe a data.">⚠ sem data</div>':atras?'<div style="font-size:10px;color:var(--red);font-weight:700">⚠ vencida</div>':(prev&&novoDia?'<div style="font-size:10px;color:var(--soft)">previsto</div>':'')}</td>
+        ${x.semData?`<div class="fx-semdata" style="font-size:10px;color:var(--red);font-weight:700"><a href="#" onclick="semDataAbrir('${esc(x.lanc.id)}');return false" style="color:inherit" title="Esta parcela está sem data de vencimento. Clique para informar a data na nota.">⚠ sem data · informar</a></div>`:atras?'<div style="font-size:10px;color:var(--red);font-weight:700">⚠ vencida</div>':(prev&&novoDia?'<div style="font-size:10px;color:var(--soft)">previsto</div>':'')}</td>
       <td style="min-width:180px">
         <div style="font-size:13px;font-weight:500">${esc(l.descricao||'(sem descrição)')}</div>
         ${info?`<div style="font-size:11px;color:var(--soft);margin-top:2px">${info}</div>`:''}</td>
@@ -9079,7 +9094,7 @@ function finFluxo(){
     const info=[l.grupo?esc(l.grupo)+(l.sub?' · '+esc(l.sub):''):'',l.fornecedor?esc(l.fornecedor):'',l.nfe?'NF '+esc(l.nfe):'',nParc>1?('parcela '+(x.idx+1)+'/'+nParc):''].filter(Boolean).join(' · ');
     return `<div style="border:1px solid ${atras||x.semData?'var(--red)':'var(--line)'};border-radius:12px;padding:11px 12px;margin-bottom:8px;${prev?'background:var(--bg)':''}">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-        <div style="font-size:12px;color:${atras||x.semData?'var(--red)':'var(--soft)'};font-weight:${atras||x.semData?'700':'500'}">${x.semData?'<span class="fx-semdata">⚠ sem data de vencimento</span> · ':atras?'⚠ vencida · ':(prev?'previsto · ':'')}${fmtDataBR(x.data)}</div>
+        <div style="font-size:12px;color:${atras||x.semData?'var(--red)':'var(--soft)'};font-weight:${atras||x.semData?'700':'500'}">${x.semData?`<a href="#" class="fx-semdata" onclick="semDataAbrir('${esc(x.lanc.id)}');return false" style="color:inherit">⚠ sem data de vencimento · informar</a> · `:atras?'⚠ vencida · ':(prev?'previsto · ':'')}${fmtDataBR(x.data)}</div>
         <div style="font-size:15px;font-weight:700;color:${rec?'var(--green)':'var(--red)'}">${rec?'+':'−'} ${fmtBRL(x.valor)}</div></div>
       <div style="font-size:14px;font-weight:600;margin-top:3px">${esc(l.descricao||'(sem descrição)')}</div>
       ${info?`<div style="font-size:11.5px;color:var(--soft);margin-top:2px">${info}</div>`:''}
@@ -9138,7 +9153,7 @@ function finFluxo(){
     ${finFiltroBarHTML()}
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
-    ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Abra a nota em Lançamentos, informe o vencimento de cada parcela e salve.</div></div>`:''}
+    ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Informe o vencimento de cada parcela na nota e salve.${(()=>{const ls=[...new Map(semData.map(x=>[x.lanc.id,x.lanc])).values()];return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ls.slice(0,3).map(l=>semDataBtn(l,ls.length>1?(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+' · '+liqNome(l):'')).join('')}</div>${ls.length>3?`<div style="margin-top:6px">E mais ${ls.length-3}: use o selo "sem data" de cada linha.</div>`:''}`;})()}</div></div>`:''}
     ${barra}
     ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
