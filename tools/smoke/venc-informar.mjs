@@ -1,10 +1,12 @@
 // Atalho "Informar vencimento" para a parcela sem data (#279), contra o restaurante fictício do preview (_site/, sem banco):
-//  - Fluxo de Caixa: o aviso do topo tem o botão "Informar vencimento", que abre a janela "Editar nota" (onde ficam as Parcelas);
-//  - o selo "sem data" da linha também abre a nota;
+//  - o atalho abre a nota já na janela "Parcelamento" (onde a data se informa);
+//  - o selo "sem data" da linha do Fluxo abre o mesmo; ao sair das Parcelas sem informar, a nota mostra o chip vermelho
+//    "⚠ 1 sem data" e salvar continua barrado (#295);
 //  - Lançamentos → lápis ("Editar lançamento"): essa janela não tem as parcelas, então mostra o aviso com o mesmo botão;
 //    lançamento sem parcela sem data não mostra o aviso;
-//  - sem permissão de nota (fin_nota), o botão vira "Ver a nota" e leva a Lançamentos, sem abrir a janela de edição;
-//  - salvar a nota pela janela certa continua barrado enquanto falta a data (#295).
+//  - sem permissão de nota (fin_nota), o botão vira "Ver a nota" e leva a Lançamentos, sem abrir a edição;
+//  - caminho completo: botão do aviso → informar a data → Concluir → Salvar alterações → a parcela fica com a data
+//    e o aviso some do Fluxo.
 // Sem erro de JS e sem chamada ao banco. 1280 e 390 px. Print em prints/venc-informar-390.png.
 //
 //   python3 ../preview_build.py && node venc-informar.mjs
@@ -34,10 +36,11 @@ const falhas = [];
 const nav = await chromium.launch();
 await mkdir(PRINTS, { recursive: true });
 const checa = (cond, msg) => { if (!cond) falhas.push(msg); };
-const titulo = (pag) => pag.evaluate(() => ((document.querySelector(".modal-head h3") || {}).textContent || "").trim());
+const titulo = (pag) => pag.evaluate(() => { const hs = [...document.querySelectorAll(".modal-head h3")]; return hs.length ? hs[hs.length - 1].textContent.trim() : ""; });
+const parcelas = (pag) => pag.evaluate(() => JSON.stringify(DB.lancamentos.find((y) => y.id === "mock-sd-1").liquidacoes.map((q) => q.data || "")));
 
 async function abrirFluxo(pag) {
-  await pag.evaluate(() => { closeModal(); finTab = "fluxo"; go("financeiro"); });
+  await pag.evaluate(() => { closeModal(); closeModal(); finTab = "fluxo"; go("financeiro"); });
   await pag.waitForTimeout(300);
   await pag.evaluate(() => { const h = hojeISO(); finDe = diasSoma(h, -30); finAte = diasSoma(h, 30); viewFinanceiro(); fluxoSetVisao("dia"); });
   await pag.waitForTimeout(400);
@@ -53,7 +56,46 @@ async function rodar(largura) {
   await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForTimeout(2500);
 
-  // 1. Fluxo: botão do aviso abre a nota
+  // 1. Selo da linha → Parcelamento; sair sem informar → nota com chip vermelho e salvar barrado
+  await abrirFluxo(pag);
+  const selo = pag.locator(mob ? "a.fx-semdata" : ".fx-semdata a");
+  checa(await selo.count() === 1, `${largura}: o selo "sem data" devia ser um link (achei ${await selo.count()})`);
+  if (await selo.count()) {
+    await selo.first().scrollIntoViewIfNeeded(); await selo.first().click(); await pag.waitForTimeout(500);
+    checa(await titulo(pag) === "Parcelamento", `${largura}: o selo devia abrir as Parcelas da nota (abriu "${await titulo(pag)}")`);
+    await pag.keyboard.press("Escape"); await pag.waitForTimeout(400);
+    checa(/^Editar nota/.test(await titulo(pag)), `${largura}: ao sair das Parcelas devia voltar à "Editar nota" (está em "${await titulo(pag)}")`);
+    const chip = pag.locator(".lm-parc-semdata");
+    checa(await chip.count() >= 1 && /1 sem data/.test(await chip.first().innerText()), `${largura}: a nota devia mostrar o chip vermelho "⚠ 1 sem data"`);
+    const antes = await parcelas(pag);
+    await pag.locator(".modal-foot .btn-primary").last().click(); await pag.waitForTimeout(500);
+    checa(antes === await parcelas(pag) && /^Editar nota/.test(await titulo(pag)), `${largura}: salvar a nota sem a data devia continuar barrado`);
+  }
+
+  // 2. Lápis ("Editar lançamento"): aviso com o botão, que abre as Parcelas
+  await pag.evaluate(() => { closeModal(); closeModal(); editLancamento("mock-sd-1"); }); await pag.waitForTimeout(400);
+  checa(await titulo(pag) === "Editar lançamento", `${largura}: o lápis devia abrir "Editar lançamento"`);
+  const avisoEl = pag.locator(".el-semdata-aviso");
+  checa(await avisoEl.count() === 1, `${largura}: falta o aviso de parcela sem data na janela do lápis`);
+  if (await avisoEl.count()) {
+    await avisoEl.locator(".sd-informar").click(); await pag.waitForTimeout(500);
+    checa(await titulo(pag) === "Parcelamento", `${largura}: o botão do lápis devia abrir as Parcelas (abriu "${await titulo(pag)}")`);
+  }
+  const outro = await pag.evaluate(() => { closeModal(); closeModal(); const l = DB.lancamentos.find((y) => y.id !== "mock-sd-1" && !ehNotaGratis(y) && !semDataDe(y)); editLancamento(l.id); return !!document.querySelector(".el-semdata-aviso"); });
+  checa(outro === false, `${largura}: lançamento sem parcela sem data não devia ter o aviso`);
+
+  // 3. Sem permissão de nota: "Ver a nota" leva a Lançamentos, sem abrir a edição
+  const semPerm = await pag.evaluate(() => {
+    const orig = window.podeFinNota; window.podeFinNota = () => false;
+    try { closeModal(); editLancamento("mock-sd-1"); const b = document.querySelector(".el-semdata-aviso .sd-informar"); const rot = b ? b.textContent.trim() : "(sem botão)";
+      if (b) b.click(); const hs = [...document.querySelectorAll(".modal-head h3")]; return { rot, t: hs.length ? hs[hs.length - 1].textContent.trim() : "" };
+    } finally { window.podeFinNota = orig; }
+  });
+  await pag.waitForTimeout(300);
+  checa(semPerm.rot === "Ver a nota", `${largura}: sem permissão, o botão devia ser "Ver a nota" (é "${semPerm.rot}")`);
+  checa(!/^Editar nota|^Parcelamento/.test(semPerm.t), `${largura}: sem permissão, não devia abrir a edição da nota`);
+
+  // 4. Caminho completo pelo botão do aviso: informar a data → Concluir → Salvar alterações
   await abrirFluxo(pag);
   const btnAviso = pag.locator(".fx-semdata-aviso .sd-informar");
   checa(await btnAviso.count() === 1, `${largura}: o aviso do Fluxo devia ter 1 botão "Informar vencimento" (achei ${await btnAviso.count()})`);
@@ -62,51 +104,30 @@ async function rodar(largura) {
     const rol = await pag.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     checa(rol <= 1, `${largura}: rolagem lateral de ${rol}px no Fluxo`);
     if (mob) {
-      await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; const a = document.querySelector(".fx-semdata-aviso"); window.scrollBy(0, a.getBoundingClientRect().top - 160); const v = document.querySelector("#view"); if (v && v.scrollHeight > v.clientHeight) a.scrollIntoView({ block: "center" }); });
+      await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; const a = document.querySelector(".fx-semdata-aviso"); window.scrollBy(0, a.getBoundingClientRect().top - 160); });
       await pag.waitForTimeout(300);
       await pag.screenshot({ path: join(PRINTS, "venc-informar-390.png") });
     }
     await btnAviso.click(); await pag.waitForTimeout(500);
-    checa(/^Editar nota/.test(await titulo(pag)), `${largura}: o botão do aviso devia abrir "Editar nota" (abriu "${await titulo(pag)}")`);
-    // salvar pela janela certa continua barrado sem a data
-    const antes = await pag.evaluate(() => JSON.stringify(DB.lancamentos.find((y) => y.id === "mock-sd-1").liquidacoes));
-    await pag.locator(".modal-foot .btn-primary").last().click(); await pag.waitForTimeout(500);
-    const depois = await pag.evaluate(() => JSON.stringify(DB.lancamentos.find((y) => y.id === "mock-sd-1").liquidacoes));
-    checa(antes === depois && /^Editar nota/.test(await titulo(pag)), `${largura}: salvar a nota sem a data devia continuar barrado`);
+    checa(await titulo(pag) === "Parcelamento", `${largura}: o botão do aviso devia abrir as Parcelas da nota (abriu "${await titulo(pag)}")`);
+    const vazio = pag.locator(".modal input[type=date]");
+    const datas = await pag.evaluate(() => [...document.querySelectorAll(".modal input[type=date]")].map((x) => x.value));
+    const k = datas.findIndex((v) => !v);
+    checa(k >= 0, `${largura}: a janela de Parcelas devia ter a data vazia (${JSON.stringify(datas)})`);
+    if (k >= 0) {
+      await vazio.nth(k).fill("2027-01-20"); await vazio.nth(k).dispatchEvent("change"); await pag.waitForTimeout(200);
+      await pag.locator(".modal-foot .btn-primary").last().click(); await pag.waitForTimeout(400);   // Concluir
+      checa(/^Editar nota/.test(await titulo(pag)), `${largura}: Concluir devia voltar à "Editar nota" (está em "${await titulo(pag)}")`);
+      checa(await pag.locator(".lm-parc-semdata").count() === 0, `${largura}: com a data informada, o chip não devia ficar vermelho`);
+      await pag.locator(".modal-foot .btn-primary").last().click(); await pag.waitForTimeout(600);   // Salvar alterações
+      const semVinc = pag.getByRole("button", { name: "Salvar sem vínculo" });   // a compra fictícia não tem produto vinculado: o Flow confirma
+      if (await semVinc.count()) { await semVinc.first().click(); await pag.waitForTimeout(600); }
+      const depois = JSON.parse(await parcelas(pag));
+      checa(depois.length === 2 && depois.every((d) => d), `${largura}: a parcela devia ficar com a data depois de salvar (${JSON.stringify(depois)})`);
+      await abrirFluxo(pag);
+      checa(await pag.locator(".fx-semdata-aviso").count() === 0, `${largura}: com a data salva, o aviso do Fluxo devia sumir`);
+    }
   }
-
-  // 2. Fluxo: o selo "sem data" da linha abre a nota
-  await abrirFluxo(pag);
-  const selo = pag.locator(mob ? "a.fx-semdata" : ".fx-semdata a");
-  checa(await selo.count() === 1, `${largura}: o selo "sem data" devia ser um link (achei ${await selo.count()})`);
-  if (await selo.count()) {
-    await selo.first().scrollIntoViewIfNeeded(); await selo.first().click(); await pag.waitForTimeout(500);
-    checa(/^Editar nota/.test(await titulo(pag)), `${largura}: o selo devia abrir "Editar nota" (abriu "${await titulo(pag)}")`);
-  }
-
-  // 3. Lápis ("Editar lançamento"): aviso com o botão
-  await pag.evaluate(() => { closeModal(); editLancamento("mock-sd-1"); }); await pag.waitForTimeout(400);
-  checa(await titulo(pag) === "Editar lançamento", `${largura}: o lápis devia abrir "Editar lançamento"`);
-  const avisoEl = pag.locator(".el-semdata-aviso");
-  checa(await avisoEl.count() === 1, `${largura}: falta o aviso de parcela sem data na janela do lápis`);
-  if (await avisoEl.count()) {
-    await avisoEl.locator(".sd-informar").click(); await pag.waitForTimeout(500);
-    checa(/^Editar nota/.test(await titulo(pag)), `${largura}: o botão do lápis devia abrir "Editar nota" (abriu "${await titulo(pag)}")`);
-  }
-  // lançamento sem parcela sem data: sem aviso
-  const outro = await pag.evaluate(() => { closeModal(); const l = DB.lancamentos.find((y) => y.id !== "mock-sd-1" && !ehNotaGratis(y) && !semDataDe(y)); editLancamento(l.id); return !!document.querySelector(".el-semdata-aviso"); });
-  checa(outro === false, `${largura}: lançamento sem parcela sem data não devia ter o aviso`);
-
-  // 4. Sem permissão de nota: "Ver a nota" leva a Lançamentos, sem abrir a edição
-  const semPerm = await pag.evaluate(() => {
-    const orig = window.podeFinNota; window.podeFinNota = () => false;
-    try { closeModal(); editLancamento("mock-sd-1"); const b = document.querySelector(".el-semdata-aviso .sd-informar"); const rot = b ? b.textContent.trim() : "(sem botão)";
-      if (b) b.click(); const t = ((document.querySelector(".modal-head h3") || {}).textContent || "").trim(); return { rot, t, tab: finTab };
-    } finally { window.podeFinNota = orig; }
-  });
-  await pag.waitForTimeout(300);
-  checa(semPerm.rot === "Ver a nota", `${largura}: sem permissão, o botão devia ser "Ver a nota" (é "${semPerm.rot}")`);
-  checa(!/^Editar nota/.test(semPerm.t), `${largura}: sem permissão, não devia abrir "Editar nota"`);
 
   checa(erros.length === 0, `${largura}: erro de JS: ${erros.join(" | ")}`);
   checa(banco.length === 0, `${largura}: chamada ao banco: ${banco.join(" | ")}`);
