@@ -84,7 +84,21 @@ async function rodar(largura) {
   await pag.evaluate(() => { const i = (window._liqG || []).findIndex((g) => g.semData); if (i >= 0) liqDetalhe(i); });
   await pag.waitForTimeout(300);
   checa(await pag.locator(".cp-semdata-aviso").count() === 1, `${largura}: o detalhe não mostra o aviso de parcela sem data`);
-  await pag.evaluate(() => closeModal());
+  const titulos = () => pag.evaluate(() => [...document.querySelectorAll(".modal-head")].filter((e) => e.offsetParent !== null).map((e) => e.innerText).join(" | "));
+  // o link do aviso abre a nota (é lá que se informa a data)
+  await pag.locator(".cp-semdata-abrir").first().click();
+  await pag.waitForTimeout(800);
+  let t = await titulos();
+  checa(/Editar nota/.test(t) && !/Parcela/.test(t), `${largura}: o link do detalhe não abriu a nota (abriu: ${t})`);
+  await pag.evaluate(() => { while (document.querySelector(".modal-head")) { const n = document.querySelectorAll(".modal-head").length; closeModal(); if (document.querySelectorAll(".modal-head").length === n) break; } });
+  await abre("pagar");
+  // clique de verdade no atalho da lista: abre a nota, não o detalhe da linha (o clique não pode vazar para a linha)
+  await pag.locator(".cp-semdata-atalho").first().click();
+  await pag.waitForTimeout(800);
+  t = await titulos();
+  checa(/Editar nota/.test(t) && !/Parcela/.test(t), `${largura}: o atalho da lista não abriu a nota (abriu: ${t})`);
+  await pag.evaluate(() => { while (document.querySelector(".modal-head")) { const n = document.querySelectorAll(".modal-head").length; closeModal(); if (document.querySelectorAll(".modal-head").length === n) break; } });
+  await abre("pagar");
 
   // nada gravado, saldo igual
   const depois = await pag.evaluate(() => ({ liq: JSON.stringify(DB.lancamentos.find((y) => y.id === "mock-sd-1").liquidacoes), saldo: saldoEm(hojeISO()) }));
