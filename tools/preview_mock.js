@@ -13,7 +13,9 @@
      estTransferir / estPerdaDeDesp (saldo sempre pelo livro, via estAplicaSaldo), aplicarLiquidacoes,
      contasFixasMes (cópia de gerarRecorrentesMes) + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
    - Só nomes inventados e genéricos (Colaborador 1, Sócio 1, Distribuidora Exemplo, Hortifrúti Demo…).
-   - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview. */
+   - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview.
+   - Mock que grava no DB espera o DB._previewMock: o DB é trocado depois que este arquivo carrega, e o que
+     foi gravado antes some sem erro. Grave dentro de montar() (ou espere DB._previewMock), como o da NF-e. */
 (function(){
   'use strict';
   if(typeof sb!=='undefined'&&sb)return;                       // nunca roda conectado a banco
