@@ -187,7 +187,12 @@ def conferir(saida: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default="_site", help="pasta de saída (padrão: _site)")
+    ap.add_argument("--listar", action="store_true",
+                    help="só imprime o que vai ao ar (COPIAR), um por linha; o pages.yml publica a partir desta lista")
     args = ap.parse_args()
+    if args.listar:
+        print("\n".join(COPIAR))
+        return
     saida = (RAIZ / args.out).resolve()
     if saida == RAIZ or RAIZ not in saida.parents:
         falhar("a pasta de saída precisa ficar dentro do repositório e não pode ser a raiz")
