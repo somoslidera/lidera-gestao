@@ -1,6 +1,6 @@
 -- Flow Observa: reports guardados (issue #285, spec #283) · 08/12/2026
--- ⚠ AINDA NÃO APLICADO. Só roda na produção com o OK do Founder (Adventure) e do responsável técnico da Lidera,
---   depois de um ensaio em transação revertida. A função flow-observa só grava aqui na ação 'report' (o 'simular' não grava).
+-- ✓ APLICADO em produção em 09/12/2026 (ensaio revertido antes). Feito com o OK do Founder (Adventure) e do responsável técnico da Lidera,
+--   A função flow-observa só grava aqui na ação 'report' (o 'simular' não grava).
 --
 -- O que guarda: o report diário e, nas próximas fatias, as leituras da IA. Uma linha por report.
 --   tipo: 'diario' | 'semanal' | 'mensal' | 'profunda'   periodo_ini/periodo_fim: a janela lida
