@@ -42,6 +42,9 @@ input,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--lin
 .lk{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:9px 0;font-size:14px;flex-wrap:wrap}
 .lk span{flex:1;min-width:180px}
 .oculto{display:none!important}
+.destino{border-color:#f3d9a8;background:#fff8ec;font-size:14px;line-height:1.5}
+.destino b{color:var(--amb)}
+.conf{margin-top:12px;font-size:13px;color:var(--muted)}
 .anx{all:unset;cursor:pointer;color:var(--azul);text-decoration:underline}
 @media(max-width:640px){.grade{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
 </style>
@@ -55,6 +58,7 @@ input,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--lin
   <div id="sem_login" class="card oculto">Entre no Flow com a conta da Lidera (admin) e abra esta página de novo.</div>
 
   <div id="app" class="oculto">
+    <div id="aviso_destino" class="card destino oculto" role="status"><b>Cofre de destino não configurado.</b> O que o cliente mandar fica guardado no Flow, criptografado, e o "Mandar para o cofre" só funciona depois de configurar (ver supabase/README.md do repositório). Combine com o cliente antes de pedir um acesso que vocês precisam usar logo.</div>
     <div class="card">
       <h2>Pedir um acesso</h2>
       <div class="grade">
@@ -66,7 +70,8 @@ input,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--lin
       <div id="novo" class="novo oculto"></div>
     </div>
 
-    <div class="card"><h2>Recebidos</h2><div id="envios" class="vazio">Carregando…</div></div>
+    <div class="card"><h2>Recebidos</h2><div id="envios" class="vazio">Carregando…</div>
+      <div class="conf"><button class="anx" id="conferir">Conferir o que está guardado</button> <span id="conf_res"></span></div></div>
     <div class="card"><h2>Links dos últimos 60 dias</h2><div id="links" class="vazio">Carregando…</div></div>
   </div>
 </div>
@@ -76,6 +81,7 @@ input,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--lin
 const SUPA_URL='https://fvcbxorfstqqeewocxkf.supabase.co', SUPA_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2Y2J4b3Jmc3RxcWVld29jeGtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEyNzM5MjgsImV4cCI6MjA5Njg0OTkyOH0.X9gnZt535F1ASHpUaL24eEZysHHECwzfBwjaR4kVnyw';
 const FN=SUPA_URL+'/functions/v1/cofre';
 const DEMO=new URLSearchParams(location.search).has('demo')||SUPA_URL.includes('.invalid');
+const DEMO_SEM_DESTINO=new URLSearchParams(location.search).has('semdestino');
 const sb=(!DEMO&&window.supabase)?window.supabase.createClient(SUPA_URL,SUPA_ANON):null;
 const $=(s)=>document.querySelector(s);
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -101,7 +107,8 @@ const DEMO_DB={
      resumo:{campos:[{rotulo:'Senha',secreto:true,tamanho:10}],certificado:{titular:'RESTAURANTE DEMO LTDA',cnpj:'00000000000191',validade:new Date(Date.now()+200*864e5).toISOString(),vencido:false}},
      anexos:[{nome:'certificado.pfx',mime:'application/x-pkcs12',tamanho:6120,secreto:true}]}]};
 function demo(c){return new Promise((ok)=>setTimeout(()=>{
-  if(c.acao==='listar')ok({ok:true,...DEMO_DB});
+  if(c.acao==='listar')ok({ok:true,destino:!DEMO_SEM_DESTINO,...DEMO_DB});
+  else if(c.acao==='conferir')ok({ok:true,destino:!DEMO_SEM_DESTINO,envios_com_conteudo:DEMO_DB.envios.filter((e)=>e.status!=='concluido').length,recebidos:DEMO_DB.envios.filter((e)=>e.status==='recebido').length,no_cofre:DEMO_DB.envios.filter((e)=>e.status==='no_cofre').length,concluidos:DEMO_DB.envios.filter((e)=>e.status==='concluido').length,links_ativos:DEMO_DB.links.filter((l)=>!l.revogado).length,arquivos_no_bucket:2});
   else if(c.acao==='link_criar')ok({ok:true,url:location.origin+location.pathname.replace(/admin\.html$/,'')+'#t='+'demo-'.padEnd(40,'x'),expira_em:new Date(Date.now()+(+c.dias||7)*864e5).toISOString(),restaurante:'Restaurante Demo'});
   else if(c.acao==='infisical'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);const nomes=[c.prefixo+'_SISTEMA',c.prefixo+'_IDENTIFICADOR',c.prefixo+'_CHAVE'];e.status='no_cofre';e.infisical_nomes={path:'/clientes/DEMO',nomes};ok({ok:true,path:'/clientes/DEMO',nomes});}
   else if(c.acao==='concluir'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);e.status='concluido';e.anexos=e.anexos.map((a)=>a);ok({ok:true});}
@@ -122,6 +129,7 @@ function envHTML(e){
     <dl class="kv">${kv}</dl>${noCofre}${acoes}</div>`;
 }
 function render(){
+  $('#aviso_destino').classList.toggle('oculto',DADOS.destino!==false);
   const env=DADOS.envios||[];
   $('#envios').innerHTML=env.length?env.map(envHTML).join(''):'Nenhum envio ainda.';
   const lk=(DADOS.links||[]);
@@ -147,6 +155,9 @@ async function gerar(){
 function copiar(t,b){navigator.clipboard.writeText(t).then(()=>{const e=$(b),o=e.textContent;e.textContent='Copiado ✓';setTimeout(()=>e.textContent=o,1600);});}
 
 document.addEventListener('click',async(ev)=>{
+  if(ev.target.closest('#conferir')){const r=await chamar({acao:'conferir'});
+    $('#conf_res').textContent=r.ok?`${r.envios_com_conteudo} envio(s) com conteúdo guardado (${r.recebidos} recebido(s), ${r.no_cofre} no cofre, ${r.concluidos} concluído(s)) · ${r.arquivos_no_bucket} arquivo(s) no armazenamento · ${r.links_ativos} link(s) ativo(s) · destino ${r.destino?'configurado':'não configurado'}`:(r.erro||'Falha ao conferir.');
+    return;}
   const c=ev.target.closest('[data-cofre]');
   if(c){const id=c.dataset.cofre;const px=$('#px_'+id).value;c.disabled=true;const r=await chamar({acao:'infisical',id,prefixo:px});c.disabled=false;
     if(!r.ok){$('#res_'+id).innerHTML=`<div class="res err">${esc(r.erro)}</div>`;return;}await carregar();return;}
