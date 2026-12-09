@@ -75,7 +75,7 @@ const medirAberto = (pag, id) => pag.evaluate((id) => {
 
 // Posição das barras presas, para conferir que fechar o filtro não mexe nelas
 const barras = (pag) => pag.evaluate(() => [...document.querySelectorAll(".thf-barra, #view>.aba-fixa, .dn-subabas-bar")]
-  .map((b) => { const r = b.getBoundingClientRect(); return `${b.className.split(" ")[0]}:${Math.round(r.top)}:${Math.round(r.height)}`; }).join("|"));
+  .map((b) => { const r = b.getBoundingClientRect(); return `${b.className.split(" ")[0]}:${Math.round(r.top)}:${Math.round(r.height)}`; }).join("|") + "|rol:" + Math.round((document.querySelector(".content") || {}).scrollTop || 0) + "/" + Math.round(window.scrollY));
 
 let confs = 0, comBarraPresa = 0;
 for (const largura of [1280, 390]) {
@@ -134,7 +134,11 @@ for (const largura of [1280, 390]) {
         await pag.keyboard.press("Escape");
         await pag.waitForTimeout(150);
         checa(!(await pag.evaluate((id) => document.getElementById(id).classList.contains("open"), id)), `${rotF}: Esc não fechou a lista`);
-        checa((await barras(pag)) === antes, `${rotF}: fechar a lista mexeu nas barras presas`);
+        // o foco na busca da lista pode rolar a área alguns px (o navegador traz o campo para a vista): volta a rolagem e só então compara as barras
+        await pag.evaluate((rol) => { const c = document.querySelector(".content"); const alvo = c && c.scrollHeight > c.clientHeight + 5 ? c : null; if (alvo) alvo.scrollTop = rol; else window.scrollTo(0, rol); }, rolagem);
+        await pag.waitForTimeout(150);
+        const depoisB = await barras(pag);
+        checa(depoisB === antes, `${rotF}: fechar a lista mexeu nas barras presas (antes ${antes} · depois ${depoisB})`);
       }
     }
   }
