@@ -204,7 +204,7 @@
       "CMV": {
         "Grãos": 291433,
         "Óleos": 41184,
-        "Mercearia": 112901,
+        "Mercearia": 120901,
         "Temperos": 5585,
         "Molhos": 10086,
         "Proteína - Aves": 218063,
@@ -227,8 +227,8 @@
       }
     },
     "recTot": 5163287,
-    "despTot": 6664028,
-    "resultado": -1500741,
+    "despTot": 6672028,
+    "resultado": -1508741,
     "taxasRec": {
       "total": 107619
     }

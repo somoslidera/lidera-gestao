@@ -199,9 +199,26 @@ test('liqDe: lançamento nulo ou sem dados devolve lista vazia', () => {
   assert.deepStrictEqual(JSON.parse(a.avaliar('JSON.stringify([liqDe(null),liqDe(undefined)])')), [[], []]);
 });
 
-test('BUG DOCUMENTADO: parcela sem data some do caixa (se só ela existir, a lista cai no "à vista" e vira paga)', () => {
+test('liqDe: parcela sem data não some e não vira paga: fica pendente na data do lançamento, marcada semData (#279)', () => {
+  // única parcela, sem data: antes caía no "à vista" e virava paga
   const l = { id: 'T12', data: '2026-12-01', grupo: 'CMV', sub: 'Mercearia', descricao: 'x', valor: 100, liquidacoes: [{ valor: 100, pago: false }] };
-  comLancs([l], () => assert.deepStrictEqual(liq(l), [{ data: '2026-12-01', valor: 100, pago: true, idx: null }]));
+  comLancs([l], () => assert.deepStrictEqual(liq(l), [{ data: '2026-12-01', venc: '', semData: true, valor: 100, base: 100, extras: false, obs: '', pago: false, idx: 0 }]));
+});
+
+test('liqDe: parcela sem data convive com as outras, que continuam no vencimento', () => {
+  const l = { id: 'T13', data: '2026-12-01', grupo: 'CMV', sub: 'Mercearia', descricao: 'x', valor: 200, liquidacoes: [{ data: '2026-12-20', valor: 100, pago: false }, { valor: 100, pago: false }] };
+  comLancs([l], () => {
+    const r = liq(l);
+    assert.equal(r.length, 2);
+    assert.deepStrictEqual(r.map((x) => [x.idx, x.data, x.pago, !!x.semData]), [[0, '2026-12-20', false, false], [1, '2026-12-01', false, true]]);
+    assert.equal(r.reduce((s, x) => s + x.valor, 0), 200);   // o dinheiro da nota inteira segue no caixa
+  });
+});
+
+test('liqDe: parcela sem data e sem baixa não conta no saldo real (só pago move o saldo)', () => {
+  const l = { id: 'T14', data: '2026-12-01', grupo: 'CMV', sub: 'Mercearia', descricao: 'x', valor: 100, liquidacoes: [{ valor: 100, pago: false }] };
+  const antes = comDB(a, dbDaDemo(a), () => jsonDe(a, "saldoEm('2026-12-08')"));
+  comLancs([l], () => assert.equal(jsonDe(a, "saldoEm('2026-12-08')"), antes));
 });
 
 // ---------------------------------------------------------------- dreLanc: regras (lançamentos sintéticos em mês vazio)

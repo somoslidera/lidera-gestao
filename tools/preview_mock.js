@@ -387,6 +387,11 @@
      ['mock-pp-3',diasSoma(HOJE,-3),'Mercearia','Guardanapo de papel',42.5,FORN.atac,'8820']].forEach(function(a){
       DB.lancamentos.push({id:a[0],data:a[1],grupo:'CMV',sub:a[2],descricao:a[3],valor:a[4],forma:'',fornecedor:a[5],nfe:a[6],pagtoPendente:true});});
 
+    /* ---------- parcela sem data (#279): compra em 2 parcelas, a 2ª sem vencimento. Aparece no Fluxo de Caixa como "sem data" pendente,
+       com aviso. Valores redondos e sem produto vinculado: não mexe no estoque. ---------- */
+    DB.lancamentos.push({id:'mock-sd-1',data:diasSoma(HOJE,-2),grupo:'CMV',sub:'Mercearia',descricao:'Compra com parcela sem data',valor:80,forma:'Boleto',fornecedor:FORN.atac,nfe:'9901',
+      liquidacoes:[{data:diasSoma(HOJE,12),valor:40,pago:false},{valor:40,pago:false}]});
+
     /* ---------- porcionados abaixo do mínimo (#128): mais 3 bases da produção sem saldo, para a tabela "Porcionados abaixo do mínimo"
        da Lista de Compras ter várias linhas (porções e equivalente em kg). Só cadastro e mínimo: nenhum movimento no livro. ---------- */
     [['mock-porc-arroz','Arroz branco (base)','Grãos',3,[['arroz',1200],['oleo',40],['sal',20]],150,'porção',4.5],
