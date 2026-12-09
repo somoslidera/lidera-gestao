@@ -79,6 +79,27 @@ def falhar(msg: str) -> None:
     sys.exit(1)
 
 
+def conferir_trava() -> None:
+    """Recusa remontar enquanto a suíte de smokes (tools/smoke/rodar.mjs) roda: ela lê o _site/ o tempo todo e
+    remontar no meio dá falso vermelho. A trava .smoke-rodando guarda o pid; pid morto = trava velha, ignorada.
+    O próprio rodar.mjs monta com SMOKE_TRAVA_DONO = o pid dele."""
+    trava = RAIZ / ".smoke-rodando"
+    try:
+        pid = int(trava.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return
+    if str(pid) == os.environ.get("SMOKE_TRAVA_DONO"):
+        return
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return
+    except PermissionError:
+        pass
+    falhar(f"a suíte de smokes está rodando (pid {pid}) e lê o _site/; espere ela terminar "
+           "(ou monte em outra pasta com --out)")
+
+
 def trocar_uma_vez(texto: str, padrao: str, novo: str, onde: str) -> str:
     novo_texto, n = re.subn(padrao, novo, texto, count=0)
     if n != 1:
@@ -196,6 +217,8 @@ def main() -> None:
     saida = (RAIZ / args.out).resolve()
     if saida == RAIZ or RAIZ not in saida.parents:
         falhar("a pasta de saída precisa ficar dentro do repositório e não pode ser a raiz")
+    if saida == (RAIZ / "_site").resolve():
+        conferir_trava()
     if saida.exists():
         shutil.rmtree(saida)
     saida.mkdir(parents=True)

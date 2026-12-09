@@ -4,6 +4,7 @@ _site/
 tools/smoke/node_modules/
 tools/smoke/prints/
 tools/smoke/logs/
+.smoke-rodando
 __pycache__/
 .DS_Store
 # agente noturno (GitHub Actions)
