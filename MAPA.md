@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2630 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2635 símbolos.
 
 ## nucleo
 
@@ -252,7 +252,7 @@ src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js:41 ===== META R
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: META_NOME:5 DIAS_TRAB_PADRAO:6 diasTrabalho:7 feriadosCfg:11 pascoa:12 feriadosNacionais:13 feriadosDoAno:16 feriadosFechados:21 feriadoFechado:22 feriadosEntre:23 feriadosPadraoSet:24 feriadoAbreToggle:25 feriadoAdd:26 feriadoDel:27
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: feriadoRestaurar:28 prmFeriadosHTML:29 metasAno:36 metaRefLancada:37 metasDoMes:38 META_REPETE_MESES:48 ymAnterior:49 ymCurto:50 metaRepetidaDe:51 metaRepetidaTag:53 podeMetas:54 metaMesCru:55 metasRepetirMesAtual:56 diasTrabEntre:64
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: diasTrabMes:65 metaPeriodo:67 metasFatSet:73 diasTrabToggle:74 prmMetasFatHTML:76 semanaAtual:100 semanaCompras:102 ddmm:104 metaCompraSemana:107 vendasSemana:113 CP_COR_FLOW:118 reguaCentros:119 reguaLucro:122 reguaSet:123
-src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:127 dreCentroDe:128 dreCentros:136 dreCentroStatus:140 dreToggleCentro:147 dreToggle:149 viewDRE:150 lancSubRefresh:199
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:127 dreCentroDe:128 dreCentros:136 dreCentroStatus:140 dreToggleCentro:147 dreToggle:149 ahOn:155 ahToggle:156 ahPct:157 ahHTML:158 ahBtnHTML:162 viewDRE:163 lancSubRefresh:220
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js:1 ===== PARÂMETROS · painel de configurações
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: PRM_ICO:5 PRM_SECOES:16 prmIr:28 prmBuscar:29 prmBuscaEnter:33 prmResumo:34 prmOnde:37 finParamCompleto:38 prmImpostosHTML:46 prmCanaisHTML:73 prmRecebimentoHTML:76 prmFormasHTML:78 prmCategoriasHTML:82 prmMetasHTML:83 prmContasHTML:109
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: prmEstoqueHTML:113
@@ -272,8 +272,8 @@ src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeSync:55 nfeIgnorar:63 n
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmSemVinculo:176 lmSemVinculoAviso:177 lmParcAviso:194 lancarModalSalvar:207 lmSemConvMsg:253 delLancamento:254 formaSelect:257 formasEditRows:258 fpRefresh:263 addForma:264 renForma:267 delForma:275 finFormasInner:279 elSubRefresh:283
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: semDataDe:286 semDataPodeNota:287 semDataBtn:288 semDataAbrir:289 editLancamento:297 saveLancamento:325 lancFiltrados:334 lancInfoHTML:349 lancCardsHTML:351 lancMobileHTML:361 lancRowsHTML:368 lancFootHTML:372 lancRefreshTabela:373
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancTotaisPeriodo:382 lancAbaAtual:385 lancAbaNovas:386 lancAbaBadge:387 lancAbaContar:388 lancAbasHTML:390 finLancamentos:392 finLancNovo:393 finLancFeitos:405 fluxoSetJanela:443 FLUXO_VISOES:447 FLUXO_ABERTOS:448 fluxoVisao:449
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: fluxoSetVisao:450 fluxoSemIni:451 fluxoGrupo:452 fluxoGrpToggle:454 FLUXO_MODOS:461 FLUXO_PL_ABERTOS:462 fluxoModo:463 fluxoSetModo:464 fluxoPlToggle:465 FXP_POR_FOLHA:468 fluxoPlanilhaHTML:469 finFluxo:504 parseDataISO:623 mesNum:629
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancModeloAOA:631 baixarModeloLanc:637 modeloLancModal:641 normHdr:649 colIdx:650 importarLancamentos:651 catAddSub:686 saveNovoSub:691 ngTipo:694 catDelSub:695 catAddGrupo:696 saveNovoGrupo:711 catDelGrupo:714 finCategorias:715
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: fluxoSetVisao:450 fluxoSemIni:451 fluxoGrupo:452 fluxoGrpToggle:454 FLUXO_MODOS:461 FLUXO_PL_ABERTOS:462 fluxoModo:463 fluxoSetModo:464 fluxoPlToggle:465 FXP_POR_FOLHA:468 fluxoPlanilhaHTML:469 finFluxo:506 parseDataISO:628 mesNum:634
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancModeloAOA:636 baixarModeloLanc:642 modeloLancModal:646 normHdr:654 colIdx:655 importarLancamentos:656 catAddSub:691 saveNovoSub:696 ngTipo:699 catDelSub:700 catAddGrupo:701 saveNovoGrupo:716 catDelGrupo:719 finCategorias:720
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:1 ===== Bancos e Conciliação bancária · as credenciais ficam só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:198 ===== Integração Takeat · a chave fica só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 finConciliacao:96
