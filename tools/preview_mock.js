@@ -525,6 +525,13 @@
     }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
     finally{CLOUD=false;ORG=null;}})();}
 
+  /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
+     No preview não há banco: "Tentar juntar de novo" só fecha o aviso; "Descartar" recarrega. */
+  if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
+    var pronto=typeof DB!=='undefined'&&DB&&typeof avisarConflito==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tc<80)setTimeout(abrirConflito,250);return;}
+    try{avisarConflito();}catch(e){console.warn('[preview] aviso de conflito não abriu',e);}})();}
+
   /* ?nfe=1 (um CNPJ) ou ?nfe=2 (dois CNPJs, #320): uma nfe-sync de mentira em window.__MOCK_NFE, que o index.html usa no
      lugar do servidor (nfeFn). Liga a caixa "Notas recebidas da Sefaz" em Lançamentos e o cartão em Parâmetros › Estoque e PDV.
      Tudo em memória: salvar, ligar, desligar e ignorar mudam só esta aba. Nada vai para o banco (não há banco no preview). */
@@ -569,6 +576,29 @@
       var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof go==='function'&&document.getElementById('topActions');
       if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}nfpLigar();})();
   }
+
+  /* ?pdv=deeliv: cartão "MPi Delivery · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
+     da Edge Function deeliv-sync (status, sincronizar, diagnóstico). Nada vai para a API nem para o banco. */
+  if(/[?&]pdv=deeliv(&|$)/.test(location.search)){var td=0;(function abrirDeeliv(){td++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof prmIr==='function'&&typeof deelivCardHTML==='function'&&document.getElementById('topActions');
+    if(!pronto){if(td<80)setTimeout(abrirDeeliv,250);return;}
+    window.__deelivPreview=true;DB.fin=DB.fin||{};
+    DB.fin.deelivFormas=[{id:'dinheiro',nome:'Dinheiro',tipo:'Dinheiro',sub:'Dinheiro'},{id:'pix',nome:'PIX',tipo:'PIX',sub:'Pix'},{id:'infopago',nome:'PIX',tipo:'PIX',sub:'Pix - Infopago'},{id:'cartao_debito',nome:'Cartão de Débito',tipo:'Débito',sub:'Cartão de débito'},{id:'cartao_credito',nome:'Cartão de Crédito',tipo:'Crédito',sub:'Cartão de crédito'},{id:'indefinido',nome:'A conferir',tipo:'Dinheiro',sub:'Não informada no PDV'}];
+    var h=hojeISO(),d1=diasSoma(h,-1),d2=diasSoma(h,-2);
+    var cfg={tipo:'deeliv',ativo:true,desde:h.slice(0,8)+'01',dia_vira:2,loja:'Restaurante Demo',client_id:'1234',ultimo_sync:new Date(Date.now()-6*60000).toISOString(),pendentes:0,ultimo_erro:null,
+      log:[{novos:14,recebido:1286.4,estornos:1,dias:[d2,d1,h]}]};
+    var real=window.chamarFn;
+    window.chamarFn=async function(nome,body){if(nome!=='deeliv-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
+      var a=(body&&body.acao)||'status';
+      if(a==='status')return {status:200,data:{ok:true,cfg:cfg,pedidos:212}};
+      if(a==='config')return {status:200,data:{ok:true,loja:'Restaurante Demo',estabelecimento:'1234',desde:body.desde,ativo:true}};
+      if(a==='sync')return {status:200,data:{ok:true,novos:3,recebido:184.5,estornos:0,restantes:0,aviso:''}};
+      if(a==='ligar'||a==='desligar'){cfg.ativo=a==='ligar';return {status:200,data:{ok:true}};}
+      if(a==='diagnostico')return {status:200,data:{ok:true,loja:'Restaurante Demo',fuso:'-03:00',
+        status:{COL:{n:5,ultimo:d1+' 21:40:00'},LOC:{n:0,ultimo:''},ENT:{n:38,ultimo:h+' 13:05:00'},RET:{n:61,ultimo:h+' 12:51:00'},COM:{n:104,ultimo:h+' 13:22:00'},AVA:{n:4,ultimo:d2+' 20:10:00'},REJ:{n:3,ultimo:d2+' 19:00:00'},DES:{n:8,ultimo:d1+' 18:12:00'},ABE:{n:0,ultimo:''},PEN:{n:1,ultimo:h+' 13:30:00'},ACE:{n:2,ultimo:h+' 13:28:00'},PRE:{n:0,ultimo:''}},
+        por_hora:{'11':9,'12':31,'13':27,'14':8,'18':6,'19':22,'20':29,'21':18,'22':7},tipos:{BAL:88,ENT:41,RET:22,CON:6},formas_7d:{'Cartão de débito':52,'Pix':41,'Dinheiro':23,'Cartão de crédito':31,'Não informada no PDV':10}}};
+      return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
+    try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
 
   window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar)nfpLigar();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
