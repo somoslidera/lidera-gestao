@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2660 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2669 símbolos.
 
 ## nucleo
 
@@ -35,12 +35,12 @@ src/js/nucleo/04-helpers.js: bellToggle:223 bellFora:224 bellLerTodas:226 bellRe
 src/js/nucleo/04-helpers.js: cloudPollUma:271 emptyDB:281 dbDaOrg:283 ORG_GRAVAR_TENTATIVAS:294 orgDadosAplicar:295 orgDadosCache:303 localBackupKey:306 localBackupBaseKey:307 bkpGravar:313 bkpLimpar:321 bkpLer:322 setSaveStatus:328 pushCloud:342
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:70 ===== Falha ao salvar na nuvem: registro
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:242 ===== Alterações que não chegaram à nuvem
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:237 ===== Alterações que não chegaram à nuvem
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _isObjPlano:43 _mergeRegistro:44 _mergeCampos:48 _mergeObj:55 merge3:63 salvarFalhaChave:75 salvarFalhaReg:76 salvarFalhaEnviar:85
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: cloudCommit:88 cloudFlush:111 scheduleRetry:122 avisarConflito:127 conflitoRecarregar:138 conflitoSobrescrever:139 reRenderVista:147 chamarFn:153 bootApp:156 afterAuth:163 entrarClienteRouter:176 showUnidades:188 abrirUnidade:198
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: acessoLogin:203 entrarComoCliente:207 BKP_ROTULOS:250 bkpResumo:252 bkpAvaliar:264 bkpJuntar:270 checarBackupPendente:274 descartarBackup:297 restaurarBackup:298 aplicarAcessoMembro:311 OLHO_ICO:321 senhaCampo:324 senhaOlhoSegura:327
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaOlhoEstado:328 senhaOlho:329 senhaEsconder:334 LOGIN_ARTE:345 authHTML:349 authBox:357 showLogin:358 hideLogin:368 authErr:369 doLogin:370 doSignup:372 sairConfirma:376 logout:380 secMsg:383 trocarSenha:385 telaEsqueci:399 doEsqueci:410
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: telaNovaSenha:423 doNovaSenha:433 telaMensagem:444 bannerCloud:447 adminBox:451 hideAdmin:452 withDB:453
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: cloudCommit:88 cloudFlush:111 scheduleRetry:122 avisarConflito:127 conflitoRecarregar:138 conflitoJuntar:139 reRenderVista:142 chamarFn:148 bootApp:151 afterAuth:158 entrarClienteRouter:171 showUnidades:183 abrirUnidade:193 acessoLogin:198
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: entrarComoCliente:202 BKP_ROTULOS:245 bkpResumo:247 bkpAvaliar:259 bkpJuntar:265 checarBackupPendente:269 descartarBackup:292 restaurarBackup:293 aplicarAcessoMembro:306 OLHO_ICO:316 senhaCampo:319 senhaOlhoSegura:322 senhaOlhoEstado:323
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaOlho:324 senhaEsconder:329 LOGIN_ARTE:340 authHTML:344 authBox:352 showLogin:353 hideLogin:363 authErr:364 doLogin:365 doSignup:367 sairConfirma:371 logout:375 secMsg:378 trocarSenha:380 telaEsqueci:394 doEsqueci:405 telaNovaSenha:418
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: doNovaSenha:428 telaMensagem:439 bannerCloud:442 adminBox:446 hideAdmin:447 withDB:448
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 salvarAntesDeSair:72 verRecarregar:78 verAtualizar:79 verAviso:84 NOVIDADES:90 novChave:102 novVista:103 novFechar:104 novChecar:105
@@ -282,7 +282,8 @@ src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 pr
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concCarregar:112 concCandidatos:114 concSugerir:125 concRegraChave:130 concRegra:131 concRender:132 concTx:151 concAplicarLocal:152 concGravar:154 concAceitar:155 concAuto:158 concIgnorar:162 concDesfazer:163 concEscolher:166 concEscolherRows:175
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concEscolherFiltra:176 concLancar:177 concLancSubs:191 concLancarSalvar:192 instadeliveryCardHTML:199 instaCarregarStatus:221 instaSalvar:229 instaLigar:232 instaRecarregar:233 instaReprocessar:235 takeatCardHTML:236 takeatCarregarStatus:258
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: takeatSalvar:264 takeatSync:268 takeatConferir:273 takeatConferirExec:277 takeatDiag:283 takeatLigar:292 cardapiowebCardHTML:294 cwCarregarStatus:315 cwSalvar:321 cwSync:325 cwDiag:330 cwLigar:339 mpiCardHTML:341 mpiCarregarStatus:362
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: mpiSalvar:368 mpiSync:372 mpiDiag:377 mpiLigar:387 estVendasProdutoHTML:390 vpAtalho:405 vpCarregar:406 vpRender:407
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: mpiSalvar:368 mpiSync:372 mpiDiag:377 mpiLigar:387 deelivOrg:389 deelivCardHTML:390 deelivCarregarStatus:411 deelivSalvar:417 deelivSync:421 DEELIV_ST:426 DEELIV_TIPO:427 deelivDiag:428 deelivLigar:440 estVendasProdutoHTML:443 vpAtalho:458
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: vpCarregar:459 vpRender:460
 src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js:1 ===== Integração Suitable · a chave fica só no servidor
 src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js: suitableCardHTML:3 suitableCarregarStatus:25 suitableSalvar:30 suitableSync:34 suitableDiag:39 suitableLigar:47
 
