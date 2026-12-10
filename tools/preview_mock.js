@@ -525,6 +525,13 @@
     }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
     finally{CLOUD=false;ORG=null;}})();}
 
+  /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
+     No preview não há banco: "Tentar juntar de novo" só fecha o aviso; "Descartar" recarrega. */
+  if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
+    var pronto=typeof DB!=='undefined'&&DB&&typeof avisarConflito==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tc<80)setTimeout(abrirConflito,250);return;}
+    try{avisarConflito();}catch(e){console.warn('[preview] aviso de conflito não abriu',e);}})();}
+
   /* ?nfe=1 (um CNPJ) ou ?nfe=2 (dois CNPJs, #320): uma nfe-sync de mentira em window.__MOCK_NFE, que o index.html usa no
      lugar do servidor (nfeFn). Liga a caixa "Notas recebidas da Sefaz" em Lançamentos e o cartão em Parâmetros › Estoque e PDV.
      Tudo em memória: salvar, ligar, desligar e ignorar mudam só esta aba. Nada vai para o banco (não há banco no preview). */
