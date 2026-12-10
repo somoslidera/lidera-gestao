@@ -137,7 +137,7 @@ async function difPixels(pa, pb) {
     }, [pa.toString("base64"), pb.toString("base64")]);
   } finally { await pg.close(); }
 }
-const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel"));
+const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")));
 async function retrato(pag) {
   return pag.evaluate(([props, sel, fn]) => {
     const els = new Function("return (" + fn + ")()")();
@@ -159,6 +159,9 @@ const esconder = (pag, idx) => pag.evaluate(([idx, fn]) => { const els = new Fun
 // desfeitos nas DUAS páginas (um <style> não entra no retrato); todo o resto continua tendo de bater. Desde que o #138 entrou,
 // a main de comparação também tem o cabeçalho fixo: desfazer só aqui fazia a Posição diferir da própria main (#164).
 const neutro125 = (pag) => pag.evaluate(() => {
+  // Dica (i) (#269): o botão (i) e o invólucro do rótulo dos KPIs do Dashboard são novos; saem das DUAS páginas para o resto da tela continuar tendo de bater.
+  document.querySelectorAll(".dica-bt").forEach((e) => e.remove());
+  document.querySelectorAll(".dsh-lblw").forEach((e) => e.replaceWith(...e.childNodes));
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
   // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
   // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.
@@ -173,6 +176,11 @@ async function compararModo(largura, modo) {
   const checa = (cond, msg) => { if (!cond) f.push(msg); };
   const a = await abrir(atual.url, largura, modo, "");
   const b = await abrir(base.url, largura, modo, "");
+  // Topo novo (03/12/2026): ações da tela antes de Salvo · impressora · sino · sol, e o esconder-menu no lugar do sol.
+  // Enquanto a main de comparação ainda tem o topo antigo (sem #sideBtnTopo), a barra do topo e o cabeçalho do menu
+  // ficam fora da comparação nas DUAS páginas (o resto da tela continua tendo de bater). Com a main nova, volta tudo.
+  if (!(await b.pag.evaluate(() => !!document.getElementById("sideBtnTopo"))))
+    for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semMoldura = true; const st = document.createElement("style"); st.textContent = ".topbar,#sidebar .brand{visibility:hidden!important}"; document.head.appendChild(st); });
   for (const tela of TELAS) {
     await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);

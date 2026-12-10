@@ -168,6 +168,9 @@
       dados:{conta:{restaurante:b[0],logo:b[1],tema:b[2]},_cadastro:{segmento:'Restaurante à la carte',instagram:'https://www.instagram.com/exemplo/'}}};});
     /* Dados do negócio (#104) do 1º cliente, para a aba Cadastro → Dados do negócio abrir preenchida */
     ORGS[0].dados.conta.nome='Sócio 1';ORGS[0].dados.conta.tipoNegocio='Hamburgueria';
+    /* Dados do cliente (#92): o que o dono preenche em Configurações → Conta, o administrador da conta e a Equipe do 1º cliente */
+    Object.assign(ORGS[0].dados.conta,{email:'dono@exemplo.com',telefone:'(11) 90000-0000',cpf:'000.000.000-00',nascimento:'1985-05-20',cnpj:'00.000.000/0001-00'});
+    ORGS[0].dados.equipe=[{id:'pl-m-1',nome:'Gerente 1',email:'gerente@exemplo.com',nivel:'gerente'}];
     ORGS[0].dados.fin={regime:'simples',mei:false,aliquota:6,imovel:{aluguel:5200,iptuAnual:3600},utilidades:{energia:2100,agua:380,internet:150},
       operacionais:{gas:900,oleo:380,descartaveis:1100},sistemas:{software:199,contabil:750},
       funcionarios:[{id:'pl-f-1',regime:'Sócio',nome:'Sócio 1',cargo:'Sócio-administrador',salario:7000},{id:'pl-f-2',regime:'CLT',nome:'Colaborador 1',cargo:'Chapeiro',salario:2400,diasTrabalhados:22,vt:200}],
@@ -190,8 +193,10 @@
     if(typeof cadContaSalvar==='function')window.cadContaSalvar=function(id,campo,valor){conta(id,campo,valor);return Promise.resolve();};
     window.logoEnviarArquivo=function(id,f){return logoQuadrado(f).then(logoDataURL);};
     var copia=function(v){return JSON.parse(JSON.stringify(v));};
+    window.cadAcessosOrg=function(id){return Promise.resolve(id===ORGS[0].id?[{id:'pl-u-1',nome:'Dono Demo',email:'dono@exemplo.com'},{id:'pl-u-2',nome:'Financeiro Demo',email:'financeiro@exemplo.com'}]:[]);};
     window.dnAdminLer=function(id){var x=acha(id);return Promise.resolve(copia((x&&x.dados)||{}));};
-    window.dnAdminGravar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d))x.dados=d;return Promise.resolve(copia(x.dados));};
+    /* o único caminho de gravação no JSON de outro restaurante (orgDadosAplicar) em memória: mesma interface, sem trava (não há concorrência no preview) */
+    window.orgDadosAplicar=function(id,aplicar){var x=acha(id);if(!x)return Promise.reject(new Error('cliente não encontrado'));var d=copia(x.dados);if(aplicar(d)!==false)x.dados=d;return Promise.resolve(copia(x.dados));};
     /* Uso do Flow (#82): 60 dias de acessos fictícios por restaurante, para o modo "📈 Uso" não abrir vazio.
        Um de cada tendência: estável (Brasa), esfriando (Pizzaria), subindo (Cantina), parado (Hamburgueria), sem uso (Buffet), estável (Sushi). */
     var USO_MOCK=usoMock(ORGS);

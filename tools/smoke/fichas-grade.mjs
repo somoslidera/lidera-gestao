@@ -79,8 +79,8 @@ try {
 
   // foto x placeholder e números (mesmos de metricasFicha().balcao)
   const cart = await pag.evaluate(() => [...document.querySelectorAll("#fgrid > [data-id]")].filter((e) => DB.fichas[e.dataset.id]).map((e) => {
-    const f = DB.fichas[e.dataset.id]; const m = metricasFicha(f).balcao; const img = e.querySelector(".fc-foto img");
-    return { nome: f.nome, temFoto: !!f.foto, img: !!img, carregou: !!(img && img.complete && img.naturalWidth > 0), ph: !!e.querySelector(".fc-ph"),
+    const f = DB.fichas[e.dataset.id]; const m = metricasFicha(f).balcao; const img = e.querySelector(".fc-foto > img:not(.fc-ilus)");   // foto própria (a ilustrativa da #271 é outra coisa)
+    return { nome: f.nome, temFoto: !!f.foto, img: !!img, carregou: !!(img && img.complete && img.naturalWidth > 0), ph: !!e.querySelector(".fc-ph, .fc-ico"),
       txt: (e.querySelector(".fc-num") || {}).textContent || "", cmv: m.preco > 0 ? fmtPct(m.cmv) : "sem preço", venda: m.preco > 0 ? fmtBRL(m.preco) : "—", mc: m.preco > 0 ? fmtBRL(m.mc) : "—" };
   }));
   checa(cart.length >= 10, `${L}: só ${cart.length} cartões de ficha na grade`);

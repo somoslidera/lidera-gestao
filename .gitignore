@@ -1,9 +1,12 @@
 # preview montado por tools/preview_build.py
 _site/
+# pasta de trabalho do supabase CLI (criada por functions download/deploy)
+supabase/.temp/
 # smoke (Playwright)
 tools/smoke/node_modules/
 tools/smoke/prints/
 tools/smoke/logs/
+.smoke-rodando
 __pycache__/
 .DS_Store
 # agente noturno (GitHub Actions)

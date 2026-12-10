@@ -54,7 +54,13 @@ async function fechar(s, rot) {
   await s.ctx.close();
 }
 const sec = (pag, id) => pag.locator(`#dn_${id}`);
-async function digitar(pag, sel, txt) { const l = pag.locator(sel).first(); await l.click(); await l.fill(""); await l.type(txt, { delay: 5 }); }
+// vai para a seção pela navegação de verdade (lista ao lado no computador, subabas no celular): só a seção ativa aparece (#108)
+async function ir(pag, id) {
+  const rail = pag.locator(`.dn-rail a[data-dn-rail="${id}"]`);
+  if (await rail.isVisible()) await rail.click(); else await pag.locator(`.dn-subabas button[data-aba="${id}"]`).click();
+  await pag.waitForTimeout(150);
+}
+async function digitar(pag, sel, txt) { const m = /#dn_([\w-]+)/.exec(sel); if (m) await ir(pag, m[1]); const l = pag.locator(sel).first(); await l.click(); await l.fill(""); await l.type(txt, { delay: 5 }); }
 
 async function app(largura) {
   const rot = `${largura} app`;
@@ -119,26 +125,25 @@ async function app(largura) {
   checa(/Líquido/.test(vals.calc), `${rot}: o cálculo do pró-labore sumiu`);
   checa(await sobra(pag) <= 1, `${rot}: Dados do negócio rola na horizontal (${await sobra(pag)}px)`);
   await pag.screenshot({ path: join(PRINTS, `dados-negocio-pagina-${largura}.png`) });
-  await sec(pag, "imovel").scrollIntoViewIfNeeded();
+  await ir(pag, "imovel");
   await pag.screenshot({ path: join(PRINTS, `dados-negocio-imovel-${largura}.png`) });
 
   // ir para a seção
-  await pag.selectOption("#dn_ir", "veiculos"); await pag.waitForTimeout(300);
-  const ir = await pag.evaluate(() => { const r = document.getElementById("dn_veiculos").getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight / 2; });
-  checa(ir, `${rot}: "Ir para a seção" não levou a Veículos`);
+  await ir(pag, "veiculos");
+  checa(await pag.evaluate(() => { const b = document.getElementById("dn_veiculos"), r = b.getBoundingClientRect(); return b.classList.contains("dn-ativa") && r.height > 0 && r.top < innerHeight; }), `${rot}: a navegação não levou a Veículos`);
 
   // editar sem salvar: o DB não muda; Salvar grava e espelha em Custos Fixos
   await digitar(pag, '#dn_imovel [data-p="fin.imovel.aluguel"]', "700000");
   const antes = await pag.evaluate(() => ({ db: DB.fin.imovel.aluguel, st: document.querySelector("#dn_imovel [data-dn-st]").textContent, bt: document.querySelector("#dn_imovel [data-dn-salvar]").disabled, outro: document.querySelector("#dn_utilidades [data-dn-salvar]").disabled }));
   checa(antes.db === 6500 && /não salvas/.test(antes.st) && !antes.bt && antes.outro, `${rot}: rascunho da seção (${JSON.stringify(antes)})`);
-  await pag.click("#dn_imovel [data-dn-salvar]"); await pag.waitForTimeout(300);
+  await ir(pag, "imovel"); await pag.click("#dn_imovel [data-dn-salvar]"); await pag.waitForTimeout(300);
   const dep = await pag.evaluate(() => ({ db: DB.fin.imovel.aluguel, iptu: DB.fin.imovel.iptuAnual, auto: ((DB.fin.custosFixos || []).find((c) => c.auto && c.src === "ana_aluguel") || {}).valor, bt: document.querySelector("#dn_imovel [data-dn-salvar]").disabled, st: document.querySelector("#dn_imovel [data-dn-st]").textContent }));
   checa(dep.db === 7000 && dep.iptu === 5040 && dep.auto === 7000 && dep.bt && !dep.st, `${rot}: Salvar do Imóvel (${JSON.stringify(dep)})`);
 
   // mescla: a pessoa muda o cargo de um funcionário; enquanto isso outra pessoa mexe na Folha (pagamento e salário de outro)
   await digitar(pag, '#dn_funcionarios [data-p="fin.funcionarios.0.cargo"]', "Chefe de cozinha");
   await pag.evaluate(() => { const f = DB.fin.funcionarios; f[0].pagosMes = Object.assign({}, f[0].pagosMes, { "2099-01": true }); f[1].salario = 9999; f[0].premio = 321; });
-  await pag.click("#dn_funcionarios [data-dn-salvar]"); await pag.waitForTimeout(300);
+  await ir(pag, "funcionarios"); await pag.click("#dn_funcionarios [data-dn-salvar]"); await pag.waitForTimeout(300);
   const mesc = await pag.evaluate(() => { const f = DB.fin.funcionarios; return { cargo: f[0].cargo, pago: !!(f[0].pagosMes || {})["2099-01"], sal: f[1].salario, premio: f[0].premio, socio: f.filter((x) => x.regime === "Sócio").length, n: f.length }; });
   checa(mesc.cargo === "Chefe de cozinha" && mesc.pago && mesc.sal === 9999 && mesc.premio === 321 && mesc.socio === 1 && mesc.n === 9, `${rot}: salvar Funcionários desfez o que outra pessoa mudou (${JSON.stringify(mesc)})`);
 
@@ -149,32 +154,32 @@ async function app(largura) {
   checa(/10\.000,00/.test(rec.calc) && rec.foco === "fin.funcionarios.8.nome", `${rot}: recálculo do pró-labore (${JSON.stringify(rec)})`);
 
   // acrescentar e apagar registro de lista (com id)
-  await sec(pag, "equipamentos").locator("button", { hasText: "Adicionar equipamento" }).click(); await pag.waitForTimeout(250);
+  await ir(pag, "equipamentos"); await sec(pag, "equipamentos").locator("button", { hasText: "Adicionar equipamento" }).click(); await pag.waitForTimeout(250);
   await digitar(pag, '#dn_equipamentos [data-p="fin.equipamentos.2.nome"]', "Fritadeira");
-  await pag.click("#dn_equipamentos [data-dn-salvar]"); await pag.waitForTimeout(300);
+  await ir(pag, "equipamentos"); await pag.click("#dn_equipamentos [data-dn-salvar]"); await pag.waitForTimeout(300);
   let eq = await pag.evaluate(() => DB.fin.equipamentos.map((e) => [e.id, e.nome]));
   checa(eq.length === 3 && eq[2][1] === "Fritadeira" && eq[2][0], `${rot}: adicionar equipamento (${JSON.stringify(eq)})`);
   await sec(pag, "equipamentos").locator(".wiz-sub .mini-del").first().click(); await pag.waitForTimeout(250);
-  await pag.click("#dn_equipamentos [data-dn-salvar]"); await pag.waitForTimeout(300);
+  await ir(pag, "equipamentos"); await pag.click("#dn_equipamentos [data-dn-salvar]"); await pag.waitForTimeout(300);
   eq = await pag.evaluate(() => DB.fin.equipamentos.map((e) => e.nome));
   checa(JSON.stringify(eq) === JSON.stringify(["Câmara fria", "Fritadeira"]), `${rot}: apagar equipamento (${JSON.stringify(eq)})`);
 
   // registro antigo sem id (gravado pelo assistente antigo) é achado pela posição
   await pag.evaluate(() => { DB.fin.veiculos.forEach((v) => delete v.id); DB.fin.veiculos.push({ nome: "Moto", parcela: 300 }); DN = null; contaTab = "negocio"; viewConta(); });
   await digitar(pag, '#dn_veiculos [data-p="fin.veiculos.1.parcela"]', "45000");
-  await pag.click("#dn_veiculos [data-dn-salvar]"); await pag.waitForTimeout(300);
+  await ir(pag, "veiculos"); await pag.click("#dn_veiculos [data-dn-salvar]"); await pag.waitForTimeout(300);
   const ve = await pag.evaluate(() => DB.fin.veiculos.map((v) => [v.nome, v.parcela, !!v.id]));
   checa(ve.length === 2 && ve[1][0] === "Moto" && ve[1][1] === 450 && ve[0][1] === 1450 && ve[1][2], `${rot}: registro sem id (${JSON.stringify(ve)})`);
 
   // MEI troca alíquota por DAS; regime grava
-  await sec(pag, "identidade").locator(".wiz-seg button", { hasText: /^Sim$/ }).click(); await pag.waitForTimeout(250);
+  await ir(pag, "identidade"); await sec(pag, "identidade").locator(".wiz-seg button", { hasText: /^Sim$/ }).click(); await pag.waitForTimeout(250);
   checa(await pag.locator('#dn_identidade [data-p="fin.impostoFixo"]').count() === 1, `${rot}: MEI não mostrou o DAS`);
   await sec(pag, "identidade").locator(".wiz-seg button", { hasText: /^Não$/ }).click(); await pag.waitForTimeout(250);
   checa(await pag.evaluate(() => document.querySelector("#dn_identidade [data-dn-salvar]").disabled), `${rot}: voltar ao valor de antes deixou a seção "não salva"`);
 
   // nome do restaurante muda o rodapé
   await digitar(pag, '#dn_identidade [data-p="conta.restaurante"]', "Restaurante Demo");
-  await pag.click("#dn_identidade [data-dn-salvar]"); await pag.waitForTimeout(300);
+  await ir(pag, "identidade"); await pag.click("#dn_identidade [data-dn-salvar]"); await pag.waitForTimeout(300);
   checa(await pag.evaluate(() => DB.conta.restaurante === "Restaurante Demo" && document.getElementById("footName").textContent === "Restaurante Demo"), `${rot}: nome do restaurante não chegou ao rodapé`);
 
   // rascunho fica ao trocar de aba e voltar
@@ -223,8 +228,8 @@ async function admin(largura) {
   // a Lidera muda o aluguel; no meio, o cliente muda a água e o cadastro de relacionamento continua lá
   const id = await pag.evaluate(() => adminSel);
   await digitar(pag, '#dn_imovel [data-p="fin.imovel.aluguel"]', "560000");
-  await pag.evaluate((id) => dnAdminGravar(id, (d) => { d.fin.utilidades.agua = 444; d.fin.imovel.iptuAnual = 4000; return true; }), id);
-  await pag.click("#dn_imovel [data-dn-salvar]"); await pag.waitForTimeout(500);
+  await pag.evaluate((id) => orgDadosAplicar(id, (d) => { d.fin.utilidades.agua = 444; d.fin.imovel.iptuAnual = 4000; return true; }), id);
+  await ir(pag, "imovel"); await pag.click("#dn_imovel [data-dn-salvar]"); await pag.waitForTimeout(500);
   const g = await pag.evaluate((id) => dnAdminLer(id).then((d) => ({ alug: d.fin.imovel.aluguel, iptu: d.fin.imovel.iptuAnual, agua: d.fin.utilidades.agua, seg: (d._cadastro || {}).segmento, auto: ((d.fin.custosFixos || []).find((c) => c.auto && c.src === "ana_aluguel") || {}).valor, logo: !!(d.conta || {}).logo })), id);
   checa(g.alug === 5600 && g.iptu === 4000 && g.agua === 444 && g.seg && g.auto === 5600 && g.logo, `${rot}: gravação do admin (${JSON.stringify(g)})`);
   checa(await pag.evaluate(() => document.querySelector("#dn_imovel [data-dn-salvar]").disabled), `${rot}: seção continua "não salva" depois de gravar`);

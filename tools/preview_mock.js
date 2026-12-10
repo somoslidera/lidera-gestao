@@ -13,7 +13,9 @@
      estTransferir / estPerdaDeDesp (saldo sempre pelo livro, via estAplicaSaldo), aplicarLiquidacoes,
      contasFixasMes (cópia de gerarRecorrentesMes) + syncContaLanc, revendaSync, notificar, chkBuildDefaults.
    - Só nomes inventados e genéricos (Colaborador 1, Sócio 1, Distribuidora Exemplo, Hortifrúti Demo…).
-   - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview. */
+   - Toda tela nova traz aqui, no mesmo PR, os dados que a deixam visível no preview.
+   - Mock que grava no DB espera o DB._previewMock: o DB é trocado depois que este arquivo carrega, e o que
+     foi gravado antes some sem erro. Grave dentro de montar() (ou espere DB._previewMock), como o da NF-e. */
 (function(){
   'use strict';
   if(typeof sb!=='undefined'&&sb)return;                       // nunca roda conectado a banco
@@ -99,6 +101,8 @@
     try{normData();}catch(e){}
     DB._previewMock=1;
     DB.conta=DB.conta||{};DB.conta.nome='Sócio 1';DB.conta.restaurante='Lidera Food';
+    /* logo fictícia (#154): aparece no rodapé do menu e no topo das folhas impressas */
+    DB.conta.logo='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 64"><rect width="160" height="64" rx="10" fill="#1D3573"/><text x="80" y="41" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="26" font-weight="700" fill="#fff">Demo</text></svg>');
     var f=DB.fin;
     /* ---------- base: tira o que a demo simples tinha só no mês atual (o histórico é refeito aqui) ---------- */
     DB.lancamentos=[];DB.desperdicios=[];DB.cmvRegistros=[];DB.estoqueMov=[];DB.contagens=[];DB.vendasBaixa=[];DB.producoes=[];DB.transferencias=[];DB.requisicoes=[];DB.notificacoes=[];
@@ -285,11 +289,17 @@
         if(parcial&&!ehZera&&R()<0.25){if(teo>0)nao.push({insumoId:i.id,teorico:teo,trat:'mantido'});return;}
         if(teo<=0&&!ehZera)return;
         var cont=ehZera?0:r3(teo*rnd(0.955,1.01));if(i.uni==='un'||(i.tipo!=='preparado'&&insEmb(i)&&i.uni==='un'))cont=Math.round(cont);
-        var dif=r3(cont-teo);itens.push({insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*estCustoAtual(i))});});
+        var dif=r3(cont-teo),cu=estCustoAtual(i),it={insumoId:i.id,teorico:teo,contado:cont,dif:dif,valorDif:r2(dif*cu)};if(parcial)it.valorCont=r2(cont*cu);itens.push(it);});
       var c={id:uid(),data:data,arm:arm,itens:itens,obs:parcial?'Contagem de hoje (parte do estoque)':'Contagem de fim de mês',totalDif:r2(itens.reduce(function(s,x){return s+x.valorDif;},0)),por:'Colaborador 7',em:emISO(data,parcial?'09:40':'16:30')};
       if(nao.length)c.naoContados=nao;
+      /* a de hoje já guarda o total contado (como o app salva desde 04/12/2026); a de fim do mês passado fica sem, e a lista mostra a estimativa com "~" */
+      if(parcial)c.totalCont=r2(itens.reduce(function(s,x){return s+(x.valorCont||0);},0));
       itens.forEach(function(x){if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm:arm,origem:'contagem',refId:c.id,data:data,hora:parcial?'09:40':'16:30',motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
       DB.contagens.push(c);return c;}
+
+    /* forma Boleto na lista de formas (só de pagar): sem ela o preview não deixa escolher Boleto em Lançar nota (#312) */
+    DB.formasPagamento=DB.formasPagamento||[];if(!DB.formasPagamento.some(function(x){return /^boleto/i.test(x);}))DB.formasPagamento.push('Boleto');
+    DB.formasLado=DB.formasLado||{};if(!DB.formasLado.boleto)DB.formasLado.boleto='pagar';
 
     /* ---------- custos fixos (viram contas a pagar todo mês) ---------- */
     f.custosFixos=(f.custosFixos||[]).map(function(c){return Object.assign(c,{desde:YM0});});
@@ -385,6 +395,11 @@
      ['mock-pp-3',diasSoma(HOJE,-3),'Mercearia','Guardanapo de papel',42.5,FORN.atac,'8820']].forEach(function(a){
       DB.lancamentos.push({id:a[0],data:a[1],grupo:'CMV',sub:a[2],descricao:a[3],valor:a[4],forma:'',fornecedor:a[5],nfe:a[6],pagtoPendente:true});});
 
+    /* ---------- parcela sem data (#279): compra em 2 parcelas, a 2ª sem vencimento. Aparece no Fluxo de Caixa como "sem data" pendente,
+       com aviso. Valores redondos e sem produto vinculado: não mexe no estoque. ---------- */
+    DB.lancamentos.push({id:'mock-sd-1',data:diasSoma(HOJE,-2),grupo:'CMV',sub:'Mercearia',descricao:'Compra com parcela sem data',valor:80,forma:'Boleto',fornecedor:FORN.atac,nfe:'9901',
+      liquidacoes:[{data:diasSoma(HOJE,12),valor:40,pago:false},{valor:40,pago:false}]});
+
     /* ---------- porcionados abaixo do mínimo (#128): mais 3 bases da produção sem saldo, para a tabela "Porcionados abaixo do mínimo"
        da Lista de Compras ter várias linhas (porções e equivalente em kg). Só cadastro e mínimo: nenhum movimento no livro. ---------- */
     [['mock-porc-arroz','Arroz branco (base)','Grãos',3,[['arroz',1200],['oleo',40],['sal',20]],150,'porção',4.5],
@@ -409,7 +424,7 @@
        Só o registro da ordem: nada passa pelo livro aqui (as produções ligadas são as que o histórico acima já gravou). */
     try{var ultProd=function(k){var s=K[k];if(!s)return null;return DB.producoes.filter(function(p){return p.subId===s.id;}).sort(function(x,y){return (y.data||'').localeCompare(x.data||'');})[0]||null;};
       var opIt=function(k,porcoes,prod){var s=K[k];if(!s)return null;var pz=prepPorcao(s);var q=pz?r3(porcoes*pz.base/(TO_BASE[s.uni]||1)):r3(porcoes);
-        return {subId:s.id,qtdUni:prod?r3(Math.max(q,+prod.qtd||0)):q,produzido:prod?r3(+prod.qtd||0):0,producoes:prod?[prod.id]:[]};};
+        return {subId:s.id,uni:s.uni,qtdUni:prod?r3(Math.max(q,+prod.qtd||0)):q,produzido:prod?r3(+prod.qtd||0):0,producoes:prod?[prod.id]:[]};};
       var opNova=function(id,data,status,itens,extra){var o=Object.assign({id:id,data:data,para:'producao',status:status,itens:itens.filter(Boolean),obs:'',criadoEm:emISO(data,'07:10'),por:'Colaborador 2',reqId:''},extra||{});
         DB.ordensProducao.push(o);return o;};
       DB.ordensProducao=[];
@@ -420,7 +435,10 @@
       /* #127: a Nº 4 pede 200 porções de estrogonofe (44 kg), perto da média das produções do histórico (45 kg): "Registrar produzido"
          grava em 1 passo; digitar 440000 g (um zero a mais) mostra o aviso de fora da média e pede a 2ª confirmação. */
       opNova('mock-op-4',HOJE,'requisitada',[opIt('estrog',200)],{reqId:'mock-req-1',obs:'Almoço de hoje'});
-      opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});}catch(e){}
+      opNova('mock-op-5',diasSoma(HOJE,1),'aberta',[opIt('feijoada',30),opIt('estrog',20)],{obs:'Produção de amanhã',criadoEm:emISO(HOJE,'10:30')});
+      /* #249: ordem antiga gravada quando a feijoada contava em unidade (it.uni 'un'); hoje ela conta em kg. A Produção e porcionamento
+         mostra "Revise a ordem" na feijoada e não soma essa quantidade; abrir a Nº 6 mostra o aviso no item. */
+      if(K.feijoada)opNova('mock-op-6',diasSoma(HOJE,-8),'aberta',[{subId:K.feijoada.id,uni:'un',qtdUni:120,produzido:0,producoes:[]}],{obs:'Ordem de antes da troca de unidade',criadoEm:emISO(diasSoma(HOJE,-8),'09:00')});}catch(e){}
 
     /* ---------- equipe com acesso ---------- */
     var subDe=function(N){return Object.fromEntries(ESTOQUE_SUBS.map(function(a){return [a[0],N&&N.sub?!!N.sub[a[0]]:true];}));};
@@ -497,8 +515,99 @@
     try{if(typeof current==='undefined'||current!=='financeiro')go('financeiro');}catch(e){}
     setTimeout(notaTroca,300);})();}
 
-  window.flowPreviewMock={montar:function(){var ok=montar();sefazFicticia();return ok;},notaTroca:notaTroca};
+  /* ?bkp=1: o aviso "Alterações que não chegaram à nuvem" (#255) com uma cópia fictícia (1 lançamento e 1 movimentação).
+     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Juntar" no preview só avisa
+     que está sem conexão (não há banco); "Descartar" apaga a cópia. */
+  if(/[?&]bkp=1(&|$)/.test(location.search)){var tb=0;(function abrirBkp(){tb++;
+    var pronto=typeof DB!=='undefined'&&DB&&typeof checarBackupPendente==='function'&&typeof bkpGravar==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tb<80)setTimeout(abrirBkp,250);return;}
+    try{var cl=function(o){return JSON.parse(JSON.stringify(o));};
+      ORG={id:'x'};CLOUD=true;CLOUD_TS='preview';CLOUD_BASE=cl(DB);
+      var real=DB;DB=cl(real);
+      DB.lancamentos=(DB.lancamentos||[]).concat([{id:'prev-bkp-l',data:hojeISO(),valor:35,descricao:'Compra lançada sem internet'}]);
+      DB.estoqueMov=(DB.estoqueMov||[]).concat([{id:'prev-bkp-m',tipo:'saida',q:-1,data:hojeISO(),origem:'manual'}]);
+      bkpGravar();DB=real;
+      checarBackupPendente();
+    }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
+    finally{CLOUD=false;ORG=null;}})();}
+
+  /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
+     No preview não há banco: "Tentar juntar de novo" só fecha o aviso; "Descartar" recarrega. */
+  if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
+    var pronto=typeof DB!=='undefined'&&DB&&typeof avisarConflito==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tc<80)setTimeout(abrirConflito,250);return;}
+    try{avisarConflito();}catch(e){console.warn('[preview] aviso de conflito não abriu',e);}})();}
+
+  /* ?nfe=1 (um CNPJ) ou ?nfe=2 (dois CNPJs, #320): uma nfe-sync de mentira em window.__MOCK_NFE, que o index.html usa no
+     lugar do servidor (nfeFn). Liga a caixa "Notas recebidas da Sefaz" em Lançamentos e o cartão em Parâmetros › Estoque e PDV.
+     Tudo em memória: salvar, ligar, desligar e ignorar mudam só esta aba. Nada vai para o banco (não há banco no preview). */
+  var NFE_PREV=(location.search.match(/[?&]nfe=(\d)/)||[])[1],nfpLigar=null;
+  if(NFE_PREV){
+    var NFP={cfgs:[],notas:[],antiga:/[?&]nfeantiga=1(&|$)/.test(location.search)};
+    var nfpCfg=function(cnpj,apelido,dias,nsu,ord){return {org_id:'preview',cnpj:cnpj,apelido:apelido,cuf_autor:43,cert_validade:null,_valDias:dias,ativo:true,ciencia_auto:true,ult_nsu:nsu,max_nsu:nsu,
+      proxima_em:null,ultimo_sync:null,ultimo_erro:null,log:[{cStat:'137',xMotivo:'Nenhum documento localizado',novas:0}],criado_em:'2026-0'+ord+'-01T12:00:00Z'};};
+    NFP.cfgs.push(nfpCfg('11222333000181','',220,'000000000004264',1));
+    if(NFE_PREV==='2')NFP.cfgs.push(nfpCfg('44555666000177','Delivery',232,'000000000000058',2));
+    var nfpNota=function(i,cnpj,forn,nnf,valor,status,itens){return {chave:'4325120000000000000000000000000000000000'+String(1000+i),cnpjDest:cnpj,status:status,fornecedor:forn,cnpj:'00000000000000',
+      nnf:nnf,serie:'1',valor:valor,nItens:itens,_h:8+i,eventos:[]};};
+    [['Distribuidora Exemplo','9101',812.4,'nova',3],['Laticínios Exemplo','4417',356.8,'nova',4],['Hortifrúti Demo','2230',198,'nova',5],['Atacado Exemplo','',143.2,'resumo',0]]
+      .forEach(function(a,i){NFP.notas.push(nfpNota(i,NFP.cfgs[0].cnpj,a[0],a[1],a[2],a[3],a[4]));});
+    if(NFE_PREV==='2')[['Embalagens Demo','5583',240.5,'nova',2],['Bebidas Exemplo','7710',189.9,'nova',6]]
+      .forEach(function(a,i){NFP.notas.push(nfpNota(10+i,NFP.cfgs[1].cnpj,a[0],a[1],a[2],a[3],a[4]));});
+    var nfpAgora=function(){var H=hojeISO();NFP.cfgs.forEach(function(c){if(!c.cert_validade&&c._valDias)c.cert_validade=diasSoma(H,c._valDias);if(!c.ultimo_sync&&c.cert_validade)c.ultimo_sync=new Date(Date.now()-20*60000).toISOString();});
+      NFP.notas.forEach(function(n){if(!n.dhEmi)n.dhEmi=H+'T'+String(n._h%24).padStart(2,'0')+':00:00';});};
+    var nfpPrinc=function(){return NFP.cfgs[0];};
+    var nfpAchar=function(cnpj){var c=String(cnpj||'').replace(/\D/g,'');return c?NFP.cfgs.filter(function(x){return x.cnpj===c;})[0]:nfpPrinc();};
+    var nfpCont=function(cnpj){var k={};NFP.notas.forEach(function(n){if(!cnpj||n.cnpjDest===cnpj)k[n.status]=(k[n.status]||0)+1;});return k;};
+    var nfpLeve=function(c,i){var o=JSON.parse(JSON.stringify(c));delete o._valDias;o.principal=i===0;o.contagem=nfpCont(c.cnpj);return o;};
+    var nfpOk=function(d){d.ok=d.ok!==false;return {status:200,data:d};};
+    window.__MOCK_NFE=function(b){nfpAgora();var a=b.acao,c;
+      if(a==='status'){c=nfpAchar(b.cnpj);var st={cfg:c?nfpLeve(c,NFP.cfgs.indexOf(c)):null,cfgs:NFP.cfgs.map(nfpLeve),contagem:nfpCont('')};
+        if(NFP.antiga){delete st.cfgs;if(st.cfg){delete st.cfg.principal;delete st.cfg.contagem;delete st.cfg.apelido;}}   // &nfeantiga=1: resposta da nfe-sync de antes de #320
+        return nfpOk(st);}
+      if(a==='lista'){var cn=String(b.cnpj||'').replace(/\D/g,'');return nfpOk({notas:NFP.notas.filter(function(n){return !cn||n.cnpjDest===cn;}).map(function(n){var o=JSON.parse(JSON.stringify(n));delete o._h;if(NFP.antiga)delete o.cnpjDest;return o;})});}
+      if(a==='config'){var cj=String(b.cnpj||'').replace(/\D/g,'');if(cj.length!==14)return {status:400,data:{erro:'CNPJ inválido'}};c=nfpAchar(cj);var novo=!c;
+        if(novo){c=nfpCfg(cj,'',0,'000000000000000',NFP.cfgs.length+1);c.ativo=!!(b.cert_pem&&b.key_pem);c.log=[];NFP.cfgs.push(c);}
+        if(b.apelido!=null)c.apelido=String(b.apelido).trim().slice(0,40);if(b.cuf_autor!=null)c.cuf_autor=+b.cuf_autor||26;if(b.ciencia_auto!=null)c.ciencia_auto=!!b.ciencia_auto;
+        if(b.cert_pem&&b.key_pem&&!c.cert_validade)c.cert_validade=diasSoma(hojeISO(),365);return nfpOk({cnpj:cj,novo:novo});}
+      if(a==='ligar'||a==='desligar'){c=nfpAchar(b.cnpj);if(!c)return {status:400,data:{erro:'Este CNPJ não está configurado na NF-e deste restaurante'}};c.ativo=a==='ligar';return nfpOk({cnpj:c.cnpj});}
+      if(a==='ignorar'||a==='lancada'||a==='reabrir'){var n=NFP.notas.filter(function(x){return x.chave===b.chave;})[0];if(!n)return {status:404,data:{erro:'nota não encontrada'}};
+        n.status=a==='reabrir'?'nova':(a==='ignorar'?'ignorada':'lancada');n.motivo=a==='ignorar'?String(b.motivo||''):null;return nfpOk({status:n.status});}
+      if(a==='nota')return {status:400,data:{erro:'no preview a nota não tem o XML completo'}};
+      if(a==='certs')return nfpOk({certs:[]});
+      return {status:400,data:{erro:'ação sem simulação no preview: '+a}};};
+    nfpLigar=function(){if(typeof DB==='undefined'||!DB||!DB.fin)return false;DB.fin.nfeSefaz=true;if(typeof NFE_CACHE!=='undefined')NFE_CACHE=null;   // a caixa busca a lista na nfe-sync de mentira
+      try{if(typeof navSubAtualiza==='function')navSubAtualiza();}catch(e){}return true;};
+    var tn=0;(function ligarNfe(){tn++;   // espera o restaurante fictício completo (o preview troca o DB ao montar)
+      var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof go==='function'&&document.getElementById('topActions');
+      if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}nfpLigar();})();
+  }
+
+  /* ?pdv=deeliv: cartão "MPi Delivery · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
+     da Edge Function deeliv-sync (status, sincronizar, diagnóstico). Nada vai para a API nem para o banco. */
+  if(/[?&]pdv=deeliv(&|$)/.test(location.search)){var td=0;(function abrirDeeliv(){td++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof prmIr==='function'&&typeof deelivCardHTML==='function'&&document.getElementById('topActions');
+    if(!pronto){if(td<80)setTimeout(abrirDeeliv,250);return;}
+    window.__deelivPreview=true;DB.fin=DB.fin||{};
+    DB.fin.deelivFormas=[{id:'dinheiro',nome:'Dinheiro',tipo:'Dinheiro',sub:'Dinheiro'},{id:'pix',nome:'PIX',tipo:'PIX',sub:'Pix'},{id:'infopago',nome:'PIX',tipo:'PIX',sub:'Pix - Infopago'},{id:'cartao_debito',nome:'Cartão de Débito',tipo:'Débito',sub:'Cartão de débito'},{id:'cartao_credito',nome:'Cartão de Crédito',tipo:'Crédito',sub:'Cartão de crédito'},{id:'indefinido',nome:'A conferir',tipo:'Dinheiro',sub:'Não informada no PDV'}];
+    var h=hojeISO(),d1=diasSoma(h,-1),d2=diasSoma(h,-2);
+    var cfg={tipo:'deeliv',ativo:true,desde:h.slice(0,8)+'01',dia_vira:2,loja:'Restaurante Demo',client_id:'1234',ultimo_sync:new Date(Date.now()-6*60000).toISOString(),pendentes:0,ultimo_erro:null,
+      log:[{novos:14,recebido:1286.4,estornos:1,dias:[d2,d1,h]}]};
+    var real=window.chamarFn;
+    window.chamarFn=async function(nome,body){if(nome!=='deeliv-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
+      var a=(body&&body.acao)||'status';
+      if(a==='status')return {status:200,data:{ok:true,cfg:cfg,pedidos:212}};
+      if(a==='config')return {status:200,data:{ok:true,loja:'Restaurante Demo',estabelecimento:'1234',desde:body.desde,ativo:true}};
+      if(a==='sync')return {status:200,data:{ok:true,novos:3,recebido:184.5,estornos:0,restantes:0,aviso:''}};
+      if(a==='ligar'||a==='desligar'){cfg.ativo=a==='ligar';return {status:200,data:{ok:true}};}
+      if(a==='diagnostico')return {status:200,data:{ok:true,loja:'Restaurante Demo',fuso:'-03:00',
+        status:{COL:{n:5,ultimo:d1+' 21:40:00'},LOC:{n:0,ultimo:''},ENT:{n:38,ultimo:h+' 13:05:00'},RET:{n:61,ultimo:h+' 12:51:00'},COM:{n:104,ultimo:h+' 13:22:00'},AVA:{n:4,ultimo:d2+' 20:10:00'},REJ:{n:3,ultimo:d2+' 19:00:00'},DES:{n:8,ultimo:d1+' 18:12:00'},ABE:{n:0,ultimo:''},PEN:{n:1,ultimo:h+' 13:30:00'},ACE:{n:2,ultimo:h+' 13:28:00'},PRE:{n:0,ultimo:''}},
+        por_hora:{'11':9,'12':31,'13':27,'14':8,'18':6,'19':22,'20':29,'21':18,'22':7},tipos:{BAL:88,ENT:41,RET:22,CON:6},formas_7d:{'Cartão de débito':52,'Pix':41,'Dinheiro':23,'Cartão de crédito':31,'Não informada no PDV':10}}};
+      return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
+    try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
+
+  window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar)nfpLigar();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
-  sefazFicticia();
+  if(!NFE_PREV)sefazFicticia();
 })();
