@@ -1,7 +1,7 @@
 // Flow Observa: report diário da decisão pura (#285). Dados à mão, relógio fixo, sem banco e sem rede.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportDiario, janelaOntem, rotuloDia, tendencias, ASSINATURA } from '../../supabase/functions/flow-observa/decisao.mjs';
+import { reportDiario, janelaOntem, rotuloDia, tendencias, ASSINATURA, planoConferir, alertaNaoEntregue } from '../../supabase/functions/flow-observa/decisao.mjs';
 
 // "agora" = terça 08/12/2026 às 7h30 em Brasília (10h30 UTC); o report é de segunda 07/12
 const AGORA = Date.parse('2026-12-08T10:30:00Z');
@@ -141,4 +141,26 @@ test('erros com o mesmo começo continuam distinguíveis no top', () => {
   assert.match(r.texto, /Failed to fetch/);
   assert.match(r.texto, /desistiu de gravar a versão"/); // mensagem longa: mostra o fim
   assert.match(r.texto, /"Salvar na nuvem falhou…/);    // e o começo, cortado
+});
+
+test('conferir: monta e envia se não há report, reenvia se não chegou, alerta uma vez só', () => {
+  assert.deepEqual(planoConferir(null), { montar: true, enviar: true, alertar: true });
+  assert.deepEqual(planoConferir({ enviado_em: '2026-12-08T10:30:05Z' }), { montar: false, enviar: false, alertar: false });
+  assert.deepEqual(planoConferir({ enviado_em: null, alerta_em: null }), { montar: false, enviar: true, alertar: true });
+  // já abriu o alerta hoje: tenta de novo, mas não abre outro
+  assert.deepEqual(planoConferir({ enviado_em: null, alerta_em: '2026-12-08T11:15:00Z' }), { montar: false, enviar: true, alertar: false });
+});
+
+test('alerta de report não entregue: diz o dia, as tentativas e o motivo, sem o texto do report', () => {
+  const ini = janelaOntem(AGORA).ini;
+  const a = alertaNaoEntregue({ ini, tentativas: 2, status: 500, erro: 'Workflow could not be started' });
+  assert.equal(a.titulo, 'Flow Observa: report de seg 07/12 não foi entregue');
+  assert.match(a.corpo, /2 tentativas/);
+  assert.match(a.corpo, /HTTP 500/);
+  assert.match(a.corpo, /Workflow could not be started/);
+  assert.match(a.corpo, /n8n-lidera/);
+  const s = alertaNaoEntregue({ ini, tentativas: 1, status: 0, erro: null });
+  assert.match(s.corpo, /1 tentativa\b/);
+  assert.match(s.corpo, /sem resposta/);
+  assert.ok(alertaNaoEntregue({ ini, tentativas: 1, status: 0, erro: 'x'.repeat(2000) }).corpo.length < 1500);
 });

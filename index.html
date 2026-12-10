@@ -7094,10 +7094,10 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
 /* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
 let lmParcSnap=null;
 function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}
-function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas}:null;}
+function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas,auto:!!r._bolAuto}:null;}
 function lmParcCancelar(i){if(lmParcPagto){lmParcPagto=null;lmNotaRow=null;lancDraft=[];lmParcSnap=null;closeModal();return;}
   if(i<0)lmNotaRow=null;   // a nota inteira é uma linha virtual: nada foi aplicado aos itens ainda
-  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;}}
+  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;if(s.auto)r._bolAuto=true;else delete r._bolAuto;}}
   lmParcSnap=null;lancarModal(true);}
 function prmSepSet(v){DB.fin=DB.fin||{};DB.fin.sepFiscalFin=!!v;save();viewFinanceiro();toast(v?'Fiscal e financeiro separados: a nota pode ser lançada sem pagamento':'Uma pessoa lança nota e pagamento juntos');}
 function prmSepHTML(){const on=sepAtivo();return `<div class="card card-pad" style="max-width:820px;margin-top:14px">
@@ -8232,7 +8232,7 @@ function renderLmRowsMobile(el){const grupos=ordPt(Object.keys(DB.categorias));
        <div><span style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">Qtd</span><input class="input" type="number" step="0.001" min="0" value="${r.qtd||1}" style="text-align:center;margin-top:4px" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})"></div>
      </div>
      ${L('Total',`<div id="lm_tot_${i}" style="font-weight:700;font-size:16px;color:var(--navy)">${fmtBRL(lmTotalLinha(r))}</div>`)}
-     ${L('Forma',`<select class="input" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>`)}
+     ${L('Forma',`<select class="input" onchange="lmFormaSet(${i},this.value)">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>`)}
      ${L('Parcelas',lmParcelasCel(r,i))}
    </div>`).join('');lmAtualizaTotal();}
 function renderLmRows(){const el=$('#lm_rows');if(!el)return;
@@ -8248,14 +8248,14 @@ function renderLmRows(){const el=$('#lm_rows');if(!el)return;
      <div class="money-wrap" style="min-width:0"><span class="money-pre">R$</span><input class="input money-inp" inputmode="decimal" value="${r.vunStr||''}" placeholder="0,00" title="Valor unitário (aceita até 4 casas, ex.: 106,1604)" oninput="lmVunInput(${i},this)" onblur="lmVunBlur(${i},this)"></div>
      <input class="input" style="min-width:0;text-align:center" type="number" step="0.001" min="0" value="${r.qtd||1}" title="Quantidade${r.uni?' ('+esc(r.uni)+')':''}" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})">
      <div id="lm_tot_${i}" title="Total = quantidade × valor unitário" style="min-width:0;text-align:right;font-weight:600;font-size:13px;color:var(--ink);padding:9px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtBRL(lmTotalLinha(r))}</div>
-     <select class="input" style="min-width:0" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>
+     <select class="input" style="min-width:0" onchange="lmFormaSet(${i},this.value)">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>
      ${lmParcelasCel(r,i)}
      <button class="btn btn-ghost btn-sm" title="Remover linha" style="color:var(--red);padding:6px 6px;${lancDraft.length>1?'':'visibility:hidden'}" onclick="lmRemoveRow(${i})">${icoX}</button>
      ${lmEmbWrap(r,i,'grid-column:1/-1;')}
    </div>`).join('');lmAtualizaTotal();}
 function lmAplicarTodas(campo,valor){
   if(campo==='grupo'){lancDraft.forEach(r=>{r.grupo=valor;const subs=((DB.categorias[valor]||{subs:[]}).subs)||[];if(!lmFuzzyFind(subs,r.sub))r.sub='';});const subsHtml=`<option value="">Subcategoria…</option>`+ordPt(((DB.categorias[valor]||{subs:[]}).subs)||[]).map(s=>`<option>${esc(s)}</option>`).join('');['#lm_bulk_sub','#lm_bulkm_sub'].forEach(q=>{const bs=$(q);if(bs)bs.innerHTML=subsHtml;});}
-  else{lancDraft.forEach(r=>{r[campo]=valor;});}
+  else{lancDraft.forEach(r=>{r[campo]=valor;if(campo==='forma')lmBolPadrao(r);});}
   renderLmRows();if(campo==='fornecedor')lmNotaAutoCond();}
 function lmAtualizaTotal(){try{lmPermutaRefresh();}catch(e){}const el=$('#lm_total');if(!el)return;const t=lancDraft.reduce((s,r)=>s+lmTotalLinha(r),0);if(document.activeElement!==el)el.value=fmtMoneyInput(t);
   const pi=$('#lm_nota_parc');if(pi)pi.innerHTML=lmNotaParcInfo();}
@@ -8267,7 +8267,7 @@ function lmSetTotal(){const alvo=moneyVal('lm_total');const rows=lancDraft.filte
   renderLmRows();toast((alvo>atual?'Acréscimo':'Desconto')+' de '+fmtBRL(Math.abs(alvo-atual))+' rateado entre '+rows.length+' item(ns)');}
 function lmReescalaParcelas(r,novoTotal){const L=r.parcelasLista||[];if(!L.length)return;const soma=L.reduce((s,x)=>s+(+x.valor||0),0);let acc=0;
   L.forEach((p,k)=>{const v=(k===L.length-1)?+(novoTotal-acc).toFixed(2):+(soma>0?(+p.valor||0)*novoTotal/soma:novoTotal/L.length).toFixed(2);acc=+(acc+v).toFixed(2);p.valor=v;});}
-function lmRecalc(i){const r=lancDraft[i];if(!r)return;const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
+function lmRecalc(i){const r=lancDraft[i];if(!r)return;lmBolSync(r);const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
 /* ----- Vínculo com o catálogo de Produtos ----- */
 function lmDescCel(r,i){
   // linha manual (aluguel, energia...) continua com texto livre
@@ -8458,6 +8458,19 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
   toast(n>1?('Produto cadastrado · '+n+' linhas vinculadas'):'Produto cadastrado e vinculado');}
 /* ---- Parcelamento com vencimentos livres (30/60/90, 15/30/45, ou datas soltas) ----
    O DRE continua vendo o total na data do fato; só o Fluxo é dividido.        */
+/* Boleto numa despesa de nota nova (#312): a linha já abre com 1 parcela, vencimento VAZIO e obrigatório (nunca sugerido: data
+   inventada vira vencimento errado, igual ao #279/#295). Só vale para nota nova, despesa, sem parcelas já definidas.
+   `_bolAuto` marca a parcela criada aqui: ela acompanha o valor da linha e some se a forma trocar antes de qualquer edição. */
+function lmEhBoleto(f){return /boleto/i.test((''+(f==null?'':f)));}
+function lmBolPadrao(r){if(!r)return;
+  if(lmEhBoleto(r.forma)){
+    if(lmEdit||lmGratis()||grupoTipo(r.grupo)==='receita'||(r.parcelasLista&&r.parcelasLista.length))return;
+    if(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()))return;
+    r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;r._bolAuto=true;}
+  else if(r._bolAuto){r.parcelasLista=[];r.parcelas=1;delete r._bolAuto;}}
+function lmBolSync(r){if(r&&r._bolAuto&&r.parcelasLista&&r.parcelasLista.length===1)r.parcelasLista[0].valor=lmTotalLinha(r);}
+function lmFormaSet(i,v){const r=lancDraft[i];if(!r)return;r.forma=v;const antes=!!(r.parcelasLista&&r.parcelasLista.length);lmBolPadrao(r);
+  if(antes!==!!(r.parcelasLista&&r.parcelasLista.length))renderLmRows();lmPermutaRefresh();}
 function lmParcelasCel(r,i){const n=(r.parcelasLista&&r.parcelasLista.length)||0;
   const txt=n>1?(n+'x'):(n===1?'1x':'à vista');
   const prim=n?fmtDataBR(r.parcelasLista[0].data):'';
@@ -8506,19 +8519,19 @@ function lmParcelasModal(i){const r=lmRow(i);if(!r)return;
   if(!r.parcelasLista||!r.parcelasLista.length)r.parcelasLista=[];
   lmParcGuardar(i);lmParcRender(i);}
 function lmParcGerar(i,n,intervalo){const r=lmRow(i);if(!r)return; // 'M' = mesmo dia do mês seguinte; número = dias corridos
-  r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
+  delete r._bolAuto;r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
 function lmParcGerarSel(i){const n=parseInt(($('#pc_n')||{}).value)||0;
   const iv=(($('#pc_iv')||{}).value)||'M';
   if(!n||n<1)return toast('Informe em quantas vezes (ex.: 48 para um empréstimo)');
   if(n>240)return toast('No máximo 240 parcelas');
   lmParcGerar(i,n,iv==='M'?'M':parseInt(iv)||30);}
-function lmParcAdd(i){const r=lmRow(i);const ult=r.parcelasLista[r.parcelasLista.length-1];
+function lmParcAdd(i){const r=lmRow(i);delete r._bolAuto;const ult=r.parcelasLista[r.parcelasLista.length-1];
   r.parcelasLista.push({data:diasSoma((ult&&ult.data)||r.data||hojeISO(),30),valor:0});lmParcRender(i);}
-function lmParcDel(i,k){const r=lmRow(i);r.parcelasLista.splice(k,1);lmParcRender(i);}
+function lmParcDel(i,k){const r=lmRow(i);delete r._bolAuto;r.parcelasLista.splice(k,1);lmParcRender(i);}
 function lmParcSet(i,k,campo,v){const r=lmRow(i);const p=r.parcelasLista[k];if(!p)return;
   if(campo==='data'){p.data=v;return;}             // data: só guarda; nada na tela depende dela
   if(campo==='juros'||campo==='multa'||campo==='desconto'){p[campo]=moneyVal('pc_'+campo+'_'+k)||0;const c=$('#pc_cob_'+k);if(c)c.textContent=fmtBRL(liqCobr(p));return;}
-  p.valor=moneyVal('pc_v_'+k);lmParcRender(i);}
+  delete r._bolAuto;p.valor=moneyVal('pc_v_'+k);lmParcRender(i);}
 function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
   const lista=r.parcelasLista||[];
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8561,10 +8574,15 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
     ${i<0?`<div class="field" style="margin:12px 0 0"><label>Observações do pagamento <span class="hint">opcional</span></label><textarea class="input" id="pc_obs" rows="2" placeholder="Ex.: boleto renegociado, desconto por antecipação, código de barras…" oninput="lmRow(${i}).obsPagto=this.value">${esc(r.obsPagto||'')}</textarea></div>`:''}
   </div>
   <div class="modal-foot"><button class="btn btn-ghost lm-parc-cancelar" onclick="lmParcCancelar(${i})" title="Sair sem mudar as parcelas">Cancelar</button><button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
-function lmParcLimpar(i){lmRow(i).parcelasLista=[];lmParcRender(i);}
+function lmParcLimpar(i){delete lmRow(i)._bolAuto;lmRow(i).parcelasLista=[];lmParcRender(i);}
 /* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
-function lmParcSemData(){const r=(lancDraft||[]).find(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
-  if(!r)return false;toast('Há parcela sem data de vencimento. Abra Parcelas e informe a data de todas.',6000);return true;}
+function lmParcSemData(){const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
+  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);
+  toast('Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': '+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
+  if(lmEdit)return true;   // edição de nota antiga: só avisa e barra, como antes
+  lmParcelasModal(k);   // nota nova: leva até o campo (abre as Parcelas da linha e põe o foco na data que falta)
+  setTimeout(()=>{const e=[...document.querySelectorAll('input.lm-parc-data-vazia')].filter(x=>x.offsetParent!==null)[0];if(e){e.focus();e.scrollIntoView({block:'center'});}},60);
+  return true;}
 function lmParcFechar(i){const r=lmRow(i);const lista=r.parcelasLista||[];
   const total=lmTotalLinha(r);
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8930,6 +8948,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   // "Ignorar" no aviso de parcelas volta com 'parcOk': as validações já passaram e só falta o aviso de sem vínculo.
   if(semVinculoOk!==true){
     if(semVinculoOk!=='parcOk'){
+      lancDraft.forEach(lmBolSync);
       if(lmParcSemData())return;
       if(!lmDatasConferir())return;
       if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
@@ -10462,7 +10481,7 @@ function prmEstoqueHTML(){const c=estCfg();const arms=estArmazens();const auto=[
       <div class="prm-exemplo">As vendas chegam por planilha (Estoque → Baixa por vendas), pela API do Flow ou pela integração com a Suitable abaixo. O Flow casa cada item com a ficha técnica pelo <b>código no PDV</b>; o que não casar você vincula uma vez.</div>
       ${prmOnde(['Estoque (baixa por vendas)','Fichas técnicas (código no PDV)','API do Flow'])}
     </div>
-    ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}
+    ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${deelivCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}
 /* ===== Bancos (Santander / Bradesco / OFX) e Conciliação bancária · as credenciais ficam só no servidor (Edge Function banco-sync) ===== */
 const BANCO_NOME={santander:'Santander',bradesco:'Bradesco',outro:'Outro banco (OFX)'};
 let bancosCache=null;
@@ -10850,6 +10869,59 @@ async function mpiDiag(){const r=await chamarFn('mpi-sync',{acao:'diagnostico',o
     <div style="margin-top:6px"><b>Formas de pagamento:</b> ${(d.formas||[]).map(f=>esc(f.sub||f.nome)+' → '+esc(f.nome)).join(' · ')}</div>
   </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`);}
 async function mpiLigar(on){const r=await chamarFn('mpi-sync',{acao:on?'ligar':'desligar',orgId:ORG.id});toast(r.data&&r.data.ok?(on?'Integração ligada':'Integração desligada'):'Falha');mpiCarregarStatus();}
+/* ----- MPi Delivery (Deeliv) · link de pedidos com balcão, mesa e delivery · integração automática (09/12/2026) ----- */
+const deelivOrg=()=>(typeof ORG!=='undefined'&&ORG&&ORG.id)||'preview';
+function deelivCardHTML(){if(!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window.__deelivPreview))return '';
+  setTimeout(deelivCarregarStatus,60);
+  const formas=(DB.fin&&DB.fin.deelivFormas)||[];const mapa=(DB.fin&&DB.fin.deelivMeios)||{};const meios=meiosRec();
+  return `<div class="card card-pad" style="grid-column:1/-1">
+    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">MPi Delivery · integração automática</div><div class="desc">Puxa as vendas do MPi Delivery (o link de pedidos da MPi, feito no Deeliv) a cada 15 minutos: balcão, retirada, consumo no local, delivery e mesas fechadas. A receita entra nos Lançamentos por forma de pagamento, e os produtos vendidos vão para a Baixa por vendas (com a ficha técnica do Flow) e para o relatório de venda por produto. Pedido rejeitado ou com desistência depois é estornado.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="deelivSync()">⟳ Sincronizar agora</button><button class="btn btn-ghost btn-sm" onclick="deelivDiag()" title="Mostra os pedidos por situação, o relógio das vendas e as formas de pagamento">Diagnóstico</button></div></div>
+    <div id="deeliv_status" class="gp-mini" style="margin-bottom:10px">Consultando…</div>
+    <div class="grid-2">
+      <div class="field"><label>Api token <span class="hint">no painel do MPi Delivery: Portal › Estabelecimento › aba Integrações &amp; PDVs</span></label><input class="input" id="deeliv_token" type="password" placeholder="deixe em branco para manter o atual" autocomplete="new-password"></div>
+      <div class="field"><label>Importar desde</label><input type="date" class="input" id="deeliv_desde" value="${(DB.fin&&DB.fin.deelivDesde)||hojeISO()}"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field" style="margin:0"><label>Dia vira às (h) <span class="hint">vendas da madrugada até essa hora contam no dia anterior</span></label><input type="number" class="input" id="deeliv_diavira" min="0" max="12" step="1" value="${(DB.fin&&DB.fin.deelivDiaVira)||0}" style="width:110px"></div>
+      <button class="btn btn-primary btn-sm" onclick="deelivSalvar()">Salvar e testar</button>
+      <button class="btn btn-ghost btn-sm" onclick="deelivLigar(true)">Ligar</button>
+      <button class="btn btn-ghost btn-sm" onclick="deelivLigar(false)" style="color:var(--red)">Desligar</button>
+    </div>
+    ${formas.length?`<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:600;margin-bottom:4px">Formas de pagamento do MPi Delivery → meio de recebimento do Flow</div><div class="gp-mini" style="margin-bottom:8px">Pedido fechado sem marcar a forma entra em "A conferir". Troque aqui se quiser separar ou juntar. Vale para as próximas sincronizações.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 14px">${formas.map(f=>`<div style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.nome||'')}">${esc(f.sub||f.nome)}</span><select class="input" style="flex:1;padding:5px 8px" onchange="DB.fin.deelivMeios=DB.fin.deelivMeios||{};if(this.value)DB.fin.deelivMeios['${esc(f.id)}']=this.value;else delete DB.fin.deelivMeios['${esc(f.id)}'];save()"><option value="" ${mapa[f.id]&&meios.some(m=>m.id===mapa[f.id])?'':'selected'}>automático: ${esc(f.nome)}</option>${meios.map(m=>`<option value="${m.id}" ${mapa[f.id]===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></div>`).join('')}</div></div>`:''}
+    ${prmOnde(['Lançamentos (Receita por meio, "Vendas MPi Delivery")','Estoque › Baixa por vendas','Estoque › Vendas por produto','Dashboard e DRE'])}
+  </div>`;}
+async function deelivCarregarStatus(){const el=$('#deeliv_status');if(!el)return;try{const r=await chamarFn('deeliv-sync',{acao:'status',orgId:deelivOrg()});const c=r.data&&r.data.cfg;
+  if(!r.data||!r.data.ok){el.innerHTML='<span style="color:var(--red)">Não foi possível consultar: '+esc((r.data&&r.data.erro)||r.status)+'</span>';return;}
+  if(!c){el.innerHTML=(r.data.outroPdv?'Este restaurante está integrado ao PDV <b>'+esc(r.data.outroPdv)+'</b>. Salvar um token do MPi Delivery substitui essa integração. ':'')+'Ainda não configurado. Cole o Api token e clique em <b>Salvar e testar</b>.';return;}
+  if($('#deeliv_desde')&&c.desde)$('#deeliv_desde').value=c.desde;if($('#deeliv_diavira'))$('#deeliv_diavira').value=c.dia_vira||0;
+  const ult=c.log&&c.log[0];
+  el.innerHTML=`<span class="tag ${c.ativo?'tag-green':'tag-gray'}">${c.ativo?'ligada':'desligada'}</span> estabelecimento <b>${esc(c.loja||c.client_id||'')}</b> · <b>${r.data.pedidos}</b> venda(s) importadas · desde ${fmtDataBR(c.desde)}${c.ultimo_sync?' · última sincronização '+notifQuando(c.ultimo_sync):''}${c.pendentes?' · <span style="color:var(--amber)">ainda há pedidos para importar</span>':''}${c.ultimo_erro?' · <span style="color:var(--red)">'+esc(c.ultimo_erro)+'</span>':''}${ult?'<div>última: '+(ult.novos||0)+' venda(s) · recebido '+fmtBRL(ult.recebido||0)+(ult.estornos?' · '+ult.estornos+' estornada(s)':'')+((ult.dias||[]).length?' · '+(ult.dias||[]).slice(-4).map(fmtDataBR).join(', '):'')+'</div>':''}`;}catch(e){el.textContent='Falha ao consultar.';}}
+async function deelivSalvar(){const body={acao:'config',orgId:deelivOrg(),token:($('#deeliv_token').value||'').trim(),desde:$('#deeliv_desde').value,dia_vira:parseInt($('#deeliv_diavira').value)||0,loja:(DB.conta&&DB.conta.nome)||(ORG&&ORG.nome)||''};
+  toast('Testando o token no MPi Delivery…');const r=await chamarFn('deeliv-sync',body);if(!r.data||!r.data.ok)return toast('MPi Delivery: '+((r.data&&r.data.erro)||'falha'),7000);
+  DB.fin.deelivDesde=body.desde;DB.fin.deelivDiaVira=body.dia_vira;DB.fin.pdvNome='MPi Delivery';DB.fin.pdvTipo='deeliv';save();$('#deeliv_token').value='';
+  toast('Conectado ao estabelecimento '+(r.data.estabelecimento||'')+' · a integração está ligada',6000);deelivCarregarStatus();}
+async function deelivSync(){toast('Sincronizando com o MPi Delivery…');const r=await chamarFn('deeliv-sync',{acao:'sync',orgId:deelivOrg()});if(!r.data||!r.data.ok)return toast('MPi Delivery: '+((r.data&&r.data.erro)||'falha'),8000);
+  if(r.data.pulado)return toast('MPi Delivery: '+r.data.pulado,7000);
+  toast((r.data.novos||0)+' venda(s) importadas · recebido '+fmtBRL(r.data.recebido||0)+(r.data.estornos?' · '+r.data.estornos+' estornada(s)':'')+(r.data.aviso?' · '+r.data.aviso:''),9000);
+  try{const q=await sb.from('organizacoes').select('dados,atualizado_em').eq('id',ORG.id).maybeSingle();if(q.data&&q.data.dados){DB=q.data.dados;CLOUD_TS=q.data.atualizado_em;CLOUD_BASE=_cloneDB(DB);normData();}}catch(e){}
+  if(current==='financeiro')viewFinanceiro();else if(current==='estoque')viewEstoque();deelivCarregarStatus();}
+const DEELIV_ST={ABE:'Aberto',PEN:'Pendente',ACE:'Aceito',PRE:'Preparado',COL:'Coletado',LOC:'No local',ENT:'Entregue',RET:'Retirado',COM:'Completo',AVA:'Avaliado',REJ:'Rejeitado',DES:'Desistência'};
+const DEELIV_TIPO={BAL:'Balcão',MES:'Mesa',RET:'Retirada',CON:'Consumo no local',DRI:'Drive-thru',ENT:'Entrega'};
+async function deelivDiag(){const r=await chamarFn('deeliv-sync',{acao:'diagnostico',orgId:deelivOrg()});if(!r.data||!r.data.ok)return toast('MPi Delivery: '+((r.data&&r.data.erro)||'falha'),6000);const d=r.data;const ph=d.por_hora||{};const mx=Math.max(1,...Object.values(ph));
+  modal(`<div class="modal-head"><h3>Diagnóstico MPi Delivery</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body" style="font-size:13px">
+    <div><b>${esc(d.loja||'')}</b> · fuso ${esc(d.fuso||'')}</div>
+    <div style="margin-top:8px"><b>Pedidos por situação</b> <span class="gp-mini">(total na lista · último pedido)</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 14px;margin-top:4px">${Object.entries(d.status||{}).map(([k,o])=>`<div>${esc(DEELIV_ST[k]||k)}: <b>${o.n}</b>${o.ultimo?' <span class="gp-mini">· '+esc(fmtDataBR(String(o.ultimo).slice(0,10)))+'</span>':''}</div>`).join('')}</div>
+    <div class="gp-mini" style="margin:6px 0 10px">Entram como venda: Coletado, No local, Entregue, Retirado, Completo e Avaliado. Mesa entra quando o fechamento é efetuado. Aberto, Pendente, Aceito e Preparado ainda estão em andamento; Rejeitado e Desistência não contam.</div>
+    <div class="gp-mini" style="margin-bottom:4px">Vendas por hora nos últimos 7 dias. Se a casa fecha depois da meia-noite, use "Dia vira às" para que as vendas da madrugada contem no dia anterior.</div>
+    <div style="display:flex;gap:3px;align-items:flex-end;height:110px;border-bottom:1px solid var(--line)">${Array.from({length:24},(_,h)=>{const k=String(h).padStart(2,'0');const v=ph[k]||0;return `<div title="${k}h: ${v}" style="flex:1;background:var(--navy);height:${Math.round(v/mx*100)}%;min-height:1px"></div>`;}).join('')}</div>
+    <div style="display:flex;gap:3px;font-size:9px;color:var(--soft)">${Array.from({length:24},(_,h)=>`<div style="flex:1;text-align:center">${h%3?'':h}</div>`).join('')}</div>
+    <div style="margin-top:10px"><b>Tipos (7 dias):</b> ${Object.entries(d.tipos||{}).map(([k,n])=>esc(DEELIV_TIPO[k]||k)+' '+n).join(' · ')||'nenhum'}</div>
+    <div style="margin-top:4px"><b>Formas (7 dias):</b> ${Object.entries(d.formas_7d||{}).map(([k,n])=>esc(k)+' '+n).join(' · ')||'nenhuma'}</div>
+  </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`);}
+async function deelivLigar(on){const r=await chamarFn('deeliv-sync',{acao:on?'ligar':'desligar',orgId:deelivOrg()});toast(r.data&&r.data.ok?(on?'Integração ligada':'Integração desligada'):'Falha');deelivCarregarStatus();}
 /* ----- Relatório de venda por produto (vem do PDV; tabela pdv_vendas_produto) ----- */
 let vpState={de:'',ate:'',dados:null,por:'produto',busca:''};
 function estVendasProdutoHTML(){const h=hojeISO();if(!vpState.de){vpState.de=h.slice(0,7)+'-01';vpState.ate=h;}
@@ -10868,7 +10940,7 @@ function estVendasProdutoHTML(){const h=hojeISO();if(!vpState.de){vpState.de=h.s
     <div id="vp_lista">${vpState.dados?'':'<div class="gp-mini">Carregando…</div>'}</div>
   </div>`;}
 function vpAtalho(a,b){const h=hojeISO();if(a==='M'){vpState.de=h.slice(0,7)+'-01';vpState.ate=h;}else if(a==='P'){const d=new Date(+h.slice(0,4),+h.slice(5,7)-1,0);const ym=d.toISOString().slice(0,7);vpState.de=ym+'-01';vpState.ate=d.toISOString().slice(0,10);}else{vpState.de=diasSoma(h,+a);vpState.ate=diasSoma(h,+b);}viewEstoque();}
-async function vpCarregar(){const fn=(DB.fin&&DB.fin.pdvTipo)==='suitable'?'suitable-sync':(DB.fin&&DB.fin.pdvTipo)==='cardapioweb'?'cardapioweb-sync':(DB.fin&&DB.fin.pdvTipo)==='mpi'?'mpi-sync':'takeat-sync';const r=await chamarFn(fn,{acao:'relatorio',orgId:ORG.id,de:vpState.de,ate:vpState.ate});const el=$('#vp_lista');if(!r.data||!r.data.ok){if(el)el.innerHTML='<span style="color:var(--red)">'+esc((r.data&&r.data.erro)||('sem relatório para o PDV '+fn))+'</span>';return;}vpState.dados=r.data.linhas||[];vpRender();}
+async function vpCarregar(){const fn=(DB.fin&&DB.fin.pdvTipo)==='suitable'?'suitable-sync':(DB.fin&&DB.fin.pdvTipo)==='cardapioweb'?'cardapioweb-sync':(DB.fin&&DB.fin.pdvTipo)==='mpi'?'mpi-sync':(DB.fin&&DB.fin.pdvTipo)==='deeliv'?'deeliv-sync':'takeat-sync';const r=await chamarFn(fn,{acao:'relatorio',orgId:ORG.id,de:vpState.de,ate:vpState.ate});const el=$('#vp_lista');if(!r.data||!r.data.ok){if(el)el.innerHTML='<span style="color:var(--red)">'+esc((r.data&&r.data.erro)||('sem relatório para o PDV '+fn))+'</span>';return;}vpState.dados=r.data.linhas||[];vpRender();}
 function vpRender(){const el=$('#vp_lista');if(!el||!vpState.dados)return;const q=lmNorm(vpState.busca);const L=vpState.dados.filter(x=>!q||lmNorm(x.nome+' '+x.categoria).includes(q));
   const totQ=L.reduce((s,x)=>s+(+x.qtd||0),0),totV=L.reduce((s,x)=>s+(+x.valor||0),0);const dias=new Set(L.map(x=>x.data)).size;
   $('#vp_kpis').innerHTML=`<div class="dash-pill"><span>Itens vendidos</span><b>${fmtN(totQ)}</b></div><div class="dash-pill"><span>Faturamento</span><b style="color:var(--green)">${fmtBRL(totV)}</b></div><div class="dash-pill"><span>Dias com venda</span><b>${dias}</b></div><div class="dash-pill"><span>Ticket por item</span><b>${fmtBRL(totQ?totV/totQ:0)}</b></div>`;
@@ -14007,7 +14079,7 @@ function estHistHTML(){const {de,ate}=estHistPeriodo();const rows=estHistLinhas(
   const kpis=sub==='semproduto'?'':hcKpisHTML({de,ate,total,nNotas:notas.length,forns,nProd:prods.length,nItens:rows.length,nAlta,nBaixa});
   return `${estTabsHTML()}${subHTML}${imp}${kpis}${tools}${corpo}`;}
 const EST_ABA_PERM={contagem:['posicao'],mov:['mov'],contar:['contagem'],producao:['producao'],requisicoes:['req_criar','req_separar'],vendas:['vendas'],vendaspdv:['vendas'],compras:['compras'],porcoes:['compras'],historico:['historico']};
-function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
+function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi'||DB.fin.pdvTipo==='deeliv')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
 /* #150: um componente para ABAS (trocam a tela: Estoque & Compras, Financeiro, Buffet) e outro para SUBABAS (trocam a visão dentro
    da tela, em controle segmentado, como Financeiro → Lançamentos e as sub-abas da Produção). Filtro continua em chip (.pill-filter).
    itens: [[chave, rótulo, {cls, pre, pos}]] (pre/pos: HTML antes/depois do rótulo, ex.: ícone ou contador);
@@ -15107,7 +15179,7 @@ function estVendasHTML(){pdvProcessarPendentes(false);const bs=estBaixas().slice
   <div class="card card-pad no-print" style="margin-bottom:16px">
     ${(function(){const ss=fichasSemSetorVenda();return ss.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${ss.length} prato(s) sem setor de venda</b> e as vendas não saem do principal. Abra a ficha e escolha o setor: ${ss.slice(0,6).map(f=>`<a onclick="editFicha('${f.id}')" style="color:var(--navy);cursor:pointer;font-weight:600">${esc(f.nome)}</a>`).join(', ')}${ss.length>6?' e mais '+(ss.length-6):''}. <a onclick="fichasArmLoteModal()" style="color:var(--navy);cursor:pointer;font-weight:700">Definir em lote</a></div></div>`:'';})()}
     <div class="section-head"><div><div class="ttl">Baixa por vendas</div><div class="desc">Informe quantos pratos vendeu e a ficha técnica dá baixa nos ingredientes${estMultiArm()?' no <b>setor que vende cada prato</b> (padrão: '+esc(estArmNome(cfg.armVendas))+')':''} (subprodutos saem como porcionado; preparados descem até o bruto).</div></div>
-      ${(DB.fin&&DB.fin.pdvTipo==='suitable'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="suitableSync()">⟳ Sincronizar Suitable</button></div>`:(DB.fin&&DB.fin.pdvTipo==='takeat'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="takeatSync()">⟳ Sincronizar Takeat</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='cardapioweb'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="cwSync()">⟳ Sincronizar Cardápio Web</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='mpi'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="mpiSync()">⟳ Sincronizar ERP MPi</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='instadelivery'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="instaRecarregar()" title="Os pedidos do InstaDelivery chegam sozinhos; recarregue para ver os mais novos">⟳ Recarregar pedidos do InstaDelivery</button></div>`:''}
+      ${(DB.fin&&DB.fin.pdvTipo==='suitable'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="suitableSync()">⟳ Sincronizar Suitable</button></div>`:(DB.fin&&DB.fin.pdvTipo==='takeat'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="takeatSync()">⟳ Sincronizar Takeat</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='cardapioweb'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="cwSync()">⟳ Sincronizar Cardápio Web</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='mpi'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="mpiSync()">⟳ Sincronizar ERP MPi</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='deeliv'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="deelivSync()">⟳ Sincronizar MPi Delivery</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='instadelivery'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="instaRecarregar()" title="Os pedidos do InstaDelivery chegam sozinhos; recarregue para ver os mais novos">⟳ Recarregar pedidos do InstaDelivery</button></div>`:''}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm" style="cursor:pointer" title="Planilha exportada do PDV: colunas com código ou nome do prato e a quantidade vendida (CSV, ; ou tabulação)">⬆ Relatório do ${esc(pdv)} (CSV)<input type="file" accept=".csv,.txt,.tsv" style="display:none" onchange="estVendasCSV(this)"></label></div></div>
     ${!cfg.vendas?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div>A baixa automática por vendas está <b>desligada</b> em <a onclick="estCfgModal()" style="color:var(--navy);cursor:pointer;font-weight:600">configurar</a>. Você ainda pode baixar manualmente aqui.</div></div>`:''}
     ${fichas.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><input type="date" class="input" style="max-width:150px" value="${data}" onchange="estVendaDraft.data=this.value"><input class="input" style="max-width:240px" placeholder="🔎 Filtrar prato" oninput="filtrarLinhas(this,'#ev_rows')"></div>

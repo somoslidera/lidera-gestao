@@ -149,3 +149,38 @@ export function reportDiario(e) {
     numeros: { orgs_ativas: orgsAtivas.size, usuarios: usuarios.size, telas, acoes, erros: erros.length, esfriando: esfriando.map((o) => o.id), parados: parados.map((o) => o.id), sem_uso: semUso.map((o) => o.id), ia_chamadas: iaCham },
   };
 }
+
+/**
+ * O que a conferência (≈ 8h15, depois do envio das 7h30) faz com o report de ontem.
+ * r = linha de observa_reports do diário de ontem, ou null se ele nem foi montado.
+ * Entregue: nada. Não entregue: tenta de novo e, se ainda falhar, abre UM alerta (alerta_em marca que já abriu).
+ */
+export function planoConferir(r) {
+  if (!r) return { montar: true, enviar: true, alertar: true };
+  if (r.enviado_em) return { montar: false, enviar: false, alertar: false };
+  return { montar: false, enviar: true, alertar: !r.alerta_em };
+}
+
+/**
+ * Texto do alerta de "report não entregue", que sai por fora do n8n e do WhatsApp (issue no GitHub).
+ * Não leva o texto do report (tem nome de cliente); só o dia, as tentativas e o motivo.
+ */
+export function alertaNaoEntregue({ ini, tentativas, status, erro }) {
+  const dia = rotuloDia(ini);
+  const motivo = status ? `HTTP ${status}` : "sem resposta";
+  return {
+    titulo: `Flow Observa: report de ${dia} não foi entregue`,
+    corpo: [
+      `O report diário de ${dia} não chegou ao WhatsApp depois de ${plural(tentativas || 0, ["tentativa", "tentativas"])}.`,
+      "",
+      `Última resposta do envio: ${motivo}${erro ? ` · ${corta(erro, 600)}` : ""}.`,
+      "",
+      "O que conferir:",
+      "1. O fluxo \"Flow · Observa · envio\" no n8n-lidera está ativo e a execução de hoje deu erro?",
+      "2. A instância de WhatsApp dos alertas do Flow está conectada? (os outros alertas param junto)",
+      "3. O report está guardado em `observa_reports`; reenviar = chamar a flow-observa com `acao: report`.",
+      "",
+      "— 🤖 Flow Observa · alerta automático",
+    ].join("\n"),
+  };
+}
