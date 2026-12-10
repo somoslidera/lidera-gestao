@@ -7963,7 +7963,7 @@ function syncAllTaxas(){ // lançamento automático de taxa desativado: apenas l
   DB.lancamentos=(DB.lancamentos||[]).filter(l=>!l.autoTaxa);
 }
 function addLancamento(){const valor=moneyVal('lc_valor');if(!valor)return toast('Informe o valor');
-  const novo={id:uid(),data:$('#lc_data').value||hojeISO(),grupo:$('#lc_grupo').value,sub:$('#lc_sub').value||'',descricao:($('#lc_desc').value||'').trim(),fornecedor:($('#lc_fornecedor')?($('#lc_fornecedor').value||'').trim():''),valor,forma:$('#lc_forma').value||''};
+  const novo={id:uid(),data:$('#lc_data').value||hojeISO(),grupo:$('#lc_grupo').value,sub:subDoGrupo($('#lc_grupo').value,$('#lc_sub').value),descricao:($('#lc_desc').value||'').trim(),fornecedor:($('#lc_fornecedor')?($('#lc_fornecedor').value||'').trim():''),valor,forma:$('#lc_forma').value||''};
   DB.lancamentos.push(novo);syncTaxaLanc(novo);
   if(ymOf($('#lc_data').value)!==curYM())lancYM=ymOf($('#lc_data').value);
   save();viewFinanceiro();toast('Lançamento registrado');}
@@ -8046,6 +8046,8 @@ function lmAgrupar(rows){const map=new Map();
     else{const c=Object.assign({},r);c._tot=lmTotalLinha(r);map.set(key,c);}});
   return Array.from(map.values()).map(g=>{const q=+g.qtd||0;
     g.vun=q>0?(g._tot/q):g._tot;g.vunStr=fmtUnitInput(g.vun);delete g._tot;return g;});}
+/* #181: a sub só vale se pertence ao grupo; senão fica vazia (grupo fora do cadastro = não mexe) */
+function subDoGrupo(g,s){if(!s)return '';const c=(DB.categorias||{})[g];if(!c)return s;return (c.subs||[]).includes(s)?s:'';}
 function subOptions(grupo,sel){const subs=ordPt((DB.categorias[grupo]||{subs:[]}).subs);return `<option value="">—</option>`+subs.map(s=>`<option ${s===sel?'selected':''}>${esc(s)}</option>`).join('');}
 let lmPagtoModo='agora', lmObs='', lmNfe=null;   // lmNfe = {chave,cnpj,forn,nNF} quando o rascunho veio da caixa de entrada da Sefaz
 function lancarModal(manterRascunho){if(!manterRascunho){lmParcPerguntou=false;lmEdit=null;lmObs='';lmNfe=null;lmPagtoModo=podeFinPagto()?'agora':'depois';lmTipoNota='compra';lmTrocaSaida=true;lmTipoDet=null;}if(!manterRascunho||!lancDraft.length)lancDraft=[lmBlank()];
@@ -8159,7 +8161,7 @@ function renderLmRows(){const el=$('#lm_rows');if(!el)return;
      ${lmEmbWrap(r,i,'grid-column:1/-1;')}
    </div>`).join('');lmAtualizaTotal();}
 function lmAplicarTodas(campo,valor){
-  if(campo==='grupo'){lancDraft.forEach(r=>{r.grupo=valor;const subs=((DB.categorias[valor]||{subs:[]}).subs)||[];if(!lmFuzzyFind(subs,r.sub))r.sub='';});const subsHtml=`<option value="">Subcategoria…</option>`+ordPt(((DB.categorias[valor]||{subs:[]}).subs)||[]).map(s=>`<option>${esc(s)}</option>`).join('');['#lm_bulk_sub','#lm_bulkm_sub'].forEach(q=>{const bs=$(q);if(bs)bs.innerHTML=subsHtml;});}
+  if(campo==='grupo'){lancDraft.forEach(r=>{r.grupo=valor;const subs=((DB.categorias[valor]||{subs:[]}).subs)||[];r.sub=lmFuzzyFind(subs,r.sub);});const subsHtml=`<option value="">Subcategoria…</option>`+ordPt(((DB.categorias[valor]||{subs:[]}).subs)||[]).map(s=>`<option>${esc(s)}</option>`).join('');['#lm_bulk_sub','#lm_bulkm_sub'].forEach(q=>{const bs=$(q);if(bs)bs.innerHTML=subsHtml;});}
   else{lancDraft.forEach(r=>{r[campo]=valor;});}
   renderLmRows();if(campo==='fornecedor')lmNotaAutoCond();}
 function lmAtualizaTotal(){try{lmPermutaRefresh();}catch(e){}const el=$('#lm_total');if(!el)return;const t=lancDraft.reduce((s,r)=>s+lmTotalLinha(r),0);if(document.activeElement!==el)el.value=fmtMoneyInput(t);
@@ -8776,7 +8778,7 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   lancDraft.forEach(r=>{const valor=lmTotalLinha(r);if(!lmLinhaOk(r))return;
     let nv=r._id?DB.lancamentos.find(x=>x.id===r._id):null;
     if(!nv){nv={id:uid()};DB.lancamentos.push(nv);novos++;}
-    Object.assign(nv,{data:r.data||hojeISO(),grupo:r.grupo,sub:r.sub||'',descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''});
+    Object.assign(nv,{data:r.data||hojeISO(),grupo:r.grupo,sub:subDoGrupo(r.grupo,r.sub),descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''});
     lmNotaMarca(nv,valor);
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}else{delete nv.qtd;}
     if(r.embLanc&&+r.embLanc.qtd>0){nv.embNome=r.embLanc.nome;nv.embQtd=+r.embLanc.qtd;}else{delete nv.embNome;delete nv.embQtd;}
@@ -8849,7 +8851,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   if(jaLancadas.length && !confirm('A NF '+jaLancadas.join(', ')+(jaLancadas.length===1?' já foi lançada':' já foram lançadas')+' para esse fornecedor.\n\nDeseja lançar mesmo assim?')) return;
   let n=0,lastYM=null,prodAtu=0,estN=0;const semConv=[];const idsNfe=[];const obsNota=(lmObs||'').trim();const pendPagto=sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto());const pendNomes=[];let pendTot=0;
   lancDraft.forEach(r=>{const valor=lmTotalLinha(r);if(!lmLinhaOk(r))return;
-    const nv={id:uid(),data:r.data||hojeISO(),grupo:r.grupo,sub:r.sub||'',descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''};
+    const nv={id:uid(),data:r.data||hojeISO(),grupo:r.grupo,sub:subDoGrupo(r.grupo,r.sub),descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''};
     lmNotaMarca(nv,valor);
     if(lmNfe){nv.nfeChave=lmNfe.chave;idsNfe.push(nv.id);if(r.insumoId&&DB.insumos[r.insumoId]&&r._cProd){DB.fin.nfeCodigos=DB.fin.nfeCodigos||{};DB.fin.nfeCodigos[lmNfe.cnpj+'|'+r._cProd]=r.insumoId;}}   // Sefaz: guarda a chave e memoriza o código do item no fornecedor
     if(obsNota)nv.obs=obsNota;if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();
@@ -8956,7 +8958,7 @@ function saveLancamento(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!
   const valor=moneyVal('el_valor');if(!valor)return toast('Informe o valor');
   if(ehPermutaForma(($('#el_forma')||{}).value)&&!((($('#el_fornecedor')||{}).value)||'').trim())return toast('Lançamento em permuta precisa do fornecedor: é pelo nome dele que o saldo é controlado');
   const nfAntes=l.nfe||'',fornAntes=l.fornecedor||'';const irmaos=nfKey(nfAntes)?notaItens(nfAntes,fornAntes).filter(x=>x.id!==id):[];
-  l.data=$('#el_data').value||l.data;l.grupo=$('#el_grupo').value;l.sub=$('#el_sub').value||'';l.descricao=($('#el_desc').value||'').trim();l.nfe=($('#el_nfe')?($('#el_nfe').value||'').trim():(l.nfe||''));l.fornecedor=($('#el_fornecedor')?($('#el_fornecedor').value||'').trim():(l.fornecedor||''));l.valor=valor;l.forma=$('#el_forma').value||'';{const ob=(($('#el_obs')||{}).value||'').trim();if(ob)l.obs=ob;else delete l.obs;}
+  l.data=$('#el_data').value||l.data;l.grupo=$('#el_grupo').value;l.sub=subDoGrupo(l.grupo,$('#el_sub').value);l.descricao=($('#el_desc').value||'').trim();l.nfe=($('#el_nfe')?($('#el_nfe').value||'').trim():(l.nfe||''));l.fornecedor=($('#el_fornecedor')?($('#el_fornecedor').value||'').trim():(l.fornecedor||''));l.valor=valor;l.forma=$('#el_forma').value||'';{const ob=(($('#el_obs')||{}).value||'').trim();if(ob)l.obs=ob;else delete l.obs;}
   if(irmaos.length&&nfKey(l.nfe)&&nfKey(l.nfe)!==nfKey(nfAntes)&&confirm('Esta nota tem mais '+irmaos.length+(irmaos.length===1?' item':' itens')+' com o número '+nfAntes+'.\n\nAplicar o novo número ('+l.nfe+') a todos, para continuarem agrupados?'))irmaos.forEach(x=>{x.nfe=l.nfe;});
   if(grupoTipo(l.grupo)==='receita'&&!(l.liquidacoes||[]).some(x=>x&&x.pago)){const _m=meioDoLanc(l);if(_m)l.meioId=_m.id;else delete l.meioId;delete l.liquidacoes;aplicarLiquidacoes(l,{});}
   syncTaxaLanc(l);save();closeModal();viewFinanceiro();toast('Lançamento atualizado');}
@@ -9792,7 +9794,7 @@ function syncContaLanc(key,conta){
   const ativo=key==='contasPagar'?conta.pago:conta.recebido;
   if(ativo&&(conta.valor||0)>0){
     const novo={id:uid(),fromConta:conta.id,data:conta.vencimento||hojeISO(),
-      grupo:conta.grupo||(key==='contasPagar'?'Despesas Gerais':'Receita'),sub:conta.sub||'',
+      grupo:conta.grupo||(key==='contasPagar'?'Despesas Gerais':'Receita'),sub:subDoGrupo(conta.grupo||(key==='contasPagar'?'Despesas Gerais':'Receita'),conta.sub),
       descricao:conta.descricao||'',valor:conta.valor||0,forma:conta.forma||''};
     if(conta.pagoEm)novo.caixaEm=conta.pagoEm;   // DRE no vencimento; Fluxo de Caixa na data em que foi paga (#25)
     DB.lancamentos.push(novo);syncTaxaLanc(novo);
