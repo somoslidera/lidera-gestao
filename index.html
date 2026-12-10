@@ -7087,10 +7087,10 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
 /* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
 let lmParcSnap=null;
 function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}
-function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas}:null;}
+function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas,auto:!!r._bolAuto}:null;}
 function lmParcCancelar(i){if(lmParcPagto){lmParcPagto=null;lmNotaRow=null;lancDraft=[];lmParcSnap=null;closeModal();return;}
   if(i<0)lmNotaRow=null;   // a nota inteira é uma linha virtual: nada foi aplicado aos itens ainda
-  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;}}
+  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;if(s.auto)r._bolAuto=true;else delete r._bolAuto;}}
   lmParcSnap=null;lancarModal(true);}
 function prmSepSet(v){DB.fin=DB.fin||{};DB.fin.sepFiscalFin=!!v;save();viewFinanceiro();toast(v?'Fiscal e financeiro separados: a nota pode ser lançada sem pagamento':'Uma pessoa lança nota e pagamento juntos');}
 function prmSepHTML(){const on=sepAtivo();return `<div class="card card-pad" style="max-width:820px;margin-top:14px">
@@ -8137,7 +8137,7 @@ function renderLmRowsMobile(el){const grupos=ordPt(Object.keys(DB.categorias));
        <div><span style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">Qtd</span><input class="input" type="number" step="0.001" min="0" value="${r.qtd||1}" style="text-align:center;margin-top:4px" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})"></div>
      </div>
      ${L('Total',`<div id="lm_tot_${i}" style="font-weight:700;font-size:16px;color:var(--navy)">${fmtBRL(lmTotalLinha(r))}</div>`)}
-     ${L('Forma',`<select class="input" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>`)}
+     ${L('Forma',`<select class="input" onchange="lmFormaSet(${i},this.value)">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>`)}
      ${L('Parcelas',lmParcelasCel(r,i))}
    </div>`).join('');lmAtualizaTotal();}
 function renderLmRows(){const el=$('#lm_rows');if(!el)return;
@@ -8153,14 +8153,14 @@ function renderLmRows(){const el=$('#lm_rows');if(!el)return;
      <div class="money-wrap" style="min-width:0"><span class="money-pre">R$</span><input class="input money-inp" inputmode="decimal" value="${r.vunStr||''}" placeholder="0,00" title="Valor unitário (aceita até 4 casas, ex.: 106,1604)" oninput="lmVunInput(${i},this)" onblur="lmVunBlur(${i},this)"></div>
      <input class="input" style="min-width:0;text-align:center" type="number" step="0.001" min="0" value="${r.qtd||1}" title="Quantidade${r.uni?' ('+esc(r.uni)+')':''}" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})">
      <div id="lm_tot_${i}" title="Total = quantidade × valor unitário" style="min-width:0;text-align:right;font-weight:600;font-size:13px;color:var(--ink);padding:9px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtBRL(lmTotalLinha(r))}</div>
-     <select class="input" style="min-width:0" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>
+     <select class="input" style="min-width:0" onchange="lmFormaSet(${i},this.value)">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>
      ${lmParcelasCel(r,i)}
      <button class="btn btn-ghost btn-sm" title="Remover linha" style="color:var(--red);padding:6px 6px;${lancDraft.length>1?'':'visibility:hidden'}" onclick="lmRemoveRow(${i})">${icoX}</button>
      ${lmEmbWrap(r,i,'grid-column:1/-1;')}
    </div>`).join('');lmAtualizaTotal();}
 function lmAplicarTodas(campo,valor){
   if(campo==='grupo'){lancDraft.forEach(r=>{r.grupo=valor;const subs=((DB.categorias[valor]||{subs:[]}).subs)||[];if(!lmFuzzyFind(subs,r.sub))r.sub='';});const subsHtml=`<option value="">Subcategoria…</option>`+ordPt(((DB.categorias[valor]||{subs:[]}).subs)||[]).map(s=>`<option>${esc(s)}</option>`).join('');['#lm_bulk_sub','#lm_bulkm_sub'].forEach(q=>{const bs=$(q);if(bs)bs.innerHTML=subsHtml;});}
-  else{lancDraft.forEach(r=>{r[campo]=valor;});}
+  else{lancDraft.forEach(r=>{r[campo]=valor;if(campo==='forma')lmBolPadrao(r);});}
   renderLmRows();if(campo==='fornecedor')lmNotaAutoCond();}
 function lmAtualizaTotal(){try{lmPermutaRefresh();}catch(e){}const el=$('#lm_total');if(!el)return;const t=lancDraft.reduce((s,r)=>s+lmTotalLinha(r),0);if(document.activeElement!==el)el.value=fmtMoneyInput(t);
   const pi=$('#lm_nota_parc');if(pi)pi.innerHTML=lmNotaParcInfo();}
@@ -8172,7 +8172,7 @@ function lmSetTotal(){const alvo=moneyVal('lm_total');const rows=lancDraft.filte
   renderLmRows();toast((alvo>atual?'Acréscimo':'Desconto')+' de '+fmtBRL(Math.abs(alvo-atual))+' rateado entre '+rows.length+' item(ns)');}
 function lmReescalaParcelas(r,novoTotal){const L=r.parcelasLista||[];if(!L.length)return;const soma=L.reduce((s,x)=>s+(+x.valor||0),0);let acc=0;
   L.forEach((p,k)=>{const v=(k===L.length-1)?+(novoTotal-acc).toFixed(2):+(soma>0?(+p.valor||0)*novoTotal/soma:novoTotal/L.length).toFixed(2);acc=+(acc+v).toFixed(2);p.valor=v;});}
-function lmRecalc(i){const r=lancDraft[i];if(!r)return;const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
+function lmRecalc(i){const r=lancDraft[i];if(!r)return;lmBolSync(r);const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
 /* ----- Vínculo com o catálogo de Produtos ----- */
 function lmDescCel(r,i){
   // linha manual (aluguel, energia...) continua com texto livre
@@ -8363,6 +8363,19 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
   toast(n>1?('Produto cadastrado · '+n+' linhas vinculadas'):'Produto cadastrado e vinculado');}
 /* ---- Parcelamento com vencimentos livres (30/60/90, 15/30/45, ou datas soltas) ----
    O DRE continua vendo o total na data do fato; só o Fluxo é dividido.        */
+/* Boleto numa despesa de nota nova (#312): a linha já abre com 1 parcela, vencimento VAZIO e obrigatório (nunca sugerido: data
+   inventada vira vencimento errado, igual ao #279/#295). Só vale para nota nova, despesa, sem parcelas já definidas.
+   `_bolAuto` marca a parcela criada aqui: ela acompanha o valor da linha e some se a forma trocar antes de qualquer edição. */
+function lmEhBoleto(f){return /boleto/i.test((''+(f==null?'':f)));}
+function lmBolPadrao(r){if(!r)return;
+  if(lmEhBoleto(r.forma)){
+    if(lmEdit||lmGratis()||grupoTipo(r.grupo)==='receita'||(r.parcelasLista&&r.parcelasLista.length))return;
+    if(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()))return;
+    r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;r._bolAuto=true;}
+  else if(r._bolAuto){r.parcelasLista=[];r.parcelas=1;delete r._bolAuto;}}
+function lmBolSync(r){if(r&&r._bolAuto&&r.parcelasLista&&r.parcelasLista.length===1)r.parcelasLista[0].valor=lmTotalLinha(r);}
+function lmFormaSet(i,v){const r=lancDraft[i];if(!r)return;r.forma=v;const antes=!!(r.parcelasLista&&r.parcelasLista.length);lmBolPadrao(r);
+  if(antes!==!!(r.parcelasLista&&r.parcelasLista.length))renderLmRows();lmPermutaRefresh();}
 function lmParcelasCel(r,i){const n=(r.parcelasLista&&r.parcelasLista.length)||0;
   const txt=n>1?(n+'x'):(n===1?'1x':'à vista');
   const prim=n?fmtDataBR(r.parcelasLista[0].data):'';
@@ -8411,19 +8424,19 @@ function lmParcelasModal(i){const r=lmRow(i);if(!r)return;
   if(!r.parcelasLista||!r.parcelasLista.length)r.parcelasLista=[];
   lmParcGuardar(i);lmParcRender(i);}
 function lmParcGerar(i,n,intervalo){const r=lmRow(i);if(!r)return; // 'M' = mesmo dia do mês seguinte; número = dias corridos
-  r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
+  delete r._bolAuto;r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
 function lmParcGerarSel(i){const n=parseInt(($('#pc_n')||{}).value)||0;
   const iv=(($('#pc_iv')||{}).value)||'M';
   if(!n||n<1)return toast('Informe em quantas vezes (ex.: 48 para um empréstimo)');
   if(n>240)return toast('No máximo 240 parcelas');
   lmParcGerar(i,n,iv==='M'?'M':parseInt(iv)||30);}
-function lmParcAdd(i){const r=lmRow(i);const ult=r.parcelasLista[r.parcelasLista.length-1];
+function lmParcAdd(i){const r=lmRow(i);delete r._bolAuto;const ult=r.parcelasLista[r.parcelasLista.length-1];
   r.parcelasLista.push({data:diasSoma((ult&&ult.data)||r.data||hojeISO(),30),valor:0});lmParcRender(i);}
-function lmParcDel(i,k){const r=lmRow(i);r.parcelasLista.splice(k,1);lmParcRender(i);}
+function lmParcDel(i,k){const r=lmRow(i);delete r._bolAuto;r.parcelasLista.splice(k,1);lmParcRender(i);}
 function lmParcSet(i,k,campo,v){const r=lmRow(i);const p=r.parcelasLista[k];if(!p)return;
   if(campo==='data'){p.data=v;return;}             // data: só guarda; nada na tela depende dela
   if(campo==='juros'||campo==='multa'||campo==='desconto'){p[campo]=moneyVal('pc_'+campo+'_'+k)||0;const c=$('#pc_cob_'+k);if(c)c.textContent=fmtBRL(liqCobr(p));return;}
-  p.valor=moneyVal('pc_v_'+k);lmParcRender(i);}
+  delete r._bolAuto;p.valor=moneyVal('pc_v_'+k);lmParcRender(i);}
 function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
   const lista=r.parcelasLista||[];
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8466,10 +8479,15 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
     ${i<0?`<div class="field" style="margin:12px 0 0"><label>Observações do pagamento <span class="hint">opcional</span></label><textarea class="input" id="pc_obs" rows="2" placeholder="Ex.: boleto renegociado, desconto por antecipação, código de barras…" oninput="lmRow(${i}).obsPagto=this.value">${esc(r.obsPagto||'')}</textarea></div>`:''}
   </div>
   <div class="modal-foot"><button class="btn btn-ghost lm-parc-cancelar" onclick="lmParcCancelar(${i})" title="Sair sem mudar as parcelas">Cancelar</button><button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
-function lmParcLimpar(i){lmRow(i).parcelasLista=[];lmParcRender(i);}
+function lmParcLimpar(i){delete lmRow(i)._bolAuto;lmRow(i).parcelasLista=[];lmParcRender(i);}
 /* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
-function lmParcSemData(){const r=(lancDraft||[]).find(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
-  if(!r)return false;toast('Há parcela sem data de vencimento. Abra Parcelas e informe a data de todas.',6000);return true;}
+function lmParcSemData(){const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
+  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);
+  toast('Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': '+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
+  if(lmEdit)return true;   // edição de nota antiga: só avisa e barra, como antes
+  lmParcelasModal(k);   // nota nova: leva até o campo (abre as Parcelas da linha e põe o foco na data que falta)
+  setTimeout(()=>{const e=[...document.querySelectorAll('input.lm-parc-data-vazia')].filter(x=>x.offsetParent!==null)[0];if(e){e.focus();e.scrollIntoView({block:'center'});}},60);
+  return true;}
 function lmParcFechar(i){const r=lmRow(i);const lista=r.parcelasLista||[];
   const total=lmTotalLinha(r);
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8835,6 +8853,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   // "Ignorar" no aviso de parcelas volta com 'parcOk': as validações já passaram e só falta o aviso de sem vínculo.
   if(semVinculoOk!==true){
     if(semVinculoOk!=='parcOk'){
+      lancDraft.forEach(lmBolSync);
       if(lmParcSemData())return;
       if(!lmDatasConferir())return;
       if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
