@@ -133,6 +133,21 @@ for (const [nome, ctxOpts] of [["390", { ...devices["iPhone 13"], viewport: { wi
   checa(await semLateral(pag), `${nome}: rolagem lateral no admin depois do cofre`);
   await pag.screenshot({ path: join(PRINTS, `enviar-admin-${nome}.png`), fullPage: true });
 
+  // destino configurado (padrão da demonstração): sem a faixa; "Conferir" devolve só contagens
+  checa(!(await pag.isVisible("#aviso_destino")), `${nome}: faixa de destino aparece com o destino configurado`);
+  await pag.click("#conferir");
+  await pag.waitForFunction(() => document.querySelector("#conf_res").textContent.length > 0);
+  const conf = await pag.textContent("#conf_res");
+  checa(/arquivo\(s\) no armazenamento/.test(conf) && /destino configurado/.test(conf), `${nome}: "Conferir" sem as contagens: ${conf}`);
+  checa(!conf.includes(SEGREDO), `${nome}: "Conferir" mostrou um valor`);
+  // sem destino: a faixa avisa antes de alguém gerar link
+  await pag.goto(`${BASE}/enviar/admin.html?semdestino=1`); // demo: modo demonstração do admin, simulando a função sem o Infisical configurado
+  await pag.waitForSelector("#app:not(.oculto)");
+  await pag.waitForSelector(".env");
+  checa(await pag.isVisible("#aviso_destino"), `${nome}: sem destino configurado, a faixa não apareceu`);
+  checa(await semLateral(pag), `${nome}: rolagem lateral com a faixa de destino`);
+  await pag.screenshot({ path: join(PRINTS, `enviar-admin-semdestino-${nome}.png`), fullPage: true });
+
   checa(!erros.length, `${nome}: erro de JS: ${erros.join(" | ")}`);
   await ctx.close();
 }
