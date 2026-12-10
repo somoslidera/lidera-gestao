@@ -42,6 +42,11 @@ for (const [w, h, mobile] of [[1280, 900, false], [390, 844, true]]) {
   checa((await pag.evaluate(() => DB.insumos["mock-maminha"].unG)) === 500, `${w}: unG deveria ser 500`);
   const txt = await pag.evaluate(() => { const i = DB.insumos["mock-maminha"]; return estQReqOrig(50, i).replace(/<[^>]+>/g, ""); });
   checa(/50 un \(25 kg\)/.test(txt), `${w}: posição deveria mostrar "50 un (25 kg)", veio "${txt}"`);
+  // a tela da Posição de verdade (não só a função): a célula Total mostra o peso ao lado
+  await pag.evaluate(() => { location.hash = "#/estoque/posicao"; });
+  await pag.waitForSelector('#estoqueTbody tr[data-ins="mock-maminha"]');
+  const linha = await pag.textContent('#estoqueTbody tr[data-ins="mock-maminha"]');
+  checa(/\(25 kg\)/.test(linha || ""), `${w}: a linha da Posição deveria mostrar "(25 kg)", veio "${(linha || "").replace(/\s+/g, " ").trim()}"`);
   const sw = await pag.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   checa(!sw, `${w}: rolagem lateral`);
   if (mobile) await pag.screenshot({ path: join(PRINTS, "un-peso-390.png") });

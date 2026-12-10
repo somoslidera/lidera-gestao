@@ -6111,6 +6111,7 @@ function fichaCard(f,fixosPct){
    uma conversão por cima. Vazio = tudo como antes. Base para a ordem de produção em porções. */
 function prepUnG(v,u){const n=parseFloat(v)||0;return n>0?+(n*(u==='kg'?1000:1)).toFixed(3):0;}   // "1 un equivale a X" → gramas
 function prepUnPeso(ins,q){const g=+((ins||{}).unG)||0;return ins&&ins.uni==='un'&&g>0?(+q||0)*g:null;}
+function prepUnPesoTxt(ins,q){const w=prepUnPeso(ins,q);return w!=null&&+q?' <span class="gp-mini" style="font-weight:400">('+(Math.abs(w)>=1000?estQ(estR(w/1000,3),'kg'):estQ(estR(w,1),'gr'))+')</span>':'';}   // " (18 kg)" ao lado da quantidade em un
 function prepPorcao(p){const b=+((p||{}).porcaoBase)||0;if(!(b>0))return null;const nome=prepPorcaoNomeOk(p.porcaoNome)||'porção';return {base:b,nome};}
 function prepPlural(nome,n){if(Math.abs(n-1)<0.0005)return nome;const M=nome===nome.toUpperCase()&&nome!==nome.toLowerCase();if(/ão$/i.test(nome))return nome.replace(/ão$/i,M?'ÕES':'ões');if(/[rsz]$/i.test(nome))return nome+(M?'ES':'es');return nome+(M?'S':'s');}
 function prepPorcoesDe(p,qtdUni){const pz=prepPorcao(p);if(!pz)return null;return (+qtdUni||0)*(TO_BASE[p.uni]||1)/pz.base;}
@@ -13044,7 +13045,7 @@ function estPosSaiu(ev){if(!estPosAdiado)return;const tb=document.getElementById
 let estPosApertado=false;
 document.addEventListener('pointerdown',()=>{estPosApertado=true;},true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{estPosApertado=false;},true));
-function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual);}
+function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual)+prepUnPesoTxt(x.ins,x.atual);}   // Posição: "50 un (18 kg)" quando 1 un tem peso (#185)
 
 /* contagem: porcionado contado em porções; busca e categoria filtram sem perder o que já foi digitado */
 function estContSetP(id,v){const ins=DB.insumos[id];if(!ins)return;const s=((v==null?'':v)+'').trim();estContSet(id,s===''?'':String(opQtdUni(ins,parseFloat(s.replace(',','.'))||0)));}
@@ -14981,7 +14982,7 @@ function estQReq(q,ins){if(estEhPorc(ins))return estQP(ins,q);return estQReqOrig
 function estQReqOrig(q,ins){q=+q||0;if(!ins)return estQ(q);const u=ins.uni;const emb=insEmb(ins);
   const simples=v=>(u==='kg'&&v>0&&v<1)?estQ(estR(v*1000,1),'g'):(u==='L'&&v>0&&v<1)?estQ(estR(v*1000,0),'ml'):estQ(v,uSym(u));
   if(emb&&emb.qtd>0&&q>0){const n=q/emb.qtd;if(Math.abs(n-Math.round(n))<1e-6){const k=Math.round(n);return k+' '+esc(emb.nome)+(k>1&&!/s$/.test(emb.nome)?'s':'')+' ('+simples(q)+')';}}
-  const w=prepUnPeso(ins,q);if(w!=null&&q!==0)return simples(q)+' <span class="gp-mini">('+(Math.abs(w)>=1000?estQ(estR(w/1000,3),'kg'):estQ(estR(w,1),'gr'))+')</span>';
+  const pw=prepUnPesoTxt(ins,q);if(pw)return simples(q)+pw;
   return simples(q);}
 function estReqDiaSemana(d){return new Date(d+'T12:00:00').getDay();}
 /* média de vendas por prato no mesmo dia da semana nas últimas N semanas, a partir das baixas registradas */
