@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2656 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2665 símbolos.
 
 ## nucleo
 
@@ -282,7 +282,8 @@ src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 pr
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concCarregar:112 concCandidatos:114 concSugerir:125 concRegraChave:130 concRegra:131 concRender:132 concTx:151 concAplicarLocal:152 concGravar:154 concAceitar:155 concAuto:158 concIgnorar:162 concDesfazer:163 concEscolher:166 concEscolherRows:175
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concEscolherFiltra:176 concLancar:177 concLancSubs:191 concLancarSalvar:192 instadeliveryCardHTML:199 instaCarregarStatus:221 instaSalvar:229 instaLigar:232 instaRecarregar:233 instaReprocessar:235 takeatCardHTML:236 takeatCarregarStatus:258
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: takeatSalvar:264 takeatSync:268 takeatConferir:273 takeatConferirExec:277 takeatDiag:283 takeatLigar:292 cardapiowebCardHTML:294 cwCarregarStatus:315 cwSalvar:321 cwSync:325 cwDiag:330 cwLigar:339 mpiCardHTML:341 mpiCarregarStatus:362
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: mpiSalvar:368 mpiSync:372 mpiDiag:377 mpiLigar:387 estVendasProdutoHTML:390 vpAtalho:405 vpCarregar:406 vpRender:407
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: mpiSalvar:368 mpiSync:372 mpiDiag:377 mpiLigar:387 deelivOrg:389 deelivCardHTML:390 deelivCarregarStatus:411 deelivSalvar:417 deelivSync:421 DEELIV_ST:426 DEELIV_TIPO:427 deelivDiag:428 deelivLigar:440 estVendasProdutoHTML:443 vpAtalho:458
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: vpCarregar:459 vpRender:460
 src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js:1 ===== Integração Suitable · a chave fica só no servidor
 src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js: suitableCardHTML:3 suitableCarregarStatus:25 suitableSalvar:30 suitableSync:34 suitableDiag:39 suitableLigar:47
 
