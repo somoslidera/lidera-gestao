@@ -72,7 +72,7 @@ async function rodar(largura) {
   await abrirFluxo(pag);
 
   // 1) padrão: Dia no computador, Semana no celular
-  checa(await pag.locator(".fx-visao button").count() === 3, `${largura}: sem o alternador Dia · Semana · Mês`);
+  checa(await pag.locator(".fx-visao button").count() === 6, `${largura}: sem o alternador Dia · Semana · Mês · Trimestre · Semestre · Ano`);
   const padrao = await visaoOn(pag);
   checa(padrao === (mob ? "semana" : "dia"), `${largura}: visão padrão "${padrao}" (esperado ${mob ? "semana" : "dia"})`);
   if (!mob) checa(await pag.locator("table.fx-tab").count() === 0, `${largura}: a visão Dia não pode mostrar a tabela agrupada`);
