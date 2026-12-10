@@ -6148,6 +6148,9 @@ function fichaCard(f,fixosPct){
 /* ===== PORÇÃO do preparado (09/11/2026, pedido do cliente piloto): quanto é uma porção (na unidade-base g/ml/un) e como se chama
    (porção, unidade, bolinho). Opcional e só de leitura: estoque, custo e produção continuam na unidade do preparado; a porção é
    uma conversão por cima. Vazio = tudo como antes. Base para a ordem de produção em porções. */
+function prepUnG(v,u){const n=parseFloat(v)||0;return n>0?+(n*(u==='kg'?1000:1)).toFixed(3):0;}   // "1 un equivale a X" → gramas
+function prepUnPeso(ins,q){const g=+((ins||{}).unG)||0;return ins&&ins.uni==='un'&&g>0?(+q||0)*g:null;}
+function prepUnPesoTxt(ins,q){const w=prepUnPeso(ins,q);return w!=null&&+q?' <span class="gp-mini" style="font-weight:400">('+(Math.abs(w)>=1000?estQ(estR(w/1000,3),'kg'):estQ(estR(w,1),'gr'))+')</span>':'';}   // " (18 kg)" ao lado da quantidade em un
 function prepPorcao(p){const b=+((p||{}).porcaoBase)||0;if(!(b>0))return null;const nome=prepPorcaoNomeOk(p.porcaoNome)||'porção';return {base:b,nome};}
 function prepPlural(nome,n){if(Math.abs(n-1)<0.0005)return nome;const M=nome===nome.toUpperCase()&&nome!==nome.toLowerCase();if(/ão$/i.test(nome))return nome.replace(/ão$/i,M?'ÕES':'ões');if(/[rsz]$/i.test(nome))return nome+(M?'ES':'es');return nome+(M?'S':'s');}
 function prepPorcoesDe(p,qtdUni){const pz=prepPorcao(p);if(!pz)return null;return (+qtdUni||0)*(TO_BASE[p.uni]||1)/pz.base;}
@@ -6174,7 +6177,7 @@ function duplicarFicha(id){const f=DB.fichas[id];if(!f)return;const c=JSON.parse
 function filtrarCards(input,sel){const q=lmNorm(input.value);document.querySelectorAll(sel+' > [data-nome]').forEach(el=>{el.style.display=lmNorm(el.dataset.nome).includes(q)?'':'none';});}
 function novoPreparado(){editPreparado();}
 function prepTab(t){$('#ptab_c').classList.toggle('on',t==='c');$('#ptab_o').classList.toggle('on',t==='o');$('#ptab_custos').style.display=t==='c'?'block':'none';$('#ptab_op').style.display=t==='o'?'block':'none';const lc=$('#fx_left_custos'),lo=$('#fx_left_op');if(lc)lc.style.display=t==='c'?'flex':'none';if(lo)lo.style.display=t==='o'?'block':'none';}
-function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
+function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';const ub=$('#pp_unpeso_box');if(ub)ub.style.display=uni==='un'?'':'none';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
   let por='';if(pb>0){const nome=((($('#pp_porcao_nome')||{}).value||'')+'').trim()||'porção';const n=rend*(TO_BASE[uni]||1)/pb;const custoPor=total/(rend*(TO_BASE[uni]||1)||1)*pb;por=` · <b>${fmtN(n,1).replace(/,0$/,'')} ${prepPlural(nome,n)}</b> de ${estQ(pb,bSym(uni))}: <b style="color:var(--navy)">${fmtBRL(custoPor)}</b> cada`;}
   el.innerHTML=`Custo da receita: <b>${fmtBRL(total)}</b> · Custo por ${uSym(uni)}: <b style="color:var(--navy)">${fmtBRLp(total/(rend||1))}</b>${por}`;
   const rs=[{k:'receita',l:'Custo da receita',v:fmtBRL(total)},{k:'uni',l:'Custo por '+uSym(uni),v:fmtBRLp(total/(rend||1))}];
@@ -6211,6 +6214,7 @@ function editPreparado(id){
           </div>
           <div class="field" style="max-width:260px"><label>Rendimento da receita</label><div style="display:flex;gap:6px"><input class="input" id="i_rend" type="number" step="0.001" value="${p.rendimento||''}" placeholder="Ex.: 1000" style="flex:1;min-width:0" oninput="updPrepPreview()"><select class="input" id="i_uni" style="flex:0 0 84px" onchange="updPrepPreview();insConvCheck()">${UNIDADES.map(u=>`<option value="${u}" ${u===p.uni?'selected':''}>${uSym(u)}</option>`).join('')}</select></div></div>
           <div id="i_conv_box"></div>
+          <div class="field" id="pp_unpeso_box" style="max-width:460px;${p.uni==='un'?'':'display:none'}"><label>1 un equivale a <span class="hint">peso de cada unidade, para custo e CMV</span></label><div style="display:flex;gap:6px;align-items:center"><input class="input" id="pp_unpeso" type="number" step="0.001" min="0" value="${p.unG?(p.unG>=1000&&p.unG%100===0?p.unG/1000:p.unG):''}" placeholder="Ex.: 360" style="flex:0 0 110px;min-width:0" oninput="updPrepPreview()"><select class="input" id="pp_unpeso_u" style="flex:0 0 76px"><option value="g" ${p.unG>=1000&&p.unG%100===0?'':'selected'}>gr</option><option value="kg" ${p.unG>=1000&&p.unG%100===0?'selected':''}>kg</option></select></div><div style="font-size:11.5px;color:var(--soft);margin-top:4px">Ex.: maminha em porções de <b>360 gr</b>: o estoque é contado em unidades e o Flow mostra o peso ao lado.</div></div>
           <div class="field" style="max-width:460px"><label>Porção <span class="hint">opcional · quanto é uma porção, para produzir e planejar em porções</span></label><div style="display:flex;gap:6px;align-items:center"><input class="input" id="pp_porcao" type="number" step="0.001" min="0" value="${p.porcaoBase||''}" placeholder="Ex.: 180" style="flex:0 0 110px;min-width:0" oninput="updPrepPreview()"><span id="pp_porcao_u" style="font-size:12.5px;color:var(--muted);flex:0 0 auto">${bSym(p.uni||'g')}</span><input class="input" id="pp_porcao_nome" value="${esc(p.porcaoNome||'')}" placeholder="chamada de: porção, unidade, bolinho…" style="flex:1;min-width:0" oninput="updPrepPreview()"></div><div style="font-size:11.5px;color:var(--soft);margin-top:4px">Ex.: frango desfiado em porções de <b>180 g</b>; bolinho de bacalhau em <b>unidades</b> de 60 g. O estoque continua em ${uSym(p.uni||'g')}; a porção é só a conversão que a cozinha usa.</div></div>
           <div id="i_preview" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
           <div style="border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-top:10px;background:var(--bg)">
@@ -6259,7 +6263,7 @@ function savePreparado(id){
   const comps=draftComps.filter(c=>c[0]&&c[1]>0).map(c=>c[2]?[c[0],c[1],c[2]]:[c[0],c[1]]);if(!comps.length)return toast('Adicione ao menos um ingrediente');
   const conv=insConvLer(id);if(conv===false)return;
   const uni=$('#i_uni').value, cat=$('#pp_cat').value.trim()||'Preparado', forn=$('#pp_forn')?$('#pp_forn').value:'';
-  const obj={id:id||uid(),nome,cat,tipo:'preparado',uni,rendimento:parseFloat($('#i_rend').value)||1,comps,fornecedor:forn,estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value),
+  const obj={id:id||uid(),nome,cat,tipo:'preparado',uni,rendimento:parseFloat($('#i_rend').value)||1,comps,fornecedor:forn,estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value),unG:uni==='un'?prepUnG(($('#pp_unpeso')||{}).value,($('#pp_unpeso_u')||{}).value):0,
     tempoPreparo:$('#pp_tempo').value||'',utensilios:($('#pp_utens').value||'').trim(),modoPreparo:draftModo.filter(s=>(s||'').trim()),foto:draftFoto||'',
     rendMin:parseFloat(($('#pp_rendmin')||{}).value)||0,toler:(($('#pp_toler')||{}).value!==''&&$('#pp_toler'))?(parseFloat($('#pp_toler').value)||0):'',rendForn:(draftRendForn||[]).filter(r=>(r.forn||'').trim()&&r.rend>0).map(r=>({forn:r.forn.trim(),rend:+r.rend}))};
   const antes=DB.insumos[obj.id];if(antes&&antes.estocavel&&!obj.estocavel&&Math.abs(+antes.estoqueAtual||0)>0.0005&&!confirm('Este subproduto tem '+fmtN(+antes.estoqueAtual||0,3).replace(/,?0+$/,'')+' '+uSym(antes.uni)+' em estoque. Ao desmarcar, esse saldo deixa de ser controlado. Continuar?'))return;
@@ -13080,7 +13084,7 @@ function estPosSaiu(ev){if(!estPosAdiado)return;const tb=document.getElementById
 let estPosApertado=false;
 document.addEventListener('pointerdown',()=>{estPosApertado=true;},true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{estPosApertado=false;},true));
-function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual);}
+function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual)+prepUnPesoTxt(x.ins,x.atual);}   // Posição: "50 un (18 kg)" quando 1 un tem peso (#185)
 
 /* contagem: porcionado contado em porções; busca e categoria filtram sem perder o que já foi digitado */
 function estContSetP(id,v){const ins=DB.insumos[id];if(!ins)return;const s=((v==null?'':v)+'').trim();estContSet(id,s===''?'':String(opQtdUni(ins,parseFloat(s.replace(',','.'))||0)));}
@@ -15030,6 +15034,7 @@ function estQReq(q,ins){if(estEhPorc(ins))return estQP(ins,q);return estQReqOrig
 function estQReqOrig(q,ins){q=+q||0;if(!ins)return estQ(q);const u=ins.uni;const emb=insEmb(ins);
   const simples=v=>(u==='kg'&&v>0&&v<1)?estQ(estR(v*1000,1),'g'):(u==='L'&&v>0&&v<1)?estQ(estR(v*1000,0),'ml'):estQ(v,uSym(u));
   if(emb&&emb.qtd>0&&q>0){const n=q/emb.qtd;if(Math.abs(n-Math.round(n))<1e-6){const k=Math.round(n);return k+' '+esc(emb.nome)+(k>1&&!/s$/.test(emb.nome)?'s':'')+' ('+simples(q)+')';}}
+  const pw=prepUnPesoTxt(ins,q);if(pw)return simples(q)+pw;
   return simples(q);}
 function estReqDiaSemana(d){return new Date(d+'T12:00:00').getDay();}
 /* média de vendas por prato no mesmo dia da semana nas últimas N semanas, a partir das baixas registradas */
