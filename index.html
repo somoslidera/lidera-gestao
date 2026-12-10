@@ -4865,7 +4865,44 @@ function gaugeSVG(pct){
 /* CMV real do período (#151). Entra a contagem FECHADA (com estoque final) cuja data de fechamento cai no período do filtro.
    Devolve o cálculo aberto (estoque inicial + compras − estoque final = consumo; consumo ÷ faturamento) com as datas das contagens,
    ou, sem contagem fechada no período, o que falta. Nunca estima: sem as duas contagens não há CMV real. */
-function cmvRealDetalhe(R){const todas=(DB.cmvRegistros||[]).filter(r=>r&&r.data).map(cmvRegCalc).sort((a,b)=>a.data.localeCompare(b.data));
+/* ===== CMV real a partir da Contagem física (#180) =====
+   Contagens parciais do mesmo dia (por categoria ou armazém) somam numa contagem do dia; item contado em duas parciais vale a última;
+   item "mantido" (não contado) entra pelo saldo do livro naquele dia. Contagem salva nos 3 primeiros dias do mês pode fechar o mês anterior
+   (c.fechaMes='AAAA-MM'): ela passa a valer no último dia daquele mês. Regra provisória quando há contagem e registro do Controle de CMV
+   no mesmo dia: a contagem física manda e o registro manual aparece como ajuste (d.regManual), sem entrar na conta. */
+const CMV_FECHA_PADRAO='anterior';   // mês que a contagem dos 3 primeiros dias fecha, de início: 'anterior' ou 'atual'
+const CMV_FECHA_DIAS=3;
+function cmvUltimoDiaMes(ym){const p=ym.split('-');return ym+'-'+String(new Date(+p[0],+p[1],0).getDate()).padStart(2,'0');}
+function cmvContData(c){return c.fechaMes?cmvUltimoDiaMes(c.fechaMes):c.data;}
+function cmvContagemDias(){const por={};
+  estContagens().forEach(c=>{if(!c||!c.data||!Array.isArray(c.itens))return;const k=cmvContData(c);(por[k]=por[k]||[]).push(c);});
+  return Object.keys(por).sort().map(k=>{const cs=por[k].slice().sort((a,b)=>(a.em||'').localeCompare(b.em||''));
+    const cont={},livro={},dup={};
+    cs.forEach(c=>{const arm=c.arm||EST_ARM_PRINCIPAL;
+      (c.itens||[]).forEach(x=>{const ch=arm+'|'+x.insumoId;if(cont[ch])dup[ch]=1;cont[ch]=x;});
+      (c.naoContados||[]).forEach(x=>{if(x.trat!=='zerado')livro[arm+'|'+x.insumoId]=x;});});
+    let valor=0,nC=0,nL=0;
+    Object.keys(cont).forEach(ch=>{const x=cont[ch],ins=DB.insumos[x.insumoId];if(ins&&!ehInsumoCMV(ins))return;valor+=x.valorCont!=null?+x.valorCont||0:(+x.contado||0)*(ins?cmvCustoNaData(ins,k):0);nC++;});   // contagem antiga sem valorCont: custo do livro na data
+    
+    Object.keys(livro).forEach(ch=>{if(cont[ch])return;const x=livro[ch],ins=DB.insumos[x.insumoId];if(!ins||!ehInsumoCMV(ins))return;valor+=Math.max(0,+x.teorico||0)*cmvCustoNaData(ins,k);nL++;});
+    return {data:k,valor:Math.round(valor*100)/100,nContados:nC,nLivro:nL,nDup:Object.keys(dup).length,parciais:cs.length,
+      datas:cs.map(c=>c.data).filter((v,i,a)=>a.indexOf(v)===i),fechaMes:cs.some(c=>c.fechaMes),ids:cs.map(c=>c.id)};});}
+function cmvRealFisico(R){const dias=cmvContagemDias();
+  const fim=dias.filter(d=>d.data>R.de&&d.data<=R.ate).pop();if(!fim)return null;
+  const ini=dias.filter(d=>d.data<=R.de&&d.data<fim.data).pop();if(!ini)return null;
+  const a=cmvPeriodoAuto(ini.fechaMes?diasSoma(ini.data,1):ini.data,fim.data);
+  const consumo=Math.round((ini.valor+a.compras-fim.valor)*100)/100;
+  const reg=cmvRegsFechadas().find(r=>r.data===fim.data)||null;
+  return {ok:true,fisico:true,pct:a.vendas>0?consumo/a.vendas*100:null,ei:ini.valor,co:a.compras,ef:fim.valor,ajuste:0,consumo,ve:a.vendas,
+    de:R.de,ate:fim.data,cIni:ini.data,cFim:fim.data,n:1,regs:[],ini,fim,
+    livro:ini.nLivro+fim.nLivro,regManual:reg?{data:reg.data,ef:reg.ef,dif:Math.round((reg.ef-fim.valor)*100)/100}:null};}
+/* o que fica logo depois do período (contagem ou registro) e está contando para o mês seguinte */
+function cmvRealDepois(R){const lim=diasSoma(R.ate,5);const c=[];
+  estContagens().forEach(x=>{if(x&&x.data&&!x.fechaMes&&x.data>R.ate&&x.data<=lim)c.push({data:x.data,id:x.id,tipo:'contagem'});});
+  cmvRegsFechadas().forEach(r=>{if(r.data>R.ate&&r.data<=lim)c.push({data:r.data,id:r.id,tipo:'registro'});});
+  c.sort((a,b)=>a.data.localeCompare(b.data));return c[0]||null;}
+function cmvRealDetalhe(R){const fis=cmvRealFisico(R);if(fis)return fis;const d=cmvRealDetalheReg(R);if(!d.ok){const dp=cmvRealDepois(R);if(dp){d.depois=dp;d.R=R;}}return d;}
+function cmvRealDetalheReg(R){const todas=(DB.cmvRegistros||[]).filter(r=>r&&r.data).map(cmvRegCalc).sort((a,b)=>a.data.localeCompare(b.data));
   const fech=todas.filter(r=>!r.aberta);const regs=fech.filter(r=>r.data>=R.de&&r.data<=R.ate);
   if(regs.length){const pri=regs[0],ult=regs[regs.length-1];const ant=fech.filter(r=>r.data<pri.data).pop()||null;
     const consumo=regs.reduce((s,r)=>s+(r.cmvRS||0),0),co=regs.reduce((s,r)=>s+(r.co||0),0),ve=regs.reduce((s,r)=>s+(r.ve||0),0);
@@ -4883,7 +4920,9 @@ function cmvRealPeriodo(R){const d=cmvRealDetalhe(R);return d.ok?d.pct:null;}
 /* frase curta do período do CMV real: "01/11 a 30/11" e de qual contagem a qual */
 function cmvRealPerTxt(d){return (d.de?ddmm(d.de)+' a ':'até ')+ddmm(d.ate);}
 function cmvRealContTxt(d){return d.cIni?`contagem de ${ddmm(d.cIni)} → contagem de ${ddmm(d.cFim)}`:`estoque inicial informado → contagem de ${ddmm(d.cFim)}`;}
-function cmvRealFaltaTxt(d){return d.falta==='duas'?'Faltam as duas contagens (inicial e de fechamento) para calcular o CMV real.'
+function cmvRealDepoisTxt(d){const mes=x=>MESES_PT[+x.slice(5,7)-1].toLowerCase();
+  return `A ${d.depois.tipo==='contagem'?'contagem':'fechamento'} de ${ddmm(d.depois.data)} está contando para ${mes(d.depois.data)}; usar para fechar ${mes(d.R.ate)}?`;}
+function cmvRealFaltaTxt(d){if(d.depois)return cmvRealDepoisTxt(d);return d.falta==='duas'?'Faltam as duas contagens (inicial e de fechamento) para calcular o CMV real.'
   :`Falta a contagem de fechamento: a inicial é a de ${fmtDataBR(d.ini)}. Sem ela o CMV real deste período não é calculado.`;}
 function cmvLancPeriodo(R){const ls=(DB.lancamentos||[]).filter(l=>l.data>=R.de&&l.data<=R.ate);
   const cmv=ls.filter(l=>l.grupo==='CMV').reduce((s,l)=>s+(l.valor||0),0);
@@ -4973,9 +5012,9 @@ function dashCmvBars(itens,meta,W,H){W=W||300;H=H||180;const fs=clamp(Math.round
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><line x1="0" x2="${W}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity=".55"/>${barras}</svg>`;}
 /* linha do CMV real no card (#151): o período (de qual contagem a qual) e a conta aberta no title; sem as duas contagens, o que falta */
 function dashCmvRealLinha(d){const V=podeVerValores();
-  if(d.ok){const conta=`CMV real de ${fmtDataBR(d.de)||'—'} a ${fmtDataBR(d.ate)} (${cmvRealContTxt(d)})`+(V?`: estoque inicial ${fmtBRL(d.ei)} + compras ${fmtBRL(d.co)} − estoque final ${fmtBRL(d.ef)}${Math.abs(d.ajuste)>=0.01?` ${d.ajuste>0?'+':'−'} ajuste entre contagens ${fmtBRL(Math.abs(d.ajuste))}`:''} = consumo ${fmtBRL(d.consumo)} ÷ faturamento ${fmtBRL(d.ve)}`:'');
+  if(d.ok){const conta=`CMV real de ${fmtDataBR(d.de)||'—'} a ${fmtDataBR(d.ate)} (${cmvRealContTxt(d)})`+(d.fisico&&d.livro?`; ${d.livro} itens pelo livro, não contados`:'')+(V?`: estoque inicial ${fmtBRL(d.ei)} + compras ${fmtBRL(d.co)} − estoque final ${fmtBRL(d.ef)}${Math.abs(d.ajuste)>=0.01?` ${d.ajuste>0?'+':'−'} ajuste entre contagens ${fmtBRL(Math.abs(d.ajuste))}`:''} = consumo ${fmtBRL(d.consumo)} ÷ faturamento ${fmtBRL(d.ve)}`:'');
     return `<div class="dsh-cmv-real" data-cmv-real="ok" title="${esc(conta)}">Real de <b>${d.de===d.ate?ddmm(d.ate):cmvRealPerTxt(d)}</b> · ${d.cIni?`contagens ${ddmm(d.cIni)} → ${ddmm(d.cFim)}`:`até a contagem de ${ddmm(d.cFim)}`}</div>`;}
-  const txt=d.falta==='duas'?'Real: faltam as duas contagens':`Real: falta a contagem de fechamento (inicial ${ddmm(d.ini)})`;
+  const txt=d.depois?cmvRealDepoisTxt(d):d.falta==='duas'?'Real: faltam as duas contagens':`Real: falta a contagem de fechamento (inicial ${ddmm(d.ini)})`;
   return `<div class="dsh-cmv-real falta" data-cmv-real="falta" title="${esc(cmvRealFaltaTxt(d)+(d.ultimo&&d.ultimo.pct!=null?` Último CMV real fechado: ${fmtPct(d.ultimo.pct)}, ${d.ultimo.de?ddmm(d.ultimo.de)+' a ':'até '}${ddmm(d.ultimo.ate)}.`:''))}">${icoWarn}<span>${txt}${d.ultimo&&d.ultimo.pct!=null?` · último: <b>${fmtPct(d.ultimo.pct)}</b> até ${ddmm(d.ultimo.ate)}`:''}</span></div>`;}
 function viewDashboard(){
   $('#topActions').innerHTML=periodoSeletor({dash:true});
@@ -14404,7 +14443,7 @@ function estContarHTML(){const cs=estContagens().filter(c=>setorPermitido(c.arm|
     <div class="section-head"><div><div class="ttl">Contagem física</div><div class="desc">Compare o estoque contado com o livro. A diferença mostra o que sumiu, quebrou ou não foi lançado.${multi?' Com mais de um armazém, cada contagem é de um local.':''}${cs.length>=2&&podeArea('cmv')?` <a data-cont-comparar style="color:var(--navy);font-weight:600;cursor:pointer" onclick="go('cmv');setTimeout(()=>{const el=document.getElementById('cmvCmp');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});},80)">Comparar contagem inicial × final</a>`:''}</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="input" id="ec_print_cat" style="max-width:190px" title="Folha de contagem só de uma categoria"><option value="">Todas as categorias</option>${[...new Set(estoqueItens().map(x=>x.cat||'Sem categoria'))].sort((a,b)=>a.localeCompare(b,'pt')).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><button class="btn btn-ghost btn-sm no-print" onclick="imprimirContagem(($('#ec_print_cat')||{}).value||'')">🖨️ Folha de contagem</button>${pode('contagem')?`<button class="btn btn-primary btn-sm" onclick="estContagemNova()">${icoPlus} Nova contagem</button>`:''}</div></div>
     ${cs.length?`<div class="scroll-x"><table><thead><tr><th>Data</th>${multi?'<th>Armazém</th>':''}<th>Quem contou</th><th class="num">Itens</th><th class="num">Com diferença</th>${podeVerValores()?'<th class="num">Contado (R$)</th><th class="num">Faltou (R$)</th><th class="num">Sobrou (R$)</th><th class="num">Divergência</th>':''}<th>Obs.</th><th></th></tr></thead><tbody>
-      ${cs.map(c=>`<tr><td><b>${fmtDataBR(c.data)}</b></td>${multi?`<td>${esc(estArmNome(c.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.por||'—')}${c.em?'<div class="gp-mini">'+c.em.slice(11,16)+'</div>':''}</td><td class="num">${estContItensTxt(c)}</td><td class="num">${c.itens.filter(x=>Math.abs(x.dif)>0.0005).length}</td>${podeVerValores()?`${estContTotalContTd(c)}<td class="num" style="color:var(--red)">${fmtBRL(c.itens.filter(x=>x.valorDif<0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="color:var(--green)">${fmtBRL(c.itens.filter(x=>x.valorDif>0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="font-weight:700;color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.obs||'')}</td><td><button class="icon-btn" title="Ver detalhes" onclick="estContagemVer('${c.id}')">${icoEdit}</button></td></tr>`).join('')}
+      ${cs.map(c=>`<tr><td><b>${fmtDataBR(c.data)}</b></td>${multi?`<td>${esc(estArmNome(c.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.por||'—')}${c.em?'<div class="gp-mini">'+c.em.slice(11,16)+'</div>':''}</td><td class="num">${estContItensTxt(c)}</td><td class="num">${c.itens.filter(x=>Math.abs(x.dif)>0.0005).length}</td>${podeVerValores()?`${estContTotalContTd(c)}<td class="num" style="color:var(--red)">${fmtBRL(c.itens.filter(x=>x.valorDif<0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="color:var(--green)">${fmtBRL(c.itens.filter(x=>x.valorDif>0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="font-weight:700;color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.obs||'')}</td><td style="white-space:nowrap"><button class="icon-btn" title="Ver detalhes" onclick="estContagemVer('${c.id}')">${icoEdit}</button>${pode('contagem')?`<button class="icon-btn" data-cont-del title="Excluir contagem" aria-label="Excluir contagem" onclick="estContagemDel('${c.id}')">${icoTrash}</button>`:''}</td></tr>`).join('')}
     </tbody></table></div>`:`<div style="font-size:13px;color:var(--soft);padding:10px 0">Nenhuma contagem registrada. Imprima a folha, conte e lance aqui: o Flow compara com o livro e acerta o saldo.</div>`}
   </div>`;}
 /* coluna Itens da lista: com não contados, separa os contados dos zerados/mantidos (zerado não é contado) */
@@ -14515,8 +14554,17 @@ function estContagemSalvar(modo){const d=estContDraft;if(!d)return;const itens=[
   if(naoContados.length)c.naoContados=naoContados;
   itens.forEach(x=>{if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm,origem:'contagem',refId:c.id,data,motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
   estContagens().push(c);estContDraft=null;rascLimpar('cont');usoReg('contagem','estoque/contar');save();closeModal();estoqueTab='contar';viewEstoque();
-  toast('Contagem salva · '+itens.length+' itens · divergência '+fmtBRL(c.totalDif)+(naoContados.length?' · '+naoContados.length+' não contado(s) '+(modo==='zerar'?'zerado(s)':'mantido(s)'):''));
-  if(itens.length&&pode('cmv')&&(!estMultiArm()||arm===EST_ARM_PRINCIPAL))setTimeout(()=>{if(confirm('Registrar esta contagem no Controle de CMV como estoque final ('+fmtBRL(estoqueValorCMV())+')?'))lancarCmvDoEstoque();},400);}
+  toastHtml(esc('Contagem salva · '+itens.length+' itens · divergência '+fmtBRL(c.totalDif)+(naoContados.length?' · '+naoContados.length+' não contado(s) '+(modo==='zerar'?'zerado(s)':'mantido(s)'):''))+(pode('cmv')?' · <a href="#/cmv" style="color:inherit;text-decoration:underline" onclick="go(\'cmv\');return false">Ver no Controle de CMV</a>':''),8000);
+  if(+data.slice(8,10)<=CMV_FECHA_DIAS&&pode('cmv'))setTimeout(()=>cmvFechaMesPerguntar(c.id),300);}
+/* contagem salva nos primeiros dias do mês: pergunta qual mês ela fecha (aviso do Flow, sem confirm()) */
+function cmvFechaMesPerguntar(id){const c=estContagens().find(x=>x.id===id);if(!c)return;
+  const p=c.data.split('-'),ant=new Date(+p[0],+p[1]-2,1),atu=c.data.slice(0,7);const antYM=ant.getFullYear()+'-'+String(ant.getMonth()+1).padStart(2,'0');
+  const op=(ym,rot)=>`<label style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer"><input type="radio" name="cmvFm" value="${ym}" ${(CMV_FECHA_PADRAO==='anterior'?antYM:atu)===ym?'checked':''}><span>${rot}</span></label>`;
+  modal(`<div class="modal-head"><h3>Esta contagem fecha qual mês?</h3></div><div class="modal-body" data-fecha-mes><div style="font-size:13px;color:var(--muted)">A contagem de ${fmtDataBR(c.data)} entra no CMV real como estoque final do mês escolhido e como estoque inicial do seguinte.</div>
+    ${op(antYM,'Fecha '+MESES_PT[ant.getMonth()]+' (estoque no fim do mês)')}${op(atu,'Fecha '+MESES_PT[+p[1]-1]+' (estoque deste mês)')}</div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="cmvFechaMesAplicar('${id}')">Confirmar</button></div>`);}
+function cmvFechaMesAplicar(id){const c=estContagens().find(x=>x.id===id);const r=document.querySelector('[data-fecha-mes] input:checked');if(!c||!r)return;
+  if(r.value===c.data.slice(0,7))delete c.fechaMes;else c.fechaMes=r.value;save();closeModal();viewEstoque();toast('Contagem fechando '+MESES_PT[+r.value.slice(5,7)-1]);}
 function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)return;const its=c.itens.slice().sort((a,b)=>a.valorDif-b.valorDif);const NC=Array.isArray(c.naoContados)?c.naoContados:[];const ncM=NC.filter(x=>x.trat!=='zerado'),ncZ=NC.filter(x=>x.trat==='zerado');
   const ncHTML=NC.length?`<div style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="font-weight:700;font-size:13.5px;color:var(--ink)">${NC.length===1?'1 item ficou':NC.length+' itens ficaram'} de fora da contagem</div>
     <div style="font-size:12px;color:var(--muted);margin:2px 0 6px">${ncZ.length?`<b>${ncZ.length} zerado(s)</b>: o saldo foi para 0 (estão na tabela acima). `:''}${ncM.length?`<b>${ncM.length} mantido(s)</b>: o saldo ficou como estava.`:''}</div>
@@ -14526,8 +14574,12 @@ function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)retu
     <div class="scroll-x"><table><thead><tr><th>Produto</th><th class="num">Livro</th><th class="num">Contado</th><th class="num">Diferença</th>${podeVerValores()?'<th class="num">R$</th>':''}</tr></thead><tbody>
     ${its.map(x=>{const ins=DB.insumos[x.insumoId]||{nome:'(removido)',uni:''};const u=uSym(ins.uni);return `<tr><td>${esc(ins.nome)}${x.zerado?' <span class="tag tag-gray" style="font-size:10px;padding:0 6px" title="Não foi contado e foi zerado">zerado</span>':''}</td><td class="num">${estContQtd(ins,x.teorico)}</td><td class="num">${estContQtd(ins,x.contado)}</td><td class="num" style="color:${x.dif<0?'var(--red)':x.dif>0?'var(--amber)':'var(--green)'};font-weight:600">${x.dif>0?'+':''}${estEhPorc(ins)?estContQtd(ins,x.dif):estQ(x.dif)}</td>${podeVerValores()?`<td class="num" style="color:${x.valorDif<0?'var(--red)':x.valorDif>0?'var(--amber)':'var(--soft)'}">${fmtBRL(x.valorDif)}</td>`:''}</tr>`;}).join('')}
     </tbody>${podeVerValores()?`<tfoot>${(t=>`<tr style="border-top:2px solid var(--navy)"><td colspan="4">Total contado${t.est?' <span style="font-size:11px;color:var(--soft)">(estimado pelo custo atual)</span>':''}</td><td class="num" data-cont-total>${t.est?'~':''}${fmtBRL(t.v)}</td></tr>`)(estContTotalCont(c))}<tr style="font-weight:700"><td colspan="4">Divergência total</td><td class="num" style="color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td></tr></tfoot>`:''}</table></div>${ncHTML}
-  </div><div class="modal-foot"><button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="estContagemDel('${id}')">Excluir contagem</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`,true);}
-function estContagemDel(id){if(!confirm('Excluir esta contagem e desfazer os ajustes de saldo que ela gerou?'))return;estReverter('contagem',id);DB.contagens=estContagens().filter(c=>c.id!==id);save();closeModal();viewEstoque();toast('Contagem excluída');}
+  </div><div class="modal-foot"><button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="estContagemDel('${id}')" ${pode('contagem')?'':'hidden'}>Excluir contagem</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`,true);}
+function estContagemDel(id){if(!pode('contagem'))return toast('Seu acesso não permite excluir contagem');const c=estContagens().find(x=>x.id===id);if(!c)return;
+  uxConfirma({titulo:'Excluir a contagem de '+fmtDataBR(c.data)+'?',texto:'Os ajustes de saldo que ela gerou são desfeitos e o Controle de CMV deixa de usá-la na comparação. Fica registrado quem excluiu e quando.',sim:'Excluir contagem',perigo:true},()=>{
+    estReverter('contagem',id);DB.contagens=estContagens().filter(x=>x.id!==id);
+    if(!Array.isArray(DB.contagensApagadas))DB.contagensApagadas=[];DB.contagensApagadas.push({id:c.id,data:c.data,arm:c.arm||EST_ARM_PRINCIPAL,itens:(c.itens||[]).length,por:c.por||'',apagadoPor:quemSou(),apagadoEm:new Date().toISOString()});
+    save();closeModal();viewEstoque();toast('Contagem excluída');});}
 
 /* ----- aba Produção (subprodutos porcionados) ----- */
 let estProdDraft=null;
