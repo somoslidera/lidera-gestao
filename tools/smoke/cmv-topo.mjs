@@ -166,7 +166,7 @@ for (const w of [1280, 390]) {
   const LE = (sel) => pag.evaluate((sel) => { const n = (t) => { t = (t || "").replace(/−/g, "-").replace(/[^-0-9,.]/g, "").replace(/\./g, "").replace(",", "."); return t === "" || t === "-" ? null : +t; };
     const t = document.querySelector(sel), o = {};
     t.querySelectorAll("td[data-col][data-c]").forEach((td) => { const id = td.dataset.col; if (id === "_tot") return; const r = (o[id] = o[id] || { id }); const x = td.dataset.x || "v";
-      const c = td.cloneNode(true); c.querySelectorAll(".gp-mini").forEach((m) => m.remove()); r[x + ":" + td.dataset.c] = n(c.textContent); if (x === "v" && td.querySelector(".tag-amber")) r.aberta = true; });
+      const c = td.cloneNode(true); c.querySelectorAll(".gp-mini").forEach((m) => m.remove()); r[x + ":" + td.dataset.c] = n(c.textContent); if (x === "v" && /em andamento/.test(td.textContent)) r.aberta = true; });
     return o; }, sel);
   const MOSTRA = async (t, k) => { await pag.locator(`#view [data-cmv-vis="${t}"] .cmv-mostra button[data-mostra="${k}"]`).click(); await pag.waitForTimeout(300); };
   const ORIENTA = async (t, k) => { await pag.locator(`#view [data-cmv-vis="${t}"] .visoes button[data-visao="${k}"]`).click(); await pag.waitForTimeout(300); };
