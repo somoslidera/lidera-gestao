@@ -113,7 +113,32 @@ test('cliente em destaque presente, sem uso no dia, ausente da carteira e não c
   assert.ok(sem.linhas >= 5 && sem.linhas <= 8);
 });
 
-test('ninguém esfriando nem parado vira uma linha de "tudo certo"', () => {
+test('ninguém esfriando, parado ou sem uso vira uma linha de "tudo certo"', () => {
   const uso = diaNormal().filter((l) => l.org_id === 'o-piloto');
-  assert.match(reportDiario(base({ uso })).texto, /✅ Ninguém esfriando ou parado\./);
+  assert.match(reportDiario(base({ uso, orgs: [ORGS[0]] })).texto, /✅ Ninguém esfriando, parado ou sem uso\./);
+});
+
+test('restaurante sem nenhum uso registrado entra na conta, como "sem uso" no painel', () => {
+  // D nunca usou: o painel conta como "Parados ou sem uso"; o report diz quantos, sem listar nomes
+  const r = reportDiario(base());
+  assert.match(r.texto, /📉 Esfriando: Restaurante B \(−\d+%\) · ⏸ Parados: Restaurante C · 💤 1 sem nenhum uso registrado/);
+  assert.deepEqual(r.numeros.sem_uso, ['o-d']);
+  // só o piloto usou: os outros 3 nunca apareceram, e a linha não diz "tudo certo"
+  const s = reportDiario(base({ uso: diaNormal().filter((l) => l.org_id === 'o-piloto') }));
+  assert.match(s.texto, /💤 3 sem nenhum uso registrado/);
+  assert.doesNotMatch(s.texto, /✅ Ninguém/);
+});
+
+test('erros com o mesmo começo continuam distinguíveis no top', () => {
+  const pre = 'Salvar na nuvem falhou (gravar): ';
+  const erros = [
+    { org_id: 'o-b', usuario: 'b@x', msg: pre + 'TypeError: Load failed', criado_em: ONTEM(8) },
+    { org_id: 'o-b', usuario: 'b@x', msg: pre + 'TypeError: Failed to fetch', criado_em: ONTEM(8) },
+    { org_id: 'o-b', usuario: 'b@x', msg: pre + 'conflito sem fim depois de 5 tentativas, desistiu de gravar a versão', criado_em: ONTEM(8) },
+  ];
+  const r = reportDiario(base({ erros }));
+  assert.match(r.texto, /Load failed/);
+  assert.match(r.texto, /Failed to fetch/);
+  assert.match(r.texto, /desistiu de gravar a versão"/); // mensagem longa: mostra o fim
+  assert.match(r.texto, /"Salvar na nuvem falhou…/);    // e o começo, cortado
 });

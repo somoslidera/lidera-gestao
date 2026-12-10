@@ -6,7 +6,7 @@
 // Mesmo molde da "decisão pura" da função anexos-limpar.
 //
 // Régua de tendência = a do Painel Lidera › 📈 Uso (usoAgrega no index.html): usuários-dia ativos nos 30 dias
-// até o fim do dia do report contra os 30 anteriores. Nenhum nos 30 dias = parado; queda > 50% = esfriando.
+// até o fim do dia do report contra os 30 anteriores. Nenhum nos 30 dias = parado; queda > 50% = esfriando; nunca apareceu nos 60 dias = sem uso (só a contagem no report).
 // Se a régua do painel mudar, esta muda junto.
 // ============================================================================
 
@@ -24,6 +24,14 @@ const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const n = (x) => new Intl.NumberFormat("pt-BR").format(x);
 const plural = (q, [um, varios]) => `${n(q)} ${q === 1 ? um : varios}`;
 const corta = (s, max) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > max ? s.slice(0, max - 1) + "…" : s; };
+// mensagem de erro longa: começo + fim. Os erros de gravação começam todos igual ("Salvar na nuvem falhou (gravar): …")
+// e o que distingue um do outro fica no fim; cortar só o começo fazia tipos diferentes parecerem o mesmo.
+const rotuloErro = (s, max = 60) => {
+  s = String(s || "").replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  const ini = 22;
+  return s.slice(0, ini).trim() + "…" + s.slice(s.length - (max - ini - 1)).trim();
+};
 
 /** Janela do "dia anterior" no horário de Brasília, em ms UTC: [ini, fim). `agora` = Date ou ms. */
 export function janelaOntem(agora) {
@@ -89,6 +97,8 @@ export function reportDiario(e) {
   const tend = tendencias(uso, fim);
   const esfriando = orgs.filter((o) => tend[o.id] && tend[o.id].tend === "esfriando").sort((a, b) => tend[b.id].queda - tend[a.id].queda);
   const parados = orgs.filter((o) => tend[o.id] && tend[o.id].tend === "parado");
+  // nunca apareceu no uso (60 dias): o painel conta como "sem uso" junto com os parados; aqui vai só a contagem
+  const semUso = orgs.filter((o) => !tend[o.id]);
   const lista = (xs, f) => xs.slice(0, 4).map(f).join(", ") + (xs.length > 4 ? ` e mais ${xs.length - 4}` : "");
 
   // erros: agrupa pela mensagem
@@ -97,7 +107,7 @@ export function reportDiario(e) {
   const top = Object.values(grupos).sort((a, b) => b.n - a.n || b.quem.size - a.quem.size).slice(0, 5);
   const linhaErros = erros.length
     ? `⚠️ ${plural(erros.length, ["erro", "erros"])} (${plural(Object.keys(grupos).length, ["tipo", "tipos"])}). Top: ` +
-      top.map((g, i) => `${i + 1}) "${corta(g.msg, 48)}" ×${g.n}, ${plural(g.quem.size, ["usuário", "usuários"])}`).join("; ")
+      top.map((g, i) => `${i + 1}) "${rotuloErro(g.msg)}" ×${g.n}, ${plural(g.quem.size, ["usuário", "usuários"])}`).join("; ")
     : "✅ Nenhum erro de tela.";
 
   const iaCham = ia.reduce((s, r) => s + (+r.chamadas || 1), 0), iaFalha = ia.filter((r) => r.ok === false).length;
@@ -107,9 +117,13 @@ export function reportDiario(e) {
     if (erros.length) L.push(linhaErros);
   } else {
     L.push(`👥 ${n(orgsAtivas.size)} de ${plural(orgs.length, ["restaurante", "restaurantes"])} usaram · ${plural(usuarios.size, ["usuário", "usuários"])} · ${plural(telas, ["tela aberta", "telas abertas"])}`);
-    L.push(esfriando.length || parados.length
-      ? [esfriando.length ? `📉 Esfriando: ${lista(esfriando, (o) => `${nome(o.id)} (−${tend[o.id].queda}%)`)}` : "", parados.length ? `⏸ Parados: ${lista(parados, (o) => nome(o.id))}` : ""].filter(Boolean).join(" · ")
-      : "✅ Ninguém esfriando ou parado.");
+    L.push(esfriando.length || parados.length || semUso.length
+      ? [
+          esfriando.length ? `📉 Esfriando: ${lista(esfriando, (o) => `${nome(o.id)} (−${tend[o.id].queda}%)`)}` : "",
+          parados.length ? `⏸ Parados: ${lista(parados, (o) => nome(o.id))}` : "",
+          semUso.length ? `💤 ${n(semUso.length)} sem nenhum uso registrado` : "",
+        ].filter(Boolean).join(" · ")
+      : "✅ Ninguém esfriando, parado ou sem uso.");
     const partes = Object.keys(ACOES).filter((k) => acoes[k]).map((k) => plural(acoes[k], ACOES[k]));
     L.push(`✍️ ${partes.length ? partes.join(" · ") : "Nenhuma ação-chave"}${iaCham ? ` · IA: ${plural(iaCham, ["chamada", "chamadas"])}${iaFalha ? `, ${n(iaFalha)} com falha` : ""}` : ""}`);
     L.push(linhaErros);
@@ -132,6 +146,6 @@ export function reportDiario(e) {
     texto: L.join("\n"),
     linhas: L.length,
     periodo: { ini: new Date(ini).toISOString(), fim: new Date(fim).toISOString() },
-    numeros: { orgs_ativas: orgsAtivas.size, usuarios: usuarios.size, telas, acoes, erros: erros.length, esfriando: esfriando.map((o) => o.id), parados: parados.map((o) => o.id), ia_chamadas: iaCham },
+    numeros: { orgs_ativas: orgsAtivas.size, usuarios: usuarios.size, telas, acoes, erros: erros.length, esfriando: esfriando.map((o) => o.id), parados: parados.map((o) => o.id), sem_uso: semUso.map((o) => o.id), ia_chamadas: iaCham },
   };
 }
