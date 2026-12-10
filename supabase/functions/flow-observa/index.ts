@@ -8,6 +8,8 @@
 //   {acao:'simular', agora?:'AAAA-MM-DDTHH:MM:SSZ'}  devolve o report do dia anterior a "agora", sem gravar nem enviar
 //   {acao:'report'}    monta o report de ontem (ou reaproveita o guardado), guarda em observa_reports e envia;
 //                      se já foi entregue, não envia de novo
+//   {acao:'vigiar', agora?}  urgências (#287): devolve os alertas que sairiam agora, SEM gravar nem enviar
+//                      (o envio real é a fatia 5, #288). Limites de observa_limites; silêncio por observa_alertas.
 //   {acao:'conferir'}  ≈ 45 min depois do envio: se o report de ontem não chegou, tenta de novo e, se ainda falhar,
 //                      abre UM alerta por fora do n8n e do WhatsApp (issue no GitHub)
 // Auth: header x-cron = OBSERVA_CRON_SECRET. Não tem acesso por usuário.
@@ -18,7 +20,7 @@
 // Deploy: supabase functions deploy flow-observa --remote=fvcbxorfstqqeewocxkf --use-api --no-verify-jwt
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { reportDiario, janelaOntem, planoConferir, alertaNaoEntregue } from "./decisao.mjs";
+import { reportDiario, janelaOntem, planoConferir, alertaNaoEntregue, vigiar, LIMITES_PADRAO } from "./decisao.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -48,13 +50,40 @@ async function todas(montar: (q: any) => any, tabela: string, colunas: string) {
   throw new Error(tabela + ": passou de " + MAX_LINHAS + " linhas; a leitura precisa ser agregada no banco");
 }
 
+/** Carteira do painel: sem demo, arquivada nem grupo. */
+async function carteira() {
+  const { data: os, error } = await admin.from("organizacoes").select("id, nome, demo:dados->_demo, arq:dados->_arquivado, grupo:dados->_grupo");
+  if (error) throw new Error("organizacoes: " + error.message);
+  return (os || []).filter((o) => o.demo !== true && o.arq !== true && o.grupo !== true).map((o) => ({ id: o.id, nome: o.nome }));
+}
+
+/** Urgências: lê o recente e chama a decisão pura. Tabelas da #287 ausentes = limites padrão e sem silêncio. */
+async function urgencias(agora: number) {
+  const limites: Record<string, any> = {};
+  const lr = await admin.from("observa_limites").select("tipo, valor, janela_min, silencio_min, ativo");
+  if (!lr.error) for (const l of lr.data || []) limites[l.tipo] = l;
+  const lim = (t: string) => ({ ...(LIMITES_PADRAO as any)[t], ...(limites[t] || {}) });
+  const janelaMax = Math.max(...Object.keys(LIMITES_PADRAO).map((t) => +lim(t).janela_min || 0), 60);
+  const silMax = Math.max(...Object.keys(LIMITES_PADRAO).map((t) => +lim(t).silencio_min || 0), 120);
+  const desde = new Date(agora - janelaMax * 60000).toISOString(), ate = new Date(agora).toISOString();
+  const hoje0 = new Date(janelaOntem(agora).fim).toISOString(); // 00:00 de hoje em Brasília
+  const [orgs, erros, ia, usoHoje, rec] = await Promise.all([
+    carteira(),
+    todas((q) => q.gte("criado_em", desde).lte("criado_em", ate), "app_erros", "id, org_id, usuario, msg, origem, criado_em"),
+    todas((q) => q.gte("criado_em", desde).lte("criado_em", ate), "ia_uso", "id, org_id, modo, ok, criado_em"),
+    DESTAQUE ? admin.from("app_uso").select("org_id, criado_em").eq("org_id", DESTAQUE).gte("criado_em", hoje0).lte("criado_em", ate).limit(1) : Promise.resolve({ data: [] }),
+    admin.from("observa_alertas").select("chave, criado_em").gte("criado_em", new Date(agora - silMax * 60000).toISOString()),
+  ]);
+  if ((usoHoje as any).error) throw new Error("app_uso: " + (usoHoje as any).error.message);
+  const r = vigiar({ agora, orgs, erros, ia, usoHoje: (usoHoje as any).data || [], destaque: DESTAQUE, limites, recentes: rec.error ? [] : rec.data || [] });
+  return { ...r, limites_da_tabela: !lr.error, silencio_da_tabela: !rec.error };
+}
+
 async function montar(agora: number) {
   const { ini, fim } = janelaOntem(agora);
   const desde = new Date(fim - 60 * DIA).toISOString(), ateIso = new Date(fim).toISOString(), iniIso = new Date(ini).toISOString();
-  const { data: os, error } = await admin.from("organizacoes").select("id, nome, demo:dados->_demo, arq:dados->_arquivado, grupo:dados->_grupo");
-  if (error) throw new Error("organizacoes: " + error.message);
   // carteira = a mesma do painel 📈 Uso (usoOrgsCarteira): sem demo, arquivada nem grupo
-  const orgs = (os || []).filter((o) => o.demo !== true && o.arq !== true && o.grupo !== true).map((o) => ({ id: o.id, nome: o.nome }));
+  const orgs = await carteira();
   const [uso, erros, ia] = await Promise.all([
     todas((q) => q.gte("criado_em", desde).lt("criado_em", ateIso), "app_uso", "id, org_id, user_id, acao, criado_em"),
     todas((q) => q.gte("criado_em", iniIso).lt("criado_em", ateIso), "app_erros", "id, org_id, usuario, msg, criado_em"),
@@ -130,6 +159,12 @@ Deno.serve(async (req) => {
       const r = await montar(t);
       return json({ ok: true, acao: "simular", gravou: false, enviou: false, ...r });
     }
+    if (body.acao === "vigiar") {
+      const t = body.agora ? Date.parse(body.agora) : Date.now();
+      if (!(t > 0)) return json({ erro: "agora inválido" }, 400);
+      const r = await urgencias(t);
+      return json({ ok: true, acao: "vigiar", simulado: true, gravou: false, enviou: false, ...r });
+    }
     if (body.acao === "report") {
       const { linha, gravou } = await garantirReport(Date.now());
       if (linha.enviado_em) return json({ ok: true, acao: "report", gravou, enviou: false, ja_entregue: true, id: linha.id, enviado_em: linha.enviado_em });
@@ -148,7 +183,7 @@ Deno.serve(async (req) => {
       const alerta = plano.alertar ? await alertar(l2) : { ok: false, erro: "alerta já aberto" };
       return json({ ok: false, acao: "conferir", entregue: false, envio: { status: res.status, erro: res.erro }, alerta }, 502);
     }
-    return json({ erro: "acao deve ser 'simular', 'report' ou 'conferir'" }, 400);
+    return json({ erro: "acao deve ser 'simular', 'report', 'conferir' ou 'vigiar'" }, 400);
   } catch (e) {
     return json({ ok: false, erro: String((e as Error)?.message || e) }, 500);
   }
