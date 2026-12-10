@@ -109,3 +109,12 @@ test('cada alerta tem tipo, organização, chave e texto assinado', () => {
     assert.match(a.texto, /— 🤖 \*Flow Observa\* · mensagem automática/);
   }
 });
+
+test('cliente em destaque sem uso sai uma vez por dia, não a cada 2 h', () => {
+  const r = vigiar(base({ usoHoje: [] }));
+  const chave = r.alertas[0].chave;
+  // 3 h depois, no mesmo dia: silenciado
+  assert.deepEqual(tipos(vigiar(base({ usoHoje: [], agora: AGORA + 3 * 3600000, recentes: [{ chave, criado_em: MIN(0) }] }))), []);
+  // no dia útil seguinte: sai de novo (chave do dia é outra)
+  assert.deepEqual(tipos(vigiar(base({ usoHoje: [], agora: AGORA + 86400000, recentes: [{ chave, criado_em: MIN(0) }] }))), ['destaque_sem_uso']);
+});

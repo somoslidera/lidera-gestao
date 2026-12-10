@@ -26,7 +26,7 @@ insert into public.observa_limites (tipo, valor, janela_min, silencio_min, descr
   ('erro_usuarios',    3, 60, 120, 'O mesmo erro de tela em N ou mais usuários na janela'),
   ('erro_volume',     20, 60, 120, 'N ou mais erros de tela num restaurante na janela'),
   ('salvar_falha',     3, 60, 120, 'N ou mais falhas de gravação na nuvem numa organização na janela'),
-  ('destaque_sem_uso',11,  0, 120, 'Cliente em destaque sem nenhum uso até a hora N, em dia útil'),
+  ('destaque_sem_uso',11,  0, 1440, 'Cliente em destaque sem nenhum uso até a hora N, em dia útil (uma vez por dia)'),
   ('ia_falha_seq',     3, 60, 120, 'As N leituras de nota pela IA mais recentes da janela, todas com falha')
 on conflict (tipo) do nothing;
 

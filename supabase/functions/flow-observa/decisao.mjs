@@ -210,7 +210,7 @@ export const LIMITES_PADRAO = {
   erro_usuarios:    { valor: 3,  janela_min: 60, silencio_min: 120, ativo: true }, // mesmo erro em N usuários
   erro_volume:      { valor: 20, janela_min: 60, silencio_min: 120, ativo: true }, // N erros num restaurante
   salvar_falha:     { valor: 3,  janela_min: 60, silencio_min: 120, ativo: true }, // N falhas de gravação numa organização
-  destaque_sem_uso: { valor: 11, janela_min: 0,  silencio_min: 120, ativo: true }, // sem uso até a hora N (dia útil)
+  destaque_sem_uso: { valor: 11, janela_min: 0,  silencio_min: 1440, ativo: true }, // sem uso até a hora N (dia útil); 1 vez por dia
   ia_falha_seq:     { valor: 3,  janela_min: 60, silencio_min: 120, ativo: true }, // N leituras de nota seguidas falhando
 };
 const URGENTE = "🚨 *Flow Observa · urgente*";
