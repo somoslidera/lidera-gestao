@@ -3,7 +3,8 @@
 //  - Lançar sem a data é barrado, o aviso diz a linha e o foco cai no campo vazio das Parcelas;
 //  - com a data, lança com 1 parcela no vencimento informado;
 //  - trocar para outra forma tira a parcela; Cancelar (X, Esc, botão) não obriga a preencher;
-//  - não vale para receita, nem para linha que já tem parcelas definidas (nunca sobrescreve).
+//  - não vale para receita, nem para linha que já tem parcelas definidas (nunca sobrescreve);
+//  - Boleto + "à vista" é barrado (#337): o botão mantém a parcela e explica; linha sem parcela não lança.
 // Roda contra o _site/ (sem banco). 1280 e 390 px. Print em prints/boleto-parcela-390.png.
 //
 //   python3 ../preview_build.py && node boleto-parcela.mjs
@@ -117,6 +118,32 @@ async function rodar(largura) {
   await pag.locator(".modal-foot .btn-primary", { hasText: "Lançar" }).click(); await pag.waitForTimeout(600);
   const salvo = await pag.evaluate(() => { const l = DB.lancamentos.filter((x) => x.nfe === "BOL-312"); return l.map((x) => ({ forma: x.forma, liq: (x.liquidacoes || []).map((q) => [q.data, q.valor]) })); });
   checa(salvo.length === 1 && salvo[0].forma === "Boleto" && JSON.stringify(salvo[0].liq) === JSON.stringify([["2027-01-15", 150]]), n(`devia lançar 1 parcela em 15/01/2027: ${JSON.stringify(salvo)}`));
+
+  // 6. Boleto + "à vista" é barrado (#337): o botão não deixa o boleto sem parcela, e a linha sem parcela não lança
+  await preparar();
+  await pag.evaluate(() => { lancDraft = [Object.assign(lancDraft[0], { nf: "BOL-337" })]; renderLmRows(); });
+  await sel(0).selectOption("Boleto"); await pag.waitForTimeout(200);
+  await pag.locator(".lm-parc-semdata").first().click(); await pag.waitForTimeout(300);
+  await pag.locator(".modal-body button", { hasText: "à vista" }).click(); await pag.waitForTimeout(250);
+  checa(JSON.parse(await lista(0)).length === 1, n(`"à vista" com Boleto não devia tirar a parcela: ${await lista(0)}`));
+  checa(/Boleto precisa de vencimento/.test(await toast()) && /PIX/.test(await toast()), n(`o aviso do "à vista" devia explicar e sugerir outra forma: ${await toast()}`));
+  // tirou a parcela pelo X e concluiu: Lançar é barrado e volta 1 parcela sem data, com o foco nela
+  await pag.locator('#modalRoot .pc-row button[title="Remover parcela"]').first().click(); await pag.waitForTimeout(250);
+  await pag.locator(".modal-foot .btn-primary", { hasText: "Concluir" }).click(); await pag.waitForTimeout(300);
+  checa(await lista(0) === "[]", n("o X devia tirar a parcela"));
+  const antes6 = await pag.evaluate(() => DB.lancamentos.length);
+  await pag.evaluate(() => { document.querySelectorAll("#toastRoot .toast").forEach((t) => t.remove()); });
+  await pag.locator(".modal-foot .btn-primary", { hasText: "Lançar" }).click(); await pag.waitForTimeout(400);
+  checa(await pag.evaluate(() => DB.lancamentos.length) === antes6, n("lançou Boleto à vista (sem vencimento)"));
+  checa(/Linha 1/.test(await toast()) && /vencimento/.test(await toast()) && /PIX/.test(await toast()), n(`o aviso do Lançar devia dizer a linha, o vencimento e sugerir outra forma: ${await toast()}`));
+  checa(await titulo() === "Parcelamento", n(`Boleto à vista devia levar às Parcelas (está em "${await titulo()}")`));
+  checa(await foco(), n("Boleto à vista: o campo do vencimento devia estar em foco"));
+  checa(JSON.parse(await lista(0)).length === 1, n("Boleto à vista devia voltar com 1 parcela sem data"));
+  if (largura < 600) await pag.screenshot({ path: join(PRINTS, `boleto-vista-390.png`) });
+  // fora do escopo: receita com Boleto e bonificação continuam podendo ficar à vista
+  const fora = await pag.evaluate((g) => { const r = Object.assign(lmBlank(), { forma: "Boleto", grupo: g.rec, qtd: 1, vun: 10 }); const a = lmBolExige(r); lmTipoNota = "bonif"; const b = lmBolExige(Object.assign(lmBlank(), { forma: "Boleto", grupo: g.des })); lmTipoNota = "compra"; return [a, b]; }, g);
+  checa(!fora[0] && !fora[1], n(`receita e bonificação com Boleto não deviam exigir vencimento: ${JSON.stringify(fora)}`));
+  await pag.locator(".lm-parc-cancelar").click(); await pag.waitForTimeout(300);
 
   const rolagem = await pag.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   checa(rolagem <= 1, n(`rolagem lateral de ${rolagem}px`));
