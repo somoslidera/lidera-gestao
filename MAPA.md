@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2710 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2711 símbolos.
 
 ## nucleo
 
@@ -35,12 +35,12 @@ src/js/nucleo/04-helpers.js: bellToggle:223 bellFora:224 bellLerTodas:226 bellRe
 src/js/nucleo/04-helpers.js: cloudPollUma:271 emptyDB:281 dbDaOrg:283 ORG_GRAVAR_TENTATIVAS:294 orgDadosAplicar:295 orgDadosCache:303 localBackupKey:306 localBackupBaseKey:307 bkpGravar:313 bkpLimpar:321 bkpLer:322 setSaveStatus:328 pushCloud:342
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:70 ===== Falha ao salvar na nuvem: registro
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:237 ===== Alterações que não chegaram à nuvem
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:246 ===== Alterações que não chegaram à nuvem
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _isRec:4 _isIdMap:5 _mergeArr:6 _mergeUnion:20 _temSaldo:28 _saldoPor:29 _mergeRegSaldo:30 _isObjPlano:43 _mergeRegistro:44 _mergeCampos:48 _mergeObj:55 merge3:63 salvarFalhaChave:75 salvarFalhaReg:76 salvarFalhaEnviar:85
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: cloudCommit:88 cloudFlush:111 scheduleRetry:122 avisarConflito:127 conflitoRecarregar:138 conflitoJuntar:139 reRenderVista:142 chamarFn:148 bootApp:151 afterAuth:158 entrarClienteRouter:171 showUnidades:183 abrirUnidade:193 acessoLogin:198
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: entrarComoCliente:202 BKP_ROTULOS:245 bkpResumo:247 bkpAvaliar:259 bkpJuntar:265 checarBackupPendente:269 descartarBackup:292 restaurarBackup:293 aplicarAcessoMembro:306 OLHO_ICO:316 senhaCampo:319 senhaOlhoSegura:322 senhaOlhoEstado:323
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaOlho:324 senhaEsconder:329 LOGIN_ARTE:340 authHTML:344 authBox:352 showLogin:353 hideLogin:363 authErr:364 doLogin:365 doSignup:367 sairConfirma:371 logout:375 secMsg:378 trocarSenha:380 telaEsqueci:394 doEsqueci:405 telaNovaSenha:418
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: doNovaSenha:428 telaMensagem:439 bannerCloud:442 adminBox:446 hideAdmin:447 withDB:448
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: cloudCommit:88 cloudFlush:111 scheduleRetry:122 avisarConflito:127 conflitoRecarregar:138 conflitoJuntar:139 reRenderVista:142 salvarAoEsconder:152 chamarFn:157 bootApp:160 afterAuth:167 entrarClienteRouter:180 showUnidades:192
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: abrirUnidade:202 acessoLogin:207 entrarComoCliente:211 BKP_ROTULOS:254 bkpResumo:256 bkpAvaliar:268 bkpJuntar:274 checarBackupPendente:278 descartarBackup:301 restaurarBackup:302 aplicarAcessoMembro:315 OLHO_ICO:325 senhaCampo:328
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaOlhoSegura:331 senhaOlhoEstado:332 senhaOlho:333 senhaEsconder:338 LOGIN_ARTE:349 authHTML:353 authBox:361 showLogin:362 hideLogin:372 authErr:373 doLogin:374 doSignup:376 sairConfirma:380 logout:384 secMsg:387 trocarSenha:389
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: telaEsqueci:403 doEsqueci:414 telaNovaSenha:427 doNovaSenha:437 telaMensagem:448 bannerCloud:451 adminBox:455 hideAdmin:456 withDB:457
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 salvarAntesDeSair:72 verRecarregar:78 verAtualizar:79 verAviso:84 NOVIDADES:90 novChave:102 novVista:103 novFechar:104 novChecar:105
