@@ -4,7 +4,8 @@
 //
 // Ações (POST {acao, ...}):
 //   públicas, com o token do link:  link_info · cert_conferir · enviar
-//   só admin (JWT, perfis.papel = 'admin'):  link_criar · link_revogar · listar · anexo_ver · infisical · concluir
+//   só admin (JWT, perfis.papel = 'admin'):  link_criar · link_revogar · listar · conferir · anexo_ver · infisical · concluir
+//   (conferir: só contagens, para reler o estado depois de uma ação; nunca valor)
 //
 // Regra do repo: NENHUMA ação devolve segredo para a tela. O admin vê o resumo (o que não é secreto) e manda os
 // valores, do servidor, para o Infisical. anexo_ver só abre anexo marcado como documentação (secreto=false).
@@ -180,6 +181,29 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
+    // destino configurado = "Mandar para o cofre" funciona; sem ele, o que chega fica guardado (cifrado) no Flow
+    const destinoOk = () => !!(Deno.env.get('COFRE_INFISICAL_CLIENT_ID') && Deno.env.get('COFRE_INFISICAL_CLIENT_SECRET') && Deno.env.get('COFRE_INFISICAL_PROJECT_ID'))
+
+    if (acao === 'conferir') {
+      const agora = new Date().toISOString()
+      const conta = async (q: any) => { const r = await q; return r.error ? null : (r.count ?? 0) }
+      const [comConteudo, recebidos, noCofre, concluidos, linksAtivos] = await Promise.all([
+        conta(db.from('cofre_envios').select('id', { count: 'exact', head: true }).not('cifrado', 'is', null)),
+        conta(db.from('cofre_envios').select('id', { count: 'exact', head: true }).eq('status', 'recebido')),
+        conta(db.from('cofre_envios').select('id', { count: 'exact', head: true }).eq('status', 'no_cofre')),
+        conta(db.from('cofre_envios').select('id', { count: 'exact', head: true }).eq('status', 'concluido')),
+        conta(db.from('cofre_links').select('id', { count: 'exact', head: true }).eq('revogado', false).gt('expira_em', agora)),
+      ])
+      // arquivos no bucket: <org>/<envio>/<n>; o volume é pequeno, então lista as duas camadas de pasta
+      let arquivos = 0
+      const orgs = await db.storage.from(BUCKET).list('', { limit: 1000 })
+      for (const o of orgs.data || []) {
+        const envs = await db.storage.from(BUCKET).list(o.name, { limit: 1000 })
+        for (const e of envs.data || []) arquivos += ((await db.storage.from(BUCKET).list(`${o.name}/${e.name}`, { limit: 1000 })).data || []).length
+      }
+      return json({ ok: true, destino: destinoOk(), envios_com_conteudo: comConteudo, recebidos, no_cofre: noCofre, concluidos, links_ativos: linksAtivos, arquivos_no_bucket: arquivos })
+    }
+
     if (acao === 'listar') {
       const desde = new Date(Date.now() - 60 * 86400000).toISOString()
       const [links, envios] = await Promise.all([
@@ -191,6 +215,7 @@ Deno.serve(async (req) => {
       const nome: Record<string, string> = Object.fromEntries((orgs || []).map((o: any) => [o.id, o.nome]))
       return json({
         ok: true,
+        destino: destinoOk(),
         links: (links.data || []).map((l: any) => ({ ...l, restaurante: nome[l.org_id] || '' })),
         // anexos sem o caminho do arquivo
         envios: (envios.data || []).map((e: any) => ({ ...e, restaurante: nome[e.org_id] || '', anexos: (e.anexos || []).map((a: any) => ({ nome: a.nome, mime: a.mime, tamanho: a.tamanho, secreto: a.secreto })) })),

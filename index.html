@@ -674,6 +674,13 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 .dash-pill b{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 /* Fluxo de Caixa por Dia · Semana · Mês (#51): linha por grupo, ▸ abre o detalhe */
 .fx-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+/* A.H. % (#316): análise horizontal contra o período anterior; fonte menor que a do valor, números tabulares */
+.ah{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11px;font-weight:600;white-space:nowrap}
+.ah-nd{font-weight:500}
+table.fxp-tab th.fxp-ah,table.fxp-tab td.fxp-ah{padding-left:4px;padding-right:12px;border-left:0}
+table.fxp-tab td.fxp-ah .ah{font-size:11px}
+.dre-table td.ah-c{padding-left:6px;padding-right:6px}
+@media(max-width:640px){.dre-table td.ah-c{padding-left:3px;padding-right:3px}.dre-table td.ah-c .ah{font-size:10.5px}.dre-table.dre-ah tbody td.num{padding-left:5px;padding-right:7px}.dre-table.dre-ah tbody td:first-child{padding-left:10px}.dre-table.dre-ah tbody tr.ind td:first-child{padding-left:20px}.dre-table.dre-ah tr:first-child td{padding-left:5px!important;padding-right:7px!important}}
 .fx-bar .fx-rot{font-size:12px;color:var(--soft);font-weight:600}
 table.fx-tab tr.fx-det:not(.on){display:none!important}
 table.fx-tab tr.fx-grp>td{vertical-align:middle}
@@ -4859,7 +4866,44 @@ function gaugeSVG(pct){
 /* CMV real do período (#151). Entra a contagem FECHADA (com estoque final) cuja data de fechamento cai no período do filtro.
    Devolve o cálculo aberto (estoque inicial + compras − estoque final = consumo; consumo ÷ faturamento) com as datas das contagens,
    ou, sem contagem fechada no período, o que falta. Nunca estima: sem as duas contagens não há CMV real. */
-function cmvRealDetalhe(R){const todas=(DB.cmvRegistros||[]).filter(r=>r&&r.data).map(cmvRegCalc).sort((a,b)=>a.data.localeCompare(b.data));
+/* ===== CMV real a partir da Contagem física (#180) =====
+   Contagens parciais do mesmo dia (por categoria ou armazém) somam numa contagem do dia; item contado em duas parciais vale a última;
+   item "mantido" (não contado) entra pelo saldo do livro naquele dia. Contagem salva nos 3 primeiros dias do mês pode fechar o mês anterior
+   (c.fechaMes='AAAA-MM'): ela passa a valer no último dia daquele mês. Regra provisória quando há contagem e registro do Controle de CMV
+   no mesmo dia: a contagem física manda e o registro manual aparece como ajuste (d.regManual), sem entrar na conta. */
+const CMV_FECHA_PADRAO='anterior';   // mês que a contagem dos 3 primeiros dias fecha, de início: 'anterior' ou 'atual'
+const CMV_FECHA_DIAS=3;
+function cmvUltimoDiaMes(ym){const p=ym.split('-');return ym+'-'+String(new Date(+p[0],+p[1],0).getDate()).padStart(2,'0');}
+function cmvContData(c){return c.fechaMes?cmvUltimoDiaMes(c.fechaMes):c.data;}
+function cmvContagemDias(){const por={};
+  estContagens().forEach(c=>{if(!c||!c.data||!Array.isArray(c.itens))return;const k=cmvContData(c);(por[k]=por[k]||[]).push(c);});
+  return Object.keys(por).sort().map(k=>{const cs=por[k].slice().sort((a,b)=>(a.em||'').localeCompare(b.em||''));
+    const cont={},livro={},dup={};
+    cs.forEach(c=>{const arm=c.arm||EST_ARM_PRINCIPAL;
+      (c.itens||[]).forEach(x=>{const ch=arm+'|'+x.insumoId;if(cont[ch])dup[ch]=1;cont[ch]=x;});
+      (c.naoContados||[]).forEach(x=>{if(x.trat!=='zerado')livro[arm+'|'+x.insumoId]=x;});});
+    let valor=0,nC=0,nL=0;
+    Object.keys(cont).forEach(ch=>{const x=cont[ch],ins=DB.insumos[x.insumoId];if(ins&&!ehInsumoCMV(ins))return;valor+=x.valorCont!=null?+x.valorCont||0:(+x.contado||0)*(ins?cmvCustoNaData(ins,k):0);nC++;});   // contagem antiga sem valorCont: custo do livro na data
+    
+    Object.keys(livro).forEach(ch=>{if(cont[ch])return;const x=livro[ch],ins=DB.insumos[x.insumoId];if(!ins||!ehInsumoCMV(ins))return;valor+=Math.max(0,+x.teorico||0)*cmvCustoNaData(ins,k);nL++;});
+    return {data:k,valor:Math.round(valor*100)/100,nContados:nC,nLivro:nL,nDup:Object.keys(dup).length,parciais:cs.length,
+      datas:cs.map(c=>c.data).filter((v,i,a)=>a.indexOf(v)===i),fechaMes:cs.some(c=>c.fechaMes),ids:cs.map(c=>c.id)};});}
+function cmvRealFisico(R){const dias=cmvContagemDias();
+  const fim=dias.filter(d=>d.data>R.de&&d.data<=R.ate).pop();if(!fim)return null;
+  const ini=dias.filter(d=>d.data<=R.de&&d.data<fim.data).pop();if(!ini)return null;
+  const a=cmvPeriodoAuto(ini.fechaMes?diasSoma(ini.data,1):ini.data,fim.data);
+  const consumo=Math.round((ini.valor+a.compras-fim.valor)*100)/100;
+  const reg=cmvRegsFechadas().find(r=>r.data===fim.data)||null;
+  return {ok:true,fisico:true,pct:a.vendas>0?consumo/a.vendas*100:null,ei:ini.valor,co:a.compras,ef:fim.valor,ajuste:0,consumo,ve:a.vendas,
+    de:R.de,ate:fim.data,cIni:ini.data,cFim:fim.data,n:1,regs:[],ini,fim,
+    livro:ini.nLivro+fim.nLivro,regManual:reg?{data:reg.data,ef:reg.ef,dif:Math.round((reg.ef-fim.valor)*100)/100}:null};}
+/* o que fica logo depois do período (contagem ou registro) e está contando para o mês seguinte */
+function cmvRealDepois(R){const lim=diasSoma(R.ate,5);const c=[];
+  estContagens().forEach(x=>{if(x&&x.data&&!x.fechaMes&&x.data>R.ate&&x.data<=lim)c.push({data:x.data,id:x.id,tipo:'contagem'});});
+  cmvRegsFechadas().forEach(r=>{if(r.data>R.ate&&r.data<=lim)c.push({data:r.data,id:r.id,tipo:'registro'});});
+  c.sort((a,b)=>a.data.localeCompare(b.data));return c[0]||null;}
+function cmvRealDetalhe(R){const fis=cmvRealFisico(R);if(fis)return fis;const d=cmvRealDetalheReg(R);if(!d.ok){const dp=cmvRealDepois(R);if(dp){d.depois=dp;d.R=R;}}return d;}
+function cmvRealDetalheReg(R){const todas=(DB.cmvRegistros||[]).filter(r=>r&&r.data).map(cmvRegCalc).sort((a,b)=>a.data.localeCompare(b.data));
   const fech=todas.filter(r=>!r.aberta);const regs=fech.filter(r=>r.data>=R.de&&r.data<=R.ate);
   if(regs.length){const pri=regs[0],ult=regs[regs.length-1];const ant=fech.filter(r=>r.data<pri.data).pop()||null;
     const consumo=regs.reduce((s,r)=>s+(r.cmvRS||0),0),co=regs.reduce((s,r)=>s+(r.co||0),0),ve=regs.reduce((s,r)=>s+(r.ve||0),0);
@@ -4877,7 +4921,9 @@ function cmvRealPeriodo(R){const d=cmvRealDetalhe(R);return d.ok?d.pct:null;}
 /* frase curta do período do CMV real: "01/11 a 30/11" e de qual contagem a qual */
 function cmvRealPerTxt(d){return (d.de?ddmm(d.de)+' a ':'até ')+ddmm(d.ate);}
 function cmvRealContTxt(d){return d.cIni?`contagem de ${ddmm(d.cIni)} → contagem de ${ddmm(d.cFim)}`:`estoque inicial informado → contagem de ${ddmm(d.cFim)}`;}
-function cmvRealFaltaTxt(d){return d.falta==='duas'?'Faltam as duas contagens (inicial e de fechamento) para calcular o CMV real.'
+function cmvRealDepoisTxt(d){const mes=x=>MESES_PT[+x.slice(5,7)-1].toLowerCase();
+  return `A ${d.depois.tipo==='contagem'?'contagem':'fechamento'} de ${ddmm(d.depois.data)} está contando para ${mes(d.depois.data)}; usar para fechar ${mes(d.R.ate)}?`;}
+function cmvRealFaltaTxt(d){if(d.depois)return cmvRealDepoisTxt(d);return d.falta==='duas'?'Faltam as duas contagens (inicial e de fechamento) para calcular o CMV real.'
   :`Falta a contagem de fechamento: a inicial é a de ${fmtDataBR(d.ini)}. Sem ela o CMV real deste período não é calculado.`;}
 function cmvLancPeriodo(R){const ls=(DB.lancamentos||[]).filter(l=>l.data>=R.de&&l.data<=R.ate);
   const cmv=ls.filter(l=>l.grupo==='CMV').reduce((s,l)=>s+(l.valor||0),0);
@@ -4967,9 +5013,9 @@ function dashCmvBars(itens,meta,W,H){W=W||300;H=H||180;const fs=clamp(Math.round
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><line x1="0" x2="${W}" y1="${ym.toFixed(1)}" y2="${ym.toFixed(1)}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="5 4" opacity=".55"/>${barras}</svg>`;}
 /* linha do CMV real no card (#151): o período (de qual contagem a qual) e a conta aberta no title; sem as duas contagens, o que falta */
 function dashCmvRealLinha(d){const V=podeVerValores();
-  if(d.ok){const conta=`CMV real de ${fmtDataBR(d.de)||'—'} a ${fmtDataBR(d.ate)} (${cmvRealContTxt(d)})`+(V?`: estoque inicial ${fmtBRL(d.ei)} + compras ${fmtBRL(d.co)} − estoque final ${fmtBRL(d.ef)}${Math.abs(d.ajuste)>=0.01?` ${d.ajuste>0?'+':'−'} ajuste entre contagens ${fmtBRL(Math.abs(d.ajuste))}`:''} = consumo ${fmtBRL(d.consumo)} ÷ faturamento ${fmtBRL(d.ve)}`:'');
+  if(d.ok){const conta=`CMV real de ${fmtDataBR(d.de)||'—'} a ${fmtDataBR(d.ate)} (${cmvRealContTxt(d)})`+(d.fisico&&d.livro?`; ${d.livro} itens pelo livro, não contados`:'')+(V?`: estoque inicial ${fmtBRL(d.ei)} + compras ${fmtBRL(d.co)} − estoque final ${fmtBRL(d.ef)}${Math.abs(d.ajuste)>=0.01?` ${d.ajuste>0?'+':'−'} ajuste entre contagens ${fmtBRL(Math.abs(d.ajuste))}`:''} = consumo ${fmtBRL(d.consumo)} ÷ faturamento ${fmtBRL(d.ve)}`:'');
     return `<div class="dsh-cmv-real" data-cmv-real="ok" title="${esc(conta)}">Real de <b>${d.de===d.ate?ddmm(d.ate):cmvRealPerTxt(d)}</b> · ${d.cIni?`contagens ${ddmm(d.cIni)} → ${ddmm(d.cFim)}`:`até a contagem de ${ddmm(d.cFim)}`}</div>`;}
-  const txt=d.falta==='duas'?'Real: faltam as duas contagens':`Real: falta a contagem de fechamento (inicial ${ddmm(d.ini)})`;
+  const txt=d.depois?cmvRealDepoisTxt(d):d.falta==='duas'?'Real: faltam as duas contagens':`Real: falta a contagem de fechamento (inicial ${ddmm(d.ini)})`;
   return `<div class="dsh-cmv-real falta" data-cmv-real="falta" title="${esc(cmvRealFaltaTxt(d)+(d.ultimo&&d.ultimo.pct!=null?` Último CMV real fechado: ${fmtPct(d.ultimo.pct)}, ${d.ultimo.de?ddmm(d.ultimo.de)+' a ':'até '}${ddmm(d.ultimo.ate)}.`:''))}">${icoWarn}<span>${txt}${d.ultimo&&d.ultimo.pct!=null?` · último: <b>${fmtPct(d.ultimo.pct)}</b> até ${ddmm(d.ultimo.ate)}`:''}</span></div>`;}
 function viewDashboard(){
   $('#topActions').innerHTML=periodoSeletor({dash:true});
@@ -6103,6 +6149,9 @@ function fichaCard(f,fixosPct){
 /* ===== PORÇÃO do preparado (09/11/2026, pedido do cliente piloto): quanto é uma porção (na unidade-base g/ml/un) e como se chama
    (porção, unidade, bolinho). Opcional e só de leitura: estoque, custo e produção continuam na unidade do preparado; a porção é
    uma conversão por cima. Vazio = tudo como antes. Base para a ordem de produção em porções. */
+function prepUnG(v,u){const n=parseFloat(v)||0;return n>0?+(n*(u==='kg'?1000:1)).toFixed(3):0;}   // "1 un equivale a X" → gramas
+function prepUnPeso(ins,q){const g=+((ins||{}).unG)||0;return ins&&ins.uni==='un'&&g>0?(+q||0)*g:null;}
+function prepUnPesoTxt(ins,q){const w=prepUnPeso(ins,q);return w!=null&&+q?' <span class="gp-mini" style="font-weight:400">('+(Math.abs(w)>=1000?estQ(estR(w/1000,3),'kg'):estQ(estR(w,1),'gr'))+')</span>':'';}   // " (18 kg)" ao lado da quantidade em un
 function prepPorcao(p){const b=+((p||{}).porcaoBase)||0;if(!(b>0))return null;const nome=prepPorcaoNomeOk(p.porcaoNome)||'porção';return {base:b,nome};}
 function prepPlural(nome,n){if(Math.abs(n-1)<0.0005)return nome;const M=nome===nome.toUpperCase()&&nome!==nome.toLowerCase();if(/ão$/i.test(nome))return nome.replace(/ão$/i,M?'ÕES':'ões');if(/[rsz]$/i.test(nome))return nome+(M?'ES':'es');return nome+(M?'S':'s');}
 function prepPorcoesDe(p,qtdUni){const pz=prepPorcao(p);if(!pz)return null;return (+qtdUni||0)*(TO_BASE[p.uni]||1)/pz.base;}
@@ -6129,7 +6178,7 @@ function duplicarFicha(id){const f=DB.fichas[id];if(!f)return;const c=JSON.parse
 function filtrarCards(input,sel){const q=lmNorm(input.value);document.querySelectorAll(sel+' > [data-nome]').forEach(el=>{el.style.display=lmNorm(el.dataset.nome).includes(q)?'':'none';});}
 function novoPreparado(){editPreparado();}
 function prepTab(t){$('#ptab_c').classList.toggle('on',t==='c');$('#ptab_o').classList.toggle('on',t==='o');$('#ptab_custos').style.display=t==='c'?'block':'none';$('#ptab_op').style.display=t==='o'?'block':'none';const lc=$('#fx_left_custos'),lo=$('#fx_left_op');if(lc)lc.style.display=t==='c'?'flex':'none';if(lo)lo.style.display=t==='o'?'block':'none';}
-function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
+function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';const ub=$('#pp_unpeso_box');if(ub)ub.style.display=uni==='un'?'':'none';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
   let por='';if(pb>0){const nome=((($('#pp_porcao_nome')||{}).value||'')+'').trim()||'porção';const n=rend*(TO_BASE[uni]||1)/pb;const custoPor=total/(rend*(TO_BASE[uni]||1)||1)*pb;por=` · <b>${fmtN(n,1).replace(/,0$/,'')} ${prepPlural(nome,n)}</b> de ${estQ(pb,bSym(uni))}: <b style="color:var(--navy)">${fmtBRL(custoPor)}</b> cada`;}
   el.innerHTML=`Custo da receita: <b>${fmtBRL(total)}</b> · Custo por ${uSym(uni)}: <b style="color:var(--navy)">${fmtBRLp(total/(rend||1))}</b>${por}`;
   const rs=[{k:'receita',l:'Custo da receita',v:fmtBRL(total)},{k:'uni',l:'Custo por '+uSym(uni),v:fmtBRLp(total/(rend||1))}];
@@ -6166,6 +6215,7 @@ function editPreparado(id){
           </div>
           <div class="field" style="max-width:260px"><label>Rendimento da receita</label><div style="display:flex;gap:6px"><input class="input" id="i_rend" type="number" step="0.001" value="${p.rendimento||''}" placeholder="Ex.: 1000" style="flex:1;min-width:0" oninput="updPrepPreview()"><select class="input" id="i_uni" style="flex:0 0 84px" onchange="updPrepPreview();insConvCheck()">${UNIDADES.map(u=>`<option value="${u}" ${u===p.uni?'selected':''}>${uSym(u)}</option>`).join('')}</select></div></div>
           <div id="i_conv_box"></div>
+          <div class="field" id="pp_unpeso_box" style="max-width:460px;${p.uni==='un'?'':'display:none'}"><label>1 un equivale a <span class="hint">peso de cada unidade, para custo e CMV</span></label><div style="display:flex;gap:6px;align-items:center"><input class="input" id="pp_unpeso" type="number" step="0.001" min="0" value="${p.unG?(p.unG>=1000&&p.unG%100===0?p.unG/1000:p.unG):''}" placeholder="Ex.: 360" style="flex:0 0 110px;min-width:0" oninput="updPrepPreview()"><select class="input" id="pp_unpeso_u" style="flex:0 0 76px"><option value="g" ${p.unG>=1000&&p.unG%100===0?'':'selected'}>gr</option><option value="kg" ${p.unG>=1000&&p.unG%100===0?'selected':''}>kg</option></select></div><div style="font-size:11.5px;color:var(--soft);margin-top:4px">Ex.: maminha em porções de <b>360 gr</b>: o estoque é contado em unidades e o Flow mostra o peso ao lado.</div></div>
           <div class="field" style="max-width:460px"><label>Porção <span class="hint">opcional · quanto é uma porção, para produzir e planejar em porções</span></label><div style="display:flex;gap:6px;align-items:center"><input class="input" id="pp_porcao" type="number" step="0.001" min="0" value="${p.porcaoBase||''}" placeholder="Ex.: 180" style="flex:0 0 110px;min-width:0" oninput="updPrepPreview()"><span id="pp_porcao_u" style="font-size:12.5px;color:var(--muted);flex:0 0 auto">${bSym(p.uni||'g')}</span><input class="input" id="pp_porcao_nome" value="${esc(p.porcaoNome||'')}" placeholder="chamada de: porção, unidade, bolinho…" style="flex:1;min-width:0" oninput="updPrepPreview()"></div><div style="font-size:11.5px;color:var(--soft);margin-top:4px">Ex.: frango desfiado em porções de <b>180 g</b>; bolinho de bacalhau em <b>unidades</b> de 60 g. O estoque continua em ${uSym(p.uni||'g')}; a porção é só a conversão que a cozinha usa.</div></div>
           <div id="i_preview" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
           <div style="border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-top:10px;background:var(--bg)">
@@ -6214,7 +6264,7 @@ function savePreparado(id){
   const comps=draftComps.filter(c=>c[0]&&c[1]>0).map(c=>c[2]?[c[0],c[1],c[2]]:[c[0],c[1]]);if(!comps.length)return toast('Adicione ao menos um ingrediente');
   const conv=insConvLer(id);if(conv===false)return;
   const uni=$('#i_uni').value, cat=$('#pp_cat').value.trim()||'Preparado', forn=$('#pp_forn')?$('#pp_forn').value:'';
-  const obj={id:id||uid(),nome,cat,tipo:'preparado',uni,rendimento:parseFloat($('#i_rend').value)||1,comps,fornecedor:forn,estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value),
+  const obj={id:id||uid(),nome,cat,tipo:'preparado',uni,rendimento:parseFloat($('#i_rend').value)||1,comps,fornecedor:forn,estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value),unG:uni==='un'?prepUnG(($('#pp_unpeso')||{}).value,($('#pp_unpeso_u')||{}).value):0,
     tempoPreparo:$('#pp_tempo').value||'',utensilios:($('#pp_utens').value||'').trim(),modoPreparo:draftModo.filter(s=>(s||'').trim()),foto:draftFoto||'',
     rendMin:parseFloat(($('#pp_rendmin')||{}).value)||0,toler:(($('#pp_toler')||{}).value!==''&&$('#pp_toler'))?(parseFloat($('#pp_toler').value)||0):'',rendForn:(draftRendForn||[]).filter(r=>(r.forn||'').trim()&&r.rend>0).map(r=>({forn:r.forn.trim(),rend:+r.rend}))};
   const antes=DB.insumos[obj.id];if(antes&&antes.estocavel&&!obj.estocavel&&Math.abs(+antes.estoqueAtual||0)>0.0005&&!confirm('Este subproduto tem '+fmtN(+antes.estoqueAtual||0,3).replace(/,?0+$/,'')+' '+uSym(antes.uni)+' em estoque. Ao desmarcar, esse saldo deixa de ser controlado. Continuar?'))return;
@@ -7088,10 +7138,10 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
 /* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
 let lmParcSnap=null;
 function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}
-function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas}:null;}
+function lmParcGuardar(i){const r=lmRow(i);lmParcSnap=r?{i,lista:lmParcCopia(r.parcelasLista),parcelas:r.parcelas,auto:!!r._bolAuto}:null;}
 function lmParcCancelar(i){if(lmParcPagto){lmParcPagto=null;lmNotaRow=null;lancDraft=[];lmParcSnap=null;closeModal();return;}
   if(i<0)lmNotaRow=null;   // a nota inteira é uma linha virtual: nada foi aplicado aos itens ainda
-  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;}}
+  else{const r=lmRow(i),s=lmParcSnap;if(r&&s&&s.i===i){r.parcelasLista=s.lista;r.parcelas=s.parcelas;if(s.auto)r._bolAuto=true;else delete r._bolAuto;}}
   lmParcSnap=null;lancarModal(true);}
 function prmSepSet(v){DB.fin=DB.fin||{};DB.fin.sepFiscalFin=!!v;save();viewFinanceiro();toast(v?'Fiscal e financeiro separados: a nota pode ser lançada sem pagamento':'Uma pessoa lança nota e pagamento juntos');}
 function prmSepHTML(){const on=sepAtivo();return `<div class="card card-pad" style="max-width:820px;margin-top:14px">
@@ -7655,10 +7705,14 @@ function liqParcelas(dataBase,total,n,primeiroVenc,intervaloDias){n=Math.max(1,p
 function contasAbertas(de,ate){const comLanc=new Set((DB.lancamentos||[]).map(l=>l.fromConta).filter(Boolean));
   return (((DB.fin||{}).contasPagar)||[]).filter(x=>!x.pago&&x.vencimento&&x.vencimento>=de&&x.vencimento<=ate&&!comLanc.has(x.id)&&grupoTipo(x.grupo)!=='receita');}
 function contasAbertasMes(ym){return contasAbertas(ym+'-01',ym+'-31');}
-function dreLanc(ym){
+/* DRE de QUALQUER período (#316): a regra é uma só (dreLancDe). O mês continua por dreLanc(ym), igual ao de sempre; dia, semana,
+   trimestre, semestre e ano usam o intervalo (dreLancIntervalo) com a mesma competência, as mesmas taxas calculadas e as mesmas
+   contas em aberto. Só leitura: a soma dos meses de um trimestre ou ano bate com cada dreLanc mensal. */
+function dreLanc(ym){return dreLancDe(lancMes(ym),contasAbertasMes(ym));}
+function dreLancIntervalo(de,ate){return dreLancDe((DB.lancamentos||[]).filter(l=>l.data>=de&&l.data<=ate),contasAbertas(de,ate));}
+function dreLancDe(ls,abertas){
   const receita={},despesa={};let recTot=0,despTot=0;
-  const ls=lancMes(ym);
-  contasAbertasMes(ym).forEach(x=>{const g=x.grupo||'Despesas Gerais',sub=(x.sub||'(sem subcategoria)')+' · em aberto';despesa[g]=despesa[g]||{};despesa[g][sub]=(despesa[g][sub]||0)+(+x.valor||0);despTot+=(+x.valor||0);});
+  abertas.forEach(x=>{const g=x.grupo||'Despesas Gerais',sub=(x.sub||'(sem subcategoria)')+' · em aberto';despesa[g]=despesa[g]||{};despesa[g][sub]=(despesa[g][sub]||0)+(+x.valor||0);despTot+=(+x.valor||0);});
   ls.forEach(l=>{const tipo=grupoTipo(l.grupo),bag=tipo==='receita'?receita:despesa,sub=l.sub||'(sem subcategoria)';
     bag[l.grupo]=bag[l.grupo]||{};bag[l.grupo][sub]=(bag[l.grupo][sub]||0)+(l.valor||0);
     if(tipo==='receita')recTot+=l.valor||0;else despTot+=l.valor||0;});
@@ -7671,7 +7725,8 @@ function dreLanc(ym){
 /* CMV dividido em Cozinha (produção) × Bebidas e revenda (09/11/2026): compra de produto marcado como revenda,
    ou de produto/subcategoria "Bebidas". Só visualização dentro do centro CMV e no card "CMV real". */
 function dreEhBebida(l){const ins=l&&l.insumoId?DB.insumos[l.insumoId]:null;if(ins&&ins.revenda)return true;const s=lmNorm((ins&&(ins.sub||ins.cat))||l.sub||'');return /bebid/.test(s);}
-function dreCmvSplit(ym){let beb=0,coz=0;const add=l=>{if(!l||lmNorm(l.grupo)!=='cmv')return;const v=+l.valor||0;if(dreEhBebida(l))beb+=v;else coz+=v;};lancMes(ym).forEach(add);try{contasAbertasMes(ym).forEach(add);}catch(e){}return {bebidas:beb,cozinha:coz};}
+function dreCmvSplit(ym){return dreCmvSplitDe(lancMes(ym),(function(){try{return contasAbertasMes(ym);}catch(e){return [];}})());}
+function dreCmvSplitDe(ls,abertas){let beb=0,coz=0;const add=l=>{if(!l||lmNorm(l.grupo)!=='cmv')return;const v=+l.valor||0;if(dreEhBebida(l))beb+=v;else coz+=v;};ls.forEach(add);abertas.forEach(add);return {bebidas:beb,cozinha:coz};}
 /* DRE condensado na Estrutura de Referência PLL. É SÓ visualização: categorias e lançamentos não mudam.
    Cada grupo/subcategoria do plano de contas cai em um dos 7 centros, nesta ordem. */
 const DRE_CENTROS=[
@@ -7834,35 +7889,118 @@ const dreOpen=new Set();   // centros começam recolhidos: o DRE abre em 7 linha
 function dreToggleCentro(id){if(dreOpen.has(id))dreOpen.delete(id);else dreOpen.add(id);viewDRE();}
 const dreCollapsed=new Set();
 function dreToggle(g){if(dreCollapsed.has(g))dreCollapsed.delete(g);else dreCollapsed.add(g);viewDRE();}
+/* ----- A.H. % · análise horizontal (#316) -----
+   Só exibição: lê os mesmos números que a tela já mostra e nunca grava no DB. A escolha liga/desliga fica no aparelho (flow_ah).
+   Variação = (atual − anterior) / |anterior|. Anterior zerado ou ausente: "—" (nunca infinito nem 0%).
+   bom: 1 = subir é bom (receita, saldo, lucro), -1 = subir é ruim (despesa), 0 = sem cor. */
+let AH_MEM=null;
+function ahOn(){if(AH_MEM!==null)return AH_MEM;try{return localStorage.getItem('flow_ah')==='1';}catch(e){return false;}}
+function ahToggle(){const v=!ahOn();AH_MEM=v;try{localStorage.setItem('flow_ah',v?'1':'0');}catch(e){}if(current==='financeiro')viewFinanceiro();else viewDRE();}
+function ahPct(atual,ant){if(atual==null||ant==null)return null;atual=+atual;ant=+ant;if(!isFinite(atual)||!isFinite(ant)||Math.abs(ant)<0.005)return null;return (atual-ant)/Math.abs(ant)*100;}
+function ahHTML(p,bom){if(p==null)return '<span class="ah ah-nd" data-ah="">—</span>';
+  const t=fmtN(Math.abs(p),1),z=t==='0,0',sinal=z?'':(p>0?'+':'−');
+  const cor=z||!bom?'var(--soft)':(p*bom>0?'var(--green)':'var(--red)');
+  return `<span class="ah" data-ah="${p.toFixed(4)}" style="color:${cor}">${sinal}${t}%</span>`;}
+function ahBtnHTML(){const on=ahOn();return `<div class="pill-filter ah-tog" role="group" aria-label="Análise horizontal"><button type="button" data-ah-btn class="${on?'on':''}" aria-pressed="${on}" onclick="ahToggle()" title="Mostra a variação (A.H. %) de cada período contra o anterior">A.H.</button></div>`;}
+/* ----- DRE por período (#316): mesmas visões do Fluxo ----- */
+/* Ver por Dia · Semana · Mês · Trimestre · Semestre · Ano, e Lista (um período, como sempre foi o do mês) ou Planilha (períodos lado a lado,
+   só no computador). Tudo sai do mesmo dreLancDe; o que muda é só o recorte. Visão, agrupamento e A.H. ficam no aparelho. */
+const DRE_MODOS=[['lista','Lista'],['planilha','Planilha']];
+const DRE_COLS={dia:14,semana:8,mes:6,tri:4,sem:4,ano:3};   // quantos períodos a planilha mostra, terminando no escolhido
+let dreRef='';   // data dentro do período escolhido (só vale para os agrupamentos que não são mês)
+function dreAgr(){let v='';try{v=localStorage.getItem('flow_dre_agr')||'';}catch(e){}return AGR_ROT[v]?v:'mes';}
+function dreSetAgr(v){if(!AGR_ROT[v])return;try{localStorage.setItem('flow_dre_agr',v);}catch(e){}viewDRE();}
+function dreModo(){if(ehMobile())return 'lista';let v='';try{v=localStorage.getItem('flow_dre_modo')||'';}catch(e){}return v==='planilha'?'planilha':'lista';}
+function dreSetModo(v){if(!DRE_MODOS.some(([k])=>k===v))return;try{localStorage.setItem('flow_dre_modo',v);}catch(e){}viewDRE();}
+function dreSetRef(iso){if(!iso)return;dreRef=iso;lancYM=iso.slice(0,7);viewDRE();}
+function drePerAtual(){const agr=dreAgr();return agrPeriodo(agr==='mes'||!dreRef?curYM()+'-01':dreRef,agr);}
+function dreDe(p){return p.agr==='mes'?dreLanc(p.ym):dreLancIntervalo(p.de,p.ate);}
+function dreCmvDe(p){return p.agr==='mes'?dreCmvSplit(p.ym):dreCmvSplitDe((DB.lancamentos||[]).filter(l=>l.data>=p.de&&l.data<=p.ate),(function(){try{return contasAbertas(p.de,p.ate);}catch(e){return [];}})());}
+function dreTemLanc(p){return p.agr==='mes'?lancMes(p.ym).length>0:(DB.lancamentos||[]).some(l=>l.data>=p.de&&l.data<=p.ate);}
+function drePickHTML(p){if(p.agr==='mes')return `<input type="month" class="input" style="max-width:170px" value="${p.ym}" onchange="dreSetRef(this.value+'-01')" aria-label="Mês">`;
+  if(p.agr==='dia'||p.agr==='semana')return `<input type="date" class="input" style="max-width:170px" value="${p.de}" onchange="dreSetRef(this.value)" aria-label="${p.agr==='dia'?'Dia':'Semana que contém o dia'}">`;
+  const ds=(DB.lancamentos||[]).map(l=>l.data).filter(Boolean).sort();const ini=ds.length?ds[0]:hojeISO();let q=agrPeriodo(ini<p.de?ini:p.de,p.agr);const lim=agrPeriodo(hojeISO()>p.ate?hojeISO():p.ate,p.agr).k;
+  const ops=[];for(let i=0;i<60;i++){ops.push(q);if(q.k===lim)break;q=agrProximo(q);}
+  return `<select class="input" style="max-width:170px" onchange="dreSetRef(this.value)" aria-label="${AGR_ROT[p.agr]}">${ops.map(o=>`<option value="${o.de}"${o.k===p.k?' selected':''}>${esc(o.rot)}</option>`).join('')}</select>`;}
+function dreCabHTML(per,modo){const mob=ehMobile(),rot=per.agr==='mes'?ymLabel(per.ym):per.rot;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap">
+    <div style="font-size:13px;color:var(--muted)">${modo==='planilha'?'Até':'Período'}: <b style="color:var(--ink);text-transform:capitalize">${esc(rot)}</b> · alimentado pelos <b>Lançamentos</b> do Financeiro</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ahBtnHTML()}${drePickHTML(per)}</div></div>
+  <div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter dre-agr" role="group" aria-label="Ver o DRE por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-dreagr="${k}" class="${per.agr===k?'on':''}" aria-pressed="${per.agr===k}" onclick="dreSetAgr('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter dre-modo" role="group" aria-label="Mostrar o DRE em">${DRE_MODOS.map(([k,l])=>`<button type="button" data-drem="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="dreSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
+  <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${({dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'})[per.agr]}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()?' · com A.H. % contra o período anterior':''}</div>`;}
+function drePlanilha(){
+  const per=drePerAtual(),agr=per.agr;const r2=v=>+(+v||0).toFixed(2);
+  let ps=[per];for(let i=1;i<DRE_COLS[agr];i++)ps.unshift(agrAnterior(ps[0]));
+  let D=ps.map(p=>({p,d:dreDe(p)}));D.forEach(x=>{x.tem=Object.keys(x.d.receita).length>0||Object.keys(x.d.despesa).length>0;});
+  let i0=0;while(i0<D.length-1&&!D[i0].tem)i0++;D=D.slice(i0);
+  const dow=['dom','seg','ter','qua','qui','sex','sáb'];
+  const cols=D.map(x=>{const p=x.p;let cab=esc(p.rot);
+    if(agr==='dia')cab=`<span class="fxp-sem">${dow[new Date(p.de+'T12:00:00').getDay()]}</span>${fmtDataBR(p.de).slice(0,5)}`;
+    else if(agr==='semana')cab=`${fmtDataBR(p.de).slice(0,5)}<br>a ${fmtDataBR(p.ate).slice(0,5)}`;
+    return {k:p.k,cab,tit:p.rot};});
+  const mapa=f=>Object.fromEntries(D.map(x=>[x.p.k,r2(f(x))]));
+  const soma=o=>r2(Object.values(o).reduce((a,b)=>a+b,0));
+  const L=[];
+  const vRec=mapa(x=>x.d.recTot);
+  L.push({l:'rec',nome:'Receita bruta',v:vRec,tot:soma(vRec),cls:'fxp-tipo fxp-ent',k:'dre|rec',bom:1});
+  const subsRec={};D.forEach(x=>Object.keys(x.d.receita).forEach(g=>Object.keys(x.d.receita[g]).forEach(sb=>{subsRec[g+'\u0001'+sb]=[g,sb];})));
+  Object.keys(subsRec).sort((a,b)=>subsRec[a][1].localeCompare(subsRec[b][1],'pt-BR')).forEach(key=>{const [g,sb]=subsRec[key];const m=mapa(x=>(x.d.receita[g]||{})[sb]||0);
+    L.push({l:'rec-s',nome:sb,v:m,tot:soma(m),cls:'fxp-sub',pai:'dre|rec',bom:1});});
+  const CD=D.map(x=>dreCentros(x.d));const ids=reguaCentros().map(c=>c.id);
+  ids.forEach(id=>{const cs=CD.map(a=>a.find(c=>c.id===id));const nome=cs[0].nome;
+    const pos=Object.fromEntries(D.map((x,i)=>[x.p.k,r2(cs[i].total)]));const neg=Object.fromEntries(Object.entries(pos).map(([k,v])=>[k,v?-v:0]));
+    L.push({l:'cen',nome,v:neg,a:pos,tot:-soma(pos),cls:'fxp-tipo fxp-sai',k:'dre|c|'+id,bom:-1});
+    const its={};cs.forEach(c=>c.itens.forEach(it=>{its[it.g+'\u0001'+it.s]=[it.g,it.s];}));
+    Object.keys(its).sort((a,b)=>its[a][1].localeCompare(its[b][1],'pt-BR')).forEach(key=>{const [g,sb]=its[key];
+      const ps2=Object.fromEntries(D.map((x,i)=>[x.p.k,r2((cs[i].itens.find(it=>it.g===g&&it.s===sb)||{v:0}).v)]));
+      const ng=Object.fromEntries(Object.entries(ps2).map(([k,v])=>[k,v?-v:0]));
+      L.push({l:'cen-s',nome:g+' › '+sb,v:ng,a:ps2,tot:-soma(ps2),cls:'fxp-sub',pai:'dre|c|'+id,bom:-1});});});
+  const vLuc=mapa(x=>x.d.resultado);
+  L.push({l:'lucro',nome:'(=) Lucro líquido',v:vLuc,tot:soma(vLuc),cls:'fxp-saldo fxp-sep',sinal:1,bom:1});
+  const totRec=soma(vRec);
+  const mg=Object.fromEntries(D.map(x=>[x.p.k,x.d.recTot?r2(x.d.resultado/x.d.recTot*100):null]));
+  L.push({l:'margem',nome:'Margem líquida (% da receita)',v:mg,tot:totRec?r2(soma(vLuc)/totRec*100):null,cls:'fxp-saldo fxp-fim',fmt:'pct',semAh:true});
+  const vazio=!D.some(x=>x.tem);
+  $('#view').innerHTML=dreCabHTML(per,'planilha')+(vazio?`<div class="card card-pad">${emptyState('Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`
+    :`<div class="card card-pad" style="max-width:none"><div class="section-head"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Cada período com as mesmas regras do DRE mensal: competência, taxas de recebimento calculadas e centros da referência PLL. Despesas em negativo.</div></div></div>${plTabelaHTML(cols,L,{visao:agr,rotNm:'Valores em R$'})}</div>`);
+  if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
+}
 function viewDRE(){
-  const ym=curYM(), d=dreLanc(ym), rec=d.recTot;
+  if(dreModo()==='planilha'){drePlanilha();return;}
+  const per=drePerAtual(), ym=per.ym, d=dreDe(per), rec=d.recTot;
   const pct=v=>rec?v/rec*100:0;
   const pctTxt=v=>rec?fmtPct(v/rec*100):'—'; // sem receita lançada, % sobre receita não faz sentido
   const cmvRS=Object.values(d.despesa['CMV']||{}).reduce((a,b)=>a+b,0);
   const cmvPct=pct(cmvRS), alvo=DB.cmvAlvo||30;
   const cmvCls=cmvClasse(cmvPct);const cmvStatus=cmvCls==='excelente'?['CMV excelente','var(--green)']:cmvCls==='atencao'?['dentro do aceitável','var(--amber)']:['acima da meta','var(--red)'];
-  const centros=dreCentros(d);const cs2=dreCmvSplit(ym);
+  const centros=dreCentros(d);const cs2=dreCmvDe(per);
   const mob=ehMobile();   // no celular a referência vai embaixo do nome (3 colunas); no desktop tem coluna própria
   const recGrupos=Object.keys(d.receita);
   const lucro=d.resultado;
   const barC=v=>v>=15?'var(--green)':v>=0?'var(--amber)':'var(--red)';
-  const temLanc=lancMes(ym).length>0;
+  const temLanc=dreTemLanc(per);
+  // A.H. % (#316): o período anterior da mesma visão, lido do mesmo dreLancDe; sem lançamento nele, tudo vira "—"
+  const ah=ahOn(),perA=agrAnterior(per),dp=ah?dreDe(perA):null,dpOk=!!(dp&&(dp.recTot||dp.despTot));
+  const aRec=dpOk?dp.recTot:null,aLucro=dpOk?dp.resultado:null;
+  const aRecSub=(g,s)=>dpOk&&dp.receita[g]&&dp.receita[g][s]!=null?dp.receita[g][s]:null;
+  const aCentro={},aItem={};if(dpOk){dreCentros(dp).forEach(c=>{aCentro[c.id]=c.total;c.itens.forEach(x=>{aItem[x.g+'\u0001'+x.s]=x.v;});});}
+  const aCs2=dpOk?dreCmvDe(perA):{cozinha:null,bebidas:null};
+  const tdAH=(a,b,bom)=>ah?`<td class="num ah-c" title="contra ${esc(perA.agr==='mes'?ymLabel(perA.ym):perA.rot)}">${ahHTML(ahPct(a,b),bom)}</td>`:'';
+  const nCol=(mob?3:4)+(ah?1:0);
   $('#view').innerHTML=`
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
-    <div style="font-size:13px;color:var(--muted)">Período: <b style="color:var(--ink);text-transform:capitalize">${ymLabel(ym)}</b> · alimentado pelos <b>Lançamentos</b> do Financeiro</div>
-    <input type="month" class="input" style="max-width:170px" value="${ym}" onchange="lancYM=this.value;viewDRE()"></div>
-  ${!temLanc?`<div class="card card-pad">${emptyState('Sem lançamentos neste mês','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`:`
+  ${dreCabHTML(per,'lista')}
+  ${!temLanc?`<div class="card card-pad">${emptyState(per.agr==='mes'?'Sem lançamentos neste mês':'Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`:`
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
-    <div class="card"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real do mês, receitas e despesas lançadas</div></div>
-      <table class="dre-table"><tbody>
-        <tr style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td><td class="num" style="padding:4px 13px">% receita</td>${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
-        ${(function(){const colR=dreCollapsed.has('__rec__');return `<tr class="grp" onclick="dreToggle('__rec__')" style="cursor:pointer"><td><span style="display:inline-block;width:12px;color:var(--muted)">${colR?'▸':'▾'}</span> Receita Bruta</td><td class="num">${fmtBRL(rec)}</td><td class="num" style="color:var(--soft)">${rec?'100%':'—'}</td>${mob?'':'<td></td>'}</tr>`
-          +(colR?'':recGrupos.map(g=>Object.entries(d.receita[g]).map(([s,v])=>`<tr class="ind"><td>${esc(s)}</td><td class="num">${fmtBRL(v)}</td><td class="num" style="color:var(--soft)">${pctTxt(v)}</td>${mob?'':'<td></td>'}</tr>`).join('')).join(''));})()}
+    <div class="card"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real ${per.agr==='mes'?'do mês':'do período'}, receitas e despesas lançadas</div></div>
+      <table class="dre-table${ah?' dre-ah':''}"><tbody>
+        <tr style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td>${ah?'<td class="num ah-c" style="padding:4px 6px;white-space:nowrap" title="Variação contra o mês anterior">A.H. %</td>':''}<td class="num" style="padding:4px 13px">% receita</td>${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
+        ${(function(){const colR=dreCollapsed.has('__rec__');return `<tr class="grp" onclick="dreToggle('__rec__')" style="cursor:pointer"><td><span style="display:inline-block;width:12px;color:var(--muted)">${colR?'▸':'▾'}</span> Receita Bruta</td><td class="num">${fmtBRL(rec)}</td>${tdAH(rec,aRec,1)}<td class="num" style="color:var(--soft)">${rec?'100%':'—'}</td>${mob?'':'<td></td>'}</tr>`
+          +(colR?'':recGrupos.map(g=>Object.entries(d.receita[g]).map(([s,v])=>`<tr class="ind"><td>${esc(s)}</td><td class="num">${fmtBRL(v)}</td>${tdAH(v,aRecSub(g,s),1)}<td class="num" style="color:var(--soft)">${pctTxt(v)}</td>${mob?'':'<td></td>'}</tr>`).join('')).join(''));})()}
         ${centros.map(c=>{const p=pct(c.total);const st=dreCentroStatus(c,p,!!rec);const ab=dreOpen.has(c.id);const varios=new Set(c.itens.map(x=>x.g)).size>1;
-          return `<tr class="dre-cat" onclick="dreToggleCentro('${c.id}')" style="cursor:pointer" title="${c.itens.length?'Clique para ver o que compõe este centro':'Nenhum lançamento neste centro no mês'}"><td style="font-size:11px;letter-spacing:.5px;color:var(--gold);text-transform:uppercase;font-weight:700;padding:10px 13px 8px"><span style="display:inline-block;width:12px;color:var(--muted)">${c.itens.length?(ab?'▾':'▸'):''}</span> ${c.nome}${mob?`<div style="font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin:2px 0 0 15px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${st.cor};margin-right:4px"></span>ref. ${c.ref}</div>`:''}</td><td class="num" style="font-weight:700;color:${c.total?'var(--red)':'var(--soft)'}">${fmtBRL(-c.total)}</td><td class="num" style="font-weight:700;color:${st.cor}">${pctTxt(c.total)}</td>${mob?'':`<td class="num" style="font-size:11.5px;color:var(--muted);white-space:nowrap" title="${st.txt}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st.cor};margin-right:5px"></span>${c.ref}</td>`}</tr>`
-          +(ab&&c.id==='cmv'&&cs2.bebidas>0?`<tr class="ind" style="font-weight:600"><td>Cozinha (produção)</td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.cozinha)}</td><td class="num" style="color:var(--soft)">${pctTxt(cs2.cozinha)}</td>${mob?'':'<td></td>'}</tr><tr class="ind" style="font-weight:600"><td>Bebidas e revenda <span class="gp-mini" title="Compras de produtos marcados como revenda ou da subcategoria Bebidas">revenda + subcategoria Bebidas</span></td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.bebidas)}</td><td class="num" style="color:var(--soft)">${pctTxt(cs2.bebidas)}</td>${mob?'':'<td></td>'}</tr><tr class="ind"><td colspan="${mob?3:4}" style="font-size:10.5px;color:var(--soft);padding:6px 13px 2px">Por subcategoria</td></tr>`:'')
-          +(ab?c.itens.map(x=>`<tr class="ind"><td>${varios?`<span style="color:var(--soft)">${esc(x.g)} › </span>`:''}${esc(x.s)}${(x.g===TAXA_GRUPO&&x.s===TAXA_SUB)?` <span class="tag tag-gray" style="font-size:9px;letter-spacing:.3px" title="Calculado a partir das receitas × a taxa de cada bandeira (Financeiro → Parâmetros). Não é um lançamento.">CALCULADO</span>`:''}</td><td class="num" style="color:var(--red)">${fmtBRL(-x.v)}</td><td class="num" style="color:var(--soft)">${pctTxt(x.v)}</td>${mob?'':'<td></td>'}</tr>`).join(''):'');}).join('')}
-        <tr class="total"><td>(=) Lucro líquido${mob?`<div style="font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px">ref. ≥ ${reguaLucro()}%</div>`:''}</td><td class="num" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${fmtBRL(lucro)}</td><td class="num" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${pctTxt(lucro)}</td>${mob?'':`<td class="num" style="font-size:11.5px;white-space:nowrap;font-weight:600"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${!rec?'var(--soft)':pct(lucro)>=reguaLucro()?'var(--green)':pct(lucro)>=0?'var(--amber)':'var(--red)'};margin-right:5px"></span>≥ ${reguaLucro()}%</td>`}</tr>
+          return `<tr class="dre-cat" onclick="dreToggleCentro('${c.id}')" style="cursor:pointer" title="${c.itens.length?'Clique para ver o que compõe este centro':'Nenhum lançamento neste centro no mês'}"><td style="font-size:11px;letter-spacing:.5px;color:var(--gold);text-transform:uppercase;font-weight:700;padding:10px 13px 8px"><span style="display:inline-block;width:12px;color:var(--muted)">${c.itens.length?(ab?'▾':'▸'):''}</span> ${c.nome}${mob?`<div style="font-size:10.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin:2px 0 0 15px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${st.cor};margin-right:4px"></span>ref. ${c.ref}</div>`:''}</td><td class="num" style="font-weight:700;color:${c.total?'var(--red)':'var(--soft)'}">${fmtBRL(-c.total)}</td>${tdAH(c.total,dpOk?aCentro[c.id]:null,-1)}<td class="num" style="font-weight:700;color:${st.cor}">${pctTxt(c.total)}</td>${mob?'':`<td class="num" style="font-size:11.5px;color:var(--muted);white-space:nowrap" title="${st.txt}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st.cor};margin-right:5px"></span>${c.ref}</td>`}</tr>`
+          +(ab&&c.id==='cmv'&&cs2.bebidas>0?`<tr class="ind" style="font-weight:600"><td>Cozinha (produção)</td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.cozinha)}</td>${tdAH(cs2.cozinha,aCs2.cozinha,-1)}<td class="num" style="color:var(--soft)">${pctTxt(cs2.cozinha)}</td>${mob?'':'<td></td>'}</tr><tr class="ind" style="font-weight:600"><td>Bebidas e revenda <span class="gp-mini" title="Compras de produtos marcados como revenda ou da subcategoria Bebidas">revenda + subcategoria Bebidas</span></td><td class="num" style="color:var(--red)">${fmtBRL(-cs2.bebidas)}</td>${tdAH(cs2.bebidas,aCs2.bebidas,-1)}<td class="num" style="color:var(--soft)">${pctTxt(cs2.bebidas)}</td>${mob?'':'<td></td>'}</tr><tr class="ind"><td colspan="${nCol}" style="font-size:10.5px;color:var(--soft);padding:6px 13px 2px">Por subcategoria</td></tr>`:'')
+          +(ab?c.itens.map(x=>`<tr class="ind"><td>${varios?`<span style="color:var(--soft)">${esc(x.g)} › </span>`:''}${esc(x.s)}${(x.g===TAXA_GRUPO&&x.s===TAXA_SUB)?` <span class="tag tag-gray" style="font-size:9px;letter-spacing:.3px" title="Calculado a partir das receitas × a taxa de cada bandeira (Financeiro → Parâmetros). Não é um lançamento.">CALCULADO</span>`:''}</td><td class="num" style="color:var(--red)">${fmtBRL(-x.v)}</td>${tdAH(x.v,dpOk&&aItem[x.g+'\u0001'+x.s]!=null?aItem[x.g+'\u0001'+x.s]:null,-1)}<td class="num" style="color:var(--soft)">${pctTxt(x.v)}</td>${mob?'':'<td></td>'}</tr>`).join(''):'');}).join('')}
+        <tr class="total"><td>(=) Lucro líquido${mob?`<div style="font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px">ref. ≥ ${reguaLucro()}%</div>`:''}</td><td class="num" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${fmtBRL(lucro)}</td>${tdAH(lucro,aLucro,1)}<td class="num" style="color:${lucro>=0?'var(--green)':'var(--red)'}">${pctTxt(lucro)}</td>${mob?'':`<td class="num" style="font-size:11.5px;white-space:nowrap;font-weight:600"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${!rec?'var(--soft)':pct(lucro)>=reguaLucro()?'var(--green)':pct(lucro)>=0?'var(--amber)':'var(--red)'};margin-right:5px"></span>≥ ${reguaLucro()}%</td>`}</tr>
       </tbody></table>
     </div>
     <div>
@@ -8138,7 +8276,7 @@ function renderLmRowsMobile(el){const grupos=ordPt(Object.keys(DB.categorias));
        <div><span style="font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">Qtd</span><input class="input" type="number" step="0.001" min="0" value="${r.qtd||1}" style="text-align:center;margin-top:4px" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})"></div>
      </div>
      ${L('Total',`<div id="lm_tot_${i}" style="font-weight:700;font-size:16px;color:var(--navy)">${fmtBRL(lmTotalLinha(r))}</div>`)}
-     ${L('Forma',`<select class="input" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>`)}
+     ${L('Forma',`<select class="input" onchange="lmFormaSet(${i},this.value)">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>`)}
      ${L('Parcelas',lmParcelasCel(r,i))}
    </div>`).join('');lmAtualizaTotal();}
 function renderLmRows(){const el=$('#lm_rows');if(!el)return;
@@ -8154,14 +8292,14 @@ function renderLmRows(){const el=$('#lm_rows');if(!el)return;
      <div class="money-wrap" style="min-width:0"><span class="money-pre">R$</span><input class="input money-inp" inputmode="decimal" value="${r.vunStr||''}" placeholder="0,00" title="Valor unitário (aceita até 4 casas, ex.: 106,1604)" oninput="lmVunInput(${i},this)" onblur="lmVunBlur(${i},this)"></div>
      <input class="input" style="min-width:0;text-align:center" type="number" step="0.001" min="0" value="${r.qtd||1}" title="Quantidade${r.uni?' ('+esc(r.uni)+')':''}" oninput="lancDraft[${i}].qtd=parseFloat(this.value)||0;lmRecalc(${i})">
      <div id="lm_tot_${i}" title="Total = quantidade × valor unitário" style="min-width:0;text-align:right;font-weight:600;font-size:13px;color:var(--ink);padding:9px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtBRL(lmTotalLinha(r))}</div>
-     <select class="input" style="min-width:0" onchange="lancDraft[${i}].forma=this.value;lmPermutaRefresh()">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>
+     <select class="input" style="min-width:0" onchange="lmFormaSet(${i},this.value)">${formaOptsHTML(ladoDeGrupo(r.grupo),r.forma)}</select>
      ${lmParcelasCel(r,i)}
      <button class="btn btn-ghost btn-sm" title="Remover linha" style="color:var(--red);padding:6px 6px;${lancDraft.length>1?'':'visibility:hidden'}" onclick="lmRemoveRow(${i})">${icoX}</button>
      ${lmEmbWrap(r,i,'grid-column:1/-1;')}
    </div>`).join('');lmAtualizaTotal();}
 function lmAplicarTodas(campo,valor){
   if(campo==='grupo'){lancDraft.forEach(r=>{r.grupo=valor;const subs=((DB.categorias[valor]||{subs:[]}).subs)||[];if(!lmFuzzyFind(subs,r.sub))r.sub='';});const subsHtml=`<option value="">Subcategoria…</option>`+ordPt(((DB.categorias[valor]||{subs:[]}).subs)||[]).map(s=>`<option>${esc(s)}</option>`).join('');['#lm_bulk_sub','#lm_bulkm_sub'].forEach(q=>{const bs=$(q);if(bs)bs.innerHTML=subsHtml;});}
-  else{lancDraft.forEach(r=>{r[campo]=valor;});}
+  else{lancDraft.forEach(r=>{r[campo]=valor;if(campo==='forma')lmBolPadrao(r);});}
   renderLmRows();if(campo==='fornecedor')lmNotaAutoCond();}
 function lmAtualizaTotal(){try{lmPermutaRefresh();}catch(e){}const el=$('#lm_total');if(!el)return;const t=lancDraft.reduce((s,r)=>s+lmTotalLinha(r),0);if(document.activeElement!==el)el.value=fmtMoneyInput(t);
   const pi=$('#lm_nota_parc');if(pi)pi.innerHTML=lmNotaParcInfo();}
@@ -8173,7 +8311,7 @@ function lmSetTotal(){const alvo=moneyVal('lm_total');const rows=lancDraft.filte
   renderLmRows();toast((alvo>atual?'Acréscimo':'Desconto')+' de '+fmtBRL(Math.abs(alvo-atual))+' rateado entre '+rows.length+' item(ns)');}
 function lmReescalaParcelas(r,novoTotal){const L=r.parcelasLista||[];if(!L.length)return;const soma=L.reduce((s,x)=>s+(+x.valor||0),0);let acc=0;
   L.forEach((p,k)=>{const v=(k===L.length-1)?+(novoTotal-acc).toFixed(2):+(soma>0?(+p.valor||0)*novoTotal/soma:novoTotal/L.length).toFixed(2);acc=+(acc+v).toFixed(2);p.valor=v;});}
-function lmRecalc(i){const r=lancDraft[i];if(!r)return;const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
+function lmRecalc(i){const r=lancDraft[i];if(!r)return;lmBolSync(r);const el=$('#lm_tot_'+i);if(el)el.textContent=fmtBRL(lmTotalLinha(r));lmEmbRefresh(i);lmAtualizaTotal();}
 /* ----- Vínculo com o catálogo de Produtos ----- */
 function lmDescCel(r,i){
   // linha manual (aluguel, energia...) continua com texto livre
@@ -8364,6 +8502,19 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
   toast(n>1?('Produto cadastrado · '+n+' linhas vinculadas'):'Produto cadastrado e vinculado');}
 /* ---- Parcelamento com vencimentos livres (30/60/90, 15/30/45, ou datas soltas) ----
    O DRE continua vendo o total na data do fato; só o Fluxo é dividido.        */
+/* Boleto numa despesa de nota nova (#312): a linha já abre com 1 parcela, vencimento VAZIO e obrigatório (nunca sugerido: data
+   inventada vira vencimento errado, igual ao #279/#295). Só vale para nota nova, despesa, sem parcelas já definidas.
+   `_bolAuto` marca a parcela criada aqui: ela acompanha o valor da linha e some se a forma trocar antes de qualquer edição. */
+function lmEhBoleto(f){return /boleto/i.test((''+(f==null?'':f)));}
+function lmBolPadrao(r){if(!r)return;
+  if(lmEhBoleto(r.forma)){
+    if(lmEdit||lmGratis()||grupoTipo(r.grupo)==='receita'||(r.parcelasLista&&r.parcelasLista.length))return;
+    if(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()))return;
+    r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;r._bolAuto=true;}
+  else if(r._bolAuto){r.parcelasLista=[];r.parcelas=1;delete r._bolAuto;}}
+function lmBolSync(r){if(r&&r._bolAuto&&r.parcelasLista&&r.parcelasLista.length===1)r.parcelasLista[0].valor=lmTotalLinha(r);}
+function lmFormaSet(i,v){const r=lancDraft[i];if(!r)return;r.forma=v;const antes=!!(r.parcelasLista&&r.parcelasLista.length);lmBolPadrao(r);
+  if(antes!==!!(r.parcelasLista&&r.parcelasLista.length))renderLmRows();lmPermutaRefresh();}
 function lmParcelasCel(r,i){const n=(r.parcelasLista&&r.parcelasLista.length)||0;
   const txt=n>1?(n+'x'):(n===1?'1x':'à vista');
   const prim=n?fmtDataBR(r.parcelasLista[0].data):'';
@@ -8412,19 +8563,19 @@ function lmParcelasModal(i){const r=lmRow(i);if(!r)return;
   if(!r.parcelasLista||!r.parcelasLista.length)r.parcelasLista=[];
   lmParcGuardar(i);lmParcRender(i);}
 function lmParcGerar(i,n,intervalo){const r=lmRow(i);if(!r)return; // 'M' = mesmo dia do mês seguinte; número = dias corridos
-  r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
+  delete r._bolAuto;r.parcelasLista=lmGerarLista(lmTotalLinha(r),r.data||hojeISO(),n,intervalo);lmParcRender(i);}
 function lmParcGerarSel(i){const n=parseInt(($('#pc_n')||{}).value)||0;
   const iv=(($('#pc_iv')||{}).value)||'M';
   if(!n||n<1)return toast('Informe em quantas vezes (ex.: 48 para um empréstimo)');
   if(n>240)return toast('No máximo 240 parcelas');
   lmParcGerar(i,n,iv==='M'?'M':parseInt(iv)||30);}
-function lmParcAdd(i){const r=lmRow(i);const ult=r.parcelasLista[r.parcelasLista.length-1];
+function lmParcAdd(i){const r=lmRow(i);delete r._bolAuto;const ult=r.parcelasLista[r.parcelasLista.length-1];
   r.parcelasLista.push({data:diasSoma((ult&&ult.data)||r.data||hojeISO(),30),valor:0});lmParcRender(i);}
-function lmParcDel(i,k){const r=lmRow(i);r.parcelasLista.splice(k,1);lmParcRender(i);}
+function lmParcDel(i,k){const r=lmRow(i);delete r._bolAuto;r.parcelasLista.splice(k,1);lmParcRender(i);}
 function lmParcSet(i,k,campo,v){const r=lmRow(i);const p=r.parcelasLista[k];if(!p)return;
   if(campo==='data'){p.data=v;return;}             // data: só guarda; nada na tela depende dela
   if(campo==='juros'||campo==='multa'||campo==='desconto'){p[campo]=moneyVal('pc_'+campo+'_'+k)||0;const c=$('#pc_cob_'+k);if(c)c.textContent=fmtBRL(liqCobr(p));return;}
-  p.valor=moneyVal('pc_v_'+k);lmParcRender(i);}
+  delete r._bolAuto;p.valor=moneyVal('pc_v_'+k);lmParcRender(i);}
 function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
   const lista=r.parcelasLista||[];
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8467,10 +8618,15 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
     ${i<0?`<div class="field" style="margin:12px 0 0"><label>Observações do pagamento <span class="hint">opcional</span></label><textarea class="input" id="pc_obs" rows="2" placeholder="Ex.: boleto renegociado, desconto por antecipação, código de barras…" oninput="lmRow(${i}).obsPagto=this.value">${esc(r.obsPagto||'')}</textarea></div>`:''}
   </div>
   <div class="modal-foot"><button class="btn btn-ghost lm-parc-cancelar" onclick="lmParcCancelar(${i})" title="Sair sem mudar as parcelas">Cancelar</button><button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
-function lmParcLimpar(i){lmRow(i).parcelasLista=[];lmParcRender(i);}
+function lmParcLimpar(i){delete lmRow(i)._bolAuto;lmRow(i).parcelasLista=[];lmParcRender(i);}
 /* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
-function lmParcSemData(){const r=(lancDraft||[]).find(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
-  if(!r)return false;toast('Há parcela sem data de vencimento. Abra Parcelas e informe a data de todas.',6000);return true;}
+function lmParcSemData(){const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
+  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);
+  toast('Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': '+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
+  if(lmEdit)return true;   // edição de nota antiga: só avisa e barra, como antes
+  lmParcelasModal(k);   // nota nova: leva até o campo (abre as Parcelas da linha e põe o foco na data que falta)
+  setTimeout(()=>{const e=[...document.querySelectorAll('input.lm-parc-data-vazia')].filter(x=>x.offsetParent!==null)[0];if(e){e.focus();e.scrollIntoView({block:'center'});}},60);
+  return true;}
 function lmParcFechar(i){const r=lmRow(i);const lista=r.parcelasLista||[];
   const total=lmTotalLinha(r);
   const soma=+lista.reduce((s,x)=>s+(+x.valor||0),0).toFixed(2);
@@ -8836,6 +8992,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   // "Ignorar" no aviso de parcelas volta com 'parcOk': as validações já passaram e só falta o aviso de sem vínculo.
   if(semVinculoOk!==true){
     if(semVinculoOk!=='parcOk'){
+      lancDraft.forEach(lmBolSync);
       if(lmParcSemData())return;
       if(!lmDatasConferir())return;
       if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
@@ -9074,12 +9231,25 @@ function fluxoSetJanela(n){fluxoJanela=parseInt(n)||90;viewFinanceiro();}
 /* visão Dia · Semana · Mês (#51): só muda o agrupamento da tabela, nunca o cálculo. Lembrada no aparelho (flow_fluxo_visao);
    sem escolha, o computador abre em Dia (como antes) e o celular já abre por semana. Semana de segunda a domingo,
    a mesma do atalho "Esta semana" do período do Financeiro (finAtalho). */
-const FLUXO_VISOES=[['dia','Dia'],['semana','Semana'],['mes','Mês']];
+const FLUXO_VISOES=[['dia','Dia'],['semana','Semana'],['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano']];
 const FLUXO_ABERTOS=new Set();
 function fluxoVisao(){let v='';try{v=localStorage.getItem('flow_fluxo_visao')||'';}catch(e){}return FLUXO_VISOES.some(([k])=>k===v)?v:(ehMobile()?'semana':'dia');}
 function fluxoSetVisao(v){if(!FLUXO_VISOES.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_visao',v);}catch(e){}viewFinanceiro();}
 function fluxoSemIni(iso){const d=new Date(iso+'T12:00:00');return diasSoma(iso,-((d.getDay()+6)%7));}
-function fluxoGrupo(iso,visao){if(visao==='mes'){const ym=iso.slice(0,7),n=mesNomeYM(ym);return {k:'m'+ym,rot:n.charAt(0).toUpperCase()+n.slice(1)};}
+/* período do agrupamento (#316), o mesmo no Fluxo e no DRE: dia, semana (segunda a domingo), mês, trimestre, semestre e ano.
+   Devolve a chave, o rótulo e os limites (de, ate); o dia anterior ao "de" cai sempre no período anterior. */
+function agrPeriodo(iso,agr){const y=+iso.slice(0,4),m=+iso.slice(5,7),f2=n=>String(n).padStart(2,'0');
+  const ult=(yy,mm)=>new Date(yy,mm,0).getDate();
+  if(agr==='dia')return {agr,k:'d'+iso,rot:fmtDataBR(iso),de:iso,ate:iso};
+  if(agr==='semana'){const ini=fluxoSemIni(iso),fim=diasSoma(ini,6);return {agr,k:'s'+ini,rot:fmtDataBR(ini).slice(0,5)+' a '+fmtDataBR(fim).slice(0,5),de:ini,ate:fim};}
+  if(agr==='tri'){const q=Math.floor((m-1)/3),m0=q*3+1,m1=q*3+3;return {agr,k:'t'+y+'-'+(q+1),rot:(q+1)+'º tri/'+y,de:y+'-'+f2(m0)+'-01',ate:y+'-'+f2(m1)+'-'+f2(ult(y,m1))};}
+  if(agr==='sem'){const h=m<=6?0:1,m0=h*6+1,m1=h*6+6;return {agr,k:'h'+y+'-'+(h+1),rot:(h+1)+'º sem/'+y,de:y+'-'+f2(m0)+'-01',ate:y+'-'+f2(m1)+'-'+f2(ult(y,m1))};}
+  if(agr==='ano')return {agr,k:'a'+y,rot:''+y,de:y+'-01-01',ate:y+'-12-31'};
+  const ym=iso.slice(0,7),n=mesNomeYM(ym);return {agr:'mes',k:'m'+ym,rot:n.charAt(0).toUpperCase()+n.slice(1),de:ym+'-01',ate:ym+'-'+f2(ult(y,m)),ym};}
+function agrAnterior(p){return agrPeriodo(diasSoma(p.de,-1),p.agr);}
+function agrProximo(p){return agrPeriodo(diasSoma(p.ate,1),p.agr);}
+const AGR_ROT={dia:'Dia',semana:'Semana',mes:'Mês',tri:'Trimestre',sem:'Semestre',ano:'Ano'};
+function fluxoGrupo(iso,visao){if(visao==='mes'||visao==='tri'||visao==='sem'||visao==='ano'){const p=agrPeriodo(iso,visao);return {k:p.k,rot:p.rot};}
   const ini=fluxoSemIni(iso),fim=diasSoma(ini,6);return {k:'s'+ini,rot:fmtDataBR(ini).slice(0,5)+' a '+fmtDataBR(fim)};}
 function fluxoGrpToggle(btn){const tr=btn.closest('tr'),det=tr&&tr.nextElementSibling;if(!det)return;const on=!det.classList.contains('on');
   det.classList.toggle('on',on);btn.setAttribute('aria-expanded',on?'true':'false');
@@ -9096,6 +9266,19 @@ function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');const on=!FLUXO_P
   document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(tr=>{if(tr.getAttribute('data-k')===k)tr.classList.toggle('on',on);});
   document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});}
 const FXP_POR_FOLHA=8;   // na impressão, a planilha sai em blocos de 8 períodos, cada um repetindo a coluna de nomes
+/* tabela em planilha compartilhada (#316): Fluxo e DRE desenham pelo mesmo código. cols = [{k,cab,tit}], L = linhas
+   {l,nome,v:{k:valor},tot,cls,k?,pai?,sinal?,bom?,a?:{k:valor para a A.H.},fmt?}. o={visao,rotNm,total} */
+function plTabelaHTML(cols,L,o){const visao=o.visao;
+  const num=(v,ln)=>{if(v==null||v==='')return '<span class="fxp-zero">—</span>';if(ln.fmt==='pct')return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtPct(v)}</span>`;if(ln.sinal)return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtN(v,2)}</span>`;return v?fmtN(v,2):'<span class="fxp-zero">—</span>';};
+  const ah=ahOn();   // A.H. % (#316): ao lado de cada período, contra a coluna anterior da planilha (a 1ª não tem anterior: "—")
+  const ahCel=(ln,c)=>{if(ln.semAh)return '<td class="num fxp-ah"></td>';const i=cols.indexOf(c);return `<td class="num fxp-ah" data-fxp-ahc="${c.k}">${ahHTML(i>0?ahPct((ln.a||ln.v)[c.k],(ln.a||ln.v)[cols[i-1].k]):null,ln.bom)}</td>`;};
+  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"${ah?' data-fxp-ah="1"':''}><thead><tr><th class="fxp-nm">${o.rotNm||'Valores em R$'}</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>${ah?'<th class="num fxp-ah" title="Variação contra o período anterior">A.H. %</th>':''}`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
+    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
+      const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
+      return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>${ah?ahCel(ln,c):''}`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
+  const porFolha=ah?5:FXP_POR_FOLHA,blocos=[];for(let i=0;i<cols.length;i+=porFolha)blocos.push(cols.slice(i,i+porFolha));
+  return `<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
+    <div class="print-only fxp-pr">${blocos.map((b,i)=>tabela(b,i===blocos.length-1,false)).join('')}</div>`;}
 function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   if(!movs.length)return `<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`;
   const cols=[],porK={},arv={ent:{},sai:{}};
@@ -9114,23 +9297,16 @@ function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   // linhas: l = papel (para o smoke), v = valor por coluna, tot = coluna Total, k = categoria recolhível, pai = categoria da subcategoria
   const L=[];
   const vIni=mapa(c=>c.ini),vEnt=mapa(c=>c.ent),vSai=mapa(c=>c.sai),vSal=mapa(c=>c.ent-c.sai),vAcc=mapa(c=>c.acc);
-  L.push({l:'ini',nome:'Saldo inicial',v:vIni,tot:vIni[cols[0].k],cls:'fxp-saldo',sinal:1});
+  L.push({l:'ini',nome:'Saldo inicial',v:vIni,tot:vIni[cols[0].k],cls:'fxp-saldo',sinal:1,bom:1});
   for(const [t,rot] of [['ent','Entradas'],['sai','Saídas']]){
     const vt=t==='ent'?vEnt:vSai;
-    L.push({l:t,nome:rot,v:vt,tot:soma(vt),cls:'fxp-tipo fxp-'+t});
+    L.push({l:t,nome:rot,v:vt,tot:soma(vt),cls:'fxp-tipo fxp-'+t,bom:t==='ent'?1:-1});
     ordPt(Object.keys(arv[t])).forEach(gn=>{const G=arv[t][gn],k=t+'|'+gn;
-      L.push({l:t+'-g',nome:gn,v:mapa(c=>G.v[c.k]||0),tot:soma(G.v),cls:'fxp-grp',k});
-      ordPt(Object.keys(G.subs)).forEach(sn=>L.push({l:t+'-s',nome:sn,v:mapa(c=>G.subs[sn][c.k]||0),tot:soma(G.subs[sn]),cls:'fxp-sub',pai:k}));});}
-  L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1});
-  L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1});
-  const num=(v,ln)=>{if(ln.sinal)return `<span style="color:${v>=0?'var(--green)':'var(--red)'}">${fmtN(v,2)}</span>`;return v?fmtN(v,2):'<span class="fxp-zero">—</span>';};
-  const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"><thead><tr><th class="fxp-nm">Valores em R$</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
-    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
-      const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
-      return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
-  const blocos=[];for(let i=0;i<cols.length;i+=FXP_POR_FOLHA)blocos.push(cols.slice(i,i+FXP_POR_FOLHA));
-  return `<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
-    <div class="print-only fxp-pr">${blocos.map((b,i)=>tabela(b,i===blocos.length-1,false)).join('')}</div>`;}
+      L.push({l:t+'-g',nome:gn,v:mapa(c=>G.v[c.k]||0),tot:soma(G.v),cls:'fxp-grp',k,bom:t==='ent'?1:-1});
+      ordPt(Object.keys(G.subs)).forEach(sn=>L.push({l:t+'-s',nome:sn,v:mapa(c=>G.subs[sn][c.k]||0),tot:soma(G.subs[sn]),cls:'fxp-sub',pai:k,bom:t==='ent'?1:-1}));});}
+  L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1,bom:1});
+  L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1,bom:1});
+  return plTabelaHTML(cols,L,{visao});}
 function finFluxo(){
   const hoje=hojeISO();const rng=finRangeAtivo();const ate=rng?finAte:diasSoma(hoje,fluxoJanela);
   const abertura=saldoContas();
@@ -9197,26 +9373,29 @@ function finFluxo(){
       if(!x.pago){u.prev++;if(x.data<hoje)u.venc++;}});
     const totE=+gs.reduce((s,g)=>s+g.ent,0).toFixed(2),totS=+gs.reduce((s,g)=>s+g.sai,0).toFixed(2);
     const cor=v=>v>=0?'var(--green)':'var(--red)';
-    grupos=gs.map(g=>{const ent=+g.ent.toFixed(2),sai=+g.sai.toFixed(2),sal=+(ent-sai).toFixed(2),on=FLUXO_ABERTOS.has(g.k),n=g.its.length;
+    const ahOnG=ahOn();   // A.H. % (#316): cada linha contra a anterior da lista (a 1ª: "—")
+    const ahTd=(a,b,bom)=>ahOnG?`<td class="num" style="white-space:nowrap">${ahHTML(ahPct(a,b),bom)}</td>`:'';
+    grupos=gs.map((g,gi)=>{const ent=+g.ent.toFixed(2),sai=+g.sai.toFixed(2),sal=+(ent-sai).toFixed(2),on=FLUXO_ABERTOS.has(g.k),n=g.its.length;
       diaAnt='';
       const det=mob?g.its.map(i=>cartaoHTML(movs[i],i)).join('')
         :`<table class="fx-sub" data-ord="nao">${cabDia}<tbody>${g.its.map(i=>linhaHTML(movs[i],i)).join('')}</tbody></table>`;
       return `<tr class="fx-grp" data-fxg="${g.k}"${g.prev===n?' style="background:var(--bg)"':''}>
         <td style="white-space:nowrap"><div class="fx-per"><button type="button" class="fx-tg" aria-expanded="${on}" aria-label="Ver os movimentos de ${esc(g.rot)}" title="Ver os movimentos" onclick="fluxoGrpToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div><div style="font-weight:600">${esc(g.rot)}</div><div class="fx-n">${n} movimento${n>1?'s':''}${g.prev?' · '+g.prev+' previsto'+(g.prev>1?'s':''):''}${g.venc?' · <span style="color:var(--red);font-weight:700">⚠ '+g.venc+' vencido'+(g.venc>1?'s':'')+'</span>':''}</div></div></div></td>
-        <td class="num" style="color:var(--green);white-space:nowrap">${ent?fmtBRL(ent):'—'}</td>
-        <td class="num" style="color:var(--red);white-space:nowrap">${sai?fmtBRL(sai):'—'}</td>
-        <td class="num" style="white-space:nowrap;color:${cor(sal)}">${fmtBRL(sal)}</td>
+        <td class="num" style="color:var(--green);white-space:nowrap">${ent?fmtBRL(ent):'—'}</td>${ahTd(ent,gi?+gs[gi-1].ent.toFixed(2):null,1)}
+        <td class="num" style="color:var(--red);white-space:nowrap">${sai?fmtBRL(sai):'—'}</td>${ahTd(sai,gi?+gs[gi-1].sai.toFixed(2):null,-1)}
+        <td class="num" style="white-space:nowrap;color:${cor(sal)}">${fmtBRL(sal)}</td>${ahTd(sal,gi?+(gs[gi-1].ent-gs[gi-1].sai).toFixed(2):null,1)}
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(g.acc)}">${fmtBRL(g.acc)}</td></tr>
-      <tr class="fx-det${on?' on':''}"><td colspan="5">${det}</td></tr>`;}).join('')
+      <tr class="fx-det${on?' on':''}"><td colspan="${ahOnG?8:5}">${det}</td></tr>`;}).join('')
       +`</tbody><tfoot><tr class="total fx-tot"><td style="font-weight:700">Total do período</td>
-        <td class="num" style="color:var(--green);font-weight:700;white-space:nowrap">${fmtBRL(totE)}</td>
-        <td class="num" style="color:var(--red);font-weight:700;white-space:nowrap">${fmtBRL(totS)}</td>
-        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>
+        <td class="num" style="color:var(--green);font-weight:700;white-space:nowrap">${fmtBRL(totE)}</td>${ahOnG?'<td></td>':''}
+        <td class="num" style="color:var(--red);font-weight:700;white-space:nowrap">${fmtBRL(totS)}</td>${ahOnG?'<td></td>':''}
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>${ahOnG?'<td></td>':''}
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
-  const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês'}[visao];
+  const ah1=ahOn()&&visao!=='dia';   // na lista por dia não há período para comparar
+  const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'}[visao];
   const modo=fluxoModo();
-  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
-    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}</div>`;
+  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}${(modo==='planilha'||visao!=='dia')?`<span class="fx-rot fxp-rot no-print">Análise</span>${ahBtnHTML()}`:''}</div>
+    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()&&(modo==='planilha'||visao!=='dia')?' · com A.H. % contra o período anterior':''}</div>`;
   const vencidas=movs.filter(x=>!x.pago&&!x.semData&&x.data<hoje);
   const semData=movs.filter(x=>x.semData&&!x.pago);
   const futuros=movs.filter(x=>!x.pago);
@@ -9241,7 +9420,7 @@ function finFluxo(){
     ${barra}
     ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
-      ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${visao==='mes'?'Mês':'Semana'}</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo do período</th><th class="num">Saldo acumulado</th></tr></thead>
+      ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${AGR_ROT[visao]||'Período'}</th><th class="num">Entradas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saídas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo do período</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo acumulado</th></tr></thead>
     <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
     :ehMobile()
       ?(cards||`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
@@ -10346,7 +10525,7 @@ function prmEstoqueHTML(){const c=estCfg();const arms=estArmazens();const auto=[
       <div class="prm-exemplo">As vendas chegam por planilha (Estoque → Baixa por vendas), pela API do Flow ou pela integração com a Suitable abaixo. O Flow casa cada item com a ficha técnica pelo <b>código no PDV</b>; o que não casar você vincula uma vez.</div>
       ${prmOnde(['Estoque (baixa por vendas)','Fichas técnicas (código no PDV)','API do Flow'])}
     </div>
-    ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}
+    ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${deelivCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}
 /* ===== Bancos (Santander / Bradesco / OFX) e Conciliação bancária · as credenciais ficam só no servidor (Edge Function banco-sync) ===== */
 const BANCO_NOME={santander:'Santander',bradesco:'Bradesco',outro:'Outro banco (OFX)'};
 let bancosCache=null;
@@ -10734,6 +10913,59 @@ async function mpiDiag(){const r=await chamarFn('mpi-sync',{acao:'diagnostico',o
     <div style="margin-top:6px"><b>Formas de pagamento:</b> ${(d.formas||[]).map(f=>esc(f.sub||f.nome)+' → '+esc(f.nome)).join(' · ')}</div>
   </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`);}
 async function mpiLigar(on){const r=await chamarFn('mpi-sync',{acao:on?'ligar':'desligar',orgId:ORG.id});toast(r.data&&r.data.ok?(on?'Integração ligada':'Integração desligada'):'Falha');mpiCarregarStatus();}
+/* ----- MPi Delivery (Deeliv) · link de pedidos com balcão, mesa e delivery · integração automática (09/12/2026) ----- */
+const deelivOrg=()=>(typeof ORG!=='undefined'&&ORG&&ORG.id)||'preview';
+function deelivCardHTML(){if(!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window.__deelivPreview))return '';
+  setTimeout(deelivCarregarStatus,60);
+  const formas=(DB.fin&&DB.fin.deelivFormas)||[];const mapa=(DB.fin&&DB.fin.deelivMeios)||{};const meios=meiosRec();
+  return `<div class="card card-pad" style="grid-column:1/-1">
+    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">MPi Delivery · integração automática</div><div class="desc">Puxa as vendas do MPi Delivery (o link de pedidos da MPi, feito no Deeliv) a cada 15 minutos: balcão, retirada, consumo no local, delivery e mesas fechadas. A receita entra nos Lançamentos por forma de pagamento, e os produtos vendidos vão para a Baixa por vendas (com a ficha técnica do Flow) e para o relatório de venda por produto. Pedido rejeitado ou com desistência depois é estornado.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="deelivSync()">⟳ Sincronizar agora</button><button class="btn btn-ghost btn-sm" onclick="deelivDiag()" title="Mostra os pedidos por situação, o relógio das vendas e as formas de pagamento">Diagnóstico</button></div></div>
+    <div id="deeliv_status" class="gp-mini" style="margin-bottom:10px">Consultando…</div>
+    <div class="grid-2">
+      <div class="field"><label>Api token <span class="hint">no painel do MPi Delivery: Portal › Estabelecimento › aba Integrações &amp; PDVs</span></label><input class="input" id="deeliv_token" type="password" placeholder="deixe em branco para manter o atual" autocomplete="new-password"></div>
+      <div class="field"><label>Importar desde</label><input type="date" class="input" id="deeliv_desde" value="${(DB.fin&&DB.fin.deelivDesde)||hojeISO()}"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <div class="field" style="margin:0"><label>Dia vira às (h) <span class="hint">vendas da madrugada até essa hora contam no dia anterior</span></label><input type="number" class="input" id="deeliv_diavira" min="0" max="12" step="1" value="${(DB.fin&&DB.fin.deelivDiaVira)||0}" style="width:110px"></div>
+      <button class="btn btn-primary btn-sm" onclick="deelivSalvar()">Salvar e testar</button>
+      <button class="btn btn-ghost btn-sm" onclick="deelivLigar(true)">Ligar</button>
+      <button class="btn btn-ghost btn-sm" onclick="deelivLigar(false)" style="color:var(--red)">Desligar</button>
+    </div>
+    ${formas.length?`<div style="margin-top:14px"><div style="font-size:12.5px;font-weight:600;margin-bottom:4px">Formas de pagamento do MPi Delivery → meio de recebimento do Flow</div><div class="gp-mini" style="margin-bottom:8px">Pedido fechado sem marcar a forma entra em "A conferir". Troque aqui se quiser separar ou juntar. Vale para as próximas sincronizações.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 14px">${formas.map(f=>`<div style="display:flex;gap:8px;align-items:center;font-size:12.5px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.nome||'')}">${esc(f.sub||f.nome)}</span><select class="input" style="flex:1;padding:5px 8px" onchange="DB.fin.deelivMeios=DB.fin.deelivMeios||{};if(this.value)DB.fin.deelivMeios['${esc(f.id)}']=this.value;else delete DB.fin.deelivMeios['${esc(f.id)}'];save()"><option value="" ${mapa[f.id]&&meios.some(m=>m.id===mapa[f.id])?'':'selected'}>automático: ${esc(f.nome)}</option>${meios.map(m=>`<option value="${m.id}" ${mapa[f.id]===m.id?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></div>`).join('')}</div></div>`:''}
+    ${prmOnde(['Lançamentos (Receita por meio, "Vendas MPi Delivery")','Estoque › Baixa por vendas','Estoque › Vendas por produto','Dashboard e DRE'])}
+  </div>`;}
+async function deelivCarregarStatus(){const el=$('#deeliv_status');if(!el)return;try{const r=await chamarFn('deeliv-sync',{acao:'status',orgId:deelivOrg()});const c=r.data&&r.data.cfg;
+  if(!r.data||!r.data.ok){el.innerHTML='<span style="color:var(--red)">Não foi possível consultar: '+esc((r.data&&r.data.erro)||r.status)+'</span>';return;}
+  if(!c){el.innerHTML=(r.data.outroPdv?'Este restaurante está integrado ao PDV <b>'+esc(r.data.outroPdv)+'</b>. Salvar um token do MPi Delivery substitui essa integração. ':'')+'Ainda não configurado. Cole o Api token e clique em <b>Salvar e testar</b>.';return;}
+  if($('#deeliv_desde')&&c.desde)$('#deeliv_desde').value=c.desde;if($('#deeliv_diavira'))$('#deeliv_diavira').value=c.dia_vira||0;
+  const ult=c.log&&c.log[0];
+  el.innerHTML=`<span class="tag ${c.ativo?'tag-green':'tag-gray'}">${c.ativo?'ligada':'desligada'}</span> estabelecimento <b>${esc(c.loja||c.client_id||'')}</b> · <b>${r.data.pedidos}</b> venda(s) importadas · desde ${fmtDataBR(c.desde)}${c.ultimo_sync?' · última sincronização '+notifQuando(c.ultimo_sync):''}${c.pendentes?' · <span style="color:var(--amber)">ainda há pedidos para importar</span>':''}${c.ultimo_erro?' · <span style="color:var(--red)">'+esc(c.ultimo_erro)+'</span>':''}${ult?'<div>última: '+(ult.novos||0)+' venda(s) · recebido '+fmtBRL(ult.recebido||0)+(ult.estornos?' · '+ult.estornos+' estornada(s)':'')+((ult.dias||[]).length?' · '+(ult.dias||[]).slice(-4).map(fmtDataBR).join(', '):'')+'</div>':''}`;}catch(e){el.textContent='Falha ao consultar.';}}
+async function deelivSalvar(){const body={acao:'config',orgId:deelivOrg(),token:($('#deeliv_token').value||'').trim(),desde:$('#deeliv_desde').value,dia_vira:parseInt($('#deeliv_diavira').value)||0,loja:(DB.conta&&DB.conta.nome)||(ORG&&ORG.nome)||''};
+  toast('Testando o token no MPi Delivery…');const r=await chamarFn('deeliv-sync',body);if(!r.data||!r.data.ok)return toast('MPi Delivery: '+((r.data&&r.data.erro)||'falha'),7000);
+  DB.fin.deelivDesde=body.desde;DB.fin.deelivDiaVira=body.dia_vira;DB.fin.pdvNome='MPi Delivery';DB.fin.pdvTipo='deeliv';save();$('#deeliv_token').value='';
+  toast('Conectado ao estabelecimento '+(r.data.estabelecimento||'')+' · a integração está ligada',6000);deelivCarregarStatus();}
+async function deelivSync(){toast('Sincronizando com o MPi Delivery…');const r=await chamarFn('deeliv-sync',{acao:'sync',orgId:deelivOrg()});if(!r.data||!r.data.ok)return toast('MPi Delivery: '+((r.data&&r.data.erro)||'falha'),8000);
+  if(r.data.pulado)return toast('MPi Delivery: '+r.data.pulado,7000);
+  toast((r.data.novos||0)+' venda(s) importadas · recebido '+fmtBRL(r.data.recebido||0)+(r.data.estornos?' · '+r.data.estornos+' estornada(s)':'')+(r.data.aviso?' · '+r.data.aviso:''),9000);
+  try{const q=await sb.from('organizacoes').select('dados,atualizado_em').eq('id',ORG.id).maybeSingle();if(q.data&&q.data.dados){DB=q.data.dados;CLOUD_TS=q.data.atualizado_em;CLOUD_BASE=_cloneDB(DB);normData();}}catch(e){}
+  if(current==='financeiro')viewFinanceiro();else if(current==='estoque')viewEstoque();deelivCarregarStatus();}
+const DEELIV_ST={ABE:'Aberto',PEN:'Pendente',ACE:'Aceito',PRE:'Preparado',COL:'Coletado',LOC:'No local',ENT:'Entregue',RET:'Retirado',COM:'Completo',AVA:'Avaliado',REJ:'Rejeitado',DES:'Desistência'};
+const DEELIV_TIPO={BAL:'Balcão',MES:'Mesa',RET:'Retirada',CON:'Consumo no local',DRI:'Drive-thru',ENT:'Entrega'};
+async function deelivDiag(){const r=await chamarFn('deeliv-sync',{acao:'diagnostico',orgId:deelivOrg()});if(!r.data||!r.data.ok)return toast('MPi Delivery: '+((r.data&&r.data.erro)||'falha'),6000);const d=r.data;const ph=d.por_hora||{};const mx=Math.max(1,...Object.values(ph));
+  modal(`<div class="modal-head"><h3>Diagnóstico MPi Delivery</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body" style="font-size:13px">
+    <div><b>${esc(d.loja||'')}</b> · fuso ${esc(d.fuso||'')}</div>
+    <div style="margin-top:8px"><b>Pedidos por situação</b> <span class="gp-mini">(total na lista · último pedido)</span></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 14px;margin-top:4px">${Object.entries(d.status||{}).map(([k,o])=>`<div>${esc(DEELIV_ST[k]||k)}: <b>${o.n}</b>${o.ultimo?' <span class="gp-mini">· '+esc(fmtDataBR(String(o.ultimo).slice(0,10)))+'</span>':''}</div>`).join('')}</div>
+    <div class="gp-mini" style="margin:6px 0 10px">Entram como venda: Coletado, No local, Entregue, Retirado, Completo e Avaliado. Mesa entra quando o fechamento é efetuado. Aberto, Pendente, Aceito e Preparado ainda estão em andamento; Rejeitado e Desistência não contam.</div>
+    <div class="gp-mini" style="margin-bottom:4px">Vendas por hora nos últimos 7 dias. Se a casa fecha depois da meia-noite, use "Dia vira às" para que as vendas da madrugada contem no dia anterior.</div>
+    <div style="display:flex;gap:3px;align-items:flex-end;height:110px;border-bottom:1px solid var(--line)">${Array.from({length:24},(_,h)=>{const k=String(h).padStart(2,'0');const v=ph[k]||0;return `<div title="${k}h: ${v}" style="flex:1;background:var(--navy);height:${Math.round(v/mx*100)}%;min-height:1px"></div>`;}).join('')}</div>
+    <div style="display:flex;gap:3px;font-size:9px;color:var(--soft)">${Array.from({length:24},(_,h)=>`<div style="flex:1;text-align:center">${h%3?'':h}</div>`).join('')}</div>
+    <div style="margin-top:10px"><b>Tipos (7 dias):</b> ${Object.entries(d.tipos||{}).map(([k,n])=>esc(DEELIV_TIPO[k]||k)+' '+n).join(' · ')||'nenhum'}</div>
+    <div style="margin-top:4px"><b>Formas (7 dias):</b> ${Object.entries(d.formas_7d||{}).map(([k,n])=>esc(k)+' '+n).join(' · ')||'nenhuma'}</div>
+  </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`);}
+async function deelivLigar(on){const r=await chamarFn('deeliv-sync',{acao:on?'ligar':'desligar',orgId:deelivOrg()});toast(r.data&&r.data.ok?(on?'Integração ligada':'Integração desligada'):'Falha');deelivCarregarStatus();}
 /* ----- Relatório de venda por produto (vem do PDV; tabela pdv_vendas_produto) ----- */
 let vpState={de:'',ate:'',dados:null,por:'produto',busca:''};
 function estVendasProdutoHTML(){const h=hojeISO();if(!vpState.de){vpState.de=h.slice(0,7)+'-01';vpState.ate=h;}
@@ -10752,7 +10984,7 @@ function estVendasProdutoHTML(){const h=hojeISO();if(!vpState.de){vpState.de=h.s
     <div id="vp_lista">${vpState.dados?'':'<div class="gp-mini">Carregando…</div>'}</div>
   </div>`;}
 function vpAtalho(a,b){const h=hojeISO();if(a==='M'){vpState.de=h.slice(0,7)+'-01';vpState.ate=h;}else if(a==='P'){const d=new Date(+h.slice(0,4),+h.slice(5,7)-1,0);const ym=d.toISOString().slice(0,7);vpState.de=ym+'-01';vpState.ate=d.toISOString().slice(0,10);}else{vpState.de=diasSoma(h,+a);vpState.ate=diasSoma(h,+b);}viewEstoque();}
-async function vpCarregar(){const fn=(DB.fin&&DB.fin.pdvTipo)==='suitable'?'suitable-sync':(DB.fin&&DB.fin.pdvTipo)==='cardapioweb'?'cardapioweb-sync':(DB.fin&&DB.fin.pdvTipo)==='mpi'?'mpi-sync':'takeat-sync';const r=await chamarFn(fn,{acao:'relatorio',orgId:ORG.id,de:vpState.de,ate:vpState.ate});const el=$('#vp_lista');if(!r.data||!r.data.ok){if(el)el.innerHTML='<span style="color:var(--red)">'+esc((r.data&&r.data.erro)||('sem relatório para o PDV '+fn))+'</span>';return;}vpState.dados=r.data.linhas||[];vpRender();}
+async function vpCarregar(){const fn=(DB.fin&&DB.fin.pdvTipo)==='suitable'?'suitable-sync':(DB.fin&&DB.fin.pdvTipo)==='cardapioweb'?'cardapioweb-sync':(DB.fin&&DB.fin.pdvTipo)==='mpi'?'mpi-sync':(DB.fin&&DB.fin.pdvTipo)==='deeliv'?'deeliv-sync':'takeat-sync';const r=await chamarFn(fn,{acao:'relatorio',orgId:ORG.id,de:vpState.de,ate:vpState.ate});const el=$('#vp_lista');if(!r.data||!r.data.ok){if(el)el.innerHTML='<span style="color:var(--red)">'+esc((r.data&&r.data.erro)||('sem relatório para o PDV '+fn))+'</span>';return;}vpState.dados=r.data.linhas||[];vpRender();}
 function vpRender(){const el=$('#vp_lista');if(!el||!vpState.dados)return;const q=lmNorm(vpState.busca);const L=vpState.dados.filter(x=>!q||lmNorm(x.nome+' '+x.categoria).includes(q));
   const totQ=L.reduce((s,x)=>s+(+x.qtd||0),0),totV=L.reduce((s,x)=>s+(+x.valor||0),0);const dias=new Set(L.map(x=>x.data)).size;
   $('#vp_kpis').innerHTML=`<div class="dash-pill"><span>Itens vendidos</span><b>${fmtN(totQ)}</b></div><div class="dash-pill"><span>Faturamento</span><b style="color:var(--green)">${fmtBRL(totV)}</b></div><div class="dash-pill"><span>Dias com venda</span><b>${dias}</b></div><div class="dash-pill"><span>Ticket por item</span><b>${fmtBRL(totQ?totV/totQ:0)}</b></div>`;
@@ -12853,7 +13085,7 @@ function estPosSaiu(ev){if(!estPosAdiado)return;const tb=document.getElementById
 let estPosApertado=false;
 document.addEventListener('pointerdown',()=>{estPosApertado=true;},true);
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{estPosApertado=false;},true));
-function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual);}
+function estAtualCel(x){return estEhPorc(x.ins)?estQP(x.ins,x.atual):estQ(x.atual)+prepUnPesoTxt(x.ins,x.atual);}   // Posição: "50 un (18 kg)" quando 1 un tem peso (#185)
 
 /* contagem: porcionado contado em porções; busca e categoria filtram sem perder o que já foi digitado */
 function estContSetP(id,v){const ins=DB.insumos[id];if(!ins)return;const s=((v==null?'':v)+'').trim();estContSet(id,s===''?'':String(opQtdUni(ins,parseFloat(s.replace(',','.'))||0)));}
@@ -13891,7 +14123,7 @@ function estHistHTML(){const {de,ate}=estHistPeriodo();const rows=estHistLinhas(
   const kpis=sub==='semproduto'?'':hcKpisHTML({de,ate,total,nNotas:notas.length,forns,nProd:prods.length,nItens:rows.length,nAlta,nBaixa});
   return `${estTabsHTML()}${subHTML}${imp}${kpis}${tools}${corpo}`;}
 const EST_ABA_PERM={contagem:['posicao'],mov:['mov'],contar:['contagem'],producao:['producao'],requisicoes:['req_criar','req_separar'],vendas:['vendas'],vendaspdv:['vendas'],compras:['compras'],porcoes:['compras'],historico:['historico']};
-function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
+function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi'||DB.fin.pdvTipo==='deeliv')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
 /* #150: um componente para ABAS (trocam a tela: Estoque & Compras, Financeiro, Buffet) e outro para SUBABAS (trocam a visão dentro
    da tela, em controle segmentado, como Financeiro → Lançamentos e as sub-abas da Produção). Filtro continua em chip (.pill-filter).
    itens: [[chave, rótulo, {cls, pre, pos}]] (pre/pos: HTML antes/depois do rótulo, ex.: ícone ou contador);
@@ -14231,7 +14463,7 @@ function estContarHTML(){const cs=estContagens().filter(c=>setorPermitido(c.arm|
     <div class="section-head"><div><div class="ttl">Contagem física</div><div class="desc">Compare o estoque contado com o livro. A diferença mostra o que sumiu, quebrou ou não foi lançado.${multi?' Com mais de um armazém, cada contagem é de um local.':''}${cs.length>=2&&podeArea('cmv')?` <a data-cont-comparar style="color:var(--navy);font-weight:600;cursor:pointer" onclick="go('cmv');setTimeout(()=>{const el=document.getElementById('cmvCmp');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});},80)">Comparar contagem inicial × final</a>`:''}</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="input" id="ec_print_cat" style="max-width:190px" title="Folha de contagem só de uma categoria"><option value="">Todas as categorias</option>${[...new Set(estoqueItens().map(x=>x.cat||'Sem categoria'))].sort((a,b)=>a.localeCompare(b,'pt')).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><button class="btn btn-ghost btn-sm no-print" onclick="imprimirContagem(($('#ec_print_cat')||{}).value||'')">🖨️ Folha de contagem</button>${pode('contagem')?`<button class="btn btn-primary btn-sm" onclick="estContagemNova()">${icoPlus} Nova contagem</button>`:''}</div></div>
     ${cs.length?`<div class="scroll-x"><table><thead><tr><th>Data</th>${multi?'<th>Armazém</th>':''}<th>Quem contou</th><th class="num">Itens</th><th class="num">Com diferença</th>${podeVerValores()?'<th class="num">Contado (R$)</th><th class="num">Faltou (R$)</th><th class="num">Sobrou (R$)</th><th class="num">Divergência</th>':''}<th>Obs.</th><th></th></tr></thead><tbody>
-      ${cs.map(c=>`<tr><td><b>${fmtDataBR(c.data)}</b></td>${multi?`<td>${esc(estArmNome(c.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.por||'—')}${c.em?'<div class="gp-mini">'+c.em.slice(11,16)+'</div>':''}</td><td class="num">${estContItensTxt(c)}</td><td class="num">${c.itens.filter(x=>Math.abs(x.dif)>0.0005).length}</td>${podeVerValores()?`${estContTotalContTd(c)}<td class="num" style="color:var(--red)">${fmtBRL(c.itens.filter(x=>x.valorDif<0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="color:var(--green)">${fmtBRL(c.itens.filter(x=>x.valorDif>0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="font-weight:700;color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.obs||'')}</td><td><button class="icon-btn" title="Ver detalhes" onclick="estContagemVer('${c.id}')">${icoEdit}</button></td></tr>`).join('')}
+      ${cs.map(c=>`<tr><td><b>${fmtDataBR(c.data)}</b></td>${multi?`<td>${esc(estArmNome(c.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.por||'—')}${c.em?'<div class="gp-mini">'+c.em.slice(11,16)+'</div>':''}</td><td class="num">${estContItensTxt(c)}</td><td class="num">${c.itens.filter(x=>Math.abs(x.dif)>0.0005).length}</td>${podeVerValores()?`${estContTotalContTd(c)}<td class="num" style="color:var(--red)">${fmtBRL(c.itens.filter(x=>x.valorDif<0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="color:var(--green)">${fmtBRL(c.itens.filter(x=>x.valorDif>0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="font-weight:700;color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.obs||'')}</td><td style="white-space:nowrap"><button class="icon-btn" title="Ver detalhes" onclick="estContagemVer('${c.id}')">${icoEdit}</button>${pode('contagem')?`<button class="icon-btn" data-cont-del title="Excluir contagem" aria-label="Excluir contagem" onclick="estContagemDel('${c.id}')">${icoTrash}</button>`:''}</td></tr>`).join('')}
     </tbody></table></div>`:`<div style="font-size:13px;color:var(--soft);padding:10px 0">Nenhuma contagem registrada. Imprima a folha, conte e lance aqui: o Flow compara com o livro e acerta o saldo.</div>`}
   </div>`;}
 /* coluna Itens da lista: com não contados, separa os contados dos zerados/mantidos (zerado não é contado) */
@@ -14342,8 +14574,17 @@ function estContagemSalvar(modo){const d=estContDraft;if(!d)return;const itens=[
   if(naoContados.length)c.naoContados=naoContados;
   itens.forEach(x=>{if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm,origem:'contagem',refId:c.id,data,motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
   estContagens().push(c);estContDraft=null;rascLimpar('cont');usoReg('contagem','estoque/contar');save();closeModal();estoqueTab='contar';viewEstoque();
-  toast('Contagem salva · '+itens.length+' itens · divergência '+fmtBRL(c.totalDif)+(naoContados.length?' · '+naoContados.length+' não contado(s) '+(modo==='zerar'?'zerado(s)':'mantido(s)'):''));
-  if(itens.length&&pode('cmv')&&(!estMultiArm()||arm===EST_ARM_PRINCIPAL))setTimeout(()=>{if(confirm('Registrar esta contagem no Controle de CMV como estoque final ('+fmtBRL(estoqueValorCMV())+')?'))lancarCmvDoEstoque();},400);}
+  toastHtml(esc('Contagem salva · '+itens.length+' itens · divergência '+fmtBRL(c.totalDif)+(naoContados.length?' · '+naoContados.length+' não contado(s) '+(modo==='zerar'?'zerado(s)':'mantido(s)'):''))+(pode('cmv')?' · <a href="#/cmv" style="color:inherit;text-decoration:underline" onclick="go(\'cmv\');return false">Ver no Controle de CMV</a>':''),8000);
+  if(+data.slice(8,10)<=CMV_FECHA_DIAS&&pode('cmv'))setTimeout(()=>cmvFechaMesPerguntar(c.id),300);}
+/* contagem salva nos primeiros dias do mês: pergunta qual mês ela fecha (aviso do Flow, sem confirm()) */
+function cmvFechaMesPerguntar(id){const c=estContagens().find(x=>x.id===id);if(!c)return;
+  const p=c.data.split('-'),ant=new Date(+p[0],+p[1]-2,1),atu=c.data.slice(0,7);const antYM=ant.getFullYear()+'-'+String(ant.getMonth()+1).padStart(2,'0');
+  const op=(ym,rot)=>`<label style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer"><input type="radio" name="cmvFm" value="${ym}" ${(CMV_FECHA_PADRAO==='anterior'?antYM:atu)===ym?'checked':''}><span>${rot}</span></label>`;
+  modal(`<div class="modal-head"><h3>Esta contagem fecha qual mês?</h3></div><div class="modal-body" data-fecha-mes><div style="font-size:13px;color:var(--muted)">A contagem de ${fmtDataBR(c.data)} entra no CMV real como estoque final do mês escolhido e como estoque inicial do seguinte.</div>
+    ${op(antYM,'Fecha '+MESES_PT[ant.getMonth()]+' (estoque no fim do mês)')}${op(atu,'Fecha '+MESES_PT[+p[1]-1]+' (estoque deste mês)')}</div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="cmvFechaMesAplicar('${id}')">Confirmar</button></div>`);}
+function cmvFechaMesAplicar(id){const c=estContagens().find(x=>x.id===id);const r=document.querySelector('[data-fecha-mes] input:checked');if(!c||!r)return;
+  if(r.value===c.data.slice(0,7))delete c.fechaMes;else c.fechaMes=r.value;save();closeModal();viewEstoque();toast('Contagem fechando '+MESES_PT[+r.value.slice(5,7)-1]);}
 function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)return;const its=c.itens.slice().sort((a,b)=>a.valorDif-b.valorDif);const NC=Array.isArray(c.naoContados)?c.naoContados:[];const ncM=NC.filter(x=>x.trat!=='zerado'),ncZ=NC.filter(x=>x.trat==='zerado');
   const ncHTML=NC.length?`<div style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="font-weight:700;font-size:13.5px;color:var(--ink)">${NC.length===1?'1 item ficou':NC.length+' itens ficaram'} de fora da contagem</div>
     <div style="font-size:12px;color:var(--muted);margin:2px 0 6px">${ncZ.length?`<b>${ncZ.length} zerado(s)</b>: o saldo foi para 0 (estão na tabela acima). `:''}${ncM.length?`<b>${ncM.length} mantido(s)</b>: o saldo ficou como estava.`:''}</div>
@@ -14353,8 +14594,12 @@ function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)retu
     <div class="scroll-x"><table><thead><tr><th>Produto</th><th class="num">Livro</th><th class="num">Contado</th><th class="num">Diferença</th>${podeVerValores()?'<th class="num">R$</th>':''}</tr></thead><tbody>
     ${its.map(x=>{const ins=DB.insumos[x.insumoId]||{nome:'(removido)',uni:''};const u=uSym(ins.uni);return `<tr><td>${esc(ins.nome)}${x.zerado?' <span class="tag tag-gray" style="font-size:10px;padding:0 6px" title="Não foi contado e foi zerado">zerado</span>':''}</td><td class="num">${estContQtd(ins,x.teorico)}</td><td class="num">${estContQtd(ins,x.contado)}</td><td class="num" style="color:${x.dif<0?'var(--red)':x.dif>0?'var(--amber)':'var(--green)'};font-weight:600">${x.dif>0?'+':''}${estEhPorc(ins)?estContQtd(ins,x.dif):estQ(x.dif)}</td>${podeVerValores()?`<td class="num" style="color:${x.valorDif<0?'var(--red)':x.valorDif>0?'var(--amber)':'var(--soft)'}">${fmtBRL(x.valorDif)}</td>`:''}</tr>`;}).join('')}
     </tbody>${podeVerValores()?`<tfoot>${(t=>`<tr style="border-top:2px solid var(--navy)"><td colspan="4">Total contado${t.est?' <span style="font-size:11px;color:var(--soft)">(estimado pelo custo atual)</span>':''}</td><td class="num" data-cont-total>${t.est?'~':''}${fmtBRL(t.v)}</td></tr>`)(estContTotalCont(c))}<tr style="font-weight:700"><td colspan="4">Divergência total</td><td class="num" style="color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td></tr></tfoot>`:''}</table></div>${ncHTML}
-  </div><div class="modal-foot"><button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="estContagemDel('${id}')">Excluir contagem</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`,true);}
-function estContagemDel(id){if(!confirm('Excluir esta contagem e desfazer os ajustes de saldo que ela gerou?'))return;estReverter('contagem',id);DB.contagens=estContagens().filter(c=>c.id!==id);save();closeModal();viewEstoque();toast('Contagem excluída');}
+  </div><div class="modal-foot"><button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="estContagemDel('${id}')" ${pode('contagem')?'':'hidden'}>Excluir contagem</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`,true);}
+function estContagemDel(id){if(!pode('contagem'))return toast('Seu acesso não permite excluir contagem');const c=estContagens().find(x=>x.id===id);if(!c)return;
+  uxConfirma({titulo:'Excluir a contagem de '+fmtDataBR(c.data)+'?',texto:'Os ajustes de saldo que ela gerou são desfeitos e o Controle de CMV deixa de usá-la na comparação. Fica registrado quem excluiu e quando.',sim:'Excluir contagem',perigo:true},()=>{
+    estReverter('contagem',id);DB.contagens=estContagens().filter(x=>x.id!==id);
+    if(!Array.isArray(DB.contagensApagadas))DB.contagensApagadas=[];DB.contagensApagadas.push({id:c.id,data:c.data,arm:c.arm||EST_ARM_PRINCIPAL,itens:(c.itens||[]).length,por:c.por||'',apagadoPor:quemSou(),apagadoEm:new Date().toISOString()});
+    save();closeModal();viewEstoque();toast('Contagem excluída');});}
 
 /* ----- aba Produção (subprodutos porcionados) ----- */
 let estProdDraft=null;
@@ -14809,6 +15054,7 @@ function estQReq(q,ins){if(estEhPorc(ins))return estQP(ins,q);return estQReqOrig
 function estQReqOrig(q,ins){q=+q||0;if(!ins)return estQ(q);const u=ins.uni;const emb=insEmb(ins);
   const simples=v=>(u==='kg'&&v>0&&v<1)?estQ(estR(v*1000,1),'g'):(u==='L'&&v>0&&v<1)?estQ(estR(v*1000,0),'ml'):estQ(v,uSym(u));
   if(emb&&emb.qtd>0&&q>0){const n=q/emb.qtd;if(Math.abs(n-Math.round(n))<1e-6){const k=Math.round(n);return k+' '+esc(emb.nome)+(k>1&&!/s$/.test(emb.nome)?'s':'')+' ('+simples(q)+')';}}
+  const pw=prepUnPesoTxt(ins,q);if(pw)return simples(q)+pw;
   return simples(q);}
 function estReqDiaSemana(d){return new Date(d+'T12:00:00').getDay();}
 /* média de vendas por prato no mesmo dia da semana nas últimas N semanas, a partir das baixas registradas */
@@ -15010,7 +15256,7 @@ function estVendasHTML(){pdvProcessarPendentes(false);const bs=estBaixas().slice
   <div class="card card-pad no-print" style="margin-bottom:16px">
     ${(function(){const ss=fichasSemSetorVenda();return ss.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${ss.length} prato(s) sem setor de venda</b> e as vendas não saem do principal. Abra a ficha e escolha o setor: ${ss.slice(0,6).map(f=>`<a onclick="editFicha('${f.id}')" style="color:var(--navy);cursor:pointer;font-weight:600">${esc(f.nome)}</a>`).join(', ')}${ss.length>6?' e mais '+(ss.length-6):''}. <a onclick="fichasArmLoteModal()" style="color:var(--navy);cursor:pointer;font-weight:700">Definir em lote</a></div></div>`:'';})()}
     <div class="section-head"><div><div class="ttl">Baixa por vendas</div><div class="desc">Informe quantos pratos vendeu e a ficha técnica dá baixa nos ingredientes${estMultiArm()?' no <b>setor que vende cada prato</b> (padrão: '+esc(estArmNome(cfg.armVendas))+')':''} (subprodutos saem como porcionado; preparados descem até o bruto).</div></div>
-      ${(DB.fin&&DB.fin.pdvTipo==='suitable'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="suitableSync()">⟳ Sincronizar Suitable</button></div>`:(DB.fin&&DB.fin.pdvTipo==='takeat'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="takeatSync()">⟳ Sincronizar Takeat</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='cardapioweb'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="cwSync()">⟳ Sincronizar Cardápio Web</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='mpi'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="mpiSync()">⟳ Sincronizar ERP MPi</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='instadelivery'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="instaRecarregar()" title="Os pedidos do InstaDelivery chegam sozinhos; recarregue para ver os mais novos">⟳ Recarregar pedidos do InstaDelivery</button></div>`:''}
+      ${(DB.fin&&DB.fin.pdvTipo==='suitable'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="suitableSync()">⟳ Sincronizar Suitable</button></div>`:(DB.fin&&DB.fin.pdvTipo==='takeat'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="takeatSync()">⟳ Sincronizar Takeat</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='cardapioweb'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="cwSync()">⟳ Sincronizar Cardápio Web</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='mpi'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="mpiSync()">⟳ Sincronizar ERP MPi</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='deeliv'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="deelivSync()">⟳ Sincronizar MPi Delivery</button><button class="btn btn-ghost btn-sm" onclick="estoqueTab='vendaspdv';viewEstoque()">📊 Vendas por produto</button></div>`:(DB.fin&&DB.fin.pdvTipo==='instadelivery'&&typeof sb!=='undefined'&&sb&&CLOUD)?`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="instaRecarregar()" title="Os pedidos do InstaDelivery chegam sozinhos; recarregue para ver os mais novos">⟳ Recarregar pedidos do InstaDelivery</button></div>`:''}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm" style="cursor:pointer" title="Planilha exportada do PDV: colunas com código ou nome do prato e a quantidade vendida (CSV, ; ou tabulação)">⬆ Relatório do ${esc(pdv)} (CSV)<input type="file" accept=".csv,.txt,.tsv" style="display:none" onchange="estVendasCSV(this)"></label></div></div>
     ${!cfg.vendas?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div>A baixa automática por vendas está <b>desligada</b> em <a onclick="estCfgModal()" style="color:var(--navy);cursor:pointer;font-weight:600">configurar</a>. Você ainda pode baixar manualmente aqui.</div></div>`:''}
     ${fichas.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><input type="date" class="input" style="max-width:150px" value="${data}" onchange="estVendaDraft.data=this.value"><input class="input" style="max-width:240px" placeholder="🔎 Filtrar prato" oninput="filtrarLinhas(this,'#ev_rows')"></div>
@@ -15518,25 +15764,20 @@ function scheduleRetry(){
   const delay=Math.min(30000,1000*Math.pow(2,SAVE_RETRY));
   clearTimeout(window._cloudRetry);window._cloudRetry=setTimeout(cloudFlush,delay);
 }
-function avisarConflito(){
-  modal(`<div class="modal-head"><h3>Alterações não salvas</h3></div>
+function avisarConflito(){ // #307: nunca oferece sobrescrever a nuvem; só juntar de novo (merge3) ou descartar as minhas
+  modal(`<div class="modal-head"><h3>Alterações ainda não salvas</h3></div>
   <div class="modal-body">
-    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Este restaurante foi <b>editado em outra sessão ou aparelho</b> depois que você abriu esta tela. Para não apagar o que a outra pessoa fez, não gravamos as suas mudanças automaticamente.</div></div>
-    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Escolha:</div>
+    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>juntar as duas versões</b> agora.</div></div>
+    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente juntar de novo em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece juntar o que ficou aqui.</div>
   </div>
   <div class="modal-foot">
     <button class="btn btn-ghost" onclick="conflitoRecarregar()">Descartar as minhas e recarregar</button>
-    <button class="btn btn-primary" onclick="conflitoSobrescrever()">Salvar as minhas (sobrescreve a outra)</button>
+    <button class="btn btn-primary" onclick="conflitoJuntar()">Tentar juntar de novo</button>
   </div>`,true);
 }
 function conflitoRecarregar(){bkpLimpar();location.reload();}
-async function conflitoSobrescrever(){
-  closeModal();CLOUD_CONFLICT=false;setSaveStatus('saving');
-  try{
-    const {data,error}=await sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id).select('atualizado_em').maybeSingle();
-    if(error||!data){setSaveStatus('error');scheduleRetry();return;}
-    CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);bkpLimpar();setSaveStatus('saved');
-  }catch(e){setSaveStatus('error');scheduleRetry();}
+function conflitoJuntar(){ // relê a nuvem e mescla de novo pelo cloudCommit (merge3); se ainda não der, o aviso volta
+  closeModal();CLOUD_CONFLICT=false;cloudFlush();
 }
 function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se for seguro (sem modal aberto nem input em foco)
   if(document.querySelector('#modalRoot .modal-overlay'))return;
@@ -15544,6 +15785,15 @@ function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se f
   const rota=document.querySelector('#nav a[data-route].active');
   if(rota&&rota.dataset.route)try{go(rota.dataset.route);}catch(e){}
 }
+/* Sair da aba com gravação na fila (#343). No celular, trocar de app congela ou descarta a aba, e o envio que estava
+   esperando os 800 ms do pushCloud sai tarde e morre no meio ("Load failed" no iPhone, "Failed to fetch" no Android).
+   Agora a gravação pendente sai na hora em que a aba some. Só age com 'pending' (nada em voo): 'saving' já está
+   enviando e 'error' segue o retry. A cópia no aparelho (bkpGravar) continua sendo a rede de segurança. */
+function salvarAoEsconder(){try{
+  if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='pending')return;
+  clearTimeout(window._cloudT);cloudFlush();}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAoEsconder();});
+window.addEventListener('pagehide',salvarAoEsconder);
 async function chamarFn(nome,body){const s=(await sb.auth.getSession()).data.session;const r=await fetch(SUPA_URL+'/functions/v1/'+nome,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+(s?s.access_token:'')},body:JSON.stringify(body||{})});let j={};try{j=await r.json();}catch(e){}return {status:r.status,data:j};}
 
 /* ---- BOOT ---- */
