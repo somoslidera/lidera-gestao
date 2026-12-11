@@ -8961,7 +8961,7 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
     else if(r.parcelasLista&&r.parcelasLista.length)nv.liquidacoes=r.parcelasLista.map(x=>Object.assign({data:x.data,valor:+x.valor||0},liqPagoDe(x),liqExtrasDe(x)));
     else{delete nv.liquidacoes;aplicarLiquidacoes(nv,{parcelas:r.parcelas,vencimento:r.vencimento});}
     syncTaxaLanc(nv);vivos.add(nv.id);n++;lastYM=ymOf(nv.data);});
-  remov.forEach(id=>estReverter('lanc',id));
+  remov.forEach(id=>estReverter('lanc',id,true));
   if(remov.length)DB.lancamentos=DB.lancamentos.filter(l=>!remov.includes(l.id)&&!remov.includes(l.fromTaxa));
   if(lastYM&&lastYM!==curYM())lancYM=lastYM;
   lmEdit=null;save();closeModal();viewFinanceiro();
@@ -9049,7 +9049,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
 function lmSemConvMsg(arr){return arr.length?' · custo NÃO atualizado em '+arr.join(', ')+': a nota veio em outra unidade. Defina o padrão de compra no produto.':'';}
 function delLancamento(id){const l0=(DB.lancamentos||[]).find(x=>x.id===id);if(!l0)return;
   uxConfirma({titulo:'Excluir este lançamento?',texto:bdHtml(l0.descricao||l0.sub||l0.grupo||'Lançamento')+' · '+fmtBRL(+l0.valor||0)+' · '+fmtDataBR(l0.data)+'<br>Ele sai do DRE e do Fluxo de Caixa'+(l0.insumoId?', e a entrada no estoque é desfeita':'')+'. Não dá para desfazer.',sim:'Excluir lançamento',perigo:true},
-    ()=>{estReverter('lanc',id);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();viewFinanceiro();toast('Lançamento excluído');});}
+    ()=>{estReverter('lanc',id,true);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();viewFinanceiro();toast('Lançamento excluído');});}
 function formaSelect(val,onchange,lado){return `<select class="input" title="Forma de ${lado==='receber'?'recebimento':'pagamento'}" onchange="${onchange}">${formaOptsHTML(lado,val||'')}</select>`;}
 function formasEditRows(){const fs=DB.formasPagamento||[];
   if(!fs.length)return '<div style="color:var(--soft);font-size:12.5px;padding:6px 0">Nenhuma forma cadastrada. Adicione abaixo.</div>';
@@ -12721,7 +12721,7 @@ function registrarDesperdicio(){if(!draftDesp.length)return toast('Adicione ao m
   draftDesp.forEach(it=>{const d={id:uid(),data,tipo:it.tipo,refId:it.refId,nome:it.nome,qtd:it.qtd,unidade:it.unidade,custoUnit:it.custoUnit,custoTotal:it.custoTotal,motivo:it.motivo,responsavel:resp,acao:it.acao};DB.desperdicios.push(d);estPerdaDeDesp(d);});
   if(ymOf(data)!==despCurYM())despYM=ymOf(data);
   draftDesp=[];despSel=null;save();viewDesperdicio();toast('Lançamento registrado');}
-function delDesperdicio(id){estReverter('desp',id);DB.desperdicios=(DB.desperdicios||[]).filter(d=>d.id!==id);save();viewDesperdicio();}
+function delDesperdicio(id){estReverter('desp',id,true);DB.desperdicios=(DB.desperdicios||[]).filter(d=>d.id!==id);save();viewDesperdicio();}
 function despMotivosModal(){
   modal(`<div class="modal-head"><h3>Motivos de perda</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -13782,11 +13782,20 @@ function estMov(tipo,insumoId,q,opts){opts=opts||{};const ins=DB.insumos[insumoI
   if((tipo==='entrada'||(tipo==='producao'&&delta>0)||(tipo==='transf'&&opts.cmpEntrada))&&delta>0){const base=Math.max(0,antes);const cmpAntes=estCustoAtual(ins);ins.cmp=estR((base*cmpAntes+delta*custo)/(base+delta),4);}   // custo médio ponderado
   estAplicaSaldo(ins,arm,delta);
   const m={id:uid(),data:opts.data||hojeISO(),hora:opts.hora||new Date().toTimeString().slice(0,5),tipo,insumoId,q:estR(delta,3),custo:estR(custo,4),valor:estR(Math.abs(delta)*custo,2),saldo:ins.estoqueAtual,arm,saldoArm:estSaldoArm(ins,arm),origem:opts.origem||'manual',refId:opts.refId||'',motivo:opts.motivo||'',obs:opts.obs||''};
+  const au=estAutor();if(au.por)m.por=au.por;if(au.porId)m.porId=au.porId;   // #187: quem lançou (o autor de quem chamou, sempre)
   if(opts.armDe)m.armDe=opts.armDe;if(opts.armPara)m.armPara=opts.armPara;if(opts.gratis)m.gratis=true;
   estMovs().push(m);return m;}
+/* #187: quem lança ou desfaz um movimento. Membro da equipe = o nome dele; dono = nome da conta; Lidera/consultor no app do
+   cliente = o nome (ou e-mail) do perfil, nunca o nome do dono. porId = id do login, quando há sessão. */
+function estAutor(){let por='';const adm=PERFIL&&(PERFIL.papel==='admin'||PERFIL.papel==='consultor');
+  try{por=adm?(PERFIL.nome||PERFIL.email||''):quemSou();}catch(e){}return {por:String(por||'').trim(),porId:String((PERFIL&&PERFIL.id)||'')};}
+function estMovsDesfeitos(){if(!Array.isArray(DB.estoqueMovDesfeitos))DB.estoqueMovDesfeitos=[];return DB.estoqueMovDesfeitos;}
+/* guarda o movimento desfeito com quem desfez e quando (fica nos 1500 mais recentes) */
+function estDesfeitoReg(m){const L=estMovsDesfeitos();const au=estAutor();const r=Object.assign({},m,{desfeitoPor:au.por,desfeitoEm:new Date().toISOString()});if(au.porId)r.desfeitoPorId=au.porId;
+  const i=L.findIndex(x=>x.id===m.id);if(i>=0)L[i]=r;else L.push(r);if(L.length>1500)L.splice(0,L.length-1500);}
 /* desfaz os movimentos ligados a uma origem (lançamento apagado, desperdício apagado, baixa desfeita, transferência, produção) */
-function estReverter(origem,refId){const arr=estMovs();let n=0;
-  for(let i=arr.length-1;i>=0;i--){const m=arr[i];if(m.origem!==origem||m.refId!==refId)continue;const ins=DB.insumos[m.insumoId];if(ins&&m.gratis&&m.tipo==='entrada'){const S=+ins.estoqueAtual||0;if(S-m.q>0.0005)ins.cmp=estR(S*(+ins.cmp||0)/(S-m.q),4);}if(ins)estAplicaSaldo(ins,m.arm||EST_ARM_PRINCIPAL,-m.q);arr.splice(i,1);n++;}
+function estReverter(origem,refId,desfez){const arr=estMovs();let n=0;
+  for(let i=arr.length-1;i>=0;i--){const m=arr[i];if(m.origem!==origem||m.refId!==refId)continue;if(desfez)estDesfeitoReg(m);const ins=DB.insumos[m.insumoId];if(ins&&m.gratis&&m.tipo==='entrada'){const S=+ins.estoqueAtual||0;if(S-m.q>0.0005)ins.cmp=estR(S*(+ins.cmp||0)/(S-m.q),4);}if(ins)estAplicaSaldo(ins,m.arm||EST_ARM_PRINCIPAL,-m.q);arr.splice(i,1);n++;}
   return n;}
 /* explode uma ficha (ou preparado) em itens ESTOCÁVEIS: retorna {insumoId: qtd na unidade de compra} para n porções.
    Preparado comum desce até os ingredientes; subproduto estocável para aqui (a venda baixa o porcionado, não o bruto). */
@@ -13897,7 +13906,7 @@ function estTransferir(data,de,para,itens,obs,extra){de=estArmValido(de);para=es
     if(m1&&m2)t.itens.push({insumoId:ins.id,q:estR(q,3),custo:estR(custo,4)});});
   if(!t.itens.length)return null;estTransfs().push(t);return t;}
 function estTransfDel(id){const t=estTransfs().find(x=>x.id===id);if(!t)return;if(t.paraOrg||t.deOrg)return toast('Transferência entre unidades não se desfaz daqui: faça uma transferência de volta na outra unidade.');if(!confirm('Desfazer esta transferência? Os itens voltam para '+estArmNome(t.de)+'.'))return;
-  estReverter('transf',id);DB.transferencias=estTransfs().filter(x=>x.id!==id);const rq=estRequisicoes().find(r=>r.transfId===id);if(rq){rq.status='aberta';rq.transfId='';}save();closeModal();viewEstoque();toast('Transferência desfeita');}
+  estReverter('transf',id,true);DB.transferencias=estTransfs().filter(x=>x.id!==id);const rq=estRequisicoes().find(r=>r.transfId===id);if(rq){rq.status='aberta';rq.transfId='';}save();closeModal();viewEstoque();toast('Transferência desfeita');}
 /* saldo negativo em algum armazém = saiu de lá sem ter chegado (faltou registrar transferência ou produção) */
 function estNegativos(){const out=[];Object.values(DB.insumos).forEach(i=>{if(!estEstocavel(i)||i.noEstoque===false)return;const p=estSyncPor(i);Object.entries(p).forEach(([arm,v])=>{if(v<-0.0005)out.push({ins:i,arm,q:-v});});});return out;}
 function estRegularizarNegativos(){const neg=estNegativos().filter(x=>x.arm!==EST_ARM_PRINCIPAL);if(!neg.length)return toast('Nenhum saldo negativo fora do principal');
@@ -13932,7 +13941,7 @@ function estProduzir(p){const sub=DB.insumos[p.subId];if(!sub||!sub.estocavel||!
   if(!m){estReverter('producao',rec.id);return null;}
   estProducoes().push(rec);return rec;}
 function estProducaoDel(id){const p=estProducoes().find(x=>x.id===id);if(!p)return;if(!confirm('Desfazer esta produção? Os ingredientes voltam ao estoque e o subproduto sai.'))return;
-  estReverter('producao',id);DB.producoes=estProducoes().filter(x=>x.id!==id);save();closeModal();viewEstoque();toast('Produção desfeita');}
+  estReverter('producao',id,true);DB.producoes=estProducoes().filter(x=>x.id!==id);save();closeModal();viewEstoque();toast('Produção desfeita');}
 
 /* ----- PDV: casa o nome/código que vem do sistema de vendas com a ficha técnica (vale para qualquer PDV) ----- */
 function pdvMapa(){if(!DB.pdvMapa||typeof DB.pdvMapa!=='object')DB.pdvMapa={};return DB.pdvMapa;}
@@ -14275,7 +14284,7 @@ function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInf
   </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal();viewEstoque()">Fechar</button></div>`,true);}
 function estOrigemTxt(m){const o={lanc:'Compra',nfe:'Nota XML',desp:'Desperdício',venda:'Vendas',contagem:'Contagem',manual:'Manual',transf:'Transferência',producao:'Produção',requisicao:'Requisição',pdv:'PDV'}[m.origem]||m.origem;return o+(m.motivo?' · '+m.motivo:'')+(m.obs?' · '+m.obs:'');}
 function estMovDel(id){const arr=estMovs();const i=arr.findIndex(m=>m.id===id);if(i<0)return;const m=arr[i];if(m.origem!=='manual'&&m.origem!=='contagem')return toast('Desfaça pela origem (lançamento, desperdício, baixa, transferência ou produção)');
-  if(!confirm('Desfazer esta movimentação?'))return;const ins=DB.insumos[m.insumoId];if(ins)estAplicaSaldo(ins,m.arm||EST_ARM_PRINCIPAL,-m.q);arr.splice(i,1);save();toast('Movimentação desfeita');}
+  if(!confirm('Desfazer esta movimentação?'))return;const ins=DB.insumos[m.insumoId];if(ins)estAplicaSaldo(ins,m.arm||EST_ARM_PRINCIPAL,-m.q);estDesfeitoReg(m);arr.splice(i,1);save();toast('Movimentação desfeita');}
 
 /* ----- Nova movimentação manual ----- */
 /* ----- Movimentação manual: vários produtos de uma vez (saída, entrada, perda, ajuste) ----- */
@@ -14458,20 +14467,34 @@ let estTransfUltima=null;
 function estTransfRepetir(){if(!estTransfUltima)return;const outras=estUnidadesDestino();estTransfModal('',{de:estTransfUltima.de,para:outras.length?'org:'+outras[0].id:EST_ARM_PRINCIPAL,itens:estTransfUltima.itens.map(x=>({insumoId:x.insumoId,q:x.q})),obs:'',fin:estTransfUltima.fin!==false});}
 
 /* ----- aba Movimentações ----- */
-let estMovF={tipo:'',q:'',ym:'',arm:''};
+let estMovF={tipo:'',q:'',ym:'',arm:'',por:''};
+/* #187: autor do movimento. Sem autor (movimento antigo) = '—'; o filtro usa a chave '-' para esses */
+function estPorTxt(m){return String((m&&m.por)||'').trim();}
+function estPorOk(m){const f=estMovF.por;if(!f)return true;const p=estPorTxt(m);return f==='-'?!p:lmNorm(p)===lmNorm(f);}
+function estPorFiltroHTML(base){const nomes=[...new Map(base.map(estPorTxt).filter(Boolean).map(p=>[lmNorm(p),p])).values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));const semAutor=base.some(m=>!estPorTxt(m));
+  if(estMovF.por&&estMovF.por!=='-'&&!nomes.some(p=>lmNorm(p)===lmNorm(estMovF.por)))nomes.push(estMovF.por);
+  return `<select class="input" data-mov-por style="max-width:170px" aria-label="Quem lançou" onchange="estMovF.por=this.value;viewEstoque()"><option value="">Todas as pessoas</option>${nomes.map(p=>`<option value="${esc(p)}" ${estMovF.por!=='-'&&lmNorm(estMovF.por)===lmNorm(p)?'selected':''}>${esc(p)}</option>`).join('')}${(semAutor||estMovF.por==='-')?`<option value="-" ${estMovF.por==='-'?'selected':''}>— (sem autor)</option>`:''}</select>`;}
+function estDesfeitosHTML(ym,multi){const L=estMovsDesfeitos().filter(m=>setorPermitido(m.arm||EST_ARM_PRINCIPAL)&&ymOf(String(m.desfeitoEm||'').slice(0,10))===ym).slice().sort((a,b)=>String(b.desfeitoEm||'').localeCompare(String(a.desfeitoEm||'')));
+  if(!L.length)return '';const hhmm=iso=>{try{return new Date(iso).toTimeString().slice(0,5);}catch(e){return '';}};
+  return `<div class="card card-pad" data-mov-desfeitos style="margin-top:16px"><div class="section-head"><div><div class="ttl">Desfeitas no mês</div><div class="desc">Movimentações que alguém desfez ou excluiu: quem lançou, quem desfez e quando</div></div></div>
+    <div class="scroll-x"><table><thead><tr><th>Desfeita em</th><th>Desfeita por</th><th>Tipo</th><th>Produto</th>${multi?'<th>Armazém</th>':''}<th class="num">Qtd</th><th>Lançada em</th><th>Lançada por</th><th>Origem</th></tr></thead><tbody>
+    ${L.slice(0,200).map(m=>{const ins=DB.insumos[m.insumoId]||{nome:'(produto removido)',uni:''};const u=uSym(ins.uni);const em=String(m.desfeitoEm||'');return `<tr><td style="white-space:nowrap">${em?fmtDataBR(em.slice(0,10)):'—'} <span style="color:var(--soft);font-size:11px">${esc(em?hhmm(em):'')}</span></td><td style="font-weight:600">${esc(String(m.desfeitoPor||'').trim()||'—')}</td><td>${estTipoTag(m.tipo)}</td><td>${esc(ins.nome)}</td>${multi?`<td style="font-size:12px;white-space:nowrap">${esc(estArmNome(m.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td class="num">${m.q>0?'+':''}${estQ(m.q,u)}</td><td style="white-space:nowrap">${fmtDataBR(m.data)} <span style="color:var(--soft);font-size:11px">${esc(m.hora||'')}</span></td><td>${esc(estPorTxt(m)||'—')}</td><td style="font-size:12px;color:var(--muted)">${esc(estOrigemTxt(m))}</td></tr>`;}).join('')}
+    </tbody></table></div></div>`;}
 function estMovHTML(){const ym=estMovF.ym||ymOf(hojeISO());const q=lmNorm(estMovF.q);const multi=estMultiArm();
-  const movs=estMovs().filter(m=>setorPermitido(m.arm||EST_ARM_PRINCIPAL)&&ymOf(m.data)===ym&&(!estMovF.tipo||m.tipo===estMovF.tipo)&&(!estMovF.arm||(m.arm||EST_ARM_PRINCIPAL)===estMovF.arm)&&(!q||lmNorm(((DB.insumos[m.insumoId]||{}).nome||'')+' '+estOrigemTxt(m)).includes(q))).sort((a,b)=>((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
+  const base=estMovs().filter(m=>setorPermitido(m.arm||EST_ARM_PRINCIPAL)&&ymOf(m.data)===ym&&(!estMovF.tipo||m.tipo===estMovF.tipo)&&(!estMovF.arm||(m.arm||EST_ARM_PRINCIPAL)===estMovF.arm)&&(!q||lmNorm(((DB.insumos[m.insumoId]||{}).nome||'')+' '+estOrigemTxt(m)).includes(q)));
+  const movs=base.filter(estPorOk).sort((a,b)=>((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
   const tot={};movs.forEach(m=>{if(m.tipo==='transf')return;tot[m.tipo]=(tot[m.tipo]||0)+m.valor;});
   const resumo=podeVerValores()?Object.keys(EST_TIPOS).filter(t=>tot[t]).map(t=>`<div class="dash-pill"><span>${EST_TIPOS[t][0]}</span><b>${fmtBRL(tot[t])}</b></div>`).join(''):`<div class="dash-pill"><span>Movimentações no mês</span><b>${movs.length}</b></div>`;
   const trs=estTransfs().filter(t=>ymOf(t.data)===ym).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
   return `${estTabsHTML()}<div class="card card-pad">
     <div class="section-head"><div><div class="ttl">Movimentações de estoque</div><div class="desc">Entradas, saídas, perdas, vendas, produções, transferências e ajustes, com o saldo depois de cada uma</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="month" class="input" style="max-width:160px" value="${ym}" onchange="estMovF.ym=this.value;viewEstoque()"><select class="input" style="max-width:150px" onchange="estMovF.tipo=this.value;viewEstoque()"><option value="">Todos os tipos</option>${Object.entries(EST_TIPOS).map(([k,v])=>`<option value="${k}" ${estMovF.tipo===k?'selected':''}>${v[0]}</option>`).join('')}</select>${multi?`<select class="input" style="max-width:170px" onchange="estMovF.arm=this.value;viewEstoque()"><option value="">${meusSetores()?'Meus setores':'Todos os armazéns'}</option>${armazensPermitidos().map(a=>`<option value="${a.id}" ${estMovF.arm===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`:''}<input class="input" style="max-width:200px" value="${esc(estMovF.q)}" placeholder="🔎 Produto ou origem" oninput="estMovF.q=this.value;clearTimeout(window._emq);window._emq=setTimeout(viewEstoque,300)"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="month" class="input" style="max-width:160px" value="${ym}" onchange="estMovF.ym=this.value;viewEstoque()"><select class="input" style="max-width:150px" onchange="estMovF.tipo=this.value;viewEstoque()"><option value="">Todos os tipos</option>${Object.entries(EST_TIPOS).map(([k,v])=>`<option value="${k}" ${estMovF.tipo===k?'selected':''}>${v[0]}</option>`).join('')}</select>${multi?`<select class="input" style="max-width:170px" onchange="estMovF.arm=this.value;viewEstoque()"><option value="">${meusSetores()?'Meus setores':'Todos os armazéns'}</option>${armazensPermitidos().map(a=>`<option value="${a.id}" ${estMovF.arm===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`:''}<input class="input" style="max-width:200px" value="${esc(estMovF.q)}" placeholder="🔎 Produto ou origem" oninput="estMovF.q=this.value;clearTimeout(window._emq);window._emq=setTimeout(viewEstoque,300)">${estPorFiltroHTML(base)}</div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${resumo||'<span style="font-size:12.5px;color:var(--soft)">Sem movimentações neste mês.</span>'}</div>
-    ${movs.length?`<div class="scroll-x"><table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th>${multi?'<th>Armazém</th>':''}<th class="num">Qtd</th>${podeVerValores()?'<th class="num">Custo un.</th><th class="num">Valor</th>':''}<th class="num">Saldo</th><th>Origem</th><th></th></tr></thead><tbody>
-      ${movs.slice(0,400).map(m=>{const ins=DB.insumos[m.insumoId]||{nome:'(produto removido)',uni:''};const u=uSym(ins.uni);return `<tr><td style="white-space:nowrap">${fmtDataBR(m.data)} <span style="color:var(--soft);font-size:11px">${esc(m.hora||'')}</span></td><td>${estTipoTag(m.tipo)}</td><td><a onclick="estKardex('${m.insumoId}')" style="font-weight:600;cursor:pointer">${esc(ins.nome)}</a></td>${multi?`<td style="font-size:12px;white-space:nowrap">${esc(estArmNome(m.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td class="num" style="font-weight:600;color:${m.q>0?'var(--green)':m.q<0?'var(--red)':'var(--muted)'}">${m.q>0?'+':''}${estQ(m.q,u)}</td>${podeVerValores()?`<td class="num">${fmtBRL(m.custo)}</td><td class="num">${fmtBRL(m.valor)}</td>`:''}<td class="num">${estQ(multi&&m.saldoArm!=null?m.saldoArm:m.saldo)}</td><td style="font-size:12px;color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(estOrigemTxt(m))}">${esc(estOrigemTxt(m))}</td><td>${(m.origem==='manual')?`<button class="icon-btn del" title="Desfazer" onclick="estMovDel('${m.id}');viewEstoque()">${icoX}</button>`:m.origem==='transf'?`<button class="icon-btn del" title="Desfazer a transferência inteira" onclick="estTransfDel('${m.refId}')">${icoX}</button>`:''}</td></tr>`;}).join('')}
+    ${movs.length?`<div class="scroll-x"><table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th>${multi?'<th>Armazém</th>':''}<th class="num">Qtd</th>${podeVerValores()?'<th class="num">Custo un.</th><th class="num">Valor</th>':''}<th class="num">Saldo</th><th>Por</th><th>Origem</th><th></th></tr></thead><tbody>
+      ${movs.slice(0,400).map(m=>{const ins=DB.insumos[m.insumoId]||{nome:'(produto removido)',uni:''};const u=uSym(ins.uni);return `<tr><td style="white-space:nowrap">${fmtDataBR(m.data)} <span style="color:var(--soft);font-size:11px">${esc(m.hora||'')}</span></td><td>${estTipoTag(m.tipo)}</td><td><a onclick="estKardex('${m.insumoId}')" style="font-weight:600;cursor:pointer">${esc(ins.nome)}</a><div class="mob-only" data-mov-por-mob style="font-size:11px;color:var(--soft);margin-top:2px">por ${esc(estPorTxt(m)||'—')}</div></td>${multi?`<td style="font-size:12px;white-space:nowrap">${esc(estArmNome(m.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td class="num" style="font-weight:600;color:${m.q>0?'var(--green)':m.q<0?'var(--red)':'var(--muted)'}">${m.q>0?'+':''}${estQ(m.q,u)}</td>${podeVerValores()?`<td class="num">${fmtBRL(m.custo)}</td><td class="num">${fmtBRL(m.valor)}</td>`:''}<td class="num">${estQ(multi&&m.saldoArm!=null?m.saldoArm:m.saldo)}</td><td data-mov-por-cel style="font-size:12px;white-space:nowrap">${esc(estPorTxt(m)||'—')}</td><td style="font-size:12px;color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(estOrigemTxt(m))}">${esc(estOrigemTxt(m))}</td><td>${(m.origem==='manual')?`<button class="icon-btn del" title="Desfazer" onclick="estMovDel('${m.id}');viewEstoque()">${icoX}</button>`:m.origem==='transf'?`<button class="icon-btn del" title="Desfazer a transferência inteira" onclick="estTransfDel('${m.refId}')">${icoX}</button>`:''}</td></tr>`;}).join('')}
     </tbody></table></div>`:''}
   </div>
+  ${estDesfeitosHTML(ym,multi)}
   ${(multi||trs.length||estTransfEntreUnidades())?`<div class="card card-pad" style="margin-top:16px"><div class="section-head"><div><div class="ttl">Transferências do mês</div><div class="desc">Entre armazéns${estTransfEntreUnidades()?' e entre as unidades do grupo':''}. Entre armazéns não muda o custo, só o lugar.</div></div><button class="btn btn-primary btn-sm" onclick="estTransfModal('',{})">⇄ Nova transferência</button></div>
     ${trs.length?`<div class="scroll-x"><table><thead><tr><th>Data</th><th>De</th><th>Para</th><th class="num">Itens</th><th>Obs.</th><th></th></tr></thead><tbody>${trs.map(t=>`<tr><td><b>${fmtDataBR(t.data)}</b></td><td>${esc(estArmNome(t.de))}</td><td>${esc(estArmNome(t.para))}</td><td class="num">${t.itens.length}</td><td style="font-size:12px;color:var(--muted)">${esc(t.obs||'')}${t.origem==='requisicao'?' · da requisição':''}</td><td>${(t.paraOrg||t.deOrg)?`<span class="tag tag-navy" title="Entre unidades do grupo">${t.paraOrg?'→ unidade':'← unidade'}</span>`:`<button class="icon-btn del" title="Desfazer" onclick="estTransfDel('${t.id}')">${icoX}</button>`}</td></tr>`).join('')}</tbody></table></div>`:`<div style="font-size:13px;color:var(--soft)">Nenhuma transferência neste mês.</div>`}</div>`:''}`;}
 
@@ -14616,7 +14639,7 @@ function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)retu
   </div><div class="modal-foot"><button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="estContagemDel('${id}')" ${pode('contagem')?'':'hidden'}>Excluir contagem</button><button class="btn btn-primary" onclick="closeModal()">Fechar</button></div>`,true);}
 function estContagemDel(id){if(!pode('contagem'))return toast('Seu acesso não permite excluir contagem');const c=estContagens().find(x=>x.id===id);if(!c)return;
   uxConfirma({titulo:'Excluir a contagem de '+fmtDataBR(c.data)+'?',texto:'Os ajustes de saldo que ela gerou são desfeitos e o Controle de CMV deixa de usá-la na comparação. Fica registrado quem excluiu e quando.',sim:'Excluir contagem',perigo:true},()=>{
-    estReverter('contagem',id);DB.contagens=estContagens().filter(x=>x.id!==id);
+    estReverter('contagem',id,true);DB.contagens=estContagens().filter(x=>x.id!==id);
     if(!Array.isArray(DB.contagensApagadas))DB.contagensApagadas=[];DB.contagensApagadas.push({id:c.id,data:c.data,arm:c.arm||EST_ARM_PRINCIPAL,itens:(c.itens||[]).length,por:c.por||'',apagadoPor:quemSou(),apagadoEm:new Date().toISOString()});
     save();closeModal();viewEstoque();toast('Contagem excluída');});}
 
@@ -15298,7 +15321,7 @@ function estVendasBaixar(){const itens=Object.entries(estVendaDraft.itens).map((
   const b=estBaixaVendas(data,itens,'',{origem:estVendaDraft.origem||'manual'});
   if(b.vazia){return toast('Nenhum prato baixado: '+b.semSetor.length+' prato(s) sem setor de venda. Abra a ficha e escolha o setor que vende.',5000);}
   const fora=(b.semSetor||[]).reduce((s,x)=>s+x.qtd,0);estVendaDraft={data:'',itens:{}};rascLimpar('venda');usoReg('baixa_vendas','estoque/baixa-por-vendas');save();viewEstoque();toast('Baixa registrada · '+fmtN(b.pratos)+' pratos · '+b.nIns+' insumos · '+fmtBRL(b.valor)+(fora?' · '+fmtN(fora)+' prato(s) NÃO baixados por falta de setor na ficha':''),fora?6000:3000);}
-function estBaixaDel(id){if(!confirm('Desfazer esta baixa? Os ingredientes voltam ao estoque.'))return;estReverter('venda',id);DB.vendasBaixa=estBaixas().filter(b=>b.id!==id);save();viewEstoque();toast('Baixa desfeita');}
+function estBaixaDel(id){if(!confirm('Desfazer esta baixa? Os ingredientes voltam ao estoque.'))return;estReverter('venda',id,true);DB.vendasBaixa=estBaixas().filter(b=>b.id!==id);save();viewEstoque();toast('Baixa desfeita');}
 /* planilha do PDV: aceita "nome;qtd", "codigo;nome;qtd", com ou sem cabeçalho, valores no meio são ignorados */
 function estVendasCSV(input){const f=input.files&&input.files[0];input.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{const txt=String(rd.result||'');let ok=0;const nao=[];
   txt.split(/\r?\n/).forEach((ln,idx)=>{const p=ln.split(/[;\t]|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s=>s.replace(/^"|"$/g,'').trim());if(p.length<2)return;
