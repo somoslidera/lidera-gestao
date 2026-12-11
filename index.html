@@ -8081,13 +8081,16 @@ function meioDoLanc(l){if(!l||foraDoCaixa(l))return null;   // permuta não é m
   const cand=[nm(l.sub),nm(l.forma)].filter(Boolean);
   return meiosRec().find(m=>cand.includes(nm(m.nome)))||null;}
 /* total de taxa do período, e a quebra por meio (para o detalhe) */
-function taxasRecebimento(ls){const porMeio={};let total=0;
+/* #348: arredonda UMA vez por mês de competência e soma os meses; assim o DRE de um período (trimestre, semestre, ano)
+   é sempre a soma dos DREs dos meses, sem diferença de centavos. O total de um mês é o mesmo de antes. */
+function taxasRecebimento(ls){const porMeio={};const porYM={};
   if(!receitaEhBruta())return {total:0,porMeio,ativo:false};
   (ls||[]).forEach(l=>{if(grupoTipo(l.grupo)!=='receita')return;
     const m=meioDoLanc(l);if(!m)return;const pct=meioTaxa(m);if(pct<=0)return;
     const v=(+l.valor||0)*pct/100;if(v<=0)return;
     porMeio[m.id]=porMeio[m.id]||{meio:m,base:0,taxa:0};
-    porMeio[m.id].base+=(+l.valor||0);porMeio[m.id].taxa+=v;total+=v;});
+    porMeio[m.id].base+=(+l.valor||0);porMeio[m.id].taxa+=v;const ym=(l.data||'').slice(0,7);porYM[ym]=(porYM[ym]||0)+v;});
+  let total=0;Object.keys(porYM).forEach(k=>{total+=+porYM[k].toFixed(2);});
   return {total:+total.toFixed(2),porMeio,ativo:true};}
 /* média ponderada das taxas — usada na projeção do modelo no lugar da taxa fixa antiga */
 function taxaMediaRec(){const ms=meiosRec().filter(m=>meioTaxa(m)>0);if(!ms.length)return +(DB.fin.taxaCartao||0);
