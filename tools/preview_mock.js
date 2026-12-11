@@ -143,6 +143,7 @@
     var prep=function(id,nome,cat,sub,uni,rend,comps,extra){var p=Object.assign({id:id,nome:nome,cat:cat,grupo:'CMV',sub:sub,tipo:'preparado',uni:uni,rendimento:rend,comps:comps.map(function(c){return [C(c[0]),c[1]];}).filter(function(c){return c[0];}),fornecedor:'',modoPreparo:[],utensilios:'',tempoPreparo:''},extra||{});DB.insumos[id]=p;return p;};
     K.feijoada=prep('mock-feijoada','Feijoada (base)','Molhos','Grãos','kg',12,[['feijao',2500],['linguica',1500],['costela',2000],['bacon',600],['cebola',500],['alho',120],['oleo',150],['sal',60],['cheiro',4]],{estocavel:true,porcaoBase:400,porcaoNome:'porção',tempoPreparo:'3 h'});
     K.molho=prep('mock-molho','Molho de tomate da casa','Molhos','Molhos','kg',5,[['tomate',4000],['extrato',800],['cebola',400],['alho',60],['oleo',100],['sal',30],['acucar',40]],{estocavel:true,porcaoBase:150,porcaoNome:'concha',tempoPreparo:'1 h'});
+    K.maminha=prep('mock-maminha','Maminha porção 360 g','Carnes','Carnes','un',10,[['frango',3600]],{estocavel:true,unG:360});
     K.vinagrete=prep('mock-vinagrete','Vinagrete','Molhos','Hortifruti','g',900,[['tomate',500],['cebola',250],['cheiro',1],['limao',150]]);
     /* setores com produtos ligados (#130): as subcategorias de comida ficam na Produção e as Bebidas no Bar;
        laranja, limão e açúcar vão para os dois (sucos e drinques), pelo "Disponível nos setores" do produto */
@@ -203,6 +204,7 @@
     var D0=diasSoma(EST_INI,-1);
     Object.values(DB.insumos).forEach(function(i){if(!estEstocavel(i)||!uso[i.id]||i.tipo==='preparado')return;var r=ROTA[i._f];var q=r3(uso[i.id]*(r?r.cob:4)*rnd(0.6,0.9));if(i.uni==='un')q=Math.ceil(q);
       estMov('ajuste',i.id,0,{delta:q,custo:custoUnitCompra(i),arm:estArmEntradaDe(i),data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});});
+    estMov('ajuste','mock-maminha',0,{delta:50,custo:estCustoAtual(K.maminha),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});
     ['estrog','feijoada','molho'].forEach(function(k){var s=K[k];if(!s||!uso[s.id])return;var q=r3(uso[s.id]*2);estMov('ajuste',s.id,0,{delta:q,custo:estCustoAtual(s),arm:EST_ARM_PRINCIPAL,data:D0,hora:'07:30',origem:'manual',motivo:'Saldo inicial',obs:'implantação do estoque'});});
 
     var valorEstoque=function(){var s=0;Object.values(DB.insumos).forEach(function(i){if(!estEstocavel(i))return;s+=(+i.estoqueAtual||0)*estCustoAtual(i);});return r2(s);};
@@ -294,6 +296,10 @@
       if(parcial)c.totalCont=r2(itens.reduce(function(s,x){return s+(x.valorCont||0);},0));
       itens.forEach(function(x){if(x.dif)estMov('ajuste',x.insumoId,0,{delta:x.dif,arm:arm,origem:'contagem',refId:c.id,data:data,hora:parcial?'09:40':'16:30',motivo:'Contagem física',obs:x.dif<0?'faltou na contagem':'sobrou na contagem'});});
       DB.contagens.push(c);return c;}
+
+    /* forma Boleto na lista de formas (só de pagar): sem ela o preview não deixa escolher Boleto em Lançar nota (#312) */
+    DB.formasPagamento=DB.formasPagamento||[];if(!DB.formasPagamento.some(function(x){return /^boleto/i.test(x);}))DB.formasPagamento.push('Boleto');
+    DB.formasLado=DB.formasLado||{};if(!DB.formasLado.boleto)DB.formasLado.boleto='pagar';
 
     /* ---------- custos fixos (viram contas a pagar todo mês) ---------- */
     f.custosFixos=(f.custosFixos||[]).map(function(c){return Object.assign(c,{desde:YM0});});
@@ -576,6 +582,29 @@
       var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof go==='function'&&document.getElementById('topActions');
       if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}nfpLigar();})();
   }
+
+  /* ?pdv=deeliv: cartão "MPi Delivery · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
+     da Edge Function deeliv-sync (status, sincronizar, diagnóstico). Nada vai para a API nem para o banco. */
+  if(/[?&]pdv=deeliv(&|$)/.test(location.search)){var td=0;(function abrirDeeliv(){td++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof prmIr==='function'&&typeof deelivCardHTML==='function'&&document.getElementById('topActions');
+    if(!pronto){if(td<80)setTimeout(abrirDeeliv,250);return;}
+    window.__deelivPreview=true;DB.fin=DB.fin||{};
+    DB.fin.deelivFormas=[{id:'dinheiro',nome:'Dinheiro',tipo:'Dinheiro',sub:'Dinheiro'},{id:'pix',nome:'PIX',tipo:'PIX',sub:'Pix'},{id:'infopago',nome:'PIX',tipo:'PIX',sub:'Pix - Infopago'},{id:'cartao_debito',nome:'Cartão de Débito',tipo:'Débito',sub:'Cartão de débito'},{id:'cartao_credito',nome:'Cartão de Crédito',tipo:'Crédito',sub:'Cartão de crédito'},{id:'indefinido',nome:'A conferir',tipo:'Dinheiro',sub:'Não informada no PDV'}];
+    var h=hojeISO(),d1=diasSoma(h,-1),d2=diasSoma(h,-2);
+    var cfg={tipo:'deeliv',ativo:true,desde:h.slice(0,8)+'01',dia_vira:2,loja:'Restaurante Demo',client_id:'1234',ultimo_sync:new Date(Date.now()-6*60000).toISOString(),pendentes:0,ultimo_erro:null,
+      log:[{novos:14,recebido:1286.4,estornos:1,dias:[d2,d1,h]}]};
+    var real=window.chamarFn;
+    window.chamarFn=async function(nome,body){if(nome!=='deeliv-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
+      var a=(body&&body.acao)||'status';
+      if(a==='status')return {status:200,data:{ok:true,cfg:cfg,pedidos:212}};
+      if(a==='config')return {status:200,data:{ok:true,loja:'Restaurante Demo',estabelecimento:'1234',desde:body.desde,ativo:true}};
+      if(a==='sync')return {status:200,data:{ok:true,novos:3,recebido:184.5,estornos:0,restantes:0,aviso:''}};
+      if(a==='ligar'||a==='desligar'){cfg.ativo=a==='ligar';return {status:200,data:{ok:true}};}
+      if(a==='diagnostico')return {status:200,data:{ok:true,loja:'Restaurante Demo',fuso:'-03:00',
+        status:{COL:{n:5,ultimo:d1+' 21:40:00'},LOC:{n:0,ultimo:''},ENT:{n:38,ultimo:h+' 13:05:00'},RET:{n:61,ultimo:h+' 12:51:00'},COM:{n:104,ultimo:h+' 13:22:00'},AVA:{n:4,ultimo:d2+' 20:10:00'},REJ:{n:3,ultimo:d2+' 19:00:00'},DES:{n:8,ultimo:d1+' 18:12:00'},ABE:{n:0,ultimo:''},PEN:{n:1,ultimo:h+' 13:30:00'},ACE:{n:2,ultimo:h+' 13:28:00'},PRE:{n:0,ultimo:''}},
+        por_hora:{'11':9,'12':31,'13':27,'14':8,'18':6,'19':22,'20':29,'21':18,'22':7},tipos:{BAL:88,ENT:41,RET:22,CON:6},formas_7d:{'Cartão de débito':52,'Pix':41,'Dinheiro':23,'Cartão de crédito':31,'Não informada no PDV':10}}};
+      return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
+    try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
 
   window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar)nfpLigar();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
