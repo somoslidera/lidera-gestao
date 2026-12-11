@@ -15765,6 +15765,15 @@ function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se f
   const rota=document.querySelector('#nav a[data-route].active');
   if(rota&&rota.dataset.route)try{go(rota.dataset.route);}catch(e){}
 }
+/* Sair da aba com gravação na fila (#343). No celular, trocar de app congela ou descarta a aba, e o envio que estava
+   esperando os 800 ms do pushCloud sai tarde e morre no meio ("Load failed" no iPhone, "Failed to fetch" no Android).
+   Agora a gravação pendente sai na hora em que a aba some. Só age com 'pending' (nada em voo): 'saving' já está
+   enviando e 'error' segue o retry. A cópia no aparelho (bkpGravar) continua sendo a rede de segurança. */
+function salvarAoEsconder(){try{
+  if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='pending')return;
+  clearTimeout(window._cloudT);cloudFlush();}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAoEsconder();});
+window.addEventListener('pagehide',salvarAoEsconder);
 async function chamarFn(nome,body){const s=(await sb.auth.getSession()).data.session;const r=await fetch(SUPA_URL+'/functions/v1/'+nome,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+(s?s.access_token:'')},body:JSON.stringify(body||{})});let j={};try{j=await r.json();}catch(e){}return {status:r.status,data:j};}
 
 /* ---- BOOT ---- */
