@@ -1910,7 +1910,7 @@ thead th{letter-spacing:.7px}
 .catpick .cp-col{overflow:auto;padding:6px;max-height:inherit}.catpick .cp-g{border-right:1px solid var(--line);background:var(--bg)}.catpick .cp-h{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;padding:6px 10px 4px;position:sticky;top:0;background:inherit}
 .catpick button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--ink);background:transparent;border:0;cursor:pointer}.catpick .cp-g button.on,.catpick .cp-g button:hover{background:var(--navy);color:#fff}.catpick .cp-s button:hover{background:var(--amber-bg);color:var(--navy)}.catpick .cp-n{margin-left:auto;font-size:11px;opacity:.6}.catpick .cp-g button.on .cp-n{opacity:.8}.catpick .cp-empty{font-size:13px;color:var(--soft);padding:10px}.catpick .cp-only{margin-top:6px;border-top:1px solid var(--line)!important;border-radius:0 0 9px 9px;color:var(--muted);font-size:12px}.catpick .cp-rec{font-size:9.5px;font-weight:800;letter-spacing:.3px;color:var(--green);background:var(--green-bg);border-radius:6px;padding:1px 5px}.catpick .cp-g button.on .cp-rec{background:rgba(255,255,255,.2);color:#fff}
 @media(max-width:640px){.catpick{inset:auto 0 0 0;border-radius:16px 16px 0 0;grid-template-columns:1fr;max-height:78vh;box-shadow:0 -10px 40px rgba(16,32,63,.3)}.catpick .cp-col{max-height:78vh}.catpick .cp-g{border-right:0}.catpick button{padding:12px 14px;font-size:15px}.catpick .cp-back{color:var(--navy);font-weight:700}}
-.pc-row{display:grid;grid-template-columns:28px 1fr 118px 96px 96px 96px 118px 64px;gap:6px;align-items:center;margin-bottom:6px}.pc-row .input{padding:6px 8px}.pc-row .money-inp{padding-left:34px}.pc-cob{font-weight:700;font-size:13px;color:var(--navy);text-align:right;white-space:nowrap}
+.pc-row{display:grid;grid-template-columns:24px minmax(0,1fr) 108px 84px 84px 84px 100px 64px;gap:6px;align-items:center;margin-bottom:6px}.pc-row>*{min-width:0}.pc-row .input{padding:6px 8px;min-width:0}.pc-row .money-inp{padding-left:34px}.pc-cob{font-weight:700;font-size:13px;color:var(--navy);text-align:right;white-space:nowrap}
 @media(max-width:640px){.pc-row{grid-template-columns:28px 1fr 1fr 64px;row-gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}.pc-row .pc-x{grid-column:1/5;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.pc-row .pc-x .input{font-size:13px;padding-left:28px}.pc-row .pc-x .money-pre{font-size:11px;left:8px}.pc-row .pc-x .pc-cob{grid-column:1/4;text-align:right;font-size:14px;padding-top:2px}.pc-row .pc-x .pc-cob::before{content:'Cobrança ';font-weight:400;color:var(--soft);font-size:11px}}
 .pt-ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.pt-ctl-f{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--soft);font-weight:700;text-transform:uppercase;letter-spacing:.3px}.pt-ctl-f .input{padding:6px 9px;font-size:13px;min-width:170px}
 .pt-rec{display:grid;grid-template-columns:24px minmax(0,1fr) 128px 150px 140px 148px 34px 30px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.pt-rec:first-of-type{border-top:0}
@@ -8510,6 +8510,12 @@ function lmBolPadrao(r){if(!r)return;
     if(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()))return;
     r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;r._bolAuto=true;}
   else if(r._bolAuto){r.parcelasLista=[];r.parcelas=1;delete r._bolAuto;}}
+/* Boleto com "à vista" (#337): na mesma situação do lmBolPadrao (nota nova, despesa, fora da bonificação/troca e da fila do
+   financeiro), boleto precisa de pelo menos 1 parcela com vencimento. `i<0` é a nota inteira: o grupo vem da 1ª linha. */
+function lmBolExige(r,i){if(!r||!lmEhBoleto(r.forma)||lmEdit||lmParcPagto||lmGratis())return false;
+  const g=(i!=null&&i<0)?((lancDraft[0]||{}).grupo):r.grupo;if(grupoTipo(g)==='receita')return false;
+  return !(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()));}
+const LM_BOL_VISTA='Boleto precisa de vencimento: informe a data da parcela. Se foi pago no dia, troque a forma (PIX, Dinheiro…).';
 function lmBolSync(r){if(r&&r._bolAuto&&r.parcelasLista&&r.parcelasLista.length===1)r.parcelasLista[0].valor=lmTotalLinha(r);}
 function lmFormaSet(i,v){const r=lancDraft[i];if(!r)return;r.forma=v;const antes=!!(r.parcelasLista&&r.parcelasLista.length);lmBolPadrao(r);
   if(antes!==!!(r.parcelasLista&&r.parcelasLista.length))renderLmRows();lmPermutaRefresh();}
@@ -8616,11 +8622,17 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
     ${i<0?`<div class="field" style="margin:12px 0 0"><label>Observações do pagamento <span class="hint">opcional</span></label><textarea class="input" id="pc_obs" rows="2" placeholder="Ex.: boleto renegociado, desconto por antecipação, código de barras…" oninput="lmRow(${i}).obsPagto=this.value">${esc(r.obsPagto||'')}</textarea></div>`:''}
   </div>
   <div class="modal-foot"><button class="btn btn-ghost lm-parc-cancelar" onclick="lmParcCancelar(${i})" title="Sair sem mudar as parcelas">Cancelar</button><button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
-function lmParcLimpar(i){delete lmRow(i)._bolAuto;lmRow(i).parcelasLista=[];lmParcRender(i);}
+function lmParcLimpar(i){const r=lmRow(i);
+  if(lmBolExige(r,i)){   // boleto não fica à vista (#337): mantém as parcelas (ou 1 sem data) e explica
+    if(!(r.parcelasLista||[]).length){r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;if(i>=0)r._bolAuto=true;}
+    lmParcRender(i);toast(LM_BOL_VISTA,7000);return;}
+  delete r._bolAuto;r.parcelasLista=[];lmParcRender(i);}
 /* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
-function lmParcSemData(){const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
-  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);
-  toast('Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': '+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
+function lmParcSemData(){const vista=r=>lmBolExige(r)&&!(r.parcelasLista||[]).length;   // boleto sem parcela (#337)
+  const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&((r.parcelasLista||[]).some(x=>!x.data)||vista(r)));
+  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);const ini='Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': ';
+  if(vista(r)){lmBolPadrao(r);toast(ini+LM_BOL_VISTA,7000);}   // volta 1 parcela sem data para o foco cair nela
+  else toast(ini+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
   if(lmEdit)return true;   // edição de nota antiga: só avisa e barra, como antes
   lmParcelasModal(k);   // nota nova: leva até o campo (abre as Parcelas da linha e põe o foco na data que falta)
   setTimeout(()=>{const e=[...document.querySelectorAll('input.lm-parc-data-vazia')].filter(x=>x.offsetParent!==null)[0];if(e){e.focus();e.scrollIntoView({block:'center'});}},60);
