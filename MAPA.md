@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2711 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2713 símbolos.
 
 ## nucleo
 
@@ -136,9 +136,10 @@ src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: taxasRecebimento
 src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: catPickerKey:108 catPickerClose:109 insEmbDe:111 embEhAvulsa:114 lmEmbAvulsaNome:115 EMB_SIGLA:116 embFamilia:117 lmEmbAplica:119 lmEmbAviso:121 lmEntraTxt:129 lmEmbBloco:134 lmEmbEscolher:149 lmEmbWrap:153 lmEmbRefresh:154 lmBlank:155
 src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmTotalLinha:156 lmAgrupar:157 subOptions:164 lancarModal:166 lmPagtoSet:230 ehMobile:231 renderLmRowsMobile:237 renderLmRows:258 lmAplicarTodas:276 lmAtualizaTotal:280 lmSetTotal:283 lmReescalaParcelas:288 lmRecalc:290 lmDescCel:292
 src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmLoading:299 lmAcharInsumo:310 lmProdutoCel:324 lmPadraoCompraModal:334 lmPadraoCompraSalvar:361 lmGuardaUni:368 lmDesvincular:369 lmVoltarLanc:372 lmVincularModal:373 lmAplicarVinculo:425 lvFiltrar:439 lmVincularExistente:447
-src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lpSubRefresh:453 lpSubMaybeNew:454 updLpEmb:455 lmSalvarNovoProduto:460 lmEhBoleto:484 lmBolPadrao:485 lmBolSync:491 lmFormaSet:492 lmParcelasCel:494 lmRow:502 lmGerarLista:503 lmNotaRows:505 lmNotaParcelasAtuais:506 lmNotaParcelar:510
-src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmNotaAplicarParcelas:516 lmCondLabel:523 lmNotaAutoCond:525 lmNotaParcInfo:531 lmParcelasModal:536 lmParcGerar:541 lmParcGerarSel:543 lmParcAdd:548 lmParcDel:550 lmParcSet:551 lmParcRender:555 lmParcLimpar:597 lmParcSemData:599
-src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmParcFechar:606 lmSubRefresh:617 lmAddRow:618 lmRemoveRow:619 lmIaStatus:621 lmFileToB64:622 lmComprimeImg:625 lmNorm:633 lmFuzzyFind:634 lmMatchCat:635 lmMatchSub:636 lmInferGrupo:637 lmLerNota:644
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lpSubRefresh:453 lpSubMaybeNew:454 updLpEmb:455 lmSalvarNovoProduto:460 lmEhBoleto:484 lmBolPadrao:485 lmBolExige:493 LM_BOL_VISTA:496 lmBolSync:497 lmFormaSet:498 lmParcelasCel:500 lmRow:508 lmGerarLista:509 lmNotaRows:511
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmNotaParcelasAtuais:512 lmNotaParcelar:516 lmNotaAplicarParcelas:522 lmCondLabel:529 lmNotaAutoCond:531 lmNotaParcInfo:537 lmParcelasModal:542 lmParcGerar:547 lmParcGerarSel:549 lmParcAdd:554 lmParcDel:556 lmParcSet:557
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmParcRender:561 lmParcLimpar:603 lmParcSemData:609 lmParcFechar:618 lmSubRefresh:629 lmAddRow:630 lmRemoveRow:631 lmIaStatus:633 lmFileToB64:634 lmComprimeImg:637 lmNorm:645 lmFuzzyFind:646 lmMatchCat:647 lmMatchSub:648
+src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmInferGrupo:649 lmLerNota:656
 src/js/financeiro/06-financeiro.js:1 ===== FINANCEIRO
 src/js/financeiro/06-financeiro.js: curFolhaYM:3 ICO_FOLHA:5 viewFolha:7 FIN_TEMPLATES:8 finAdd:19 finTouch:20 finList:21 finTabsLista:34 finTabsHTML:35 viewFinanceiro:38 finCard:56 FUNC_CATS_DEFAULT:62 funcCats:63 funcCatsRows:64 addFuncCat:65 delFuncCat:66 funcCatsModal:67
 src/js/financeiro/06-financeiro.js: FOLHA_CAMPOS_SUGESTOES:75 folhaCamposRows:76 folhaCamposRefresh:82 folhaCampoAdd:83 folhaCampoAddNovo:86 folhaCampoDel:87 folhaCamposModal:90 funcExtrasModal:98 funcExtrasSave:110 funcExtrasCopiar:115 funcRmLanc:118 funcRmAllLancs:119 funcDel:120 rsParcelas:154

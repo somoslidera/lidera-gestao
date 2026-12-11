@@ -8511,6 +8511,12 @@ function lmBolPadrao(r){if(!r)return;
     if(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()))return;
     r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;r._bolAuto=true;}
   else if(r._bolAuto){r.parcelasLista=[];r.parcelas=1;delete r._bolAuto;}}
+/* Boleto com "à vista" (#337): na mesma situação do lmBolPadrao (nota nova, despesa, fora da bonificação/troca e da fila do
+   financeiro), boleto precisa de pelo menos 1 parcela com vencimento. `i<0` é a nota inteira: o grupo vem da 1ª linha. */
+function lmBolExige(r,i){if(!r||!lmEhBoleto(r.forma)||lmEdit||lmParcPagto||lmGratis())return false;
+  const g=(i!=null&&i<0)?((lancDraft[0]||{}).grupo):r.grupo;if(grupoTipo(g)==='receita')return false;
+  return !(sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto()));}
+const LM_BOL_VISTA='Boleto precisa de vencimento: informe a data da parcela. Se foi pago no dia, troque a forma (PIX, Dinheiro…).';
 function lmBolSync(r){if(r&&r._bolAuto&&r.parcelasLista&&r.parcelasLista.length===1)r.parcelasLista[0].valor=lmTotalLinha(r);}
 function lmFormaSet(i,v){const r=lancDraft[i];if(!r)return;r.forma=v;const antes=!!(r.parcelasLista&&r.parcelasLista.length);lmBolPadrao(r);
   if(antes!==!!(r.parcelasLista&&r.parcelasLista.length))renderLmRows();lmPermutaRefresh();}
@@ -8617,11 +8623,17 @@ function lmParcRender(i){const r=lmRow(i);const total=lmTotalLinha(r);
     ${i<0?`<div class="field" style="margin:12px 0 0"><label>Observações do pagamento <span class="hint">opcional</span></label><textarea class="input" id="pc_obs" rows="2" placeholder="Ex.: boleto renegociado, desconto por antecipação, código de barras…" oninput="lmRow(${i}).obsPagto=this.value">${esc(r.obsPagto||'')}</textarea></div>`:''}
   </div>
   <div class="modal-foot"><button class="btn btn-ghost lm-parc-cancelar" onclick="lmParcCancelar(${i})" title="Sair sem mudar as parcelas">Cancelar</button><button class="btn btn-primary" onclick="lmParcFechar(${i})">${pagto?'Salvar pagamento':'Concluir'}</button></div>`,true,true);}
-function lmParcLimpar(i){delete lmRow(i)._bolAuto;lmRow(i).parcelasLista=[];lmParcRender(i);}
+function lmParcLimpar(i){const r=lmRow(i);
+  if(lmBolExige(r,i)){   // boleto não fica à vista (#337): mantém as parcelas (ou 1 sem data) e explica
+    if(!(r.parcelasLista||[]).length){r.parcelasLista=[{data:'',valor:lmTotalLinha(r)}];r.parcelas=1;if(i>=0)r._bolAuto=true;}
+    lmParcRender(i);toast(LM_BOL_VISTA,7000);return;}
+  delete r._bolAuto;r.parcelasLista=[];lmParcRender(i);}
 /* Parcela sem vencimento não pode ser salva: sem data ela some do Fluxo (#279). Cobre o fechar do modal por fora do botão */
-function lmParcSemData(){const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&(r.parcelasLista||[]).some(x=>!x.data));
-  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);
-  toast('Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': '+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
+function lmParcSemData(){const vista=r=>lmBolExige(r)&&!(r.parcelasLista||[]).length;   // boleto sem parcela (#337)
+  const k=(lancDraft||[]).findIndex(r=>r&&lmLinhaOk(r)&&((r.parcelasLista||[]).some(x=>!x.data)||vista(r)));
+  if(k<0)return false;const r=lancDraft[k];const bol=lmEhBoleto(r.forma);const ini='Linha '+(k+1)+(r.desc?' ('+r.desc.trim().slice(0,30)+')':'')+': ';
+  if(vista(r)){lmBolPadrao(r);toast(ini+LM_BOL_VISTA,7000);}   // volta 1 parcela sem data para o foco cair nela
+  else toast(ini+(bol?'informe o vencimento do boleto. ':'')+'Há parcela sem data de vencimento; informe a data para salvar.',6000);
   if(lmEdit)return true;   // edição de nota antiga: só avisa e barra, como antes
   lmParcelasModal(k);   // nota nova: leva até o campo (abre as Parcelas da linha e põe o foco na data que falta)
   setTimeout(()=>{const e=[...document.querySelectorAll('input.lm-parc-data-vazia')].filter(x=>x.offsetParent!==null)[0];if(e){e.focus();e.scrollIntoView({block:'center'});}},60);
