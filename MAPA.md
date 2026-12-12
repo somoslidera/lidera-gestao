@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2722 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2723 símbolos.
 
 ## nucleo
 
@@ -237,8 +237,8 @@ src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estSugFechar:451 
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estArmChip:505 estAlertasHTML:506 estCfgModal:520 estArmAdd:537 estArmRenomear:541 estArmRemover:542 estKardex:547 estOrigemTxt:561 estMovDel:562 EST_MOV_TIPOS:568 estMovArmDef:569 estMovModal:570 estMovCols:600 estMovLer:601
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estMovPesoQTxt:604 estMovPesoQ:605 estMovLinhas:606 estMovProd:615 estMovValidos:621 estMovResumo:622 estMovBulkToggle:627 estMovBulkRender:630 estMovBulkLista:635 estMovBulkSet:639 estMovSalvar:643 estTransfModal:657 estTransfLer:673
 src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estTransfLinhas:674 estTransfBulkToggle:684 estTransfBulkRender:685 estTransfBulkLista:690 estTransfBulkSet:695 estTransfAddRecebidos:699 estTransfProd:704 estTransfSalvar:708 estTransfUnidade:719 estTransfRepetir:745 estMovHTML:749
-src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContarHTML:767 estContItensTxt:776 estContagemNova:779 estContItensDe:809 estContCatDe:811 estContOrdena:812 estContQtd:814 estContFaltam:816 estContFaltaAviso:820 estContIrPara:855 estContLivro:859 estContDifTxt:860
-src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContTotalCont:863 estContTotalContTd:865 estContTotalTxt:866 estContSet:869 estContagemSalvar:871 cmvFechaMesPerguntar:886 cmvFechaMesAplicar:892 estContagemVer:894 estContagemDel:904
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContarHTML:767 estContItensTxt:776 estContagemNova:779 estContItensDe:811 estContForaN:812 estContCatDe:814 estContOrdena:815 estContQtd:817 estContFaltam:819 estContFaltaAviso:823 estContIrPara:858 estContLivro:862 estContDifTxt:863
+src/js/compras-estoque/05-estoque-entradas-e-saidas-kardex.js: estContTotalCont:866 estContTotalContTd:868 estContTotalTxt:869 estContSet:872 estContagemSalvar:874 cmvFechaMesPerguntar:889 cmvFechaMesAplicar:895 estContagemVer:897 estContagemDel:907
 src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js:1 ===== Retorno ao estoque principal com aceite do estoquista
 src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js: estRetornos:3 estArmsProducao:4 podeDevolverDe:5 estRetornoModal:7 estRetornoCriar:20 estRetornoAceitarModal:26 estRetornoAceitar:33 estRetornoRecusar:40 estRetornoCancelar:43 estRetornosHTML:44 estVendasHTML:56
 src/js/compras-estoque/06-retorno-ao-estoque-principal-com-aceite.js: pdvVincularPendente:74 estVendaTotTxt:79 estVendaTot:80 estVendasBaixar:81 estBaixaDel:86 estVendasCSV:88
