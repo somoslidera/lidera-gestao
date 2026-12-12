@@ -14491,7 +14491,7 @@ function estContItensTxt(c){const NC=Array.isArray(c.naoContados)?c.naoContados:
   return `${nC} contado${nC===1?'':'s'}<div class="gp-mini">${[nZ?nZ+' zerado'+(nZ===1?'':'s'):'',nM?nM+' fora (mantido'+(nM===1?'':'s')+')':''].filter(Boolean).join(' · ')}</div>`;}
 function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não permite lançar contagem');
   const permitidos=armazensPermitidos();if(!permitidos.length)return toast('Você não tem setor vinculado. Peça ao administrador.');
-  if(!estContDraft||estContDraft.filtro!==estContFiltro)estContDraft={filtro:estContFiltro,data:hojeISO(),arm:(estContDraft&&estContDraft.arm)||permitidos[0].id,vals:{},obs:''};
+  if(!estContDraft||estContDraft.filtro!==estContFiltro)estContDraft={filtro:estContFiltro,data:hojeISO(),arm:(estContDraft&&estContDraft.arm)||permitidos[0].id,vals:{},obs:'',fora:!!(estContDraft&&estContDraft.fora)};
   if(!permitidos.some(a=>a.id===estContDraft.arm)){estContDraft.arm=permitidos[0].id;estContDraft.vals={};}
   const multi=estMultiArm();const arm=estArmValido(estContDraft.arm);const mob=ehMobile();let lastCat=null,rows='';
   const itemsSetor=estContItensDe(arm);const catsCont=[...new Set(itemsSetor.map(x=>x.cat||'Sem categoria'))].sort((a,b)=>a.localeCompare(b,'pt'));if(estContCat&&!catsCont.includes(estContCat))estContCat='';
@@ -14511,6 +14511,7 @@ function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não pe
       <input type="date" class="input" style="max-width:150px" value="${estContDraft.data}" onchange="estContDraft.data=this.value">
       ${multi?`<select class="input" id="ec_arm" style="max-width:190px" onchange="estContDraft.arm=this.value;estContDraft.vals={};estContagemNova()">${permitidos.map(a=>`<option value="${esc(a.id)}" ${a.id===arm?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`:''}
       <div class="pill-filter" style="margin:0">${[['cmv','Só CMV'],['todos','Todos']].map(([k,l])=>`<button class="${estContFiltro===k?'on':''}" onclick="estContFiltro='${k}';estContagemNova()">${l}</button>`).join('')}</div>
+      ${multi&&(estContForaN(arm)||estContDraft.fora)?`<div class="pill-filter" id="ec_fora" style="margin:0" title="Produtos que este armazém não lista (ficam em outro setor) e que podem não ter saldo aqui">${[[false,'Deste armazém'],[true,'Incluir outros (+'+estContForaN(arm)+')']].map(([k,l])=>`<button class="${!!estContDraft.fora===k?'on':''}" onclick="estContDraft.fora=${k};estContagemNova()">${l}</button>`).join('')}</div>`:''}
       <input class="input" id="ec_q" value="${esc(estContQ)}" placeholder="🔎 Buscar (ex.: costela)" style="max-width:210px" oninput="estContQ=this.value;estContFiltrar()">${mselHTML('ecCatDd',{rot:'Categoria',todos:'Todas',sel:estContCat||'',ops:catsCont.map(c=>({k:c,n:itemsSetor.filter(x=>(x.cat||'Sem categoria')===c).length})),nTodos:itemsSetor.length,cb:'ecCatSet',buscaPh:'Buscar categoria…'})}
       <span style="font-size:12px;color:var(--soft)"><span id="ec_n">${items.length} itens</span>${contados?' · <b>'+contados+'</b> contado(s) no total':''} · deixe em branco o que não contou (fica como está)</span></div>
     ${mob?'':`<div style="display:grid;grid-template-columns:${V?'1fr 110px 130px 120px 130px':'1fr 110px 130px 120px'};gap:8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;padding:0 0 4px"><span>Produto</span><span style="text-align:right">Livro</span><span style="text-align:right">Contado</span><span style="text-align:right">Diferença</span>${V?'<span style="text-align:right">Custo médio</span>':''}</div>`}
@@ -14519,7 +14520,9 @@ function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não pe
     <div class="field" style="margin-top:10px"><label>Observação</label><input class="input" value="${esc(estContDraft.obs)}" placeholder="Ex.: contagem de segunda, antes da abertura" oninput="estContDraft.obs=this.value"></div>
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Continuar depois</button><button class="btn btn-primary" onclick="estContagemSalvar()">Salvar contagem e acertar o estoque</button></div>`,true,true);estContFiltrar();}
 /* itens que a contagem mostra: filtro Só CMV/Todos + produtos do setor contado (categoria e busca só filtram a tela) */
-function estContItensDe(arm){return estoqueItens().filter(x=>(estContFiltro!=='cmv'||ehInsumoCMV(x.ins))&&prodNoSetor(x.ins,arm));}
+/* #298: "Incluir outros" (estContDraft.fora) mostra também o que o setor não lista, mesmo sem saldo ali; desligado, nada muda */
+function estContItensDe(arm){const fora=!!(estContDraft&&estContDraft.fora);return estoqueItens().filter(x=>(estContFiltro!=='cmv'||ehInsumoCMV(x.ins))&&(fora||prodNoSetor(x.ins,arm)));}
+function estContForaN(arm){return estoqueItens().filter(x=>(estContFiltro!=='cmv'||ehInsumoCMV(x.ins))&&!prodNoSetor(x.ins,arm)).length;}
 /* categoria da contagem: a mesma chave na ordem, nos cabeçalhos da tela e no aviso */
 function estContCatDe(x){return x.cat||'Sem categoria';}
 function estContOrdena(items){return items.slice().sort((a,b)=>estContCatDe(a).localeCompare(estContCatDe(b),'pt')||a.nome.localeCompare(b.nome,'pt'));}
