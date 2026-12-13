@@ -5945,7 +5945,7 @@ function nfeAplicar(){
   if(d.fornecedor&&!DB.fin.fornecedores.some(f=>(f.nome||'').toLowerCase()===d.fornecedor.toLowerCase()))DB.fin.fornecedores.push({id:uid(),nome:d.fornecedor,contato:d.cnpj||''});
   let cri=0,upd=0;const linkIds=[];
   d.itens.forEach((it,idx)=>{const sel=$('#nfe_map_'+idx);const target=sel?sel.value:'novo';
-    if(target==='ignorar'){linkIds[idx]=null;return;}
+    if(target==='ignorar'||grupoSemEstoque(it._grupo)){linkIds[idx]=null;return;}
     if(target&&target!=='novo'&&DB.insumos[target]){const ins=DB.insumos[target];if(it._vUnCusto>0)ins.preco=it._vUnCusto;if(d.fornecedor){ins.fornecedor=d.fornecedor;delete ins.fornecedorCompra;}upd++;linkIds[idx]=ins.id;}
     else{const nid=uid();DB.insumos[nid]={id:nid,nome:it.desc||'Item NF',cat:(it._sub||it._grupo||'Mercearia'),grupo:it._grupo||'CMV',sub:it._sub||'',tipo:'pronto',uni:normUni(it.uCom),qtd:1,preco:it._vUnCusto||0,fornecedor:d.fornecedor||''};cri++;linkIds[idx]=nid;}
   });
@@ -8146,7 +8146,16 @@ function embFamilia(s){return EMB_SIGLA[lmNorm(s).replace(/[^a-z]/g,'')]||'';}
 /* a embalagem entra na conta desta linha? (mesma regra do lmQtdNaUnidade) */
 function lmEmbAplica(r,ins){const emb=insEmbDe(r,ins);const ru=r.uni||'';return !!emb&&(!ru||ru==='un'||!BASE[ru]||!uniCompat(ru,ins.uni));}
 /* aviso: a nota diz unidade (ou outra embalagem) e a embalagem lembrada é pacote; ou a nota é de troca/bonificação */
-function lmEmbAviso(r,ins){if(!ins||ins.uni!=='un'||r.embOk||!(+r.qtd>0))return '';const emb=insEmbDe(r,ins);
+/* custo por unidade desta linha com a embalagem lembrada sai 3× abaixo do custo de sempre, e sem ela fica no normal:
+   quase certo que a nota é de unidades avulsas (10 kg de açúcar a R$ 35 lançados como 10 fardos de 10 kg = 100 kg a R$ 0,35/kg) */
+function lmCustoEmbFora(r,ins){if(!ins||r.embOk||lmGratis()||!(+r.qtd>0))return null;const emb=insEmbDe(r,ins);
+  if(!emb||emb.soNota||!(emb.qtd>1)||!lmEmbAplica(r,ins))return null;
+  const tot=lmTotalLinha(r),ref=estCustoAtual(ins),qi=lmQtdNaUnidade(r,ins);if(!(tot>0)||!(ref>0)||!(qi>0))return null;
+  const cEmb=tot/qi,cAv=tot/(+r.qtd);if(!(cEmb<ref/3)||cAv<ref/3||cAv>ref*3)return null;
+  return {cEmb,ref,emb,u:uSym(ins.uni)};}
+function lmEmbAviso(r,ins){const cf=lmCustoEmbFora(r,ins);
+  if(cf)return 'a nota diz <b>'+fmtN(+r.qtd,(+r.qtd)%1?3:0)+' '+esc(String(r._uCom||r.uni||'un').toUpperCase())+'</b> e a embalagem lembrada é <b>'+esc(cf.emb.nome)+' com '+fmtN(cf.emb.qtd,cf.emb.qtd%1?3:0)+' '+cf.u+'</b>. Assim o '+cf.u+' sai a <b>'+fmtBRLp(cf.cEmb)+'</b>, e costuma custar '+fmtBRLp(cf.ref)+'. Confira.';
+  if(!ins||ins.uni!=='un'||r.embOk||!(+r.qtd>0))return '';const emb=insEmbDe(r,ins);
   if(!emb||emb.soNota||!(emb.qtd>1)||!lmEmbAplica(r,ins))return '';
   const uc=String(r._uCom||r.uni||'').trim(),fu=embFamilia(uc),fe=embFamilia(emb.nome);
   const naoBate=(r.fromIA&&(r.uni||'')==='un')||(!!fu&&!!fe&&fu!==fe);
@@ -8173,7 +8182,7 @@ function lmEmbBloco(r,i){const ins=r&&r.insumoId&&DB.insumos[r.insumoId];if(!ins
       <select class="input lm-emb-sel" data-i="${i}" title="Como esta linha veio na nota. A troca vale só nesta nota e não muda o cadastro do produto." style="width:auto;max-width:100%;min-width:0;padding:4px 8px;height:auto;min-height:32px" onchange="lmEmbEscolher(${i},this.value)">${ops}</select>
       <span class="lm-entra" style="min-width:0">${lmEntraTxt(r,ins)}</span></div>
     ${av?`<div class="lm-emb-aviso" style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--ink);border:1px solid var(--amber);background:var(--amber-bg);border-radius:9px;padding:7px 10px"><span style="color:var(--amber);font-weight:700">⚠</span><span style="flex:1 1 220px;min-width:0">${av}</span>
-      <button class="btn btn-primary btn-sm lm-emb-avulsa" onclick="lmEmbEscolher(${i},'avulsa')">Lançar ${q} un avulsas</button><button class="btn btn-ghost btn-sm" onclick="lmEmbEscolher(${i},'lemb')">É ${esc(insEmbDe(r,ins).nome)} mesmo</button></div>`:''}`;}
+      <button class="btn btn-primary btn-sm lm-emb-avulsa" onclick="lmEmbEscolher(${i},'avulsa')">Lançar ${q} ${ins.uni==='un'?'un avulsas':uSym(ins.uni)+' avulsos'}</button><button class="btn btn-ghost btn-sm" onclick="lmEmbEscolher(${i},'lemb')">É ${esc(insEmbDe(r,ins).nome)} mesmo</button></div>`:''}`;}
 function lmEmbEscolher(i,v){const r=lancDraft[i];const ins=r&&DB.insumos[r.insumoId];if(!ins)return;
   if(v==='outra')return lmPadraoCompraModal(i);
   if(v==='avulsa')r.embLanc={nome:lmEmbAvulsaNome(ins),qtd:1};else if(v==='lemb')r.embLanc=null;
@@ -8347,13 +8356,19 @@ function lmAcharInsumo(desc,fornecedor){
   if(mesmo)return {id:mesmo.id,mesmoForn:true};
   return {id:cands[0].id,mesmoForn:false};                    // existe, mas de outro fornecedor
 }
-function lmProdutoCel(r,i){const ins=r.insumoId&&DB.insumos[r.insumoId];
+/* Guia, conta, folha e receita não são mercadoria: nunca viram produto nem entram no estoque.
+   (a guia do FGTS lida como nota virou 7 "produtos" no estoque; contas de luz, água e imposto também, em vários clientes) */
+const GRUPOS_SEM_ESTOQUE=['mao-de-obra','encargos sociais','beneficios','impostos','terceiros','publicidade','despesas financeiras'];
+function grupoSemEstoque(g){if(!g)return false;if(grupoTipo(g)==='receita')return true;
+  const n=String(g).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();return GRUPOS_SEM_ESTOQUE.includes(n);}
+function lmProdutoCel(r,i){if(grupoSemEstoque(r.grupo))return `<span class="lm-sem-estoque" title="${esc(r.grupo)} não é mercadoria: não vira produto nem entra no estoque" style="display:block;font-size:11.5px;color:var(--soft);padding:7px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">não é estoque</span>`;
+  const ins=r.insumoId&&DB.insumos[r.insumoId];
   if(ins){const qi=lmQtdNaUnidade(r,ins);const emb=insEmbDe(r,ins);const ru=r.uni||'';
     if(qi==null&&+r.qtd>0)return `<button title="A nota veio em '${esc(ru||'?')}' e o produto é em ${uSym(ins.uni)}. Clique para dizer quanto cada embalagem contém (padrão de compra)." style="display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:var(--amber);border:1px solid var(--amber);background:var(--amber-bg);border-radius:9px;padding:7px 8px;width:100%;text-align:left" onclick="lmPadraoCompraModal(${i})"><span style="flex:0 0 auto">⚠</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ins.nome)} · ${esc(ru)} ≠ ${uSym(ins.uni)}</span></button>`;
     const conv=(qi!=null&&(emb||(ru&&ru!==ins.uni)))?` = ${fmtN(qi,qi%1?2:0)} ${uSym(ins.uni)}`:'';
     const entra=estMultiArm()?estArmEntradaDe(ins):'';
     return `<div title="Vinculado ao produto: ${esc(ins.nome)}${emb?' · comprado em '+esc(emb.nome)+' com '+emb.qtd+' '+uSym(ins.uni)+(emb.soNota?' (só nesta nota)':''):''}${conv}${entra?' · entra em '+esc(estArmNome(entra)):''}" style="display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:9px;padding:7px 8px"><span style="flex:0 0 auto">✓</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ins.nome)}${conv?(emb?`<span onclick="lmPadraoCompraModal(${i})" title="Trocar a embalagem desta linha (ex.: o mesmo produto veio em outro tamanho)" style="color:var(--muted);cursor:pointer;text-decoration:underline dotted">${conv}</span>`:`<span style="color:var(--muted)">${conv}</span>`):''}${entra&&entra!==EST_ARM_PRINCIPAL?`<span style="color:var(--navy);font-weight:600"> → ${esc(estArmNome(entra))}</span>`:''}</span><button title="Desvincular" onclick="lmDesvincular(${i})" style="flex:0 0 auto;margin-left:auto;color:var(--soft);font-size:14px;line-height:1">×</button></div>`;}
-  if(!r.fromIA)return `<button class="btn btn-ghost btn-sm" title="Vincular a um produto do catálogo (opcional)" style="min-width:0;color:var(--soft);padding:7px 8px;font-size:11.5px;white-space:nowrap" onclick="lmVincularModal(${i})">＋ produto</button>`;
+  if(!r.fromIA||r.grupo!=='CMV')return `<button class="btn btn-ghost btn-sm" title="Vincular a um produto do catálogo (opcional)" style="min-width:0;color:var(--soft);padding:7px 8px;font-size:11.5px;white-space:nowrap" onclick="lmVincularModal(${i})">＋ produto</button>`;
   const sug=r.insSugerido&&DB.insumos[r.insSugerido];
   if(sug)return `<button class="btn btn-ghost btn-sm" title="Existe '${esc(sug.nome)}', mas de outro fornecedor. Clique para vincular ou cadastrar novo." style="min-width:0;color:var(--amber);border-color:var(--amber);background:var(--amber-bg);padding:7px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="lmVincularModal(${i})">⚠ outro fornec.</button>`;
   return `<button class="btn btn-ghost btn-sm" title="Produto não encontrado — clique para vincular a um existente ou cadastrar" style="min-width:0;color:var(--amber);border-color:var(--amber);background:var(--amber-bg);padding:7px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="lmVincularModal(${i})">＋ não cadastrado</button>`;}
@@ -8473,6 +8488,7 @@ function lvFiltrar(){const bruto=(($('#lv_busca')||{}).value||'').trim();const q
 function lmVincularExistente(i){const r=lancDraft[i];if(!r)return lmVoltarLanc();
   const insId=$('#lv_ins')&&$('#lv_ins').value;const ins=insId&&DB.insumos[insId];
   if(!ins)return toast('Selecione um produto');
+  if(grupoSemEstoque(r.grupo))return toast(r.grupo+' não é mercadoria: não vira produto. Lance só com a categoria.',6000);
   const n=lmAplicarVinculo(i,insId);
   save();lancarModal(true);
   toast(n>1?('Vinculado a '+ins.nome+' · '+n+' linhas'):('Vinculado a '+ins.nome));}
@@ -8488,6 +8504,7 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
   const embOn=$('#lp_emb_on')&&$('#lp_emb_on').value==='1';const embNome=embOn?($('#lp_emb_nome').value||'').trim():'';const embQtd=embOn?parseFloat($('#lp_emb_qtd').value)||0:0;
   if(embOn&&(!embNome||!(embQtd>0)))return toast('Informe a embalagem e quanto ela contém');
   const grupo=$('#lp_grupo')?$('#lp_grupo').value.trim():'';
+  if(grupoSemEstoque(grupo)||grupoSemEstoque(r.grupo))return toast((grupoSemEstoque(grupo)?grupo:r.grupo)+' não é mercadoria: não vira produto. Lance só com a categoria.',6000);
   let sub=$('#lp_sub')?$('#lp_sub').value.trim():''; if(sub==='__new__')sub='';
   const cat=sub||grupo||'Mercearia',uni=$('#lp_uni').value||'un';
   const qtd=parseFloat($('#lp_qtd').value)||1,preco=moneyVal('lp_preco'),forn=($('#lp_forn').value||'').trim();
@@ -8951,8 +8968,8 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
     lmNotaMarca(nv,valor);
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}else{delete nv.qtd;}
     if(r.embLanc&&+r.embLanc.qtd>0){nv.embNome=r.embLanc.nome;nv.embQtd=+r.embLanc.qtd;}else{delete nv.embNome;delete nv.embQtd;}
-    const ins=r.insumoId&&DB.insumos[r.insumoId];
-    if(ins){nv.insumoId=r.insumoId;if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}if(nv.fornecedor){ins.fornecedor=nv.fornecedor;delete ins.fornecedorCompra;}}else delete nv.insumoId;
+    const ins=r.insumoId&&!grupoSemEstoque(r.grupo)&&DB.insumos[r.insumoId];
+    if(ins){nv.insumoId=r.insumoId;if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}if(nv.fornecedor){ins.fornecedor=nv.fornecedor;delete ins.fornecedorCompra;}}else{if(nv.insumoId)estReverter('lanc',nv.id);delete nv.insumoId;delete nv.chegou;}
     if(nv.fornecedor)ensureFornecedor(nv.fornecedor);
     const _m=meioDoLanc(nv);if(_m)nv.meioId=_m.id;else delete nv.meioId;
     {const ob=(lmObs||'').trim();if(ob)nv.obs=ob;else delete nv.obs;}if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();
@@ -8969,6 +8986,14 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   if(lmGratis())lmTipoNota='compra';
   toast('Nota atualizada · '+n+' item(ns)'+(novos?' · '+novos+' novo(s)':'')+(remov.length?' · '+remov.length+' excluído(s)':'')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+lmSemConvMsg(semConv));}
 /* itens de CMV sem produto vinculado: pode ser decisão gerencial, então avisa no modal do Flow e deixa lançar */
+function lmCustoEmbOk(){const xs=(lancDraft||[]).filter(r=>lmLinhaOk(r)&&r.insumoId&&DB.insumos[r.insumoId]&&lmCustoEmbFora(r,DB.insumos[r.insumoId]));if(!xs.length)return true;
+  const lista=xs.slice(0,8).map(r=>{const ins=DB.insumos[r.insumoId],cf=lmCustoEmbFora(r,ins);return `<li><span>${esc(ins.nome)}: ${fmtN(lmQtdNaUnidade(r,ins),0)} ${cf.u} a ${fmtBRLp(cf.cEmb)}/${cf.u}</span><b>costuma ${fmtBRLp(cf.ref)}</b></li>`;}).join('');
+  uxConfirma({aviso:true,semFundo:true,titulo:'A embalagem parece errada',
+    texto:`Com a embalagem lembrada, o custo ficou muito abaixo do normal e o estoque recebe bem mais do que a nota. Se a nota é de unidades avulsas, volte e escolha na linha.<ul class="ux-conf-lista">${lista}</ul>`,
+    sim:'Lançar assim mesmo',nao:'Voltar e conferir'},
+    ()=>{xs.forEach(r=>{r.embOk=true;});lancarModalSalvar();},
+    ()=>{const el=$('#lm_rows');const k=lancDraft.indexOf(xs[0]);const row=el&&el.children[k];if(row&&row.scrollIntoView)row.scrollIntoView({block:'center',behavior:'smooth'});});
+  return false;}
 function lmSemVinculo(){return (lancDraft||[]).map((r,i)=>({r,i})).filter(({r})=>lmLinhaOk(r)&&r.grupo==='CMV'&&!(r.insumoId&&DB.insumos[r.insumoId]));}
 function lmSemVinculoAviso(){const sv=lmSemVinculo();if(!sv.length)return false;const n=sv.length,um=n===1,max=8,gratis=lmGratis();
   // bonificação/troca: o valor da linha é só referência (na edição vem de vRef) e a nota fica fora do DRE e do caixa
@@ -9010,7 +9035,8 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
       if(lmParcSemData())return;
       if(!lmDatasConferir())return;
       if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
-      if(lmParcAviso())return;}
+      if(lmParcAviso())return;
+      if(!lmCustoEmbOk())return;}
     if(lmSemVinculoAviso())return;}
   if(lmEdit)return lancarModalSalvarEdicao();
   if(!lmGratis())lmNotaAutoCond(true); // condição padrão do fornecedor, se a nota ficou sem parcelas
@@ -9027,7 +9053,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
     if(obsNota)nv.obs=obsNota;if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}
     if(r.embLanc&&+r.embLanc.qtd>0){nv.embNome=r.embLanc.nome;nv.embQtd=+r.embLanc.qtd;}
-    const ins=r.insumoId&&DB.insumos[r.insumoId];
+    const ins=r.insumoId&&!grupoSemEstoque(r.grupo)&&DB.insumos[r.insumoId];
     if(ins){nv.insumoId=r.insumoId;
       // atualiza o custo real pago: preço, qtd e unidade sempre juntos (trio coerente = custo/unidade correto)
       if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}
