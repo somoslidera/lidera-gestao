@@ -15632,6 +15632,10 @@ async function cloudPollUma(){try{if(!CLOUD||!sb||!ORG||ADMIN_MODE||CLOUD_CONFLI
     const novas=notifMinhas().filter(n=>!notifLida(n)).length;if(novas>antes){const n=notifMinhas()[0];toast('🔔 '+n.titulo,5000);}
     telaDepoisDaNuvem();}catch(e){}}
 let CLOUD_TS=null, SAVE_STATE='idle', SAVE_RETRY=0, CLOUD_CONFLICT=false, CLOUD_BASE=null, _mergeHouve=false;
+/* Gravação em voo (hotfix 14/12/2026). _DB_VER conta as mudanças (cada save() → pushCloud); _CLOUD_VOO impede dois
+   cloudFlush ao mesmo tempo (o segundo vira _CLOUD_DE_NOVO e o primeiro grava de novo ao voltar); _CLOUD_TALVEZ guarda
+   o que foi enviado numa gravação que caiu por erro de rede: ela pode ter chegado ao servidor. */
+let _DB_VER=0, _CLOUD_VOO=false, _CLOUD_DE_NOVO=false, _CLOUD_TALVEZ=null;
 let IS_SUPER=false, MY_UID=null, MY_LIMITE=5, CONSULTORES=[], adminConsFiltro='';
 let DONO_MODE=false, DONO_UNIDADES=[], DONO_EMAIL='', DONO_UID=null; // cliente que administra várias unidades (usa organizacoes.consultor_id, sem ser consultor)
 function emptyDB(){return {insumos:{},fichas:{},fin:{regime:'simples',aliquota:6,impostoFixo:75,comissaoIfood:27,canais:[{id:'ifood',nome:'iFood',taxa:27,mix:0}],taxaCartao:2.5,custosFixos:[],provisoes:[],funcionarios:[],socios:[],meiosPagamento:[],fornecedores:[],contasBancarias:[],contasPagar:[],contasReceber:[]},fat:{lancado:0,mixIfood:0},cmvAlvo:30,equipe:[],conta:{restaurante:'',nome:'',email:'',telefone:'',cpf:'',nascimento:''},buffet:{precoVendaKg:'',cubas:[]},cmvRegistros:[]};}
@@ -15696,6 +15700,7 @@ function setSaveStatus(state){
   el.innerHTML='<span style="font-size:13px">'+m[0]+'</span> '+m[1];
 }
 function pushCloud(){
+  _DB_VER++;
   if(!CLOUD||!sb||!ORG)return;
   // backup local IMEDIATO: sobrevive a reload mesmo se a nuvem falhar
   bkpGravar();
@@ -15706,6 +15711,17 @@ function pushCloud(){
 /* ===== Mesclagem 3-way (multiusuário: combina edições em vez de sobrescrever) ===== */
 function _cloneDB(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return o;}}
 function _eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+/* Igualdade que ignora a ordem das chaves e as chaves com undefined: o jsonb do Postgres devolve os objetos com as
+   chaves reordenadas, e aí _eq dá "diferente" para o mesmo dado. Usada no salvamento para reconhecer a própria gravação. */
+function _igualDado(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  const aa=Array.isArray(a);if(aa!==Array.isArray(b))return false;
+  if(aa){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!_igualDado(a[i],b[i]))return false;return true;}
+  const ka=Object.keys(a).filter(k=>a[k]!==undefined),kb=Object.keys(b).filter(k=>b[k]!==undefined);
+  if(ka.length!==kb.length)return false;
+  for(const k of ka){if(!Object.prototype.hasOwnProperty.call(b,k)||!_igualDado(a[k],b[k]))return false;}
+  return true;}
 function _isRec(v){return v&&typeof v==='object'&&!Array.isArray(v)&&('id' in v);}
 function _isIdMap(o){if(!o||typeof o!=='object'||Array.isArray(o))return false;const v=Object.values(o);return v.length>0&&v.every(_isRec);}
 function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/só-dele preservados; ambos-mudaram o mesmo registro → campo a campo, #278)
@@ -15792,19 +15808,26 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
   if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
-    let q=sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id);
+    // envia uma CÓPIA: o DB continua mudando enquanto a gravação está em voo, e a base nova tem de ser o que foi de fato
+    // para a nuvem, não o DB de quando a resposta voltar (senão as mudanças do meio passam por "já salvas" e se perdem)
+    const enviado=_cloneDB(DB);
+    let q=sb.from('organizacoes').update({dados:enviado,kpis:kpisResumo()}).eq('id',ORG.id);
     if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
     const t0=performance.now();
-    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){_CLOUD_TALVEZ=enviado;salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
     const {data,error,status}=res;
     if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);salvarFalhaEnviar();return 'saved';}
+    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;_CLOUD_TALVEZ=null;salvarFalhaEnviar();return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
     const t1=performance.now();
     let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
     if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
-    if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
+    if(_igualDado(theirs,DB)){CLOUD_BASE=theirs;_CLOUD_TALVEZ=null;return 'saved';}   // já é igual ao nosso
+    // a gravação que caiu por erro de rede tinha chegado: a nuvem é exatamente o que eu mandei. Não é mudança de outra
+    // pessoa; mesclar com a base antiga somaria a minha diferença de saldo de novo. Ajusta a base e regrava o DB.
+    if(_CLOUD_TALVEZ&&_igualDado(theirs,_CLOUD_TALVEZ)){CLOUD_BASE=_CLOUD_TALVEZ;_CLOUD_TALVEZ=null;continue;}
+    _CLOUD_TALVEZ=null;
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
     CLOUD_BASE=_cloneDB(theirs);                                     // a nova base é a versão do servidor (CLOUD_TS já é a dela): se outra gravação entrar no meio, a próxima mescla parte daqui
     if(typeof normData==='function')normData();
@@ -15815,14 +15838,24 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
 }
 async function cloudFlush(){
   if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT)return;
-  setSaveStatus('saving');_mergeHouve=false;
+  if(_CLOUD_VOO){_CLOUD_DE_NOVO=true;return;}   // já há uma gravação em voo: ela grava de novo quando voltar
+  _CLOUD_VOO=true;let houveMerge=false;
   try{
-    const r=await cloudCommit();
-    if(r==='saved'){SAVE_RETRY=0;bkpLimpar();setSaveStatus('saved');
-      if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
-    if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
-    CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
+    for(let volta=0;volta<5;volta++){
+      _CLOUD_DE_NOVO=false;const ver=_DB_VER;
+      setSaveStatus('saving');_mergeHouve=false;
+      const r=await cloudCommit();
+      houveMerge=houveMerge||_mergeHouve;
+      if(r==='saved'){SAVE_RETRY=0;
+        if(_CLOUD_DE_NOVO||_DB_VER!==ver)continue;               // mudou enquanto gravava: manda o resto
+        bkpLimpar();setSaveStatus('saved');
+        if(houveMerge){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
+      if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
+      CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito();return; // fallback raro
+    }
+    setSaveStatus('pending');clearTimeout(window._cloudT);window._cloudT=setTimeout(cloudFlush,800); // mudanças sem parar: segue no próximo giro
   }catch(e){salvarFalhaReg('excecao',e,0,0);setSaveStatus('error');scheduleRetry();}
+  finally{_CLOUD_VOO=false;}
 }
 function scheduleRetry(){
   SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
