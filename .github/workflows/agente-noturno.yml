@@ -37,19 +37,33 @@ permissions:
 
 jobs:
   # Lista dos smokes que JÁ falham na main. O PR do agente só é barrado por falha nova.
+  # Reaproveita o "Smokes do preview" (smokes.yml) do mesmo commit da main, que já roda a suíte em 4 partes
+  # a cada push: com várias execuções em paralelo, a suíte da main não roda uma vez por issue.
+  # Sem esse resultado (ou com ele incompleto), roda a suíte aqui, como antes.
   base:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Reaproveitar a suíte da main (smokes.yml do mesmo commit)
+        id: reuso
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/agente-noturno/base.py
       - uses: ./.github/agente-noturno/preparar
+        if: steps.reuso.outputs.ok != 'true'
       - name: Smokes da main
+        if: steps.reuso.outputs.ok != 'true'
         env:
           TZ: America/Sao_Paulo
         run: node tools/smoke/rodar.mjs | tee base.log || true
       - name: Lista das falhas da main
+        if: steps.reuso.outputs.ok != 'true'
         run: python3 -I .github/agente-noturno/falhas.py base.log > base.txt; cat base.txt
       - uses: actions/upload-artifact@v4
         with:
