@@ -26,8 +26,10 @@ on:
         required: false
         default: ""
 
+# Uma execução por issue: disparos manuais com issues diferentes rodam em paralelo (um PR por módulo, regra 6
+# do CLAUDE.md); o agendamento (sem issue) continua numa fila só, sem sobreposição.
 concurrency:
-  group: agente-noturno
+  group: agente-noturno-${{ inputs.issue || 'fila' }}
   cancel-in-progress: false
 
 permissions:
