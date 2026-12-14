@@ -1,6 +1,6 @@
 # 0001 · Código do Flow em `src/`, com o `index.html` montado
 
-- **Status:** Aprovada em 03/12/2026 pelo Founder da Adventure, corresponsável pelo sistema (D3). Dia do corte: até 09/12/2026, ou antes se #200 e #201 ficarem prontos.
+- **Status:** Aprovada em 03/12/2026 pelo Founder da Adventure, corresponsável pelo sistema (D3). Dia do corte: previsto até 09/12/2026; feito em 14/12/2026 (PR #380), quando a fila de PRs no `index.html` caiu para um.
 - **Data:** 03/12/2026
 - **Quem decidiu:** Founder da Adventure, em entrevista (`/grill-with-docs`). Registro interno: D26 no `lidera-interno`.
 - **EPIC:** #167, entrega 2 (esta é a conversa de decisão que ela pedia).
@@ -60,7 +60,7 @@ Quando uma seção serve a dois módulos, ela fica no módulo da tela que a cham
 - O `MAPA.md` é gerado pelo `montar.py` e conferido no PR. O assistente lê o mapa e abre só o trecho que precisa.
 - `src/dados/` fica fora da busca do assistente, a não ser quando a tarefa é nos textos.
 
-**Etapa 1b: o `index.html` sai do repo.** Uma a duas semanas depois da etapa 1 sem problema, num PR pequeno: o workflow "Publicar site" roda `python3 tools/montar.py` antes de separar os arquivos, e o `index.html` deixa de ser commitado. Rollback: reverter esse PR.
+**Etapa 1b: o `index.html` sai do repo (#203).** Logo depois da etapa 1, sem esperar uma a duas semanas (revisto em 14/12): enquanto o `index.html` montado é commitado, todo PR leva o arquivo regenerado e conflita nele, e o ganho do corte (PRs em módulos diferentes sem conflito) não aparece. Num PR pequeno: o workflow "Publicar site" roda `python3 tools/montar.py` antes de separar os arquivos, e o `index.html` deixa de ser commitado. Rollback: reverter esse PR.
 
 **Etapa 1.5: testes de caracterização, antes de qualquer refatoração.**
 
