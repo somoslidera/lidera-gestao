@@ -2,8 +2,19 @@
 # Antes do push: a mesma conferência de demo que o CI faz (todo pag.goto de smoke diz qual demo abre).
 # Leva menos de 1 s e evita uma volta de CI. Ativar uma vez por clone: git config core.hooksPath .githooks
 # Pular num caso pontual: git push --no-verify
-command -v node >/dev/null 2>&1 || exit 0
 raiz=$(git rev-parse --show-toplevel)
+# O código mora em src/ (#202): o index.html tem que ser o que o src/ monta. Leva menos de 1 s.
+if [ -f "$raiz/src/index.parts" ] && command -v python3 >/dev/null 2>&1; then
+  tmp=$(mktemp)
+  python3 "$raiz/tools/montar.py" --src "$raiz/src" --saida "$tmp" --mapa /dev/null >/dev/null || { rm -f "$tmp"; exit 1; }
+  if ! cmp -s "$tmp" "$raiz/index.html"; then
+    rm -f "$tmp"
+    echo "pre-push: o index.html não é o que o src/ monta. Edite em src/ e rode: python3 tools/montar.py" >&2
+    exit 1
+  fi
+  rm -f "$tmp"
+fi
+command -v node >/dev/null 2>&1 || exit 0
 node "$raiz/tools/smoke/rodar.mjs" --conferir || {
   echo "pre-push: corrija o goto acima (ou use --no-verify se for de propósito)" >&2
   exit 1

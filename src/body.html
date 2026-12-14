@@ -1,0 +1,62 @@
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-row">
+      <div class="wm serif">Flow <span class="by">by Lidera</span></div>
+      <button type="button" class="side-btn no-print" id="sideBtn" onclick="sideAlterna()" aria-label="Esconder menu" title="Esconder menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></button>
+    </div>
+  </div>
+  <nav class="nav" id="nav">
+    <a data-route="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <div class="lbl">FINANCEIRO</div>
+    <a data-route="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v13H3z"/><path d="M3 10h18M7 15h4"/></svg>Financeiro</a>
+    <!-- a Folha fica em RH e, como subpágina, dentro de Financeiro (NAV_SUB, decisão D23); o ícone vem de ICO_FOLHA -->
+    <div class="lbl">GESTÃO</div>
+    <a data-route="insumos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h12"/></svg>Produtos</a>
+    <a data-route="fichas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2v6M15 2v6M7 8h10l-1 12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2L7 8z"/></svg>Fichas Técnicas</a>
+    <a data-route="estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg>Estoque &amp; Compras</a>
+    <a data-route="checklists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checklists</a>
+    <a data-route="pops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M9 12l1.6 1.6L14 10"/><path d="M9 17h6"/></svg>POPs · Procedimentos</a>
+    <div class="lbl">INTELIGÊNCIA</div>
+    <a data-route="engenharia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 5-6"/></svg>Engenharia de Menu</a>
+    <a data-route="cmv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h18v4H3zM3 10h18v10H3z"/><path d="M7 14h4M7 17h7"/></svg>Controle de CMV</a>
+    <a data-route="desperdicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>Desperdícios</a>
+    <a data-route="buffet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11h18M5 11a7 7 0 0 1 14 0M4 13v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1M8 19h8"/></svg>Mapa do Buffet</a>
+    <div class="lbl">RH</div>
+    <a data-route="folha">Folha de Pagamento</a>
+    <a data-route="cargos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h6"/></svg>Descrições de Cargos</a>
+    <div class="lbl">FORMAÇÃO</div>
+    <a data-route="formacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5"/><path d="M22 10v6"/></svg>Formação em Gestão</a>
+    <div class="lbl">SUA CONTA</div>
+    <a data-route="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg>Plano de Guerra</a>
+    <a data-route="equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M21 20a6 6 0 0 0-3-5"/></svg>Equipe</a>
+    <a data-route="conta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Configurações</a>
+  </nav>
+  <div class="side-foot">
+    <button id="btnTrocarUnidade" class="side-edit" style="display:none" onclick="showUnidades()" title="Trocar para outra unidade que você administra">⇄ Trocar de unidade</button>
+    <div class="foot-org"><button type="button" class="foot-id" id="footCfg" onclick="dnAbrir()" title="Abrir Dados do negócio"><span id="footAv"></span><b id="footName"></b></button><button type="button" class="side-sair" data-sair onclick="sairConfirma()" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
+  </div>
+</aside>
+<div class="backdrop hidden" id="backdrop" onclick="toggleSidebar(false)"></div>
+
+<div class="main">
+  <header class="topbar">
+    <button type="button" class="side-btn side-topo no-print" id="sideBtnTopo" onclick="sideAlterna()" aria-label="Mostrar menu" aria-pressed="true" title="Mostrar menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg></button>
+    <button class="menu-btn" onclick="toggleSidebar(true)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <div class="rota-setas no-print" id="rotaSetas" style="display:none"><button type="button" class="rn-b" id="rnVoltar" title="Voltar" aria-label="Voltar" onclick="rotaSeta(-1)">‹</button><button type="button" class="rn-b" id="rnAvancar" title="Avançar" aria-label="Avançar" onclick="rotaSeta(1)">›</button></div>
+    <div class="tt-wrap"><h1 id="pageTitle">Dashboard</h1><nav class="rota-trilha no-print" id="rotaTrilha" aria-label="Caminho"></nav></div>
+    <div id="topRight"><button class="bell" id="printBtn" title="Imprimir ou salvar em PDF esta tela" onclick="imprimirTela()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg></button>
+    <div id="bellWrap" style="position:relative;display:none"><button class="bell" id="notifBell" title="Notificações" onclick="bellToggle()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="n" id="notifN" style="display:none">0</span></button><div class="bell-pop" id="bellPop" style="display:none"></div></div><button type="button" id="themeBtn" class="bell theme-topo no-print" title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro" onclick="toggleTheme()"></button><button type="button" class="bell sair-topo no-print" id="sairTopo" data-sair onclick="sairConfirma()" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
+    <div id="saveStatus" style="display:none;align-items:center;gap:5px;font-size:12px;font-weight:600;margin-right:10px;white-space:nowrap"></div>
+    <div id="topActions"></div>
+  </header>
+  <main class="content" id="view"></main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
