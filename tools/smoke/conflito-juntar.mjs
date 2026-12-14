@@ -70,6 +70,8 @@ vm.createContext(ctx);
 vm.runInContext(`
 let DB={lancamentos:[{id:'meu',valor:1}]};let ORG={id:'org-smoke'};let CLOUD=true;let CLOUD_TS='t0';let CLOUD_BASE={lancamentos:[]};
 let CLOUD_CONFLICT=false;let SAVE_RETRY=0;let _mergeHouve=false;
+let _DB_VER=0,_CLOUD_VOO=false,_CLOUD_DE_NOVO=false,_CLOUD_TALVEZ=null;
+${trecho("function _igualDado(", "\n  return true;}")}
 ${codigo.replace(/function reRenderVista\(\)\{$/, "")}
 globalThis.__api={cloudFlush,conflitoJuntar,get:(k)=>({CLOUD_CONFLICT,DB})[k]};
 `, ctx);

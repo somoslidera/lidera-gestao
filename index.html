@@ -5938,6 +5938,17 @@ function nfeAplicar(){
   const comImp=nfeComImp();
   d.itens.forEach(it=>{it._custo=nfeCustoItem(it,comImp);
     it._vUnCusto=(it.qtd>0)?+(it._custo/it.qtd).toFixed(4):it._custo;});
+  // #361 no importador: a embalagem lembrada multiplicou a quantidade e o custo despencou? pergunta antes de dar a entrada
+  if(!d._embOk&&$('#nfe_lanc')&&$('#nfe_lanc').checked&&((document.querySelector('input[name=nfe_modo]:checked')||{}).value||'item')==='item'){
+    const sus=[];d.itens.forEach((it,idx)=>{const sel=$('#nfe_map_'+idx);const t=sel?sel.value:'novo';const ins=DB.insumos[t];
+      if(!ins||grupoSemEstoque(it._grupo))return;const qi=lmQtdNaUnidade({qtd:it.qtd,uni:normUni(it.uCom)},ins);
+      const cf=custoEmbSuspeito(ins,+it.qtd,qi,it._custo||0);if(cf)sus.push({ins,qi,cf});});
+    if(sus.length){const u=i=>uSym(i.uni);
+      const lista=sus.slice(0,8).map(x=>`<li><span>${esc(x.ins.nome)}: ${fmtN(x.qi,0)} ${esc(u(x.ins))} a ${fmtBRLp(x.cf.cEmb)}/${esc(u(x.ins))}</span><b>costuma ${fmtBRLp(x.cf.ref)}</b></li>`).join('');
+      return uxConfirma({aviso:true,semFundo:true,titulo:'A embalagem parece errada',
+        texto:`A embalagem lembrada no produto multiplicou a quantidade da nota, e o custo ficou muito abaixo do normal. Se a nota é de unidades avulsas, volte e ajuste a quantidade ou o padrão de compra do produto.<ul class="ux-conf-lista">${lista}</ul>`,
+        sim:'Importar assim mesmo',nao:'Voltar e conferir'},()=>{d._embOk=true;nfeAplicar();});}
+  }
   // essa nota já entrou antes? avisa antes de duplicar o gasto
   if($('#nfe_lanc')&&$('#nfe_lanc').checked&&nfJaLancada(d.nNF,d.fornecedor)
      &&!confirm('A NF '+d.nNF+' já foi lançada para '+(d.fornecedor||'esse fornecedor')+'.\n\nImportar de novo vai duplicar o gasto. Deseja continuar?'))return;
@@ -5945,7 +5956,7 @@ function nfeAplicar(){
   if(d.fornecedor&&!DB.fin.fornecedores.some(f=>(f.nome||'').toLowerCase()===d.fornecedor.toLowerCase()))DB.fin.fornecedores.push({id:uid(),nome:d.fornecedor,contato:d.cnpj||''});
   let cri=0,upd=0;const linkIds=[];
   d.itens.forEach((it,idx)=>{const sel=$('#nfe_map_'+idx);const target=sel?sel.value:'novo';
-    if(target==='ignorar'){linkIds[idx]=null;return;}
+    if(target==='ignorar'||grupoSemEstoque(it._grupo)){linkIds[idx]=null;return;}
     if(target&&target!=='novo'&&DB.insumos[target]){const ins=DB.insumos[target];if(it._vUnCusto>0)ins.preco=it._vUnCusto;if(d.fornecedor){ins.fornecedor=d.fornecedor;delete ins.fornecedorCompra;}upd++;linkIds[idx]=ins.id;}
     else{const nid=uid();DB.insumos[nid]={id:nid,nome:it.desc||'Item NF',cat:(it._sub||it._grupo||'Mercearia'),grupo:it._grupo||'CMV',sub:it._sub||'',tipo:'pronto',uni:normUni(it.uCom),qtd:1,preco:it._vUnCusto||0,fornecedor:d.fornecedor||''};cri++;linkIds[idx]=nid;}
   });
@@ -6151,6 +6162,7 @@ function fichaCard(f,fixosPct){
    uma conversão por cima. Vazio = tudo como antes. Base para a ordem de produção em porções. */
 function prepUnG(v,u){const n=parseFloat(v)||0;return n>0?+(n*(u==='kg'?1000:1)).toFixed(3):0;}   // "1 un equivale a X" → gramas
 function prepUnPeso(ins,q){const g=+((ins||{}).unG)||0;return ins&&ins.uni==='un'&&g>0?(+q||0)*g:null;}
+function prepUnEqTxt(ins){const g=+((ins||{}).unG)||0;return ins&&ins.uni==='un'&&g>0?'1 un = '+(g>=1000?estQ(estR(g/1000,3),'kg'):estQ(estR(g,1),'gr')):'';}   // "1 un = 360 g" sempre à vista onde se conta ou ajusta em un (#185)
 function prepUnPesoTxt(ins,q){const w=prepUnPeso(ins,q);return w!=null&&+q?' <span class="gp-mini" style="font-weight:400">('+(Math.abs(w)>=1000?estQ(estR(w/1000,3),'kg'):estQ(estR(w,1),'gr'))+')</span>':'';}   // " (18 kg)" ao lado da quantidade em un
 function prepPorcao(p){const b=+((p||{}).porcaoBase)||0;if(!(b>0))return null;const nome=prepPorcaoNomeOk(p.porcaoNome)||'porção';return {base:b,nome};}
 function prepPlural(nome,n){if(Math.abs(n-1)<0.0005)return nome;const M=nome===nome.toUpperCase()&&nome!==nome.toLowerCase();if(/ão$/i.test(nome))return nome.replace(/ão$/i,M?'ÕES':'ões');if(/[rsz]$/i.test(nome))return nome+(M?'ES':'es');return nome+(M?'S':'s');}
@@ -8145,7 +8157,27 @@ function embFamilia(s){return EMB_SIGLA[lmNorm(s).replace(/[^a-z]/g,'')]||'';}
 /* a embalagem entra na conta desta linha? (mesma regra do lmQtdNaUnidade) */
 function lmEmbAplica(r,ins){const emb=insEmbDe(r,ins);const ru=r.uni||'';return !!emb&&(!ru||ru==='un'||!BASE[ru]||!uniCompat(ru,ins.uni));}
 /* aviso: a nota diz unidade (ou outra embalagem) e a embalagem lembrada é pacote; ou a nota é de troca/bonificação */
-function lmEmbAviso(r,ins){if(!ins||ins.uni!=='un'||r.embOk||!(+r.qtd>0))return '';const emb=insEmbDe(r,ins);
+/* custo por unidade desta linha com a embalagem lembrada sai 3× abaixo do custo de sempre, e sem ela fica no normal:
+   quase certo que a nota é de unidades avulsas (10 kg de açúcar a R$ 35 lançados como 10 fardos de 10 kg = 100 kg a R$ 0,35/kg) */
+/* custos de referência do produto (por unidade de cadastro): o custo médio, o preço da última compra e a mediana das
+   últimas entradas do livro. Só o custo médio não basta: uma entrada errada anterior (100 kg a R$ 0,35) já o derruba e
+   a nota errada seguinte passa sem aviso. Basta UMA referência acusar. */
+function custoRefsDe(ins){if(!ins)return [];const out=[];const add=v=>{v=+v;if(v>0&&isFinite(v)&&!out.some(x=>Math.abs(x-v)<1e-9))out.push(v);};
+  add(estCustoAtual(ins));add(custoUnitCompra(ins));
+  const cs=(DB.estoqueMov||[]).filter(m=>m.insumoId===ins.id&&m.tipo==='entrada'&&!m.gratis&&+m.custo>0).slice(-5).map(m=>+m.custo).sort((a,b)=>a-b);
+  if(cs.length)add(cs[Math.floor(cs.length/2)]);return out;}
+/* com a embalagem multiplicando, o custo por unidade sai 3× abaixo de uma referência e, sem ela, fica no normal */
+function custoEmbSuspeito(ins,qtdNota,qi,tot){if(!ins||!(tot>0)||!(qi>0)||!(qtdNota>0)||!(qi>qtdNota*1.0001))return null;
+  const cEmb=tot/qi,cAv=tot/qtdNota;
+  for(const ref of custoRefsDe(ins)){if(cEmb<ref/3&&cAv>=ref/3&&cAv<=ref*3)return {cEmb,ref};}
+  return null;}
+function lmCustoEmbFora(r,ins){if(!ins||r.embOk||lmGratis()||!(+r.qtd>0))return null;const emb=insEmbDe(r,ins);
+  if(!emb||emb.soNota||!(emb.qtd>1)||!lmEmbAplica(r,ins))return null;
+  const cf=custoEmbSuspeito(ins,+r.qtd,lmQtdNaUnidade(r,ins),lmTotalLinha(r));if(!cf)return null;
+  return {cEmb:cf.cEmb,ref:cf.ref,emb,u:uSym(ins.uni)};}
+function lmEmbAviso(r,ins){const cf=lmCustoEmbFora(r,ins);
+  if(cf)return 'a nota diz <b>'+fmtN(+r.qtd,(+r.qtd)%1?3:0)+' '+esc(String(r._uCom||r.uni||'un').toUpperCase())+'</b> e a embalagem lembrada é <b>'+esc(cf.emb.nome)+' com '+fmtN(cf.emb.qtd,cf.emb.qtd%1?3:0)+' '+cf.u+'</b>. Assim o '+cf.u+' sai a <b>'+fmtBRLp(cf.cEmb)+'</b>, e costuma custar '+fmtBRLp(cf.ref)+'. Confira.';
+  if(!ins||ins.uni!=='un'||r.embOk||!(+r.qtd>0))return '';const emb=insEmbDe(r,ins);
   if(!emb||emb.soNota||!(emb.qtd>1)||!lmEmbAplica(r,ins))return '';
   const uc=String(r._uCom||r.uni||'').trim(),fu=embFamilia(uc),fe=embFamilia(emb.nome);
   const naoBate=(r.fromIA&&(r.uni||'')==='un')||(!!fu&&!!fe&&fu!==fe);
@@ -8172,7 +8204,7 @@ function lmEmbBloco(r,i){const ins=r&&r.insumoId&&DB.insumos[r.insumoId];if(!ins
       <select class="input lm-emb-sel" data-i="${i}" title="Como esta linha veio na nota. A troca vale só nesta nota e não muda o cadastro do produto." style="width:auto;max-width:100%;min-width:0;padding:4px 8px;height:auto;min-height:32px" onchange="lmEmbEscolher(${i},this.value)">${ops}</select>
       <span class="lm-entra" style="min-width:0">${lmEntraTxt(r,ins)}</span></div>
     ${av?`<div class="lm-emb-aviso" style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--ink);border:1px solid var(--amber);background:var(--amber-bg);border-radius:9px;padding:7px 10px"><span style="color:var(--amber);font-weight:700">⚠</span><span style="flex:1 1 220px;min-width:0">${av}</span>
-      <button class="btn btn-primary btn-sm lm-emb-avulsa" onclick="lmEmbEscolher(${i},'avulsa')">Lançar ${q} un avulsas</button><button class="btn btn-ghost btn-sm" onclick="lmEmbEscolher(${i},'lemb')">É ${esc(insEmbDe(r,ins).nome)} mesmo</button></div>`:''}`;}
+      <button class="btn btn-primary btn-sm lm-emb-avulsa" onclick="lmEmbEscolher(${i},'avulsa')">Lançar ${q} ${ins.uni==='un'?'un avulsas':uSym(ins.uni)+' avulsos'}</button><button class="btn btn-ghost btn-sm" onclick="lmEmbEscolher(${i},'lemb')">É ${esc(insEmbDe(r,ins).nome)} mesmo</button></div>`:''}`;}
 function lmEmbEscolher(i,v){const r=lancDraft[i];const ins=r&&DB.insumos[r.insumoId];if(!ins)return;
   if(v==='outra')return lmPadraoCompraModal(i);
   if(v==='avulsa')r.embLanc={nome:lmEmbAvulsaNome(ins),qtd:1};else if(v==='lemb')r.embLanc=null;
@@ -8346,13 +8378,19 @@ function lmAcharInsumo(desc,fornecedor){
   if(mesmo)return {id:mesmo.id,mesmoForn:true};
   return {id:cands[0].id,mesmoForn:false};                    // existe, mas de outro fornecedor
 }
-function lmProdutoCel(r,i){const ins=r.insumoId&&DB.insumos[r.insumoId];
+/* Guia, conta, folha e receita não são mercadoria: nunca viram produto nem entram no estoque.
+   (a guia do FGTS lida como nota virou 7 "produtos" no estoque; contas de luz, água e imposto também, em vários clientes) */
+const GRUPOS_SEM_ESTOQUE=['mao-de-obra','encargos sociais','beneficios','impostos','terceiros','publicidade','despesas financeiras'];
+function grupoSemEstoque(g){if(!g)return false;if(grupoTipo(g)==='receita')return true;
+  const n=String(g).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();return GRUPOS_SEM_ESTOQUE.includes(n);}
+function lmProdutoCel(r,i){if(grupoSemEstoque(r.grupo))return `<span class="lm-sem-estoque" title="${esc(r.grupo)} não é mercadoria: não vira produto nem entra no estoque" style="display:block;font-size:11.5px;color:var(--soft);padding:7px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">não é estoque</span>`;
+  const ins=r.insumoId&&DB.insumos[r.insumoId];
   if(ins){const qi=lmQtdNaUnidade(r,ins);const emb=insEmbDe(r,ins);const ru=r.uni||'';
     if(qi==null&&+r.qtd>0)return `<button title="A nota veio em '${esc(ru||'?')}' e o produto é em ${uSym(ins.uni)}. Clique para dizer quanto cada embalagem contém (padrão de compra)." style="display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:var(--amber);border:1px solid var(--amber);background:var(--amber-bg);border-radius:9px;padding:7px 8px;width:100%;text-align:left" onclick="lmPadraoCompraModal(${i})"><span style="flex:0 0 auto">⚠</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ins.nome)} · ${esc(ru)} ≠ ${uSym(ins.uni)}</span></button>`;
     const conv=(qi!=null&&(emb||(ru&&ru!==ins.uni)))?` = ${fmtN(qi,qi%1?2:0)} ${uSym(ins.uni)}`:'';
     const entra=estMultiArm()?estArmEntradaDe(ins):'';
     return `<div title="Vinculado ao produto: ${esc(ins.nome)}${emb?' · comprado em '+esc(emb.nome)+' com '+emb.qtd+' '+uSym(ins.uni)+(emb.soNota?' (só nesta nota)':''):''}${conv}${entra?' · entra em '+esc(estArmNome(entra)):''}" style="display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:var(--green);background:var(--green-bg);border-radius:9px;padding:7px 8px"><span style="flex:0 0 auto">✓</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ins.nome)}${conv?(emb?`<span onclick="lmPadraoCompraModal(${i})" title="Trocar a embalagem desta linha (ex.: o mesmo produto veio em outro tamanho)" style="color:var(--muted);cursor:pointer;text-decoration:underline dotted">${conv}</span>`:`<span style="color:var(--muted)">${conv}</span>`):''}${entra&&entra!==EST_ARM_PRINCIPAL?`<span style="color:var(--navy);font-weight:600"> → ${esc(estArmNome(entra))}</span>`:''}</span><button title="Desvincular" onclick="lmDesvincular(${i})" style="flex:0 0 auto;margin-left:auto;color:var(--soft);font-size:14px;line-height:1">×</button></div>`;}
-  if(!r.fromIA)return `<button class="btn btn-ghost btn-sm" title="Vincular a um produto do catálogo (opcional)" style="min-width:0;color:var(--soft);padding:7px 8px;font-size:11.5px;white-space:nowrap" onclick="lmVincularModal(${i})">＋ produto</button>`;
+  if(!r.fromIA||r.grupo!=='CMV')return `<button class="btn btn-ghost btn-sm" title="Vincular a um produto do catálogo (opcional)" style="min-width:0;color:var(--soft);padding:7px 8px;font-size:11.5px;white-space:nowrap" onclick="lmVincularModal(${i})">＋ produto</button>`;
   const sug=r.insSugerido&&DB.insumos[r.insSugerido];
   if(sug)return `<button class="btn btn-ghost btn-sm" title="Existe '${esc(sug.nome)}', mas de outro fornecedor. Clique para vincular ou cadastrar novo." style="min-width:0;color:var(--amber);border-color:var(--amber);background:var(--amber-bg);padding:7px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="lmVincularModal(${i})">⚠ outro fornec.</button>`;
   return `<button class="btn btn-ghost btn-sm" title="Produto não encontrado — clique para vincular a um existente ou cadastrar" style="min-width:0;color:var(--amber);border-color:var(--amber);background:var(--amber-bg);padding:7px 8px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="lmVincularModal(${i})">＋ não cadastrado</button>`;}
@@ -8472,6 +8510,7 @@ function lvFiltrar(){const bruto=(($('#lv_busca')||{}).value||'').trim();const q
 function lmVincularExistente(i){const r=lancDraft[i];if(!r)return lmVoltarLanc();
   const insId=$('#lv_ins')&&$('#lv_ins').value;const ins=insId&&DB.insumos[insId];
   if(!ins)return toast('Selecione um produto');
+  if(grupoSemEstoque(r.grupo))return toast(r.grupo+' não é mercadoria: não vira produto. Lance só com a categoria.',6000);
   const n=lmAplicarVinculo(i,insId);
   save();lancarModal(true);
   toast(n>1?('Vinculado a '+ins.nome+' · '+n+' linhas'):('Vinculado a '+ins.nome));}
@@ -8487,6 +8526,7 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
   const embOn=$('#lp_emb_on')&&$('#lp_emb_on').value==='1';const embNome=embOn?($('#lp_emb_nome').value||'').trim():'';const embQtd=embOn?parseFloat($('#lp_emb_qtd').value)||0:0;
   if(embOn&&(!embNome||!(embQtd>0)))return toast('Informe a embalagem e quanto ela contém');
   const grupo=$('#lp_grupo')?$('#lp_grupo').value.trim():'';
+  if(grupoSemEstoque(grupo)||grupoSemEstoque(r.grupo))return toast((grupoSemEstoque(grupo)?grupo:r.grupo)+' não é mercadoria: não vira produto. Lance só com a categoria.',6000);
   let sub=$('#lp_sub')?$('#lp_sub').value.trim():''; if(sub==='__new__')sub='';
   const cat=sub||grupo||'Mercearia',uni=$('#lp_uni').value||'un';
   const qtd=parseFloat($('#lp_qtd').value)||1,preco=moneyVal('lp_preco'),forn=($('#lp_forn').value||'').trim();
@@ -8950,8 +8990,8 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
     lmNotaMarca(nv,valor);
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}else{delete nv.qtd;}
     if(r.embLanc&&+r.embLanc.qtd>0){nv.embNome=r.embLanc.nome;nv.embQtd=+r.embLanc.qtd;}else{delete nv.embNome;delete nv.embQtd;}
-    const ins=r.insumoId&&DB.insumos[r.insumoId];
-    if(ins){nv.insumoId=r.insumoId;if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}if(nv.fornecedor){ins.fornecedor=nv.fornecedor;delete ins.fornecedorCompra;}}else delete nv.insumoId;
+    const ins=r.insumoId&&!grupoSemEstoque(r.grupo)&&DB.insumos[r.insumoId];
+    if(ins){nv.insumoId=r.insumoId;if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}if(nv.fornecedor){ins.fornecedor=nv.fornecedor;delete ins.fornecedorCompra;}}else{if(nv.insumoId)estReverter('lanc',nv.id);delete nv.insumoId;delete nv.chegou;}
     if(nv.fornecedor)ensureFornecedor(nv.fornecedor);
     const _m=meioDoLanc(nv);if(_m)nv.meioId=_m.id;else delete nv.meioId;
     {const ob=(lmObs||'').trim();if(ob)nv.obs=ob;else delete nv.obs;}if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();
@@ -8968,6 +9008,14 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   if(lmGratis())lmTipoNota='compra';
   toast('Nota atualizada · '+n+' item(ns)'+(novos?' · '+novos+' novo(s)':'')+(remov.length?' · '+remov.length+' excluído(s)':'')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+lmSemConvMsg(semConv));}
 /* itens de CMV sem produto vinculado: pode ser decisão gerencial, então avisa no modal do Flow e deixa lançar */
+function lmCustoEmbOk(){const xs=(lancDraft||[]).filter(r=>lmLinhaOk(r)&&r.insumoId&&DB.insumos[r.insumoId]&&lmCustoEmbFora(r,DB.insumos[r.insumoId]));if(!xs.length)return true;
+  const lista=xs.slice(0,8).map(r=>{const ins=DB.insumos[r.insumoId],cf=lmCustoEmbFora(r,ins);return `<li><span>${esc(ins.nome)}: ${fmtN(lmQtdNaUnidade(r,ins),0)} ${cf.u} a ${fmtBRLp(cf.cEmb)}/${cf.u}</span><b>costuma ${fmtBRLp(cf.ref)}</b></li>`;}).join('');
+  uxConfirma({aviso:true,semFundo:true,titulo:'A embalagem parece errada',
+    texto:`Com a embalagem lembrada, o custo ficou muito abaixo do normal e o estoque recebe bem mais do que a nota. Se a nota é de unidades avulsas, volte e escolha na linha.<ul class="ux-conf-lista">${lista}</ul>`,
+    sim:'Lançar assim mesmo',nao:'Voltar e conferir'},
+    ()=>{xs.forEach(r=>{r.embOk=true;});lancarModalSalvar();},
+    ()=>{const el=$('#lm_rows');const k=lancDraft.indexOf(xs[0]);const row=el&&el.children[k];if(row&&row.scrollIntoView)row.scrollIntoView({block:'center',behavior:'smooth'});});
+  return false;}
 function lmSemVinculo(){return (lancDraft||[]).map((r,i)=>({r,i})).filter(({r})=>lmLinhaOk(r)&&r.grupo==='CMV'&&!(r.insumoId&&DB.insumos[r.insumoId]));}
 function lmSemVinculoAviso(){const sv=lmSemVinculo();if(!sv.length)return false;const n=sv.length,um=n===1,max=8,gratis=lmGratis();
   // bonificação/troca: o valor da linha é só referência (na edição vem de vRef) e a nota fica fora do DRE e do caixa
@@ -9009,7 +9057,8 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
       if(lmParcSemData())return;
       if(!lmDatasConferir())return;
       if(!lmPermutaOk())return;   // ano digitado ou lido errado deixava o lançamento fora do DRE (572 casos em 15 clientes)
-      if(lmParcAviso())return;}
+      if(lmParcAviso())return;
+      if(!lmCustoEmbOk())return;}
     if(lmSemVinculoAviso())return;}
   if(lmEdit)return lancarModalSalvarEdicao();
   if(!lmGratis())lmNotaAutoCond(true); // condição padrão do fornecedor, se a nota ficou sem parcelas
@@ -9026,7 +9075,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
     if(obsNota)nv.obs=obsNota;if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}
     if(r.embLanc&&+r.embLanc.qtd>0){nv.embNome=r.embLanc.nome;nv.embQtd=+r.embLanc.qtd;}
-    const ins=r.insumoId&&DB.insumos[r.insumoId];
+    const ins=r.insumoId&&!grupoSemEstoque(r.grupo)&&DB.insumos[r.insumoId];
     if(ins){nv.insumoId=r.insumoId;
       // atualiza o custo real pago: preço, qtd e unidade sempre juntos (trio coerente = custo/unidade correto)
       if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}
@@ -14291,6 +14340,16 @@ function estMovDel(id){const arr=estMovs();const i=arr.findIndex(m=>m.id===id);i
 let estMovDraft=null, estMovBulkQ='';
 const EST_MOV_TIPOS=[['saida','− Saída'],['entrada','+ Entrada'],['perda','Perda'],['ajuste','± Ajuste']];
 function estMovArmDef(tipo,ins){const cfg=estCfg();return tipo==='entrada'?estArmEntradaDe(ins):tipo==='ajuste'?EST_ARM_PRINCIPAL:cfg.armVendas;}
+/* #363: saída/ajuste num armazém não mexe no saldo dos outros. No cliente piloto o açúcar ficou 10 dias parado no Bar e na Cozinha
+   porque toda saída era lançada no Estoque principal com o setor só na observação. Aviso na linha e confirmação quando a obs cita outro armazém. */
+function estOutrosArm(ins,arm){if(!ins||!estMultiArm())return [];const por=estPor(ins);const a=arm||EST_ARM_PRINCIPAL;
+  return estArmazens().filter(x=>x.id!==a&&Math.abs(+por[x.id]||0)>0.0005).map(x=>({id:x.id,nome:x.nome,v:+por[x.id]||0}));}
+function estMovOutrosHTML(ins,d){if(!d||d.tipo==='entrada')return '';const o=estOutrosArm(ins,d.arm);if(!o.length)return '';const u=uSym(ins.uni);
+  const verbo=d.tipo==='ajuste'?'Este ajuste só muda':'Esta saída só baixa';
+  return `<div class="em-outros" style="grid-column:1/-1;margin:-1px 0 2px;font-size:11.5px;line-height:1.35;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:5px 8px">⚠ Também tem ${o.map(x=>`<b>${estQ(x.v,u)}</b> em ${esc(x.nome)}`).join(' · ')}. ${verbo} <b>${esc(estArmNome(d.arm||EST_ARM_PRINCIPAL))}</b>.${o.filter(x=>setorPermitido(x.id)).slice(0,3).map(x=>` <a class="gp-link" style="font-size:11.5px" onclick="estMovUsarArm('${x.id}')">Usar ${esc(x.nome)}</a>`).join('')}</div>`;}
+function estMovUsarArm(id){if(!estMovDraft)return;estMovLer();estMovDraft.arm=id;estMovDraft.armManual=true;const a=$('#em_arm');if(a)a.value=id;estMovLinhas();}
+function estArmNaObs(obs,arm){if(!obs||!estMultiArm())return null;const t=' '+lmNorm(obs)+' ';const a=arm||EST_ARM_PRINCIPAL;
+  return estArmazens().find(x=>x.id!==a&&x.id!==EST_ARM_PRINCIPAL&&lmNorm(x.nome).length>=3&&t.includes(' '+lmNorm(x.nome)+' '))||null;}
 function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiArm();
   if(manter&&estMovDraft){estMovLer();estMovDraft.tipo=tipo;if(!estMovDraft.armManual)estMovDraft.arm='';estMovDraft.motivo='';}
   else{estMovDraft={tipo,data:hojeISO(),arm:'',armManual:false,obs:'',motivo:'',itens:[]};estMovBulkQ='';}
@@ -14325,13 +14384,15 @@ function estMovCols(tipo){const m=ehMobile();return tipo==='entrada'&&podeVerVal
 function estMovLer(){const d=estMovDraft;if(!d)return;const box=$('#em_linhas');
   if(box)d.itens=[...box.querySelectorAll('.em-row')].map(r=>{const c=r.querySelector('.em-c');return {insumoId:r.dataset.id||'',nome:r.querySelector('.em-n').value,q:r.querySelector('.em-q').value,custo:c?parseNumBR(c.value):(+r.dataset.custo||0)};});
   const dt=$('#em_data');if(dt)d.data=dt.value||hojeISO();const ob=$('#em_obs');if(ob)d.obs=ob.value;const mo=$('#em_motivo');if(mo)d.motivo=mo.value;const ar=$('#em_arm');if(ar)d.arm=ar.value;}
+function estMovPesoQTxt(ins,q,tipo){const t=ins&&q!==''&&q!=null?prepUnPesoTxt(ins,parseFloat(q)||0):'';return t?(tipo==='ajuste'?' · novo saldo':' · qtd')+t:'';}
+function estMovPesoQ(i){const x=estMovDraft&&estMovDraft.itens[i];const el=document.getElementById('em_pq_'+i);if(x&&el)el.innerHTML=estMovPesoQTxt(DB.insumos[x.insumoId],x.q,estMovDraft.tipo);}
 function estMovLinhas(foco){const box=$('#em_linhas');if(!box)return;const d=estMovDraft;const ent=d.tipo==='entrada';
   box.innerHTML=d.itens.map((x,i)=>{const ins=DB.insumos[x.insumoId];const u=ins?uSym(ins.uni):'';const s=ins?(estMultiArm()?estSaldoArm(ins,d.arm):(+ins.estoqueAtual||0)):null;
     return `<div class="em-row" data-id="${x.insumoId||''}" data-custo="${+x.custo||0}" style="display:grid;grid-template-columns:${estMovCols(d.tipo)};gap:6px;align-items:center;margin-bottom:6px">
       <div style="min-width:0"><input class="input em-n" autocomplete="off" value="${ins?esc(ins.nome):esc(x.nome||'')}" placeholder="Produto…" style="padding:7px 10px;font-size:13px" oninput="estSugAbrir(this,estMovDraft.tipo==='entrada',id=>estMovProd(${i},'',false,id));estMovProd(${i},this.value)" onclick="estSugAbrir(this,estMovDraft.tipo==='entrada',id=>estMovProd(${i},'',false,id))" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" onchange="estMovProd(${i},this.value,true)"></div>
-      <input class="input em-q" type="number" step="0.001" min="0" inputmode="decimal" value="${x.q||''}" placeholder="${u||'qtd'}" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].q=this.value;estMovResumo()" onkeydown="if(event.key==='Enter'){estMovLer();estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas(true);}">
+      <input class="input em-q" type="number" step="0.001" min="0" inputmode="decimal" value="${x.q||''}" placeholder="${u||'qtd'}" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].q=this.value;estMovPesoQ(${i});estMovResumo()" onkeydown="if(event.key==='Enter'){estMovLer();estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas(true);}">
       ${ent&&podeVerValores()?`<input class="input em-c" inputmode="decimal" value="${ins?fmtUnitInput(+x.custo||0):''}" placeholder="R$" title="Custo por ${u||'unidade'} (recalcula o custo médio)" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].custo=parseNumBR(this.value);estMovResumo()">`:''}
-      <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>`:''}</div>`;}).join('');
+      <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${prepUnPesoTxt(ins,s)}${prepUnEqTxt(ins)?' · '+prepUnEqTxt(ins):''}<span id="em_pq_${i}">${estMovPesoQTxt(ins,x.q,d.tipo)}</span>${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>${estMovOutrosHTML(ins,d)}`:''}</div>`;}).join('');
   estMovResumo();
   if(foco){const els=box.querySelectorAll('.em-n');const el=els[els.length-1];if(el&&!el.value&&!ehMobile())el.focus();}}
 function estMovProd(i,v,final,id){if(!estMovDraft)return;estMovLer();const ins=id?DB.insumos[id]:estProdPorNome(v,estMovDraft.tipo==='entrada',final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estMovDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
@@ -14367,6 +14428,10 @@ function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal(
   const semProd=d.itens.filter(x=>!x.insumoId&&(x.nome||'').trim()).length;if(semProd&&!confirm(semProd+' linha(s) com produto que não está na lista serão ignoradas. Continuar?'))return;
   const arm=d.arm||'';let n=0,igual=0;
   if(!setorPermitido(arm||EST_ARM_PRINCIPAL))return toast('Você só pode movimentar '+armazensPermitidos().map(a=>a.nome).join(', '));
+  if(tipo!=='entrada'){const aObs=estArmNaObs(d.obs,arm);
+    if(aObs&&!d.obsArmOk){const onde=esc(estArmNome(arm||EST_ARM_PRINCIPAL)),qual=esc(aObs.nome);
+      return uxConfirma({aviso:true,titulo:'Armazém diferente da observação',texto:`A observação fala em <b>${qual}</b>, mas ${tipo==='ajuste'?'o ajuste vai para':(tipo==='perda'?'a perda sai de':'a saída sai de')} <b>${onde}</b>. O saldo de ${qual} não muda.`,sim:'Registrar assim mesmo',nao:'Voltar e trocar'},
+        ()=>{if(estMovDraft){estMovDraft.obsArmOk=true;estMovSalvar();}});}}
   itens.forEach(x=>{const ins=DB.insumos[x.insumoId];const q=parseFloat(x.q);let m=null;
     if(tipo==='ajuste'){const atual=estMultiArm()?estSaldoArm(ins,arm||EST_ARM_PRINCIPAL):(+ins.estoqueAtual||0);const delta=estR(q-atual,3);if(!delta){igual++;return;}m=estMov('ajuste',ins.id,0,{delta,arm,origem:'manual',data:d.data,motivo:'Ajuste manual',obs:d.obs});}
     else m=estMov(tipo,ins.id,q,{custo:tipo==='entrada'?(+x.custo||0):0,arm,origem:'manual',data:d.data,motivo:d.motivo||'',obs:d.obs});
@@ -14514,7 +14579,7 @@ function estContItensTxt(c){const NC=Array.isArray(c.naoContados)?c.naoContados:
   return `${nC} contado${nC===1?'':'s'}<div class="gp-mini">${[nZ?nZ+' zerado'+(nZ===1?'':'s'):'',nM?nM+' fora (mantido'+(nM===1?'':'s')+')':''].filter(Boolean).join(' · ')}</div>`;}
 function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não permite lançar contagem');
   const permitidos=armazensPermitidos();if(!permitidos.length)return toast('Você não tem setor vinculado. Peça ao administrador.');
-  if(!estContDraft||estContDraft.filtro!==estContFiltro)estContDraft={filtro:estContFiltro,data:hojeISO(),arm:(estContDraft&&estContDraft.arm)||permitidos[0].id,vals:{},obs:''};
+  if(!estContDraft||estContDraft.filtro!==estContFiltro)estContDraft={filtro:estContFiltro,data:hojeISO(),arm:(estContDraft&&estContDraft.arm)||permitidos[0].id,vals:{},obs:'',fora:!!(estContDraft&&estContDraft.fora)};
   if(!permitidos.some(a=>a.id===estContDraft.arm)){estContDraft.arm=permitidos[0].id;estContDraft.vals={};}
   const multi=estMultiArm();const arm=estArmValido(estContDraft.arm);const mob=ehMobile();let lastCat=null,rows='';
   const itemsSetor=estContItensDe(arm);const catsCont=[...new Set(itemsSetor.map(x=>x.cat||'Sem categoria'))].sort((a,b)=>a.localeCompare(b,'pt'));if(estContCat&&!catsCont.includes(estContCat))estContCat='';
@@ -14534,6 +14599,7 @@ function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não pe
       <input type="date" class="input" style="max-width:150px" value="${estContDraft.data}" onchange="estContDraft.data=this.value">
       ${multi?`<select class="input" id="ec_arm" style="max-width:190px" onchange="estContDraft.arm=this.value;estContDraft.vals={};estContagemNova()">${permitidos.map(a=>`<option value="${esc(a.id)}" ${a.id===arm?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`:''}
       <div class="pill-filter" style="margin:0">${[['cmv','Só CMV'],['todos','Todos']].map(([k,l])=>`<button class="${estContFiltro===k?'on':''}" onclick="estContFiltro='${k}';estContagemNova()">${l}</button>`).join('')}</div>
+      ${multi&&(estContForaN(arm)||estContDraft.fora)?`<div class="pill-filter" id="ec_fora" style="margin:0" title="Produtos que este armazém não lista (ficam em outro setor) e que podem não ter saldo aqui">${[[false,'Deste armazém'],[true,'Incluir outros (+'+estContForaN(arm)+')']].map(([k,l])=>`<button class="${!!estContDraft.fora===k?'on':''}" onclick="estContDraft.fora=${k};estContagemNova()">${l}</button>`).join('')}</div>`:''}
       <input class="input" id="ec_q" value="${esc(estContQ)}" placeholder="🔎 Buscar (ex.: costela)" style="max-width:210px" oninput="estContQ=this.value;estContFiltrar()">${mselHTML('ecCatDd',{rot:'Categoria',todos:'Todas',sel:estContCat||'',ops:catsCont.map(c=>({k:c,n:itemsSetor.filter(x=>(x.cat||'Sem categoria')===c).length})),nTodos:itemsSetor.length,cb:'ecCatSet',buscaPh:'Buscar categoria…'})}
       <span style="font-size:12px;color:var(--soft)"><span id="ec_n">${items.length} itens</span>${contados?' · <b>'+contados+'</b> contado(s) no total':''} · deixe em branco o que não contou (fica como está)</span></div>
     ${mob?'':`<div style="display:grid;grid-template-columns:${V?'1fr 110px 130px 120px 130px':'1fr 110px 130px 120px'};gap:8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;padding:0 0 4px"><span>Produto</span><span style="text-align:right">Livro</span><span style="text-align:right">Contado</span><span style="text-align:right">Diferença</span>${V?'<span style="text-align:right">Custo médio</span>':''}</div>`}
@@ -14542,12 +14608,14 @@ function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não pe
     <div class="field" style="margin-top:10px"><label>Observação</label><input class="input" value="${esc(estContDraft.obs)}" placeholder="Ex.: contagem de segunda, antes da abertura" oninput="estContDraft.obs=this.value"></div>
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Continuar depois</button><button class="btn btn-primary" onclick="estContagemSalvar()">Salvar contagem e acertar o estoque</button></div>`,true,true);estContFiltrar();}
 /* itens que a contagem mostra: filtro Só CMV/Todos + produtos do setor contado (categoria e busca só filtram a tela) */
-function estContItensDe(arm){return estoqueItens().filter(x=>(estContFiltro!=='cmv'||ehInsumoCMV(x.ins))&&prodNoSetor(x.ins,arm));}
+/* #298: "Incluir outros" (estContDraft.fora) mostra também o que o setor não lista, mesmo sem saldo ali; desligado, nada muda */
+function estContItensDe(arm){const fora=!!(estContDraft&&estContDraft.fora);return estoqueItens().filter(x=>(estContFiltro!=='cmv'||ehInsumoCMV(x.ins))&&(fora||prodNoSetor(x.ins,arm)));}
+function estContForaN(arm){return estoqueItens().filter(x=>(estContFiltro!=='cmv'||ehInsumoCMV(x.ins))&&!prodNoSetor(x.ins,arm)).length;}
 /* categoria da contagem: a mesma chave na ordem, nos cabeçalhos da tela e no aviso */
 function estContCatDe(x){return x.cat||'Sem categoria';}
 function estContOrdena(items){return items.slice().sort((a,b)=>estContCatDe(a).localeCompare(estContCatDe(b),'pt')||a.nome.localeCompare(b.nome,'pt'));}
 /* quantidade na contagem salva e no aviso: preparado com porção em porções, o resto na unidade (já escapado) */
-function estContQtd(ins,q){return estEhPorc(ins)?estQP(ins,q,true):esc(estQ(q,uSym(ins.uni)));}
+function estContQtd(ins,q){return estEhPorc(ins)?estQP(ins,q,true):esc(estQ(q,uSym(ins.uni)))+prepUnPesoTxt(ins,q);}
 /* em branco com saldo de livro diferente de 0, na ordem da tela (livro 0 em branco não é "não contado") */
 function estContFaltam(){const d=estContDraft;if(!d)return [];const arm=estArmValido(d.arm);
   return estContOrdena(estContItensDe(arm).filter(x=>{const v=d.vals[x.ins.id];return (v==null||v==='')&&Math.abs(estContLivro(x.ins))>0.0005;}));}
@@ -14593,7 +14661,7 @@ function estContIrPara(id){const r=document.querySelector('#ec_rows [data-id="'+
     const dd=document.getElementById('ecCatDd');if(dd&&MSEL.ecCatDd)dd.outerHTML=mselHTML('ecCatDd',Object.assign({},MSEL.ecCatDd,{sel:''}));estContFiltrar();}
   const inp=r.querySelector('input');if(r.scrollIntoView)r.scrollIntoView({block:'center'});if(inp)inp.focus({preventScroll:true});}
 function estContLivro(ins){return estMultiArm()?estSaldoArm(ins,estArmValido((estContDraft||{}).arm)):(+ins.estoqueAtual||0);}
-function estContDifTxt(ins,v){if(v==null||v==='')return '<span style="color:var(--soft)">—</span>';const d=estR((+v||0)-estContLivro(ins),3);if(!d)return '<span style="color:var(--green)">confere</span>';const val=d*estCustoAtual(ins);return `<span style="color:${d<0?'var(--red)':'var(--amber)'};font-weight:600">${d>0?'+':''}${estEhPorc(ins)?estQP(ins,d,true):estQ(d,uSym(ins.uni))}</span>${podeVerValores()?`<div style="font-size:11px;color:var(--soft)">${fmtBRL(val)}</div>`:''}`;}
+function estContDifTxt(ins,v){if(v==null||v==='')return '<span style="color:var(--soft)">—</span>';const d=estR((+v||0)-estContLivro(ins),3);if(!d)return '<span style="color:var(--green)">confere</span>';const val=d*estCustoAtual(ins);return `<span style="color:${d<0?'var(--red)':'var(--amber)'};font-weight:600">${d>0?'+':''}${estEhPorc(ins)?estQP(ins,d,true):estQ(d,uSym(ins.uni))}</span>${prepUnPesoTxt(ins,d)}${podeVerValores()?`<div style="font-size:11px;color:var(--soft)">${fmtBRL(val)}</div>`:''}`;}
 /* total contado em R$ (quantidade contada × custo). Contagem salva a partir de 04/12/2026 guarda o valor do dia (totalCont);
    a mais antiga não guardou o custo, então o total sai estimado pelo custo atual e aparece com "~" */
 function estContTotalCont(c){if(c.totalCont!=null)return {v:+c.totalCont||0,est:false};
@@ -15609,6 +15677,10 @@ async function cloudPollUma(){try{if(!CLOUD||!sb||!ORG||ADMIN_MODE||CLOUD_CONFLI
     const novas=notifMinhas().filter(n=>!notifLida(n)).length;if(novas>antes){const n=notifMinhas()[0];toast('🔔 '+n.titulo,5000);}
     telaDepoisDaNuvem();}catch(e){}}
 let CLOUD_TS=null, SAVE_STATE='idle', SAVE_RETRY=0, CLOUD_CONFLICT=false, CLOUD_BASE=null, _mergeHouve=false;
+/* Gravação em voo (hotfix 14/12/2026). _DB_VER conta as mudanças (cada save() → pushCloud); _CLOUD_VOO impede dois
+   cloudFlush ao mesmo tempo (o segundo vira _CLOUD_DE_NOVO e o primeiro grava de novo ao voltar); _CLOUD_TALVEZ guarda
+   o que foi enviado numa gravação que caiu por erro de rede: ela pode ter chegado ao servidor. */
+let _DB_VER=0, _CLOUD_VOO=false, _CLOUD_DE_NOVO=false, _CLOUD_TALVEZ=null;
 let IS_SUPER=false, MY_UID=null, MY_LIMITE=5, CONSULTORES=[], adminConsFiltro='';
 let DONO_MODE=false, DONO_UNIDADES=[], DONO_EMAIL='', DONO_UID=null; // cliente que administra várias unidades (usa organizacoes.consultor_id, sem ser consultor)
 function emptyDB(){return {insumos:{},fichas:{},fin:{regime:'simples',aliquota:6,impostoFixo:75,comissaoIfood:27,canais:[{id:'ifood',nome:'iFood',taxa:27,mix:0}],taxaCartao:2.5,custosFixos:[],provisoes:[],funcionarios:[],socios:[],meiosPagamento:[],fornecedores:[],contasBancarias:[],contasPagar:[],contasReceber:[]},fat:{lancado:0,mixIfood:0},cmvAlvo:30,equipe:[],conta:{restaurante:'',nome:'',email:'',telefone:'',cpf:'',nascimento:''},buffet:{precoVendaKg:'',cubas:[]},cmvRegistros:[]};}
@@ -15673,6 +15745,7 @@ function setSaveStatus(state){
   el.innerHTML='<span style="font-size:13px">'+m[0]+'</span> '+m[1];
 }
 function pushCloud(){
+  _DB_VER++;
   if(!CLOUD||!sb||!ORG)return;
   // backup local IMEDIATO: sobrevive a reload mesmo se a nuvem falhar
   bkpGravar();
@@ -15683,6 +15756,17 @@ function pushCloud(){
 /* ===== Mesclagem 3-way (multiusuário: combina edições em vez de sobrescrever) ===== */
 function _cloneDB(o){try{return JSON.parse(JSON.stringify(o));}catch(e){return o;}}
 function _eq(a,b){return JSON.stringify(a)===JSON.stringify(b);}
+/* Igualdade que ignora a ordem das chaves e as chaves com undefined: o jsonb do Postgres devolve os objetos com as
+   chaves reordenadas, e aí _eq dá "diferente" para o mesmo dado. Usada no salvamento para reconhecer a própria gravação. */
+function _igualDado(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+  const aa=Array.isArray(a);if(aa!==Array.isArray(b))return false;
+  if(aa){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!_igualDado(a[i],b[i]))return false;return true;}
+  const ka=Object.keys(a).filter(k=>a[k]!==undefined),kb=Object.keys(b).filter(k=>b[k]!==undefined);
+  if(ka.length!==kb.length)return false;
+  for(const k of ka){if(!Object.prototype.hasOwnProperty.call(b,k)||!_igualDado(a[k],b[k]))return false;}
+  return true;}
 function _isRec(v){return v&&typeof v==='object'&&!Array.isArray(v)&&('id' in v);}
 function _isIdMap(o){if(!o||typeof o!=='object'||Array.isArray(o))return false;const v=Object.values(o);return v.length>0&&v.every(_isRec);}
 function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/só-dele preservados; ambos-mudaram o mesmo registro → campo a campo, #278)
@@ -15769,19 +15853,26 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
   if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
-    let q=sb.from('organizacoes').update({dados:DB,kpis:kpisResumo()}).eq('id',ORG.id);
+    // envia uma CÓPIA: o DB continua mudando enquanto a gravação está em voo, e a base nova tem de ser o que foi de fato
+    // para a nuvem, não o DB de quando a resposta voltar (senão as mudanças do meio passam por "já salvas" e se perdem)
+    const enviado=_cloneDB(DB);
+    let q=sb.from('organizacoes').update({dados:enviado,kpis:kpisResumo()}).eq('id',ORG.id);
     if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
     const t0=performance.now();
-    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){_CLOUD_TALVEZ=enviado;salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
     const {data,error,status}=res;
     if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=_cloneDB(DB);salvarFalhaEnviar();return 'saved';}
+    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;_CLOUD_TALVEZ=null;salvarFalhaEnviar();return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
     const t1=performance.now();
     let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
     if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
-    if(_eq(theirs,DB)){CLOUD_BASE=_cloneDB(DB);return 'saved';}     // já é igual ao nosso
+    if(_igualDado(theirs,DB)){CLOUD_BASE=theirs;_CLOUD_TALVEZ=null;return 'saved';}   // já é igual ao nosso
+    // a gravação que caiu por erro de rede tinha chegado: a nuvem é exatamente o que eu mandei. Não é mudança de outra
+    // pessoa; mesclar com a base antiga somaria a minha diferença de saldo de novo. Ajusta a base e regrava o DB.
+    if(_CLOUD_TALVEZ&&_igualDado(theirs,_CLOUD_TALVEZ)){CLOUD_BASE=_CLOUD_TALVEZ;_CLOUD_TALVEZ=null;continue;}
+    _CLOUD_TALVEZ=null;
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
     CLOUD_BASE=_cloneDB(theirs);                                     // a nova base é a versão do servidor (CLOUD_TS já é a dela): se outra gravação entrar no meio, a próxima mescla parte daqui
     if(typeof normData==='function')normData();
@@ -15792,14 +15883,24 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
 }
 async function cloudFlush(){
   if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT)return;
-  setSaveStatus('saving');_mergeHouve=false;
+  if(_CLOUD_VOO){_CLOUD_DE_NOVO=true;return;}   // já há uma gravação em voo: ela grava de novo quando voltar
+  _CLOUD_VOO=true;let houveMerge=false;
   try{
-    const r=await cloudCommit();
-    if(r==='saved'){SAVE_RETRY=0;bkpLimpar();setSaveStatus('saved');
-      if(_mergeHouve){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
-    if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
-    CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito(); // fallback raro
+    for(let volta=0;volta<5;volta++){
+      _CLOUD_DE_NOVO=false;const ver=_DB_VER;
+      setSaveStatus('saving');_mergeHouve=false;
+      const r=await cloudCommit();
+      houveMerge=houveMerge||_mergeHouve;
+      if(r==='saved'){SAVE_RETRY=0;
+        if(_CLOUD_DE_NOVO||_DB_VER!==ver)continue;               // mudou enquanto gravava: manda o resto
+        bkpLimpar();setSaveStatus('saved');
+        if(houveMerge){toast('Alterações de outra pessoa foram mescladas');if(typeof reRenderVista==='function')reRenderVista();}return;}
+      if(r==='error'){setSaveStatus('error');scheduleRetry();return;}
+      CLOUD_CONFLICT=true;setSaveStatus('conflict');avisarConflito();return; // fallback raro
+    }
+    setSaveStatus('pending');clearTimeout(window._cloudT);window._cloudT=setTimeout(cloudFlush,800); // mudanças sem parar: segue no próximo giro
   }catch(e){salvarFalhaReg('excecao',e,0,0);setSaveStatus('error');scheduleRetry();}
+  finally{_CLOUD_VOO=false;}
 }
 function scheduleRetry(){
   SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
@@ -16200,7 +16301,7 @@ function datasAnoCorrigir(){if(!podeFinNota())return toast('Sem permissão para 
   save();closeModal();viewFinanceiro();toast(n+' lançamento'+(n===1?' corrigido':'s corrigidos')+' para '+anoN,5000);}
 /* versão nova publicada: avisa quem ficou com a aba aberta (12/11: aba antiga quase estragou as fichas de dose).
    SÓ em atualização maior: VER_MAIOR sobe junto com o arquivo versao.json do site. Ajuste pequeno não mexe em nenhum dos dois e ninguém é avisado. */
-const VER_MAIOR='2026-12-07';
+const VER_MAIOR='2026-12-14';
 let VER_ETAG=null;
 async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname)))return;
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}

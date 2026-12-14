@@ -1,6 +1,8 @@
-# Roda os smokes do preview (tools/smoke) em todo PR para a main (#65).
-# Sem banco e sem segredo: tudo roda contra o _site/ montado pelo tools/preview_build.py.
-# Falhou um smoke = check vermelho no PR. A saída de cada smoke fica no artefato "smokes-logs".
+# Roda os smokes do preview (tools/smoke) em todo PR para a main (#65) e também a cada push na main.
+# Sem banco e sem segredo: tudo roda contra o _site/ montado pelo tools/preview_build.py (nunca contra uma URL do
+# Cloudflare Pages), então o alvo na main é o mesmo do PR: o build local do próprio commit.
+# Falhou um smoke = check vermelho no PR (informativo, não bloqueia o merge). Na main, vermelho abre/atualiza uma
+# issue "main vermelha: smokes" (job main-issue) e verde fecha. A saída de cada smoke fica no artefato "smokes-logs".
 name: Smokes do preview
 
 on:
@@ -11,6 +13,12 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+  # Pós-merge: a suíte completa roda na main para a vermelha não passar dias sem ninguém ver.
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +26,8 @@ permissions:
 
 concurrency:
   group: smokes-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Só PR cancela a rodada anterior do mesmo PR; push na main nunca é cancelado por outra rodada.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # A suíte é dividida em 4 partes, cada uma numa máquina do GitHub ao mesmo tempo (~22 min -> ~7 min).
@@ -62,7 +71,10 @@ jobs:
           # 2 smokes ao mesmo tempo: cada um sobe o seu servidor numa porta livre (listen(0)) e a máquina do
           # GitHub tem 4 núcleos. Na máquina local, sobrecarregada, o padrão continua 1 (CI mais rápido).
           SMOKE_PARALELO: "2"
-        run: node tools/smoke/rodar.mjs --parte=${{ matrix.parte }}/4
+        run: |
+          set -o pipefail
+          mkdir -p tools/smoke/logs
+          node tools/smoke/rodar.mjs --parte=${{ matrix.parte }}/4 | tee tools/smoke/logs/_resumo.txt
 
       - name: Guardar saída e prints
         if: always()
@@ -86,3 +98,56 @@ jobs:
         run: |
           echo "resultado das partes: ${{ needs.partes.result }}"
           test "${{ needs.partes.result }}" = "success"
+
+  # Só na main: mantém UMA issue aberta enquanto a main estiver vermelha (idempotente).
+  # Vermelho: comenta na issue aberta com o título abaixo (ou cria, com `bug` e `setor:sistemas`).
+  # Verde: comenta e fecha a issue aberta, se houver. Rodada cancelada ou pulada não faz nada.
+  main-issue:
+    needs: partes
+    if: always() && github.event_name == 'push' && (needs.partes.result == 'success' || needs.partes.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RESULTADO: ${{ needs.partes.result }}
+      TITULO: "main vermelha: smokes"
+    steps:
+      - uses: actions/download-artifact@v4
+        if: needs.partes.result == 'failure'
+        continue-on-error: true
+        with:
+          pattern: smokes-logs-*
+          path: logs-partes
+
+      - name: Abrir, atualizar ou fechar a issue
+        run: |
+          set -euo pipefail
+          RUN="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          COMMIT="${GITHUB_SHA:0:7}"
+          N=$(gh issue list --state open --limit 100 --json number,title \
+            --jq "[.[] | select(.title == env.TITULO)][0].number // empty")
+          if [ "$RESULTADO" = "success" ]; then
+            if [ -n "$N" ]; then
+              gh issue comment "$N" --body "Main verde de novo no commit $COMMIT: $RUN. Fechando."
+              gh issue close "$N"
+            fi
+            exit 0
+          fi
+          # nomes dos smokes que caíram: a linha final "smokes=N falharam=M -> a, b" de cada parte
+          NOMES=$(find logs-partes -name _resumo.txt -exec grep -h '^smokes=' {} + 2>/dev/null \
+            | sed -n 's/.* -> //p' | sort -u | tr '\n' ';' | sed 's/;$//; s/;/; /g' || true)
+          [ -n "$NOMES" ] || NOMES="não identificado (falha antes de rodar os smokes, ou resumo ausente); veja a rodada"
+          CORPO="Smokes vermelhos na main, commit $COMMIT.
+
+          - Rodada: $RUN
+          - Smokes que falharam: $NOMES
+
+          Regra do CLAUDE.md: main vermelha é a primeira tarefa do dia. Esta issue fecha sozinha quando a main voltar a ficar verde."
+          if [ -n "$N" ]; then
+            gh issue comment "$N" --body "$CORPO"
+          else
+            gh issue create --title "$TITULO" --label bug --label "setor:sistemas" --body "$CORPO"
+          fi
