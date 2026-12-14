@@ -107,21 +107,27 @@ test('(c) #361 barra o caso quando o custo médio ainda é o normal (R$ 3,67/kg)
   assert.ok(r.fora, 'avisa na linha e pede confirmação ao lançar');
   assert.equal(Math.round(r.fora.cEmb * 100), 35);
 });
-test('(c) BUG: #361 NÃO barra quando o custo médio já foi contaminado por uma entrada errada anterior', () => {
+test('(c) #361 corrigido: barra mesmo com o custo médio já contaminado (referência = última compra / entradas)', () => {
   // estoque 4 kg a 3,67 + entrada errada de 100 kg a 0,35 (episódio de 05/12) → custo médio ≈ 0,48
   const cmp = (4 * 3.67 + 100 * 0.35) / 104;
   const r = linhaAcucar(+cmp.toFixed(4));
   assert.equal(r.qi, 100);
-  assert.equal(r.fora, null, 'a referência é o custo médio atual; abaixo de R$ 1,167/kg a trava não dispara para esta nota');
-  // limiar exato: dispara só com custo médio entre total/qtd÷3 = 1,1667 e 3×0,35×... (cEmb < ref/3 e ref/3 ≤ 3,50 ≤ 3×ref)
-  assert.equal(linhaAcucar(1.16).fora, null);
-  assert.ok(linhaAcucar(1.17).fora);
+  assert.ok(r.fora, 'o preço da última compra (R$ 36,70 o fardo de 10 kg = 3,67/kg) ainda acusa');
+  assert.equal(Math.round(r.fora.ref * 100), 367);
 });
-test('(c) BUG: o importador de XML/PDF (nfeAplicar) dá a entrada multiplicada sem passar pela trava do #361', () => {
+test('(c) #361 corrigido: o importador de XML/PDF (nfeAplicar) passa pela mesma trava', () => {
   const src = a.avaliar('nfeAplicar.toString()');
-  assert.match(src, /lmQtdNaUnidade\(/, 'usa a embalagem lembrada para converter');
-  assert.doesNotMatch(src, /lmCustoEmbFora|lmCustoEmbOk/, 'e não consulta a trava');
-  assert.match(a.avaliar('lancarModalSalvar.toString()'), /lmCustoEmbOk\(\)/, 'a janela de lançamento (nova e edição) consulta');
+  assert.match(src, /custoEmbSuspeito\(/, 'o importador consulta a trava');
+  assert.match(a.avaliar('lmCustoEmbFora.toString()'), /custoEmbSuspeito\(/, 'e a janela de lançamento usa a mesma regra');
+  // a regra pura: 10 un a R$ 3,50 que viram 100 kg
+  const cf = J(`(function(){const i=DB.insumos.__ac;i.cmp=0.48;return custoEmbSuspeito(i,10,100,35);})()`);
+  assert.ok(cf && cf.cEmb < 0.36);
+  assert.equal(J(`custoEmbSuspeito(DB.insumos.__ac,10,10,35)`), null, 'sem a embalagem multiplicar, não acusa');
+});
+test('(c) referência: mediana das últimas entradas do livro entra quando custo médio e preço estão errados', () => {
+  a.avaliar(`(function(){const i=DB.insumos.__ac;i.cmp=0.48;i.preco=3.5;i.qtd=10;
+    DB.estoqueMov=(DB.estoqueMov||[]).filter(m=>m.insumoId!=='__ac').concat([3.6,3.7,3.65].map((c,k)=>({id:'e'+k,insumoId:'__ac',tipo:'entrada',custo:c,q:5})));})()`);
+  assert.ok(J(`custoEmbSuspeito(DB.insumos.__ac,10,100,35)`), 'mediana 3,65 acusa');
 });
 
 // =====================================================================================================================
