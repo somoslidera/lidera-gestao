@@ -166,7 +166,13 @@ function ddMais(inner,label){return `<div class="dd"><button class="btn btn-ghos
 function ddToggle(btn){const dd=btn.closest('.dd');const aberto=dd.classList.contains('open');document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));if(!aberto){dd.classList.add('open');setTimeout(()=>document.addEventListener('click',ddFora),0);}}
 function ddFora(e){if(!e.target.closest('.dd')){ddFechar();}}
 /* Dica (i) (#269): abre no mouse (hover), no toque/clique (fica aberta) e no teclado (Enter; Esc fecha). Texto sempre por esc(). */
-let DICA_AB=null,DICA_TM=0;
+let DICA_AB=null,DICA_TM=0,DICA_VOLTA=null;
+/* Dica de gráfico (#376): o mesmo balão numa barra ou num marco (SVG ou div), no lugar do title= nativo (que demora e não aparece no toque).
+   dicaAlvo(texto,titulo) devolve os atributos: mouse abre ao passar, toque/clique prende, o foco pelo teclado abre (Enter prende, Esc fecha). */
+function dicaAlvo(texto,titulo){titulo=titulo||'';return `data-dica-alvo data-dica="${esc(texto)}" data-dica-t="${esc(titulo)}" tabindex="0" role="button" aria-label="${esc(titulo?titulo+': '+texto:texto)}" aria-expanded="false" onclick="dicaClick(this)" onpointerenter="dicaHover(this,event)" onpointerleave="dicaSai(event)" onfocus="dicaFoco(this)" onblur="dicaDesfoca(this)" onkeydown="dicaTeclaAlvo(this,event)"`;}
+function dicaFoco(b){if(DICA_VOLTA===b||(DICA_AB&&DICA_AB.b===b))return;let kb=true;try{kb=b.matches(':focus-visible');}catch(e){}if(kb)dicaAbrir(b,false);}
+function dicaDesfoca(b){if(DICA_AB&&DICA_AB.b===b&&!DICA_AB.fixo&&!b.matches(':hover'))dicaFechar();}
+function dicaTeclaAlvo(b,e){if(e.key==='Enter'||e.key===' '){e.preventDefault();dicaClick(b);}}
 function dicaHTML(texto,o){o=o||{};const t=o.titulo||'';return `<button type="button" class="dica-bt no-print" aria-label="${esc(t?'O que é: '+t:'Explicação')}" aria-expanded="false" data-dica="${esc(texto)}" data-dica-t="${esc(t)}" onclick="dicaClick(this)" onpointerenter="dicaHover(this,event)" onpointerleave="dicaSai(event)">i</button>`;}
 function dicaBal(){let b=document.getElementById('dicaBal');if(!b){b=document.createElement('div');b.id='dicaBal';b.className='dica-bal';b.setAttribute('role','tooltip');b.hidden=true;b.innerHTML='<b class="dica-t"></b><span class="dica-x"></span><button type="button" class="dica-fx" onclick="dicaFechar(true)">Fechar</button>';b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')clearTimeout(DICA_TM);});b.addEventListener('pointerleave',dicaSai);document.body.appendChild(b);}return b;}
 function dicaHover(b,e){if(e.pointerType!=='mouse')return;clearTimeout(DICA_TM);if(DICA_AB&&DICA_AB.b===b)return;if(DICA_AB&&DICA_AB.fixo)return;dicaAbrir(b,false);}
@@ -181,8 +187,8 @@ function dicaAbrir(b,fixo){dicaFechar();const bal=dicaBal(),txt=b.dataset.dica||
   document.addEventListener('pointerdown',dicaFora,true);document.addEventListener('keydown',dicaTecla,true);window.addEventListener('scroll',dicaRola,true);window.addEventListener('resize',dicaRola);}
 function dicaFechar(foco){const a=DICA_AB;clearTimeout(DICA_TM);DICA_AB=null;const bal=document.getElementById('dicaBal');if(bal)bal.hidden=true;
   document.removeEventListener('pointerdown',dicaFora,true);document.removeEventListener('keydown',dicaTecla,true);window.removeEventListener('scroll',dicaRola,true);window.removeEventListener('resize',dicaRola);
-  if(a){a.b.setAttribute('aria-expanded','false');a.b.removeAttribute('aria-describedby');if(foco&&document.contains(a.b))a.b.focus();}}
-function dicaFora(e){if(!DICA_AB)return;const t=e.target;if(t.closest&&(t.closest('#dicaBal')||t.closest('.dica-bt')===DICA_AB.b))return;dicaFechar();}
+  if(a){a.b.setAttribute('aria-expanded','false');a.b.removeAttribute('aria-describedby');if(foco&&document.contains(a.b)){DICA_VOLTA=a.b;a.b.focus();DICA_VOLTA=null;}}}
+function dicaFora(e){if(!DICA_AB)return;const t=e.target;if(t.closest&&(t.closest('#dicaBal')||t.closest('[data-dica]')===DICA_AB.b))return;dicaFechar();}
 function dicaTecla(e){if(DICA_AB&&e.key==='Escape'){e.stopPropagation();e.preventDefault();dicaFechar(true);}}
 function dicaRola(e){if(!DICA_AB)return;if(e&&e.target&&e.target.closest&&e.target.closest('#dicaBal'))return;dicaFechar();}
 function ddFechar(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));document.removeEventListener('click',ddFora);if(_topAdiado)topFitAgenda();}
