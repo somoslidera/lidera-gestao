@@ -14309,6 +14309,16 @@ function estMovDel(id){const arr=estMovs();const i=arr.findIndex(m=>m.id===id);i
 let estMovDraft=null, estMovBulkQ='';
 const EST_MOV_TIPOS=[['saida','− Saída'],['entrada','+ Entrada'],['perda','Perda'],['ajuste','± Ajuste']];
 function estMovArmDef(tipo,ins){const cfg=estCfg();return tipo==='entrada'?estArmEntradaDe(ins):tipo==='ajuste'?EST_ARM_PRINCIPAL:cfg.armVendas;}
+/* #363: saída/ajuste num armazém não mexe no saldo dos outros. No cliente piloto o açúcar ficou 10 dias parado no Bar e na Cozinha
+   porque toda saída era lançada no Estoque principal com o setor só na observação. Aviso na linha e confirmação quando a obs cita outro armazém. */
+function estOutrosArm(ins,arm){if(!ins||!estMultiArm())return [];const por=estPor(ins);const a=arm||EST_ARM_PRINCIPAL;
+  return estArmazens().filter(x=>x.id!==a&&Math.abs(+por[x.id]||0)>0.0005).map(x=>({id:x.id,nome:x.nome,v:+por[x.id]||0}));}
+function estMovOutrosHTML(ins,d){if(!d||d.tipo==='entrada')return '';const o=estOutrosArm(ins,d.arm);if(!o.length)return '';const u=uSym(ins.uni);
+  const verbo=d.tipo==='ajuste'?'Este ajuste só muda':'Esta saída só baixa';
+  return `<div class="em-outros" style="grid-column:1/-1;margin:-1px 0 2px;font-size:11.5px;line-height:1.35;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:5px 8px">⚠ Também tem ${o.map(x=>`<b>${estQ(x.v,u)}</b> em ${esc(x.nome)}`).join(' · ')}. ${verbo} <b>${esc(estArmNome(d.arm||EST_ARM_PRINCIPAL))}</b>.${o.filter(x=>setorPermitido(x.id)).slice(0,3).map(x=>` <a class="gp-link" style="font-size:11.5px" onclick="estMovUsarArm('${x.id}')">Usar ${esc(x.nome)}</a>`).join('')}</div>`;}
+function estMovUsarArm(id){if(!estMovDraft)return;estMovLer();estMovDraft.arm=id;estMovDraft.armManual=true;const a=$('#em_arm');if(a)a.value=id;estMovLinhas();}
+function estArmNaObs(obs,arm){if(!obs||!estMultiArm())return null;const t=' '+lmNorm(obs)+' ';const a=arm||EST_ARM_PRINCIPAL;
+  return estArmazens().find(x=>x.id!==a&&x.id!==EST_ARM_PRINCIPAL&&lmNorm(x.nome).length>=3&&t.includes(' '+lmNorm(x.nome)+' '))||null;}
 function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiArm();
   if(manter&&estMovDraft){estMovLer();estMovDraft.tipo=tipo;if(!estMovDraft.armManual)estMovDraft.arm='';estMovDraft.motivo='';}
   else{estMovDraft={tipo,data:hojeISO(),arm:'',armManual:false,obs:'',motivo:'',itens:[]};estMovBulkQ='';}
@@ -14351,7 +14361,7 @@ function estMovLinhas(foco){const box=$('#em_linhas');if(!box)return;const d=est
       <div style="min-width:0"><input class="input em-n" autocomplete="off" value="${ins?esc(ins.nome):esc(x.nome||'')}" placeholder="Produto…" style="padding:7px 10px;font-size:13px" oninput="estSugAbrir(this,estMovDraft.tipo==='entrada',id=>estMovProd(${i},'',false,id));estMovProd(${i},this.value)" onclick="estSugAbrir(this,estMovDraft.tipo==='entrada',id=>estMovProd(${i},'',false,id))" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" onchange="estMovProd(${i},this.value,true)"></div>
       <input class="input em-q" type="number" step="0.001" min="0" inputmode="decimal" value="${x.q||''}" placeholder="${u||'qtd'}" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].q=this.value;estMovPesoQ(${i});estMovResumo()" onkeydown="if(event.key==='Enter'){estMovLer();estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas(true);}">
       ${ent&&podeVerValores()?`<input class="input em-c" inputmode="decimal" value="${ins?fmtUnitInput(+x.custo||0):''}" placeholder="R$" title="Custo por ${u||'unidade'} (recalcula o custo médio)" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].custo=parseNumBR(this.value);estMovResumo()">`:''}
-      <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${prepUnPesoTxt(ins,s)}${prepUnEqTxt(ins)?' · '+prepUnEqTxt(ins):''}<span id="em_pq_${i}">${estMovPesoQTxt(ins,x.q,d.tipo)}</span>${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>`:''}</div>`;}).join('');
+      <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${prepUnPesoTxt(ins,s)}${prepUnEqTxt(ins)?' · '+prepUnEqTxt(ins):''}<span id="em_pq_${i}">${estMovPesoQTxt(ins,x.q,d.tipo)}</span>${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>${estMovOutrosHTML(ins,d)}`:''}</div>`;}).join('');
   estMovResumo();
   if(foco){const els=box.querySelectorAll('.em-n');const el=els[els.length-1];if(el&&!el.value&&!ehMobile())el.focus();}}
 function estMovProd(i,v,final,id){if(!estMovDraft)return;estMovLer();const ins=id?DB.insumos[id]:estProdPorNome(v,estMovDraft.tipo==='entrada',final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estMovDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
@@ -14387,6 +14397,10 @@ function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal(
   const semProd=d.itens.filter(x=>!x.insumoId&&(x.nome||'').trim()).length;if(semProd&&!confirm(semProd+' linha(s) com produto que não está na lista serão ignoradas. Continuar?'))return;
   const arm=d.arm||'';let n=0,igual=0;
   if(!setorPermitido(arm||EST_ARM_PRINCIPAL))return toast('Você só pode movimentar '+armazensPermitidos().map(a=>a.nome).join(', '));
+  if(tipo!=='entrada'){const aObs=estArmNaObs(d.obs,arm);
+    if(aObs&&!d.obsArmOk){const onde=esc(estArmNome(arm||EST_ARM_PRINCIPAL)),qual=esc(aObs.nome);
+      return uxConfirma({aviso:true,titulo:'Armazém diferente da observação',texto:`A observação fala em <b>${qual}</b>, mas ${tipo==='ajuste'?'o ajuste vai para':(tipo==='perda'?'a perda sai de':'a saída sai de')} <b>${onde}</b>. O saldo de ${qual} não muda.`,sim:'Registrar assim mesmo',nao:'Voltar e trocar'},
+        ()=>{if(estMovDraft){estMovDraft.obsArmOk=true;estMovSalvar();}});}}
   itens.forEach(x=>{const ins=DB.insumos[x.insumoId];const q=parseFloat(x.q);let m=null;
     if(tipo==='ajuste'){const atual=estMultiArm()?estSaldoArm(ins,arm||EST_ARM_PRINCIPAL):(+ins.estoqueAtual||0);const delta=estR(q-atual,3);if(!delta){igual++;return;}m=estMov('ajuste',ins.id,0,{delta,arm,origem:'manual',data:d.data,motivo:'Ajuste manual',obs:d.obs});}
     else m=estMov(tipo,ins.id,q,{custo:tipo==='entrada'?(+x.custo||0):0,arm,origem:'manual',data:d.data,motivo:d.motivo||'',obs:d.obs});
