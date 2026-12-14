@@ -219,6 +219,13 @@ def main() -> None:
         falhar("a pasta de saída precisa ficar dentro do repositório e não pode ser a raiz")
     if saida == (RAIZ / "_site").resolve():
         conferir_trava()
+    # O index.html não é commitado (#203): monta a partir do src/ antes de copiar. Grava também o index.html e o
+    # MAPA.md da raiz, para as ferramentas e os smokes que leem o index.html do repo (local, Cloudflare e CI).
+    if (RAIZ / "src" / "index.parts").is_file():
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import montar as _montar
+        if _montar.main([]) != 0:
+            falhar("montar.py não conseguiu montar o index.html a partir do src/")
     if saida.exists():
         shutil.rmtree(saida)
     saida.mkdir(parents=True)
@@ -228,12 +235,6 @@ def main() -> None:
             shutil.copytree(origem, saida / nome)
         elif origem.exists():
             shutil.copy2(origem, saida / nome)
-    # O código mora em src/ (#202): o preview monta a partir dele, não do index.html commitado.
-    # Assim o link do PR mostra o src/ mesmo se alguém esqueceu de rodar o montar.py (o check ida-e-volta acusa).
-    if (RAIZ / "src" / "index.parts").is_file():
-        sys.path.insert(0, str(RAIZ / "tools"))
-        import montar as _montar
-        (saida / "index.html").write_bytes(_montar.montar(RAIZ / "src"))
     montar_index(saida / "index.html")
     if (saida / "pdv" / "index.html").exists():
         montar_pdv(saida / "pdv" / "index.html")

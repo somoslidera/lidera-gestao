@@ -5,7 +5,8 @@ Regras (CLAUDE.md, "Agente sem ninguém olhando"):
 - "Blocked by #N" com #N ainda aberto = bloqueada;
 - issue já citada num PR aberto fica de fora (alguém já está nela);
 - issue em que o agente comentou nos últimos 7 dias fica de fora (não insiste toda noite).
-Ordem: bugs primeiro, depois o texto mais curto (tende a ser a menor).
+Ordem: prioridade (rótulos prio:P0..prio:P3; sem rótulo vai depois do P3), depois bugs, depois o texto mais curto
+(tende a ser a menor).
 Modelo: bug vai com Sonnet; o resto, com Opus.
 
 Comentários só entram no texto do agente quando o autor é do repo (OWNER, MEMBER ou
@@ -54,6 +55,14 @@ def bloqueada(i):
                 if issue(n)["state"] == "open":
                     return f"bloqueada por #{n}"
     return None
+
+
+def prio(i):
+    """0 a 3 pelos rótulos prio:P0..prio:P3; sem rótulo = 4 (vai por último)."""
+    for n in range(4):
+        if f"prio:P{n}" in rotulos(i):
+            return n
+    return 4
 
 
 def citadas_em_prs_abertos():
@@ -120,7 +129,7 @@ def main():
         escolhida = (i, coms)
     else:
         abertas = achatar(gh("api", "--paginate", "--slurp", f"repos/{repo()}/issues?state=open&labels=ready-for-agent&per_page=100"))
-        abertas.sort(key=lambda i: ("bug" not in rotulos(i), len(i.get("body") or "")))
+        abertas.sort(key=lambda i: (prio(i), "bug" not in rotulos(i), len(i.get("body") or "")))
         escolhida = None
         for i in abertas:
             coms = achatar(comentarios(i["number"]))

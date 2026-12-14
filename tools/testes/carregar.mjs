@@ -34,7 +34,8 @@ export const DATA_FIXA = '2026-12-08T15:00:00.000Z';   // meio-dia em Brasília;
 
 export function pastaSrc() {
   if (process.env.FLOW_SRC) return path.resolve(RAIZ, process.env.FLOW_SRC);
-  // Trocar por path.join(RAIZ, 'src') quando o #202 commitar o src/.
+  // Desde o #202 o src/ é o código: lê direto dele. O corte temporário só serve para um checkout antigo.
+  if (fs.existsSync(path.join(RAIZ, 'src', 'index.parts'))) return path.join(RAIZ, 'src');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'flow-src-'));
   execFileSync('python3', [path.join(RAIZ, 'tools', 'cortar.py'), '--saida', tmp], { stdio: ['ignore', 'ignore', 'ignore'] });
   process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* ok */ } });

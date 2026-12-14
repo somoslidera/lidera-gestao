@@ -1,6 +1,7 @@
-# O código mora em src/ (#202, decisão 0001). O index.html commitado tem que ser exatamente o que o src/ monta:
-# edição direta no index.html (ou src/ editado sem montar) fica vermelha. Confere também o MAPA.md (#201).
-# Check rápido, separado dos smokes; sem dependência nova. O id do job continua ida-e-volta.
+# O código mora em src/ (#202) e o index.html não é commitado (#203): ele é montado na publicação.
+# Este check exige que o src/ monte sem erro, que corte e montagem continuem idempotentes, que o MAPA.md
+# commitado esteja em dia e que ninguém commite o index.html da raiz de volta. Rápido, separado dos smokes.
+# O id do job continua ida-e-volta.
 name: Ida e volta do src/
 
 on:
@@ -38,20 +39,22 @@ jobs:
       - name: Testes da lógica de dados e de dinheiro
         run: node --test "tools/testes/*.test.mjs"
 
-      - name: Montar o src/
-        run: python3 tools/montar.py --src src --saida "$RUNNER_TEMP/index.html"
-
-      - name: index.html commitado = src/ montado
+      - name: index.html da raiz fora do repo
         run: |
-          sha256sum index.html "$RUNNER_TEMP/index.html"
-          if ! cmp index.html "$RUNNER_TEMP/index.html"; then
-            echo "::error::O index.html não é o que o src/ monta. O código mora em src/: edite lá e rode python3 tools/montar.py (ele grava o index.html e o MAPA.md). Nunca edite o index.html à mão."
+          if git ls-files --error-unmatch index.html >/dev/null 2>&1; then
+            echo "::error::O index.html da raiz voltou a ser commitado. Ele é montado a partir do src/ (#203): git rm --cached index.html"
             exit 1
           fi
-          echo "Idêntico byte a byte."
+
+      - name: Montar o src/ (grava index.html e MAPA.md)
+        run: python3 tools/montar.py
+
+      - name: MAPA.md em dia
+        run: |
+          if ! git diff --exit-code --stat MAPA.md; then
+            echo "::error::O MAPA.md commitado não é o que o src/ gera. Rode python3 tools/montar.py e commite o MAPA.md."
+            exit 1
+          fi
 
       - name: Corte e montagem continuam idempotentes
         run: python3 tools/cortar.py --conferir
-
-      - name: MAPA.md em dia
-        run: python3 tools/mapa.py --conferir

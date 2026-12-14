@@ -13,7 +13,7 @@ import cortar  # noqa: E402
 import mapa  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
-from test_cortar import pagina  # noqa: E402
+from test_cortar import index_do_repo, pagina  # noqa: E402
 
 
 def mapa_de(conteudo: bytes) -> str:
@@ -77,7 +77,7 @@ class TestMapa(unittest.TestCase):
         self.assertEqual(len(achados), 400)
 
     def test_mapa_do_repo_cabe_e_tem_todas_as_funcoes(self):
-        original = (RAIZ / "index.html").read_bytes()
+        original = index_do_repo()
         m = mapa_de(original)
         self.assertLess(len(m.encode("utf-8")), 100_000)
         self.assertTrue(all(len(l) <= mapa.MAX_LINHA for l in m.splitlines()))
