@@ -1,5 +1,6 @@
-# Corta o index.html da branch em src/ e monta de novo (#200, decisão 0001 do PR #198).
-# Exige o mesmo arquivo, byte a byte, e o MAPA.md em dia (#201). Check rápido, separado dos smokes; sem dependência nova.
+# O código mora em src/ (#202, decisão 0001). O index.html commitado tem que ser exatamente o que o src/ monta:
+# edição direta no index.html (ou src/ editado sem montar) fica vermelha. Confere também o MAPA.md (#201).
+# Check rápido, separado dos smokes; sem dependência nova. O id do job continua ida-e-volta.
 name: Ida e volta do src/
 
 on:
@@ -37,20 +38,20 @@ jobs:
       - name: Testes da lógica de dados e de dinheiro
         run: node --test "tools/testes/*.test.mjs"
 
-      - name: Cortar o index.html em src/
-        run: python3 tools/cortar.py --saida "$RUNNER_TEMP/src"
+      - name: Montar o src/
+        run: python3 tools/montar.py --src src --saida "$RUNNER_TEMP/index.html"
 
-      - name: Montar de novo
-        run: python3 tools/montar.py --src "$RUNNER_TEMP/src" --saida "$RUNNER_TEMP/index.html"
-
-      - name: Comparar byte a byte
+      - name: index.html commitado = src/ montado
         run: |
           sha256sum index.html "$RUNNER_TEMP/index.html"
           if ! cmp index.html "$RUNNER_TEMP/index.html"; then
-            echo "::error::A ida e volta não devolveu o mesmo index.html. Rode localmente: python3 tools/cortar.py --conferir"
+            echo "::error::O index.html não é o que o src/ monta. O código mora em src/: edite lá e rode python3 tools/montar.py (ele grava o index.html e o MAPA.md). Nunca edite o index.html à mão."
             exit 1
           fi
           echo "Idêntico byte a byte."
+
+      - name: Corte e montagem continuam idempotentes
+        run: python3 tools/cortar.py --conferir
 
       - name: MAPA.md em dia
         run: python3 tools/mapa.py --conferir

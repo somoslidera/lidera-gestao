@@ -1,0 +1,112 @@
+/* ===================== FICHAS TÉCNICAS ===================== */
+const icoFicha=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>`;
+const icoCopy=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`;
+function hoje(){try{return new Date().toLocaleDateString('pt-BR');}catch(e){return '';}}
+let fichaFiltro='Todas', buscaFicha='';
+function viewFichas(){
+  $('#topActions').innerHTML=`<button class="btn btn-primary" onclick="editFicha()">${icoPlus} Nova ficha</button>`
+    +`<button class="btn btn-ghost" onclick="novoPreparado()">${icoPlus} Novo preparado</button>`
+    +`<button class="btn btn-ghost" onclick="simularPreco()">${ico('mc')} Simular preço</button>`
+    +ddMais(`<button class="btn btn-ghost" onclick="editModular()">${icoPlus} Nova ficha modular</button>`
+    +`<button class="btn btn-ghost" onclick="gerenciarCategorias('prato')">≡ Categorias de prato</button>`
+    +`<button class="btn btn-ghost" onclick="baixarModeloFichas()">⬇ Baixar modelo (planilha)</button>`
+    +`<label class="btn btn-ghost" style="cursor:pointer">⬆ Importar planilha<input type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarFichas(this)"></label>`
+    +(estMultiArm()?`<button class="btn btn-ghost" onclick="fichasArmLoteModal()">🏬 Estoque de saída em lote</button>`:'')
++(recursoOn('subprodLote')&&souAdminConta()?`<button class="btn btn-ghost" onclick="subprodLoteAbrir()">📦 Subprodutos em lote</button>`:''));
+  const fichas=Object.values(DB.fichas);
+  const preparados=Object.values(DB.insumos).filter(i=>i.tipo==='preparado');
+  const modulares=Object.values(DB.modulares||{});
+  const cats=['Todas',...new Set(fichas.map(f=>f.cat).filter(Boolean))];
+  if(modulares.length)cats.push('Modular');
+  if(preparados.length)cats.push('Preparado');
+  if(fichas.some(f=>fRev(f)))cats.push('Produtos finais');
+  const semArm=estMultiArm()?fichas.filter(f=>!f.armVenda).length:0;if(semArm)cats.push('Sem estoque de saída');
+  const pend=recPendencias();const pendOrf=Object.values(pend.orf).flat();const pendRec=new Set([...pendOrf,...pend.uni].map(u=>u.tipo+':'+u.id));const nOrfRec=insRecN(pendOrf),nUniRec=insRecN(pend.uni);if(pendRec.size)cats.push('Com pendência');
+  if(!cats.includes(fichaFiltro))fichaFiltro='Todas';
+  const T=totaisGerais();const fixosPct=T.fixosPct||0;
+  let cards='';
+  if(fichaFiltro!=='Preparado'&&fichaFiltro!=='Modular'){
+    const ff=fichaFiltro==='Todas'?fichas:fichaFiltro==='Sem estoque de saída'?fichas.filter(f=>!f.armVenda):fichaFiltro==='Produtos finais'?fichas.filter(f=>fRev(f)):fichaFiltro==='Com pendência'?fichas.filter(f=>pendRec.has('ficha:'+f.id)):fichas.filter(f=>f.cat===fichaFiltro);
+    cards+=ff.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(f=>fichaCard(f,fixosPct)).join('');
+  }
+  if(fichaFiltro==='Todas'||fichaFiltro==='Modular')cards+=modulares.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>modularFichaCard(m)).join('');
+  if(fichaFiltro==='Todas'||fichaFiltro==='Preparado')cards+=preparados.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>preparadoCard(p)).join('');
+  if(fichaFiltro==='Com pendência')cards+=preparados.filter(p=>pendRec.has('prep:'+p.id)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>preparadoCard(p)).join('');
+  const avisoPend=pendRec.size?`<div class="alert alert-red" style="align-items:center;flex-wrap:wrap;margin-bottom:14px">${icoWarn}<div style="flex:1 1 240px;min-width:0">${nOrfRec?`<b>${nOrfRec} receita${nOrfRec>1?'s':''} com ingrediente apagado.</b> O produto saiu do cadastro e a linha parou de contar no custo. Confira se falta substituto ou se é só tirar a linha antiga.`:''}${nOrfRec&&nUniRec?' ':''}${nUniRec?`<b>${nUniRec} receita${nUniRec>1?'s':''}</b> com quantidade lançada em unidade diferente da do produto.`:''}</div><button class="btn btn-primary btn-sm" style="flex:0 0 auto" onclick="fichasPendModal()">Ver e corrigir</button></div>`:'';
+  const temAlgo=cards!=='';
+  $('#view').innerHTML=`${avisoPend}
+  <div class="section-head">${mselHTML('fichaCatDd',{rot:'Mostrar',todos:'Todas',sel:fichaFiltro==='Todas'?'':fichaFiltro,nTodos:fichas.length+preparados.length+modulares.length,cb:'fichaCatSet',buscaPh:'Buscar categoria…',
+      ops:cats.filter(c=>c!=='Todas').map(c=>({k:c,n:c==='Preparado'?preparados.length:c==='Modular'?modulares.length:c==='Produtos finais'?fichas.filter(f=>fRev(f)).length:c==='Sem estoque de saída'?semArm:c==='Com pendência'?pendRec.size:fichas.filter(f=>f.cat===c).length,cor:(c==='Sem estoque de saída'||c==='Com pendência')?'var(--red)':''}))})}
+    <input class="input" id="fichaBusca" value="${esc(buscaFicha)}" style="max-width:260px" placeholder="🔎 Buscar ficha por nome..." oninput="buscaFicha=this.value;filtrarCards(this,'#fgrid')"></div>
+  ${temAlgo?`<div class="fgrid fgrid2" id="fgrid">${fichaNovaCard(fichaFiltro)}${cards}</div>`:emptyState('Nenhuma ficha técnica','Monte seus pratos a partir dos insumos.','editFicha()')}`;
+  if(buscaFicha){const _e=$('#fichaBusca');if(_e)filtrarCards(_e,'#fgrid');}
+}
+/* marcar em lote quais preparados são subproduto (estoque próprio). Começa com todos marcados: o dono desmarca o que é feito na hora.
+   Só administrador, porque muda como a venda baixa o estoque. */
+function souAdminConta(){return !MEMBRO_PERMS||MEMBRO_NIVEL==='admin';}
+let _slSel=null,_slCat='',_slQ='';
+function subprodLotePreps(){return Object.values(DB.insumos||{}).filter(i=>i&&i.tipo==='preparado').sort((a,b)=>a.nome.localeCompare(b.nome));}
+function subprodLoteVisivel(i){return (!_slCat||i.cat===_slCat)&&(!_slQ||lmNorm(i.nome).includes(lmNorm(_slQ)));}
+function subprodLoteVisiveis(){return subprodLotePreps().filter(subprodLoteVisivel);}
+/* quantas mudanças caem em preparados escondidos pelo filtro (a lista nasce toda marcada, inclusive o que o filtro esconde) */
+function subprodLoteFora(muds){return muds.filter(i=>!subprodLoteVisivel(i)).length;}
+/* o botão sempre abre do zero: tudo marcado, sem filtro (seleção de outra abertura ou de outra conta não vale) */
+function subprodLoteAbrir(){_slSel=null;_slCat='';_slQ='';subprodLoteModal();}
+function subprodLoteModal(){if(!recursoOn('subprodLote'))return toast('Este recurso não está liberado para esta conta');if(!souAdminConta())return toast('Só o administrador marca subprodutos em lote');
+const preps=subprodLotePreps();if(!preps.length)return toast('Nenhum preparado cadastrado');
+if(!_slSel)_slSel=new Set(preps.map(i=>i.id));
+const cats=[...new Set(preps.map(i=>i.cat).filter(Boolean))].sort(),nSub=preps.filter(i=>i.estocavel).length;
+modal(`<div class="modal-head"><h3>Subprodutos em lote</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+<div class="modal-body">
+<div class="gp-mini" style="margin-bottom:8px">Marcado = <b>subproduto</b>: é produzido antes e guardado, tem estoque próprio, entra pela Produção e a venda baixa dele (não do bruto). Desmarcado = feito na hora. A lista começa com todos marcados: desmarque o que é feito na hora. Hoje: ${nSub} de ${preps.length} são subproduto.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select class="input" style="max-width:200px" onchange="_slCat=this.value;subprodLoteFiltrar()"><option value="">Todas as categorias</option>${cats.map(c=>`<option value="${esc(c)}" ${_slCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input class="input" style="max-width:220px" placeholder="Buscar preparado" value="${esc(_slQ)}" oninput="_slQ=this.value;subprodLoteFiltrar()"><button class="btn btn-ghost" onclick="subprodLoteMarcar(true)">Marcar todos</button><button class="btn btn-ghost" onclick="subprodLoteMarcar(false)">Desmarcar todos</button></div>
+<div id="sl_lista" style="max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">${preps.map(i=>`<label data-id="${esc(i.id)}" style="display:${subprodLoteVisivel(i)?'flex':'none'};gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer"><input type="checkbox" ${_slSel.has(i.id)?'checked':''} onchange="subprodLoteToggle(this)" style="width:16px;height:16px"><span style="flex:1;min-width:0">${esc(i.nome)} <span class="gp-mini">${esc(i.cat||'')}</span></span><span class="gp-mini" style="white-space:nowrap">hoje: ${i.estocavel?'subproduto':'na hora'}</span></label>`).join('')}<div id="sl_vazio" class="gp-mini" style="padding:10px 0;display:none">Nenhum preparado com esse filtro.</div></div>
+<div id="sl_resumo" style="font-size:13px;margin-top:10px"></div>
+</div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="subprodLoteAplicar()">Aplicar</button></div>`,true);subprodLoteFiltrar();}
+function subprodLoteToggle(cb){const el=cb.closest('[data-id]');if(!el||!_slSel)return;const id=el.getAttribute('data-id');cb.checked?_slSel.add(id):_slSel.delete(id);subprodLoteResumo();}
+/* filtra no lugar, sem redesenhar a janela (redesenhar no meio de um clique perdia o clique) */
+function subprodLoteFiltrar(){let n=0;document.querySelectorAll('#sl_lista [data-id]').forEach(el=>{const i=DB.insumos[el.getAttribute('data-id')],v=!!i&&subprodLoteVisivel(i);el.style.display=v?'flex':'none';if(v)n++;});
+const vz=document.getElementById('sl_vazio');if(vz)vz.style.display=n?'none':'block';subprodLoteResumo();}
+function subprodLoteMarcar(on){if(!_slSel)return;subprodLoteVisiveis().forEach(i=>on?_slSel.add(i.id):_slSel.delete(i.id));
+document.querySelectorAll('#sl_lista [data-id]').forEach(el=>{const cb=el.querySelector('input');if(cb)cb.checked=_slSel.has(el.getAttribute('data-id'));});subprodLoteResumo();}
+function subprodLoteMudancas(){const ps=subprodLotePreps();return {vira:ps.filter(i=>_slSel.has(i.id)&&!i.estocavel),deixa:ps.filter(i=>!_slSel.has(i.id)&&i.estocavel)};}
+function subprodLoteResumo(){const el=document.getElementById('sl_resumo');if(!el||!_slSel)return;const {vira,deixa}=subprodLoteMudancas(),fora=subprodLoteFora([...vira,...deixa]);
+el.innerHTML=`<b>${_slSel.size}</b> marcado(s). Ao aplicar: <b>${vira.length}</b> passa(m) a ser subproduto · <b>${deixa.length}</b> deixa(m) de ser.${fora?` <span style="color:var(--amber);font-weight:600">${fora} dessas mudanças estão fora do filtro atual.</span>`:''}`;}
+function subprodLoteAplicar(){if(!recursoOn('subprodLote')||!souAdminConta()||!_slSel)return;const {vira,deixa}=subprodLoteMudancas();
+if(!vira.length&&!deixa.length){_slSel=null;closeModal();return toast('Nada mudou');}
+const comSaldo=deixa.filter(i=>Math.abs(+i.estoqueAtual||0)>0.0005),fora=subprodLoteFora([...vira,...deixa]);
+const txt=(vira.length?'<p><b>'+vira.length+'</b> preparado(s) passam a ser subproduto: ganham estoque próprio, com o saldo que já estiver registrado (nada é zerado), e a venda passa a baixar deles, não do bruto.</p>':'')
++(fora?'<p style="color:var(--amber);font-weight:600">Atenção: '+fora+' dessas mudanças são de preparados fora do filtro atual.</p>':'')
++(deixa.length?'<p><b>'+deixa.length+'</b> deixam de ser subproduto'+(comSaldo.length?' ('+comSaldo.length+' com saldo em estoque, que deixa de ser controlado: '+comSaldo.slice(0,5).map(i=>esc(i.nome)).join(', ')+(comSaldo.length>5?'…':'')+')':'')+'.</p>':'');
+uxConfirma({titulo:'Aplicar subprodutos em lote?',texto:txt,sim:'Aplicar',nao:'Voltar',perigo:true},()=>{if(!_slSel)return;const m=subprodLoteMudancas();
+m.vira.forEach(i=>{i.estocavel=true;if(!i.estoquePor||typeof i.estoquePor!=='object')i.estoquePor={principal:+i.estoqueAtual||0};});
+m.deixa.forEach(i=>{i.estocavel=false;});
+_slSel=null;save();closeModal();toast(m.vira.length+' agora são subproduto · '+m.deixa.length+' deixaram de ser',6000);viewFichas();});
+const u=document.getElementById('uxConfirm');if(u)u.style.zIndex=600;/* a confirmação (z 400) ficaria atrás desta janela (z 500) */}
+/* definir o estoque de saída de várias fichas de uma vez (seção 4): filtro por categoria e busca, marcar todas, aplicar */
+let _flSel=new Set(),_flCat='',_flQ='';
+function fichasArmLoteModal(){const arms=setoresSemPrincipal();if(!arms.length)return toast('Cadastre os estoques de setor em Estoque › configurar');
+  const fichas=Object.values(DB.fichas).sort((a,b)=>a.nome.localeCompare(b.nome));const cats=[...new Set(fichas.map(f=>f.cat).filter(Boolean))].sort();
+  const vis=fichas.filter(f=>(!_flCat||f.cat===_flCat)&&(!_flQ||lmNorm(f.nome).includes(lmNorm(_flQ))));
+  modal(`<div class="modal-head"><h3>Estoque de saída em lote</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+  <div class="modal-body">
+    <div class="gp-mini" style="margin-bottom:8px">Marque as fichas, escolha o estoque e aplique. A baixa por venda passa a sair desse estoque. ${fichas.filter(f=>!f.armVenda).length} ficha(s) ainda sem estoque de saída.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select class="input" style="max-width:200px" onchange="_flCat=this.value;fichasArmLoteModal()"><option value="">Todas as categorias</option>${cats.map(c=>`<option ${_flCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input class="input" style="max-width:220px" value="${esc(_flQ)}" placeholder="🔎 Buscar" oninput="_flQ=this.value;fichasArmLoteModal();setTimeout(()=>{const i=document.querySelector('#fl_q');if(i){i.focus();i.setSelectionRange(99,99);}},30)" id="fl_q"><button class="btn btn-ghost btn-sm" onclick="fichasArmLoteMarcar()">${vis.every(f=>_flSel.has(f.id))&&vis.length?'Desmarcar':'Marcar'} as ${vis.length} visíveis</button></div>
+    <div style="max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">${vis.map(f=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer"><input type="checkbox" ${_flSel.has(f.id)?'checked':''} onchange="this.checked?_flSel.add('${f.id}'):_flSel.delete('${f.id}');const c=document.querySelector('#fl_n');if(c)c.textContent=_flSel.size" style="width:16px;height:16px"><span style="flex:1;min-width:0">${esc(f.nome)} <span class="gp-mini">${esc(f.cat||'')}</span></span><span class="gp-mini" style="${f.armVenda?'':'color:var(--red)'}">${f.armVenda&&estArm(f.armVenda)?esc(estArmNome(f.armVenda)):'sem estoque'}</span></label>`).join('')||'<div class="gp-mini" style="padding:10px 0">Nenhuma ficha com esse filtro.</div>'}</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><span style="font-size:13px"><b id="fl_n">${_flSel.size}</b> marcada(s) →</span><select class="input" id="fl_arm" style="max-width:220px">${arms.map(a=>`<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select><button class="btn btn-primary" onclick="fichasArmLoteAplicar()">Aplicar</button></div>
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="_flSel=new Set();closeModal()">Fechar</button></div>`,true);}
+function fichasArmLoteVisiveis(){return Object.values(DB.fichas).filter(f=>(!_flCat||f.cat===_flCat)&&(!_flQ||lmNorm(f.nome).includes(lmNorm(_flQ))));}
+function fichasArmLoteMarcar(){const v=fichasArmLoteVisiveis().map(f=>f.id);if(!v.length)return;const todas=v.every(id=>_flSel.has(id));v.forEach(id=>todas?_flSel.delete(id):_flSel.add(id));fichasArmLoteModal();}
+function fichasArmLoteAplicar(){const arm=(($('#fl_arm')||{}).value)||'';if(!arm||!estArm(arm))return toast('Escolha o estoque');if(!_flSel.size)return toast('Marque ao menos uma ficha');let n=0;_flSel.forEach(id=>{const f=DB.fichas[id];if(f){f.armVenda=arm;n++;}});_flSel=new Set();save();toast(n+' ficha(s) agora saem de '+estArmNome(arm));fichasArmLoteModal();if(typeof viewFichas==='function'&&document.querySelector('#fgrid'))viewFichas();}
+/* ===== Grade de fichas (#58): cartão compacto com foto (ou placeholder pela categoria), nome e categoria, uma linha de
+   números (CMV % · Venda · MC, os mesmos de antes: balcão) e Editar + menu ⋯. Os selos (Revenda, Preparado…) ficam sobre a
+   foto, então nunca espremem o nome (critério da #83 para as fichas). Produtos, Embalagem e Rendimento ficam na edição. */
+const FC_HUES=[18,140,205,275,42,335,172,226,96,8];
+function fcHue(cat){const s=lmNorm(cat||'—');let h=0;for(let k=0;k<s.length;k++)h=(h*31+s.charCodeAt(k))>>>0;return FC_HUES[h%FC_HUES.length];}
+/* foto: só imagem em data: ou http(s) entra no src (a foto é gravada pela própria edição da ficha, em data:image) */
+function fcFotoOk(u){u=(u||'')+'';return /^data:image\//i.test(u)||/^https?:\/\//i.test(u)?u:'';}
+/* ===== Ícone ilustrativo do prato (#271) =====
+   Ficha sem foto própria mostra o ícone da categoria (Lucide, ouro sobre azul); sem categoria que combine, o logo do restaurante;
+   sem logo, as iniciais do prato. É escolhida NA HORA DE MOSTRAR: nada disso é gravado na ficha, em DB nem no save().
+   Casamento por palavra (lmNorm: sem acento, minúsculas): vale o termo que aparece primeiro no nome do prato (empate: ordem da
+   tabela); se o nome não casa, tenta a categoria. Palavra com 5+ letras casa também no plural/derivado ("hamburgueres"). */

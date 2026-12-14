@@ -228,6 +228,12 @@ def main() -> None:
             shutil.copytree(origem, saida / nome)
         elif origem.exists():
             shutil.copy2(origem, saida / nome)
+    # O código mora em src/ (#202): o preview monta a partir dele, não do index.html commitado.
+    # Assim o link do PR mostra o src/ mesmo se alguém esqueceu de rodar o montar.py (o check ida-e-volta acusa).
+    if (RAIZ / "src" / "index.parts").is_file():
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import montar as _montar
+        (saida / "index.html").write_bytes(_montar.montar(RAIZ / "src"))
     montar_index(saida / "index.html")
     if (saida / "pdv" / "index.html").exists():
         montar_pdv(saida / "pdv" / "index.html")
