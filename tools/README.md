@@ -121,6 +121,15 @@ O mapa lista, por módulo e por arquivo de `src/`, os banners de seção, as fun
 
 Quem regenera: `mapa.py`, o `preview_build.py` (no fim do build, para quem testa local) e o `montar.py` (quando monta o `index.html` do repo, com as linhas das partes de `src/`; `--mapa` grava em outro lugar). No CI o `preview_build.py` não mexe no mapa. O `MAPA.md` não entra no `index.html`. Qualquer mudança que desloca uma função pede o mapa novo no mesmo PR; conflito no `MAPA.md` entre PRs se resolve rodando `python3 tools/mapa.py` de novo, nunca à mão.
 
+### Diagrama de módulos (`arquitetura.py`, #245)
+
+```bash
+python3 tools/arquitetura.py              # regrava o bloco gerado de docs/arquitetura.md a partir do src/
+python3 tools/arquitetura.py --conferir   # falha se o bloco não for o que o src/ de hoje gera
+```
+
+O `docs/arquitetura.md` tem dois desenhos em Mermaid. O de módulos é gerado: um nó por módulo do `MAPA.md` e uma seta A → B quando o código de A cita funções ou constantes definidas em B (o número é quantas). O desenho mostra as setas com 10 nomes ou mais; a tabela logo abaixo traz todas. A frase de cada módulo fica em `DESCRICAO`, no próprio script: módulo novo ganha a sua frase lá. O `montar.py` regrava o bloco junto com o `MAPA.md`; o teste `python3 tools/test_mapa.py` (no check `ida-e-volta`) falha se ele estiver desatualizado. O desenho do caminho até a produção é escrito à mão: mudou um workflow ou uma regra de merge, ele muda no mesmo PR.
+
 O `.ignore` da raiz tira `src/dados/` da busca do ripgrep (Grep do Claude Code, Codex). `rg --no-ignore-dot` busca lá também.
 
 ## Testes da lógica de dados e de dinheiro (`tools/testes/`, #204)

@@ -10,6 +10,7 @@ src/; linha vazia e linha começando com # são ignoradas), byte a byte: não ac
 nem tira nenhum caractere, nem quebra de linha. Falha se faltar um arquivo da lista
 ou se houver arquivo em src/ que a lista não cita (código que sumiria do app).
 Montando o index.html do repo, grava também o MAPA.md da raiz (tools/mapa.py); --mapa escolhe outro.
+Com o MAPA.md da raiz, regrava também o diagrama de módulos de docs/arquitetura.md (tools/arquitetura.py, #245).
 
 Só usa a biblioteca padrão do Python 3.
 """
@@ -98,7 +99,12 @@ def main(argv: list[str] | None = None) -> int:
         saida.write_bytes(dados)
         if texto_mapa is not None:
             mapa_arq.write_bytes(texto_mapa.encode("utf-8"))
-    except (ErroMontagem, OSError, UnicodeDecodeError) as e:
+            # diagrama de módulos (#245): só com o MAPA.md do repo, para não mexer no repo a partir de outra pasta
+            if mapa_arq.resolve() == (RAIZ / "MAPA.md").resolve():
+                import arquitetura
+                if arquitetura.DOC.is_file():
+                    arquitetura.gravar([(p, (src / p).read_bytes()) for p in ler_indice(src)], arquitetura.DOC)
+    except (ErroMontagem, OSError, UnicodeDecodeError, ValueError) as e:
         print(f"montar.py: ERRO: {e}", file=sys.stderr)
         return 1
     extra = f" e {mapa_arq}" if texto_mapa is not None else ""
