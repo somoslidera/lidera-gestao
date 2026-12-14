@@ -5938,6 +5938,17 @@ function nfeAplicar(){
   const comImp=nfeComImp();
   d.itens.forEach(it=>{it._custo=nfeCustoItem(it,comImp);
     it._vUnCusto=(it.qtd>0)?+(it._custo/it.qtd).toFixed(4):it._custo;});
+  // #361 no importador: a embalagem lembrada multiplicou a quantidade e o custo despencou? pergunta antes de dar a entrada
+  if(!d._embOk&&$('#nfe_lanc')&&$('#nfe_lanc').checked&&((document.querySelector('input[name=nfe_modo]:checked')||{}).value||'item')==='item'){
+    const sus=[];d.itens.forEach((it,idx)=>{const sel=$('#nfe_map_'+idx);const t=sel?sel.value:'novo';const ins=DB.insumos[t];
+      if(!ins||grupoSemEstoque(it._grupo))return;const qi=lmQtdNaUnidade({qtd:it.qtd,uni:normUni(it.uCom)},ins);
+      const cf=custoEmbSuspeito(ins,+it.qtd,qi,it._custo||0);if(cf)sus.push({ins,qi,cf});});
+    if(sus.length){const u=i=>uSym(i.uni);
+      const lista=sus.slice(0,8).map(x=>`<li><span>${esc(x.ins.nome)}: ${fmtN(x.qi,0)} ${esc(u(x.ins))} a ${fmtBRLp(x.cf.cEmb)}/${esc(u(x.ins))}</span><b>costuma ${fmtBRLp(x.cf.ref)}</b></li>`).join('');
+      return uxConfirma({aviso:true,semFundo:true,titulo:'A embalagem parece errada',
+        texto:`A embalagem lembrada no produto multiplicou a quantidade da nota, e o custo ficou muito abaixo do normal. Se a nota é de unidades avulsas, volte e ajuste a quantidade ou o padrão de compra do produto.<ul class="ux-conf-lista">${lista}</ul>`,
+        sim:'Importar assim mesmo',nao:'Voltar e conferir'},()=>{d._embOk=true;nfeAplicar();});}
+  }
   // essa nota já entrou antes? avisa antes de duplicar o gasto
   if($('#nfe_lanc')&&$('#nfe_lanc').checked&&nfJaLancada(d.nNF,d.fornecedor)
      &&!confirm('A NF '+d.nNF+' já foi lançada para '+(d.fornecedor||'esse fornecedor')+'.\n\nImportar de novo vai duplicar o gasto. Deseja continuar?'))return;
@@ -8148,11 +8159,22 @@ function lmEmbAplica(r,ins){const emb=insEmbDe(r,ins);const ru=r.uni||'';return 
 /* aviso: a nota diz unidade (ou outra embalagem) e a embalagem lembrada é pacote; ou a nota é de troca/bonificação */
 /* custo por unidade desta linha com a embalagem lembrada sai 3× abaixo do custo de sempre, e sem ela fica no normal:
    quase certo que a nota é de unidades avulsas (10 kg de açúcar a R$ 35 lançados como 10 fardos de 10 kg = 100 kg a R$ 0,35/kg) */
+/* custos de referência do produto (por unidade de cadastro): o custo médio, o preço da última compra e a mediana das
+   últimas entradas do livro. Só o custo médio não basta: uma entrada errada anterior (100 kg a R$ 0,35) já o derruba e
+   a nota errada seguinte passa sem aviso. Basta UMA referência acusar. */
+function custoRefsDe(ins){if(!ins)return [];const out=[];const add=v=>{v=+v;if(v>0&&isFinite(v)&&!out.some(x=>Math.abs(x-v)<1e-9))out.push(v);};
+  add(estCustoAtual(ins));add(custoUnitCompra(ins));
+  const cs=(DB.estoqueMov||[]).filter(m=>m.insumoId===ins.id&&m.tipo==='entrada'&&!m.gratis&&+m.custo>0).slice(-5).map(m=>+m.custo).sort((a,b)=>a-b);
+  if(cs.length)add(cs[Math.floor(cs.length/2)]);return out;}
+/* com a embalagem multiplicando, o custo por unidade sai 3× abaixo de uma referência e, sem ela, fica no normal */
+function custoEmbSuspeito(ins,qtdNota,qi,tot){if(!ins||!(tot>0)||!(qi>0)||!(qtdNota>0)||!(qi>qtdNota*1.0001))return null;
+  const cEmb=tot/qi,cAv=tot/qtdNota;
+  for(const ref of custoRefsDe(ins)){if(cEmb<ref/3&&cAv>=ref/3&&cAv<=ref*3)return {cEmb,ref};}
+  return null;}
 function lmCustoEmbFora(r,ins){if(!ins||r.embOk||lmGratis()||!(+r.qtd>0))return null;const emb=insEmbDe(r,ins);
   if(!emb||emb.soNota||!(emb.qtd>1)||!lmEmbAplica(r,ins))return null;
-  const tot=lmTotalLinha(r),ref=estCustoAtual(ins),qi=lmQtdNaUnidade(r,ins);if(!(tot>0)||!(ref>0)||!(qi>0))return null;
-  const cEmb=tot/qi,cAv=tot/(+r.qtd);if(!(cEmb<ref/3)||cAv<ref/3||cAv>ref*3)return null;
-  return {cEmb,ref,emb,u:uSym(ins.uni)};}
+  const cf=custoEmbSuspeito(ins,+r.qtd,lmQtdNaUnidade(r,ins),lmTotalLinha(r));if(!cf)return null;
+  return {cEmb:cf.cEmb,ref:cf.ref,emb,u:uSym(ins.uni)};}
 function lmEmbAviso(r,ins){const cf=lmCustoEmbFora(r,ins);
   if(cf)return 'a nota diz <b>'+fmtN(+r.qtd,(+r.qtd)%1?3:0)+' '+esc(String(r._uCom||r.uni||'un').toUpperCase())+'</b> e a embalagem lembrada é <b>'+esc(cf.emb.nome)+' com '+fmtN(cf.emb.qtd,cf.emb.qtd%1?3:0)+' '+cf.u+'</b>. Assim o '+cf.u+' sai a <b>'+fmtBRLp(cf.cEmb)+'</b>, e costuma custar '+fmtBRLp(cf.ref)+'. Confira.';
   if(!ins||ins.uni!=='un'||r.embOk||!(+r.qtd>0))return '';const emb=insEmbDe(r,ins);
@@ -16256,7 +16278,7 @@ function datasAnoCorrigir(){if(!podeFinNota())return toast('Sem permissão para 
   save();closeModal();viewFinanceiro();toast(n+' lançamento'+(n===1?' corrigido':'s corrigidos')+' para '+anoN,5000);}
 /* versão nova publicada: avisa quem ficou com a aba aberta (12/11: aba antiga quase estragou as fichas de dose).
    SÓ em atualização maior: VER_MAIOR sobe junto com o arquivo versao.json do site. Ajuste pequeno não mexe em nenhum dos dois e ninguém é avisado. */
-const VER_MAIOR='2026-12-07';
+const VER_MAIOR='2026-12-14';
 let VER_ETAG=null;
 async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname)))return;
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}
