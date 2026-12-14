@@ -1,7 +1,6 @@
 // Teste do Controle de CMV no celular (#77): em 375 e 390 px a página não ganha rolagem lateral; o gráfico
-// "Evolução do CMV" cabe no cartão ou rola só dentro dele, com a contagem mais nova à vista e o aviso
-// "deslize para ver as contagens anteriores" quando há mais; o cartão Classificação fica inteiro na tela.
-// Em 1280 px nada muda (gráfico e Classificação lado a lado, sem aviso). Também com 12 contagens (o máximo do gráfico)
+// "Evolução do CMV" (nos indicadores do topo desde a #221) cabe inteiro no cartão, com a contagem mais nova à vista;
+// o cartão Classificação fica inteiro na tela. Em 1280 px, gráfico e Classificação lado a lado. Também com 12 contagens (o máximo do gráfico)
 // e com 3. Sem erro de JS.
 //
 //   python3 ../preview_build.py && node cmv-celular.mjs
@@ -40,21 +39,20 @@ const COM_N = (n) => {
     r.id = "cmv-teste-" + k; r.data = d.toISOString().slice(0, 10); out.push(r); }
   DB.cmvRegistros = out; go("cmv");
 };
+// #221: a Evolução e a Classificação são indicadores do topo; o gráfico cabe inteiro no cartão (sem rolar por dentro)
 const MEDE = () => {
   const de = document.documentElement, r = (e) => e && e.getBoundingClientRect();
-  const rola = document.getElementById("cmvChartRola"), dica = document.getElementById("cmvChartDica");
-  const cards = [...document.querySelectorAll("#view .card")];
-  const classif = cards.find((c) => /Classificação/.test(c.textContent) && !/Evolução/.test(c.textContent));
-  const ultima = rola && rola.querySelector(".col:last-child");
-  const rr = r(rola), ru = r(ultima), rc = r(classif);
+  const evo = document.querySelector('#view .cmv-kpi[data-kpi="evolucao"]'), classif = document.querySelector('#view .cmv-kpi[data-kpi="classificacao"]');
+  const graf = evo && evo.querySelector(".cmv-evo"), ultima = graf && graf.querySelector(".cmv-evo-c:last-of-type i");
+  const re = r(evo), ru = r(ultima), rc = r(classif), rg = r(graf);
   return {
     lateral: de.scrollWidth > de.clientWidth, sw: de.scrollWidth, cw: de.clientWidth,
-    cols: rola ? rola.querySelectorAll(".col").length : 0,
-    sobra: rola ? rola.scrollWidth > rola.clientWidth + 1 : false,
-    dica: !!(dica && !dica.hidden && dica.offsetHeight),
-    ultimaVisivel: !!(ru && rr && ru.left >= rr.left - 1 && ru.right <= rr.right + 1),
+    cols: graf ? graf.querySelectorAll(".cmv-evo-c").length : 0,
+    sobra: graf ? graf.scrollWidth > graf.clientWidth + 1 : false,
+    ultimaVisivel: !!(ru && rg && ru.left >= rg.left - 1 && ru.right <= rg.right + 1 && ru.height > 0),
+    evoInteira: !!(re && re.left >= -0.5 && re.right <= de.clientWidth + 0.5),
     classifInteira: !!(rc && rc.left >= -0.5 && rc.right <= de.clientWidth + 0.5),
-    ladoALado: !!(rc && rr && rc.top < rr.bottom && rc.left > rr.right - 1),
+    ladoALado: !!(rc && re && rc.top >= re.top - 1 && rc.bottom <= re.bottom + 1 && rc.left > re.right - 1),   // #221: Evolução nas 2 linhas da coluna 1; Classificação na 2ª linha, à direita dela
   };
 };
 
@@ -73,10 +71,10 @@ for (const largura of [375, 390, 1280]) {
     checa(m.cols > 0, `${L}: gráfico sem colunas`);
     checa(!m.lateral, `${L}: rolagem lateral na página (${m.sw} > ${m.cw})`);
     checa(m.ultimaVisivel, `${L}: a contagem mais nova não aparece no gráfico`);
-    checa(m.dica === m.sobra, `${L}: aviso de deslizar ${m.dica ? "aparece sem" : "falta com"} contagens escondidas`);
+    checa(!m.sobra && m.evoInteira, `${L}: o gráfico da Evolução não cabe no cartão`);
     checa(m.classifInteira, `${L}: o cartão Classificação sai da tela`);
     if (movel) checa(!m.ladoALado, `${L}: Classificação deveria ficar embaixo do gráfico`);
-    else { checa(m.ladoALado, `${L}: Classificação deveria ficar ao lado do gráfico`); checa(!m.sobra, `${L}: o gráfico rola no computador`); }
+    else checa(m.ladoALado, `${L}: Classificação deveria ficar ao lado do gráfico`);
     if (nome === "mock") await pag.screenshot({ path: join(PRINTS, `cmv-celular-${largura}.png`) });
   }
   checa(!erros.length, `${largura}px: erro de JS: ${erros.join(" | ")}`);

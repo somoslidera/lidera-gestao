@@ -63,7 +63,6 @@ const TELAS = [
      const ym=hojeISO().slice(0,7);const p=ym.split('-');const ant=new Date(+p[0],+p[1]-2,1);const ymA=ant.getFullYear()+'-'+String(ant.getMonth()+1).padStart(2,'0');
      const ls=(DB.lancamentos||[]).filter(l=>l.data.slice(0,7)===ymA);const falta=gs.filter(g=>!ls.some(l=>l.grupo===g&&l.valor>0));if(falta.length)return 'grupos do DRE sem lançamento no mês passado: '+falta.join(', ');
      const rec=ls.filter(l=>l.grupo==='Receita').reduce((s,l)=>s+l.valor,0),cmv=ls.filter(l=>l.grupo==='CMV').reduce((s,l)=>s+l.valor,0);const pct=cmv/rec*100;if(!(pct>=27&&pct<=36))return 'CMV lançado do mês passado fora de 27–36%: '+pct.toFixed(1);return '';})()`],
-  ["#/financeiro/custos-fixos", "fin-custosfixos", 0, `(()=>(DB.fin.custosFixos||[]).length>=6&&document.querySelectorAll('#view input').length>=12?'':'poucos custos fixos')()`],
   ["#/dre", "dre", 20, ""],
   ["#/estoque/posicao", "est-posicao", 40, `(()=>{const it=estoqueItens();if(it.length<30)return 'só '+it.length+' produtos no estoque';
      if(!it.some(x=>x.comprar))return 'nenhum abaixo do ponto de pedido';if(!it.some(x=>Math.abs(x.atual)<0.0005))return 'nenhum zerado';

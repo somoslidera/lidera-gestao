@@ -46,7 +46,8 @@ async function abrir(ctx) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB && DB._previewMock);
-  await pag.evaluate(() => { periodo = "mesAtual"; periodoComparar = "nada"; go("dashboard"); });
+  // #180: com Contagem física no mesmo dia, ela manda; este smoke confere o caminho dos registros do Controle de CMV, então tira as contagens (o novo caminho é do smoke cmv-contagem)
+  await pag.evaluate(() => { window.__cont = DB.contagens; DB.contagens = []; periodo = "mesAtual"; periodoComparar = "nada"; go("dashboard"); });
   await pag.waitForTimeout(500);
   return { pag, erros };
 }
@@ -114,7 +115,7 @@ async function dashboard(pag, L) {
 }
 
 async function controle(pag, L) {
-  await pag.evaluate(() => go("cmv")); await pag.waitForTimeout(500);
+  await pag.evaluate(() => { DB.contagens = window.__cont; cmvAba = "calculo"; go("cmv"); }); await pag.waitForTimeout(500);   // #221: o cálculo e a comparação são subabas
   // 5) Cálculo do CMV real: cada parcela, soma bate com o consumo e o CMV % com consumo ÷ faturamento
   const k = await pag.evaluate(() => {
     const el = document.querySelector("#cmvCalc"); if (!el) return null;
@@ -138,6 +139,7 @@ async function controle(pag, L) {
     checa(/a 30\/11|a \d\d\/\d\d\/\d{4}/.test(d2), `${L} Cálculo: trocar a contagem não muda o período`); }
 
   // 6) Comparar contagens: as duas contagens completas de fim de mês (inicial × final), item a item
+  await pag.evaluate(() => cmvAbaSet("comparar")); await pag.waitForTimeout(400);
   const cmp0 = await pag.evaluate(() => { const el = document.querySelector("#cmvCmp"); return el ? el.dataset.cmvCmp : null; });
   checa(cmp0 === "ok", `${L} Controle de CMV: falta "Comparar contagens: inicial × final" (${cmp0})`);
   if (cmp0 === "ok") {

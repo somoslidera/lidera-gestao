@@ -29,6 +29,7 @@ Só usa a biblioteca padrão do Python 3.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import sys
@@ -39,7 +40,7 @@ PROJETO_PROD = "fvcbxorfstqqeewocxkf"
 HOST_PROD = f"https://{PROJETO_PROD}.supabase.co"
 HOST_FALSO = "https://preview-sem-banco.invalid"
 
-COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev"]
+COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev", "enviar"]
 
 FAIXA = """
 <!-- preview_build.py: faixa e demonstração do preview -->
@@ -76,6 +77,27 @@ FAIXA = """
 def falhar(msg: str) -> None:
     print(f"preview_build: ERRO: {msg}", file=sys.stderr)
     sys.exit(1)
+
+
+def conferir_trava() -> None:
+    """Recusa remontar enquanto a suíte de smokes (tools/smoke/rodar.mjs) roda: ela lê o _site/ o tempo todo e
+    remontar no meio dá falso vermelho. A trava .smoke-rodando guarda o pid; pid morto = trava velha, ignorada.
+    O próprio rodar.mjs monta com SMOKE_TRAVA_DONO = o pid dele."""
+    trava = RAIZ / ".smoke-rodando"
+    try:
+        pid = int(trava.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return
+    if str(pid) == os.environ.get("SMOKE_TRAVA_DONO"):
+        return
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return
+    except PermissionError:
+        pass
+    falhar(f"a suíte de smokes está rodando (pid {pid}) e lê o _site/; espere ela terminar "
+           "(ou monte em outra pasta com --out)")
 
 
 def trocar_uma_vez(texto: str, padrao: str, novo: str, onde: str) -> str:
@@ -162,6 +184,15 @@ def montar_pdv(caminho: Path) -> None:
     caminho.write_text(s, encoding="utf-8")
 
 
+def montar_enviar(pasta: Path) -> None:
+    """Páginas do cofre de acessos (/enviar/): sem banco, elas entram sozinhas no modo demonstração."""
+    for f in pasta.glob("*.html"):
+        s = f.read_text(encoding="utf-8")
+        if HOST_PROD not in s:
+            falhar(f"enviar/{f.name}: não achei o endereço do banco para trocar. Ajuste o preview_build.py.")
+        f.write_text(s.replace(HOST_PROD, HOST_FALSO), encoding="utf-8")
+
+
 def conferir(saida: Path) -> None:
     sobras = []
     for f in saida.rglob("*"):
@@ -177,10 +208,17 @@ def conferir(saida: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", default="_site", help="pasta de saída (padrão: _site)")
+    ap.add_argument("--listar", action="store_true",
+                    help="só imprime o que vai ao ar (COPIAR), um por linha; o pages.yml publica a partir desta lista")
     args = ap.parse_args()
+    if args.listar:
+        print("\n".join(COPIAR))
+        return
     saida = (RAIZ / args.out).resolve()
     if saida == RAIZ or RAIZ not in saida.parents:
         falhar("a pasta de saída precisa ficar dentro do repositório e não pode ser a raiz")
+    if saida == (RAIZ / "_site").resolve():
+        conferir_trava()
     if saida.exists():
         shutil.rmtree(saida)
     saida.mkdir(parents=True)
@@ -190,12 +228,39 @@ def main() -> None:
             shutil.copytree(origem, saida / nome)
         elif origem.exists():
             shutil.copy2(origem, saida / nome)
+    # O código mora em src/ (#202): o preview monta a partir dele, não do index.html commitado.
+    # Assim o link do PR mostra o src/ mesmo se alguém esqueceu de rodar o montar.py (o check ida-e-volta acusa).
+    if (RAIZ / "src" / "index.parts").is_file():
+        sys.path.insert(0, str(RAIZ / "tools"))
+        import montar as _montar
+        (saida / "index.html").write_bytes(_montar.montar(RAIZ / "src"))
     montar_index(saida / "index.html")
     if (saida / "pdv" / "index.html").exists():
         montar_pdv(saida / "pdv" / "index.html")
+    if (saida / "enviar").is_dir():
+        montar_enviar(saida / "enviar")
     (saida / "_headers").write_text("/*\n  X-Robots-Tag: noindex, nofollow\n", encoding="utf-8")
     conferir(saida)
     print(f"preview_build: ok → {saida.relative_to(RAIZ)}/ (sem banco de produção)")
+    atualizar_mapa()
+
+
+def atualizar_mapa() -> None:
+    """Regenera o MAPA.md (#201) de quem testa local, para o check do PR não ficar vermelho.
+    No CI (GitHub, Cloudflare Pages) não mexe no checkout. Erro de leitura só avisa: o preview
+    já está pronto e não depende do mapa."""
+    if os.environ.get("GITHUB_ACTIONS") or os.environ.get("CF_PAGES"):
+        return
+    sys.path.insert(0, str(RAIZ / "tools"))
+    import mapa
+    try:
+        alvo = RAIZ / "MAPA.md"
+        texto = mapa.mapa_do_index((RAIZ / "index.html").read_bytes()).encode("utf-8")
+        if not alvo.is_file() or alvo.read_bytes() != texto:
+            alvo.write_bytes(texto)
+            print("preview_build: MAPA.md atualizado (commite junto no PR)")
+    except (mapa.ErroCorte, OSError, UnicodeDecodeError) as e:
+        print(f"preview_build: AVISO: não regenerei o MAPA.md ({e}); rode python3 tools/mapa.py", file=sys.stderr)
 
 
 if __name__ == "__main__":

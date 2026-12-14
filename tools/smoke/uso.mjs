@@ -137,10 +137,10 @@ async function painel(largura) {
   await pag.click("#fsimBtn");
   await pag.click("#fsimLidera");
   await pag.waitForTimeout(1200);
-  const temPill = await pag.evaluate(() => [...document.querySelectorAll("#admin_modo button")].some((b) => /Uso/.test(b.textContent)));
+  const temPill = await pag.evaluate(() => !!document.querySelector('#adminScreen [data-adm-nav="uso"]'));
   checa(temPill, `${largura}: painel sem o botão Uso`);
   if (!temPill) { await ctx.close(); return; }
-  await pag.locator("#admin_modo button", { hasText: "Uso" }).click();
+  await pag.locator('#adminScreen [data-adm-nav="uso"]').click();
   await pag.waitForTimeout(800);
   const cart = await pag.evaluate(() => {
     const linhas = [...document.querySelectorAll("#usoCarteira tbody tr")].map((tr) => tr.textContent.replace(/\s+/g, " ").trim());
@@ -152,9 +152,9 @@ async function painel(largura) {
   checa(/Pizzaria Exemplo/.test(cart.linhas[0] || ""), `${largura}: esfriando não vem primeiro (${cart.linhas[0]})`);
   // o painel é uma camada fixa com rolagem própria (#adminScreen): mede a página e a camada
   const sobra = async () => pag.evaluate(() => { const a = document.getElementById("adminScreen"); return Math.max(document.documentElement.scrollWidth - window.innerWidth, a ? a.scrollWidth - a.clientWidth : 0); });
-  // as 3 abas do painel cabem sem cortar
-  const pills = await pag.evaluate(() => { const p = document.querySelector("#admin_modo .pill-filter"); const r = p.getBoundingClientRect(); return [...p.querySelectorAll("button")].every((b) => { const x = b.getBoundingClientRect(); return x.right <= r.right + 1 && x.right <= window.innerWidth; }); });
-  checa(pills, `${largura}: abas Gestão/Clientes/Uso cortadas`);
+  // a navegação do painel (barra canônica) não corta: cabe na tela ou rola dentro da própria faixa, com Uso à vista
+  const pills = await pag.evaluate(() => { const p = document.querySelector("#adminScreen .adm-nav"); const r = p.getBoundingClientRect(); const u = p.querySelector('[data-adm-nav="uso"]').getBoundingClientRect(); return r.right <= window.innerWidth + 1 && u.left >= r.left - 1 && u.right <= r.right + 1; });
+  checa(pills, `${largura}: navegação do painel cortada ou Uso fora da faixa`);
   if (largura < 600) checa(await sobra() <= 1, `${largura}: carteira rola na horizontal`);
   await foto(pag, `uso-carteira-${largura}.png`);
 
@@ -207,7 +207,7 @@ async function painel(largura) {
   await pag.screenshot({ path: join(PRINTS, `uso-sem-tabela-${largura}.png`) });
 
   // as outras abas do painel continuam
-  await pag.locator("#admin_modo button", { hasText: "Clientes" }).click();
+  await pag.locator('#adminScreen [data-adm-nav="clientes"]').click();
   await pag.waitForTimeout(300);
   checa(await pag.evaluate(() => document.querySelectorAll("#admin_listc > div").length === 6), `${largura}: lista de clientes sumiu depois do Uso`);
 
@@ -229,7 +229,7 @@ async function caminho(largura) {
   await pag.click("#fsimUso"); await pag.waitForTimeout(1200);
   checa(await usoAberto(), `${largura}: 2 cliques não abriram o painel Uso`);
   // painel → Clientes → Abrir app de um cliente → faixa "← Voltar ao painel" (1) → aba Uso (2)
-  await pag.locator("#admin_modo button", { hasText: "Clientes" }).click(); await pag.waitForTimeout(300);
+  await pag.locator('#adminScreen [data-adm-nav="clientes"]').click(); await pag.waitForTimeout(300);
   await pag.locator("#admin_listc > div", { hasText: "Pizzaria Exemplo" }).first().click(); await pag.waitForTimeout(400);
   await pag.locator("#admin_main button", { hasText: "Abrir app" }).first().click(); await pag.waitForTimeout(800);
   const noCliente = await pag.evaluate(() => ({ admin: (document.getElementById("adminScreen") || {}).style?.display, faixa: (document.getElementById("cloudBanner") || {}).textContent || "" }));
@@ -238,7 +238,7 @@ async function caminho(largura) {
   if (largura < 600) checa(await pag.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${largura}: app do cliente rola na horizontal com a faixa`);
   await pag.screenshot({ path: join(PRINTS, `uso-voltar-painel-${largura}.png`) });
   await pag.click("#cloudBanner button"); await pag.waitForTimeout(1000);
-  await pag.locator("#admin_modo button", { hasText: "Uso" }).click(); await pag.waitForTimeout(500);
+  await pag.locator('#adminScreen [data-adm-nav="uso"]').click(); await pag.waitForTimeout(500);
   checa(await usoAberto(), `${largura}: do app do cliente, Voltar ao painel + Uso não abriu o painel Uso`);
   // "← App de demonstração" (só no preview: lá o Sair abre o login) volta ao app
   checa(await naTela("#fsimVoltarApp"), `${largura}: botão "← App de demonstração" sumiu depois de voltar ao painel`);

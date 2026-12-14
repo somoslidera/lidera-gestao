@@ -99,7 +99,7 @@ async function rodar(largura) {
     await abrirFluxo(pag);
     checa(await pag.locator(".fxp-modo").count() === 0, `${largura}: o alternador Lista · Planilha não deveria aparecer no celular`);
     checa(await pag.locator(".fxp-tab").count() === 0, `${largura}: a planilha não deveria aparecer no celular`);
-    checa(await pag.locator(".fx-visao button").count() === 3, `${largura}: sem o Ver por`);
+    checa(await pag.locator(".fx-visao button").count() === 6, `${largura}: sem o Ver por (dia, semana, mês, trimestre, semestre, ano)`);
     for (const v of ["dia", "semana", "mes"]) {
       await pag.locator(`.fx-visao button[data-fxv="${v}"]`).click(); await pag.waitForTimeout(250);
       const sobra = await semRolagem(pag); checa(sobra <= 1, `${largura}/${v}: rolagem lateral de ${sobra}px`);

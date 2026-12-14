@@ -1,0 +1,5 @@
+# Busca do agente (ripgrep: Grep do Claude Code, Codex, rg). O git não usa este arquivo.
+# src/dados/ tem os textos fixos (CARGO_DEFAULTS, POP_DEFAULTS…), com linhas de dezenas de
+# milhares de caracteres: fica fora da busca padrão. Quando a tarefa é nesses textos, abra o
+# arquivo direto (src/dados/<NOME>.js) ou busque com `rg --no-ignore-dot` (#201).
+/src/dados/
