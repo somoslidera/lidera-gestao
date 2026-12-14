@@ -65,6 +65,7 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 |---|---|
 | `src/` | **O código do Flow** (#202, decisão 0001): HTML, CSS e JS puro, sem build nem framework, em ~60 arquivos de até ~1.000 linhas. `src/js/<módulo>/` (nucleo, inicio, financeiro, compras-estoque, cardapio-producao, relatorios, equipe, consultoria, addons, configuracoes), `src/css/`, `src/dados/` (textos fixos) e `src/index.parts` (a ordem da montagem). Bibliotecas por CDN (supabase-js, pdf.js, xlsx). |
 | `index.html` | **Gerado** por `python3 tools/montar.py` a partir do `src/` (~19 mil linhas). É o que vai ao ar; não edite à mão. |
+| `docs/decisoes/` | Decisões de arquitetura do código, uma por arquivo (a 0001 é o corte em `src/`). |
 | `pdv/index.html`, `pdv/sw.js` | Flow PDV (PWA). O `index.html` é gerado a partir de fontes que ainda não estão no repo (`parte1.html`, `parte2.js`, `parte3.js`, `parte4.js` e `montar.py`). Até entrarem, não edite o `pdv/index.html` à mão. |
 | `versao.json` | Data da última versão maior (veja acima). |
 | `CNAME` | Domínio do GitHub Pages. Não mexer. |
