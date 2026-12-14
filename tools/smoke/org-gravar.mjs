@@ -10,7 +10,7 @@
 //   2) 5 conflitos seguidos → erro em português e nada gravado por cima;
 //   3) aplicar que devolve false → não grava;
 //   4) a cópia parcial do painel (ADMIN_ORGS) recebe só as chaves pedidas, e chave apagada some dela;
-//   5) nenhum update({dados…}) em organizacoes fora do módulo, do app do cliente (cloudCommit) e das demos.
+//   5) nenhum update({dados…}) em organizacoes fora do módulo, do app do cliente (cloudCommit, que envia a cópia `enviado` do DB desde o #367) e das demos.
 //
 //   python3 ../preview_build.py && node org-gravar.mjs
 import { readFile } from "node:fs/promises";
@@ -123,7 +123,7 @@ const novo = () => bancoFalso({ [ORG]: { atualizado_em: "t1", dados: { insumos: 
 
 // 5) nenhum caminho novo grava o JSON de uma organização sem passar pelo módulo
 {
-  const permitidos = [/update\(\{dados\}\)\.eq\('id',orgId\);if\(r\.data/, /update\(\{dados:DB,kpis:kpisResumo\(\)\}\)/, /buildDemoDados\(spec\)/];
+  const permitidos = [/update\(\{dados\}\)\.eq\('id',orgId\);if\(r\.data/, /update\(\{dados:enviado,kpis:kpisResumo\(\)\}\)/, /buildDemoDados\(spec\)/];
   const linhas = html.split("\n").filter((l) => /from\('organizacoes'\)[^;]*update\(\{dados/.test(l));
   const soltas = linhas.filter((l) => !permitidos.some((re) => re.test(l)));
   checa(soltas.length === 0, "5: update de organizacoes.dados fora do orgDadosAplicar:\n   " + soltas.map((l) => l.trim().slice(0, 140)).join("\n   "));
