@@ -10782,7 +10782,7 @@ function concLancar(id){const t=concTx(id);if(!t)return;const v=+t.valor;const r
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="concLancarSalvar()">Lançar e conciliar</button></div>`,true);}
 function concLancSubs(){const g=$('#cl_grupo').value;const subs=ordPt(((DB.categorias||{})[g]||{subs:[]}).subs);$('#cl_sub').innerHTML=subs.map(s=>`<option>${esc(s)}</option>`).join('');}
 async function concLancarSalvar(){const id=window._concLanc;const t=concTx(id);if(!t)return closeModal();const valor=moneyVal('cl_valor');if(!(valor>0))return toast('Informe o valor');
-  const novo={id:uid(),data:$('#cl_data').value||t.data,grupo:$('#cl_grupo').value,sub:$('#cl_sub').value||'',descricao:($('#cl_desc').value||'').trim(),fornecedor:($('#cl_forn').value||'').trim(),valor,forma:$('#cl_forma').value||'',fromBanco:t.id,conc:{tx:t.id,data:t.data}};
+  const novo={id:uid(),data:$('#cl_data').value||t.data,grupo:$('#cl_grupo').value,sub:subDoGrupo($('#cl_grupo').value,$('#cl_sub').value),descricao:($('#cl_desc').value||'').trim(),fornecedor:($('#cl_forn').value||'').trim(),valor,forma:$('#cl_forma').value||'',fromBanco:t.id,conc:{tx:t.id,data:t.data}};
   DB.lancamentos=DB.lancamentos||[];DB.lancamentos.push(novo);
   if($('#cl_aprender').checked){DB.fin.concRegras=DB.fin.concRegras||{};DB.fin.concRegras[concRegraChave(t.descricao)]={grupo:novo.grupo,sub:novo.sub,forma:novo.forma,fornecedor:novo.fornecedor,descricao:novo.descricao};}
   t.conc_tipo='lanc';t.conc_ref=novo.id;t.conc_em=new Date().toISOString();save();closeModal();concRender();await concGravar([{id,conc_tipo:'lanc',conc_ref:novo.id}]);toast('Lançado no DRE e conciliado');}
