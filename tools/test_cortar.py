@@ -36,9 +36,15 @@ def nomes(res: cortar.Resultado) -> list[str]:
     return [n for n, _ in res.arquivos]
 
 
+def index_do_repo() -> bytes:
+    """O index.html da raiz, ou o que o src/ monta quando ele não existe (fora do git desde o #203)."""
+    arq = RAIZ / "index.html"
+    return arq.read_bytes() if arq.is_file() else montar(RAIZ / "src")
+
+
 class TestCorte(unittest.TestCase):
     def test_index_html_do_repo_volta_identico(self):
-        original = (RAIZ / "index.html").read_bytes()
+        original = index_do_repo()
         montado, _ = ida_e_volta(original)
         # o tamanho dos arquivos é só aviso; aqui vale a ida e volta
         self.assertEqual(montado, original)

@@ -87,7 +87,7 @@ Para abrir o preview com a base vazia: `?vazio=1`. Com só a demo simples (sem o
 
 ## Cortar e montar o `index.html` (`cortar.py`, `montar.py`, #200, #202)
 
-Decisão 0001 (`docs/decisoes/0001-codigo-em-src-montado.md`, PR #198): **o código mora em `src/`** (commitado desde o corte do #202) e o `index.html` é montado a partir dele. Edite em `src/`, rode `python3 tools/montar.py` e commite `src/`, `index.html` e `MAPA.md` juntos. O `index.html` continua commitado nesta etapa (o `pages.yml` publica ele como antes); sair do repo é a #203. O `preview_build.py` (local e Cloudflare) monta a partir do `src/`.
+Decisão 0001 (`docs/decisoes/0001-codigo-em-src-montado.md`, PR #198): **o código mora em `src/`** (commitado desde o corte do #202) e o `index.html` é montado a partir dele. Edite em `src/`, rode `python3 tools/montar.py` e commite `src/` e `MAPA.md` juntos. **O `index.html` da raiz não é commitado (#203)**: o `pages.yml` roda o `montar.py` antes de publicar, e o `preview_build.py` (local, Cloudflare e smokes) monta o `index.html` e o `MAPA.md` da raiz antes de montar o `_site/`. Rollback: reverter o PR da #203 devolve o `index.html` commitado e a publicação antiga.
 
 ```bash
 python3 tools/cortar.py              # index.html -> src/ (refaz o src/; recusa se ele tiver mudança que o index.html não tem, --forcar descarta)
@@ -107,7 +107,7 @@ Nenhum arquivo passa de 1.000 linhas (fora `dados/`, e só como aviso: o check n
 
 **Montar** junta os arquivos de `src/index.parts` na ordem, sem acrescentar nem tirar nenhum caractere. Falha se faltar um arquivo da lista, se a lista apontar para fora de `src/` ou se houver arquivo em `src/` que a lista não cita (o código dele sumiria do app; arquivos ocultos e de editor são ignorados).
 
-**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, monta o `src/` da branch e exige que o `index.html` commitado seja igual byte a byte (edição direta no `index.html`, ou `src/` sem montar, = vermelho), confere que cortar e montar continuam idempotentes e confere o `MAPA.md`. O `.githooks/pre-push` faz a mesma conferência do `index.html` antes do push. Roda também a cada push na `main`, para um mapa velho na `main` aparecer logo.
+**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, exige que o `index.html` da raiz não esteja no git, monta o `src/`, exige o `MAPA.md` commitado em dia e confere que cortar e montar continuam idempotentes. O `.githooks/pre-push` confere a montagem e o `MAPA.md` antes do push. Roda também a cada push na `main`, para um mapa velho na `main` aparecer logo.
 
 ### `MAPA.md` (`mapa.py`, #201)
 

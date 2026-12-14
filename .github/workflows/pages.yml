@@ -26,6 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # O index.html não é commitado (#203): monta a partir do src/ antes de separar.
+      - name: Montar o index.html a partir do src/
+        run: |
+          python3 tools/montar.py
+          sha256sum index.html
+
       - name: Separar só os arquivos do site
         run: |
           mkdir _publicar

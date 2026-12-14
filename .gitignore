@@ -8,6 +8,8 @@ tools/smoke/prints/
 tools/smoke/logs/
 .smoke-rodando
 __pycache__/
+# index.html da raiz: montado a partir do src/ por tools/montar.py (#203). O pdv/index.html continua commitado.
+/index.html
 .DS_Store
 # agente noturno (GitHub Actions)
 .noite/
