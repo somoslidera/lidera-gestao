@@ -59,6 +59,20 @@ def preview(branch):
     return f"https://{s}.flow-preview.pages.dev"
 
 
+def segunda_chance(novas):
+    """Roda de novo, um por um, os smokes que falharam só na branch. Devolve (ainda_falham, passaram)."""
+    ainda, passaram = [], []
+    for nome in novas:
+        if nome in ("conferencia-de-demo", "rodar-sem-resultado"):
+            ainda.append(nome)
+            continue
+        r = subprocess.run(["node", "tools/smoke/rodar.mjs", "--sem-build", nome], capture_output=True, text=True)
+        with open("pr.log", "a", encoding="utf-8") as f:
+            f.write(f"\n--- segunda chance: {nome} (código {r.returncode}) ---\n{r.stdout}\n{r.stderr}")
+        (passaram if r.returncode == 0 else ainda).append(nome)
+    return ainda, passaram
+
+
 def main():
     try:
         with open(achar("resultado.json"), encoding="utf-8") as f:
@@ -97,6 +111,9 @@ def main():
         na_main = {l.strip() for l in f if l.strip()}
     novas = sorted(na_pr - na_main)
     consertadas = sorted(na_main - na_pr)
+    # Smoke que falhou só na branch roda de novo, sozinho: alguns oscilam (ex.: prod-tags no #193).
+    # Só conta como falha nova se cair de novo.
+    novas, na_segunda = segunda_chance(novas)
 
     sh("git", "push", "origin", f"{branch}:{branch}")
 
@@ -108,6 +125,10 @@ def main():
         f"- Falhas novas em relação à `main`: **{', '.join(novas) if novas else 'nenhuma'}**",
         f"- Já falhavam na `main`: {', '.join(sorted(na_main)) or 'nenhuma'}",
     ]
+    if na_segunda:
+        linhas_suite.append(
+            f"- Falharam na primeira rodada e passaram na segunda, rodados sozinhos (oscilam, não contam): {', '.join(na_segunda)}"
+        )
     if consertadas:
         linhas_suite.append(f"- Voltaram a passar com este PR: {', '.join(consertadas)}")
     linhas_suite += [

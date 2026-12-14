@@ -74,7 +74,10 @@ async function rodar(largura) {
   // ---- marcar A pela Lista, com o mini-form ----
   await pag.evaluate(() => { estoqueTab = "compras"; LC_Q = ""; viewEstoque(); });
   await pag.waitForTimeout(300);
-  const btnA = pag.locator(`button[onclick="estCompraModal('${A.id}')"]`);
+  // "Marcar como comprado…" fica no menu da linha (⋯) da Lista (lista-subabas.mjs)
+  const maisA = pag.locator(`#view tr[data-id="${A.id}"] .lc-mais-bt`);
+  if (await maisA.count()) { await maisA.click(); await pag.waitForTimeout(200); }
+  const btnA = pag.locator(".lc-acoes-m button", { hasText: "Marcar como comprado" });
   checa(await btnA.count() === 1, `${largura}: falta "Marcar como comprado" na Lista para ${A.nome}`);
   if (await btnA.count()) {
     await btnA.click();
@@ -94,12 +97,15 @@ async function rodar(largura) {
   // B sem previsão
   await pag.evaluate((id) => { estCompraModal(id); document.getElementById("cp_d").value = ""; estCompraSalvar(id); }, B.id);
   await pag.waitForTimeout(300);
+  // os comprados ficam na subaba Comprados da Lista (lista-subabas.mjs)
+  await pag.evaluate(() => { LC.sub = "comprados"; viewEstoque(); }); await pag.waitForTimeout(250);
   const lista = await pag.locator("#view").innerText();
   checa(/2 comprados aguardando chegada/.test(lista), `${largura}: Lista não mostra "2 comprados aguardando chegada"`);
   checa(/Comprado · chega \d\d\/\d\d/.test(lista), `${largura}: Lista sem "Comprado · chega dd/mm"`);
   checa(/Comprado em \d\d\/\d\d/.test(lista), `${largura}: Lista sem "Comprado em dd/mm"`);
   checa(/atualizado em/.test(lista), `${largura}: Lista sem "atualizado em"`);
-  checa(await pag.locator(`button[onclick="estCompraModal('${A.id}')"]`).count() === 0, `${largura}: ${A.nome} continua entre os itens para comprar`);
+  await pag.evaluate(() => { LC.sub = "comprar"; viewEstoque(); }); await pag.waitForTimeout(250);
+  checa(await pag.locator(`#view .lc-ped tr[data-id="${A.id}"]`).count() === 0, `${largura}: ${A.nome} continua entre os itens para comprar`);
   await pag.screenshot({ path: join(PRINTS, `compra-lista-${largura}.png`), fullPage: largura < 600 });
   await semRolagem(pag, largura, "Lista");
 
@@ -176,6 +182,16 @@ async function rodar(largura) {
   checa(nota.manteveEdicao, `${largura}: re-salvar a mesma nota limpou a marca nova`);
   checa(nota.manteveVelha, `${largura}: editar nota antiga limpou a marca`);
   checa(nota.limpouTroca, `${largura}: trocar o produto da nota não limpou a marca do novo`);
+  // fuso (#164): marca feita às 23h30 de hoje (no horário de Brasília já é amanhã em UTC) e nota com a data de hoje: limpa
+  const noite = await pag.evaluate(({ a }) => {
+    const ins = DB.insumos[a]; const h = hojeISO().split("-"); const em = new Date(+h[0], +h[1] - 1, +h[2], 23, 30).toISOString();
+    ins.compra = { status: "comprado", qtd: 1, fornecedor: "", previsao: "", em, por: "teste" };
+    ins.lcIncluir = { qtd: 1, em, por: "teste" };
+    const nv = { id: "t-nf-noite", data: hojeISO(), fornecedor: "Z", insumoId: a, valor: 5, grupo: "CMV" };
+    DB.lancamentos.push(nv); estEntradaDeLanc(nv, ins, 1, 5);
+    return { compra: ins.compra === null, lista: !ins.lcIncluir };
+  }, { a: A.id });
+  checa(noite.compra && noite.lista, `${largura}: marca feita às 23h30 não saiu com a nota do mesmo dia (fuso: compra ${noite.compra}, lista ${noite.lista})`);
 
   // ---- entrada manual pela tela de movimentação limpa ----
   await pag.evaluate((b) => { estMovModal("entrada", b); estMovBulkSet(b, "4"); }, B.id);

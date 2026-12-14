@@ -37,6 +37,10 @@ const falhas = [];
 const nav = await chromium.launch();
 await mkdir(PRINTS, { recursive: true });
 function checa(cond, msg) { if (!cond) falhas.push(msg); }
+// Cada Imprimir limpa a folha com um setTimeout(fim,1500). Sem o diálogo (window.print desligado), o timer da impressão
+// anterior ainda está pendente e apaga a folha da seguinte se ela vier antes de 1,5 s: falso "não montou a folha" (#164).
+// Antes de imprimir de novo, espera a limpeza da anterior.
+const impressaoLimpa = (pag) => pag.waitForFunction(() => !/(^|\s)print-/.test(document.body.className), null, { timeout: 5000 });
 
 async function abrir(largura, altura) {
   const movel = largura < 600;
@@ -75,8 +79,8 @@ try {
 
   // foto x placeholder e números (mesmos de metricasFicha().balcao)
   const cart = await pag.evaluate(() => [...document.querySelectorAll("#fgrid > [data-id]")].filter((e) => DB.fichas[e.dataset.id]).map((e) => {
-    const f = DB.fichas[e.dataset.id]; const m = metricasFicha(f).balcao; const img = e.querySelector(".fc-foto img");
-    return { nome: f.nome, temFoto: !!f.foto, img: !!img, carregou: !!(img && img.complete && img.naturalWidth > 0), ph: !!e.querySelector(".fc-ph"),
+    const f = DB.fichas[e.dataset.id]; const m = metricasFicha(f).balcao; const img = e.querySelector(".fc-foto > img:not(.fc-ilus)");   // foto própria (a ilustrativa da #271 é outra coisa)
+    return { nome: f.nome, temFoto: !!f.foto, img: !!img, carregou: !!(img && img.complete && img.naturalWidth > 0), ph: !!e.querySelector(".fc-ph, .fc-ico"),
       txt: (e.querySelector(".fc-num") || {}).textContent || "", cmv: m.preco > 0 ? fmtPct(m.cmv) : "sem preço", venda: m.preco > 0 ? fmtBRL(m.preco) : "—", mc: m.preco > 0 ? fmtBRL(m.mc) : "—" };
   }));
   checa(cart.length >= 10, `${L}: só ${cart.length} cartões de ficha na grade`);
@@ -136,6 +140,7 @@ try {
     checa(await pag.evaluate((s) => /Revenda|Dose/.test(document.querySelector(s + " .fc-selos").textContent), sR), `${L}: revenda sem o selo`);
     await pag.click(`${sR} .fc-mais`); await pag.click(`${sR} .dd-menu [data-acao=excluir]`);
     checa(await pag.evaluate((id) => !!DB.fichas[id] && !document.getElementById("uxConfirm"), rev.id), `${L}: Excluir na revenda apagou ou pediu confirmação (deveria só avisar)`);
+    await impressaoLimpa(pag);
     await pag.click(`${sR} .fc-mais`); await pag.click(`${sR} .dd-menu [data-acao=imprimir]`);
     checa((await pag.evaluate(() => document.getElementById("printArea").textContent)).includes(rev.nome.toUpperCase()), `${L}: Imprimir da revenda não montou a folha`);
     await pag.click(`${sR} .fc-edit`);
@@ -153,6 +158,7 @@ try {
     await pag.click(`${sP} .fc-edit`);
     checa(await pag.evaluate((n) => (document.querySelector("#pp_nome") || {}).value === n, prep.nome), `${L}: Editar não abriu o preparado`);
     await pag.evaluate(() => closeModal());
+    await impressaoLimpa(pag);
     await pag.click(`${sP} .fc-mais`); await pag.click(`${sP} .dd-menu [data-acao=imprimir]`);
     checa((await pag.evaluate(() => document.getElementById("printArea").textContent)).includes(prep.nome.toUpperCase()), `${L}: Imprimir do preparado não montou a folha`);
     const ni = await pag.evaluate(() => Object.keys(DB.insumos).length);

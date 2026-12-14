@@ -1,10 +1,15 @@
 # preview montado por tools/preview_build.py
 _site/
+# pasta de trabalho do supabase CLI (criada por functions download/deploy)
+supabase/.temp/
 # smoke (Playwright)
 tools/smoke/node_modules/
 tools/smoke/prints/
 tools/smoke/logs/
+.smoke-rodando
 __pycache__/
 .DS_Store
 # agente noturno (GitHub Actions)
 .noite/
+# src/ gerado por tools/cortar.py: ainda não é commitado (#200; entra no corte da decisão 0001)
+/src/

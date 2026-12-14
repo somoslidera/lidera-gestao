@@ -55,18 +55,23 @@ async function rodar(largura) {
     return { a: a.id, an: a.nome, b: b.id, bn: b.nome };
   });
   await pag.waitForTimeout(400);
-  const cabLC = () => pag.evaluate(() => [...document.querySelectorAll(".lc-card table thead th")].map((th) => th.textContent.trim()));
+  // Lista de Compras (#217): o mínimo está na barra do estoque ("X de <mínimo>"); o crítico, quando ligado, como "crítico N" e um traço na barra
+  const linhaLC = (id) => pag.evaluate((id) => { const tr = document.querySelector(`#view .lc-ped tr[data-id="${id}"]`); return tr ? { t: tr.querySelector(".lc-est-t").textContent.replace(/\s+/g, " "), crit: !!tr.querySelector(".lc-crit-t"), traco: !!tr.querySelector(".lc-barra-crit") } : null; }, id);
+  const critBt = async () => { await pag.locator("#view .lc-opcoes-bt").click(); await pag.waitForTimeout(150); return pag.locator("#view .lc-opcoes .est-crit-bt"); };
 
   // ---- Lista de Compras, padrão: Mínimo sem Crítico; o crítico de A continua valendo ----
-  let ths = await cabLC();
-  checa(ths.includes("Mínimo") && !ths.includes("Ideal") && !ths.includes("Crítico"), `${largura}: cabeçalho da Lista por padrão: ${JSON.stringify(ths)}`);
+  let lb = await linhaLC(ids.b);
+  checa(lb && / de 10 /.test(lb.t) && !lb.crit && !lb.traco, `${largura}: linha da Lista por padrão (mínimo na barra, sem crítico): ${JSON.stringify(lb)}`);
   const lista = await pag.evaluate(() => [...document.querySelectorAll(".lc-card:not(.lc-det) tbody tr")].map((tr) => tr.innerText).join("\n"));
   checa(lista.includes(ids.bn), `${largura}: ${ids.bn} (abaixo do mínimo, sem crítico) não entrou na lista`);
   checa(!lista.includes(ids.an), `${largura}: ${ids.an} (acima do crítico) entrou na lista com o Crítico escondido`);
+  // "pode esperar" fica na subaba Em espera da Lista (lista-subabas.mjs)
+  await pag.evaluate(() => { LC.sub = "espera"; viewEstoque(); }); await pag.waitForTimeout(250);
   const espera = await pag.locator(".lc-espera").innerText().catch(() => "");
+  await pag.evaluate(() => { LC.sub = "comprar"; viewEstoque(); }); await pag.waitForTimeout(250);
   checa(/abaixo do mínimo, acima do crítico/.test(espera) && espera.includes(ids.an) && /mínimo 60/.test(espera) && /crítico 12/.test(espera), `${largura}: bloco "pode esperar" sem ${ids.an}, "mínimo 60" ou "crítico 12": ${JSON.stringify(espera.slice(0, 300))}`);
   checa(!/\bideal\b/i.test(await pag.locator("#view").innerText()), `${largura}: ainda aparece "ideal" na Lista de Compras`);
-  checa(await pag.locator("#view .est-crit-bt").count() === 1 && (await pag.locator("#view .est-crit-bt").getAttribute("aria-pressed")) === "false", `${largura}: Lista sem "Mostrar crítico" desmarcado`);
+  { const cb = await critBt(); checa(await cb.count() === 1 && (await cb.getAttribute("aria-checked")) === "false", `${largura}: Lista sem "Mostrar o crítico" desmarcado em Opções`); await pag.keyboard.press("Escape"); await pag.evaluate(() => ddFechar()); }
   await pag.screenshot({ path: join(PRINTS, `minimo-lista-${largura}.png`), fullPage: largura < 600 });
 
   // ---- cadastro do produto: Estoque mínimo; crítico só aparece em quem tem crítico ----
@@ -83,10 +88,13 @@ async function rodar(largura) {
   // ---- "Mostrar crítico" na Lista: coluna aparece, fica lembrada e vale para a Posição ----
   await pag.evaluate(() => { estoqueTab = "compras"; go("estoque"); });
   await pag.waitForTimeout(300);
-  await pag.locator("#view .est-crit-bt").click();
+  await (await critBt()).click();
   await pag.waitForTimeout(300);
-  ths = await cabLC();
-  checa(ths.indexOf("Crítico") === ths.indexOf("Mínimo") + 1, `${largura}: Lista com "Mostrar crítico" ligado: ${JSON.stringify(ths)}`);
+  await pag.evaluate(() => { LC.todos = true; viewEstoque(); });   // A (acima do crítico) só aparece em "Mostrar todos"
+  await pag.waitForTimeout(300);
+  const la = await linhaLC(ids.a);
+  checa(la && / de 60 /.test(la.t) && la.crit && /crítico 12/.test(la.t) && la.traco, `${largura}: Lista com "Mostrar o crítico" ligado: ${JSON.stringify(la)}`);
+  await pag.evaluate(() => { LC.todos = false; lcTodosSet(false); });
   await pag.reload({ waitUntil: "load" });
   await pag.waitForTimeout(2500);
   const lembrou = await pag.evaluate(() => { estoqueTab = "contagem"; go("estoque"); return [...document.querySelectorAll("table.est-pos thead th")].map((th) => th.textContent.replace(/[↑↓]/g, "").trim()); });
@@ -110,14 +118,10 @@ async function rodar(largura) {
     await pag.waitForTimeout(300);
     const sobra = await pag.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     checa(sobra <= 1, `${largura}: a Lista de Compras rola na horizontal (${sobra}px)`);
+    // "Mostrar o crítico" fica no menu Opções da barra: o botão Opções tem a altura de toque dos vizinhos (busca, Agrupar)
     const alt = await pag.evaluate(() => { const h = (el) => el ? Math.round(el.getBoundingClientRect().height) : 0;
-      // vizinhos = os chips da mesma barra do Crítico (Só sugeridos, Por fornecedor…). Antes do #150 o 1º ".pill-filter button" da
-      // tela era a aba do módulo (pílula de 38 px); com as abas novas (44 px de toque, outro componente) ela não é mais vizinha.
-      const c = document.querySelector("#view .est-crit-bt"), barra = c && c.closest(".pill-filter") && c.closest(".pill-filter").parentElement;
-      const viz = barra ? [...barra.querySelectorAll(".pill-filter:not(.tabs):not(.subabas) button")].filter((b) => !b.classList.contains("est-crit-bt") && b.offsetParent) : [];
-      return { crit: h(c), viz: viz.length ? Math.max(...viz.map(h)) : 0, nViz: viz.length }; });
-    checa(alt.nViz > 0, `${largura}: sem chips vizinhos do botão Crítico na barra da Lista de Compras`);
-    checa(alt.crit >= 36 && alt.crit >= alt.viz, `${largura}: botão Crítico mais baixo que os vizinhos (${alt.crit} px × ${alt.viz} px)`);
+      return { op: h(document.querySelector("#view .lc-opcoes-bt")), viz: Math.max(h(document.querySelector("#lcBusca")), h(document.querySelector("#view .lc-agrup"))) }; });
+    checa(alt.op >= 38 && alt.op >= alt.viz - 4, `${largura}: botão Opções mais baixo que os vizinhos (${alt.op} px × ${alt.viz} px)`);
   }
   checa(!erros.length, `${largura}: erro de JS: ${erros.join(" | ")}`);
   checa(!banco.length, `${largura}: chamada ao banco: ${banco[0]}`);

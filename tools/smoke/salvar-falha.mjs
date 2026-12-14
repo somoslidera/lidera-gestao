@@ -1,0 +1,127 @@
+// Falha ao salvar na nuvem deixa registro, e "Atualizar agora" espera o salvamento (#255).
+// Antes, uma gravação que falhava só mostrava "Sem conexão" e não deixava rastro; e "Atualizar agora" recarregava com
+// gravação pendente, deixando a alteração só no aparelho.
+//
+// O preview não tem banco (sb = null, constante), então este smoke não abre o navegador: tira do _site/index.html o
+// código do salvamento (salvarFalha*, cloudCommit) e do "Atualizar agora" (salvarAntesDeSair, verAtualizar) e roda em
+// Node com um banco falso. Confere:
+//   1) erro do servidor → 'error' e a falha fica guardada no aparelho (mensagem, código, HTTP, tamanho, tentativa);
+//   2) a mesma falha de novo vira contador; exceção de rede também é guardada;
+//   3) o próximo salvamento bom manda UMA linha para app_erros, com "(N vezes)" e o contexto, e limpa o aparelho;
+//   4) "Atualizar agora" com gravação pendente salva antes e só então recarrega;
+//   5) se não conseguiu salvar, pergunta antes de recarregar (e não recarrega sozinho).
+//
+//   python3 ../preview_build.py && node salvar-falha.mjs
+import { readFile } from "node:fs/promises";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const html = await readFile(resolve(AQUI, "../../_site/index.html"), "utf8");
+const falhas = [];
+const checa = (cond, msg) => { if (!cond) falhas.push(msg); };
+
+function trecho(ini, fim) {
+  const a = html.indexOf(ini), b = html.indexOf(fim, a);
+  if (a < 0 || b < 0) { console.error(`salvar-falha: não achei "${ini}" … "${fim}" no _site/index.html`); process.exit(1); }
+  return html.slice(a, b + fim.length);
+}
+const codigo = [
+  trecho("function salvarFalhaChave", "  return 'unresolved';\n}"),
+  trecho("async function salvarAntesDeSair", "},verRecarregar);}"),
+].join("\n");
+
+// ---- banco falso: cada chamada a .maybeSingle() consome o próximo resultado do roteiro
+const roteiro = [];
+const inserts = [];
+const sb = {
+  from(tabela) {
+    const b = {
+      update() { return b; }, eq() { return b; }, select() { return b; },
+      insert(row) { inserts.push({ tabela, row }); return Promise.resolve({ error: null }); },
+      async maybeSingle() {
+        const p = roteiro.shift() || { data: { atualizado_em: "t-ok" }, error: null, status: 200 };
+        if (p.lanca) throw new TypeError(p.lanca);
+        return p;
+      },
+    };
+    return b;
+  },
+};
+const loja = new Map();
+const ctx = {
+  sb, console, URL, JSON, Math, Date, Promise, setTimeout,
+  performance: { now: () => Date.now() },
+  navigator: { onLine: true, connection: { effectiveType: "4g", downlink: 1.2 } },
+  document: { visibilityState: "visible" },
+  localStorage: { getItem: (k) => (loja.has(k) ? loja.get(k) : null), setItem: (k, v) => loja.set(k, String(v)), removeItem: (k) => loja.delete(k) },
+  location: { href: "https://flow.exemplo/#/dashboard", replace(u) { ctx.__recarregou = u; }, reload() { ctx.__recarregou = "reload"; } },
+  toast: () => {}, kpisResumo: () => ({}), _cloneDB: (o) => JSON.parse(JSON.stringify(o)), _eq: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  merge3: (b, m, t) => m, normData: () => {},
+  errRegistrar: (msg, origem, pilha) => sb.from("app_erros").insert({ msg, origem, pilha }),
+  uxConfirma: (cfg, cb) => { ctx.__pergunta = cfg; ctx.__confirmar = cb; },
+};
+vm.createContext(ctx);
+vm.runInContext(`
+let DB={lancamentos:[{id:'a',valor:1}],estoqueMov:[]};let ORG={id:'org-smoke'};let CLOUD=true;let CLOUD_TS='t0';let CLOUD_BASE=null;
+let SAVE_STATE='saved';let _mergeHouve=false;
+async function saveNow(){const r=await cloudCommit();SAVE_STATE=r==='saved'?'saved':(r==='error'?'error':'conflict');return r==='saved';}
+${codigo}
+globalThis.__api={cloudCommit,verAtualizar,salvarFalhaChave,set:(k,v)=>{if(k==='SAVE_STATE')SAVE_STATE=v;},get:(k)=>({SAVE_STATE,CLOUD_TS})[k]};
+`, ctx);
+const api = ctx.__api;
+const guardada = () => { const v = loja.get(api.salvarFalhaChave()); return v ? JSON.parse(v) : null; };
+
+try {
+  // 1) erro do servidor
+  roteiro.push({ data: null, error: { message: "canceling statement due to statement timeout", code: "57014" }, status: 500 });
+  const r1 = await api.cloudCommit();
+  const f1 = guardada();
+  checa(r1 === "error", `erro do servidor devia dar 'error', deu ${r1}`);
+  checa(f1 && /statement timeout/.test(f1.msg) && /57014/.test(f1.msg) && /HTTP 500/.test(f1.msg) && /\(gravar\)/.test(f1.msg), `falha não guardada com mensagem, código e HTTP: ${JSON.stringify(f1)}`);
+  checa(f1 && f1.primeira && f1.primeira.kb >= 0 && f1.primeira.tentativa === 1 && f1.primeira.rede === "4g" && f1.primeira.visivel === "visible", `contexto incompleto: ${JSON.stringify(f1 && f1.primeira)}`);
+  checa(inserts.length === 0, "a falha foi para app_erros na hora (devia esperar um salvamento bom)");
+
+  // 2) a mesma falha de novo vira contador; exceção de rede é outra falha
+  roteiro.push({ data: null, error: { message: "canceling statement due to statement timeout", code: "57014" }, status: 500 });
+  await api.cloudCommit();
+  checa(guardada() && guardada().n === 2, `mesma falha devia somar: n=${guardada() && guardada().n}`);
+
+  // 3) o próximo salvamento bom manda uma linha e limpa
+  roteiro.push({ data: { atualizado_em: "t1" }, error: null, status: 200 });
+  const r3 = await api.cloudCommit();
+  const log = inserts.filter((i) => i.tabela === "app_erros");
+  checa(r3 === "saved", `salvamento bom deu ${r3}`);
+  checa(log.length === 1 && /\(2 vezes\)/.test(log[0].row.msg) && log[0].row.origem === "salvar", `app_erros: ${JSON.stringify(log.map((l) => l.row.msg))}`);
+  checa(log.length === 1 && /"primeira"/.test(log[0].row.pilha) && /"recuperou"/.test(log[0].row.pilha), "o registro não leva o contexto (primeira/última/recuperou)");
+  checa(guardada() === null, "a falha continuou no aparelho depois de registrada");
+
+  roteiro.push({ lanca: "Failed to fetch" });
+  await api.cloudCommit();
+  checa(guardada() && /Failed to fetch/.test(guardada().msg), `exceção de rede não foi guardada: ${JSON.stringify(guardada())}`);
+  loja.clear(); inserts.length = 0;
+
+  // 4) "Atualizar agora" com gravação pendente: salva e só então recarrega
+  api.set("SAVE_STATE", "pending"); ctx.__recarregou = null; ctx.__pergunta = null;
+  roteiro.push({ data: { atualizado_em: "t2" }, error: null, status: 200 });
+  await api.verAtualizar();
+  checa(api.get("SAVE_STATE") === "saved" && ctx.__recarregou && !ctx.__pergunta, `com pendência, devia salvar e recarregar: estado ${api.get("SAVE_STATE")}, recarregou ${ctx.__recarregou}`);
+
+  // 5) não conseguiu salvar: pergunta e não recarrega sozinho
+  api.set("SAVE_STATE", "error"); ctx.__recarregou = null; ctx.__pergunta = null;
+  roteiro.push({ data: null, error: { message: "JWT expired", code: "PGRST301" }, status: 401 });
+  await api.verAtualizar();
+  checa(!ctx.__recarregou && ctx.__pergunta && /Ainda não salvou/.test(ctx.__pergunta.titulo), `sem salvar, devia perguntar e não recarregar: ${JSON.stringify({ rec: ctx.__recarregou, perg: ctx.__pergunta && ctx.__pergunta.titulo })}`);
+  if (ctx.__confirmar) { ctx.__confirmar(); checa(!!ctx.__recarregou, "\"Atualizar mesmo assim\" não recarregou"); }
+
+  // 6) nada pendente: recarrega direto
+  api.set("SAVE_STATE", "saved"); ctx.__recarregou = null; ctx.__pergunta = null;
+  await api.verAtualizar();
+  checa(ctx.__recarregou && !ctx.__pergunta, "sem pendência devia recarregar direto");
+} catch (e) {
+  falhas.push(String(e && e.stack || e));
+}
+
+if (falhas.length) { console.log("FALHOU salvar-falha:\n- " + falhas.join("\n- ")); process.exit(1); }
+console.log("OK salvar-falha");

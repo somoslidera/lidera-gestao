@@ -1,0 +1,10 @@
+#!/bin/sh
+# Antes do push: a mesma conferência de demo que o CI faz (todo pag.goto de smoke diz qual demo abre).
+# Leva menos de 1 s e evita uma volta de CI. Ativar uma vez por clone: git config core.hooksPath .githooks
+# Pular num caso pontual: git push --no-verify
+command -v node >/dev/null 2>&1 || exit 0
+raiz=$(git rev-parse --show-toplevel)
+node "$raiz/tools/smoke/rodar.mjs" --conferir || {
+  echo "pre-push: corrija o goto acima (ou use --no-verify se for de propósito)" >&2
+  exit 1
+}

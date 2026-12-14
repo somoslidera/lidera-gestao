@@ -1,6 +1,6 @@
 // Teste do acesso à Folha a partir do Financeiro (issue #20, menu atualizado pela decisão D23): no menu, a Folha é
-// subpágina do Financeiro (não é mais item solto no grupo FINANCEIRO) e continua como item em RH; na Visão Geral do Financeiro (e ao lado de botão que já existe),
-// "Folha de pagamento" em #topActions abre a Folha; na Folha, "← Financeiro" volta para a Visão Geral e o texto
+// subpágina do Financeiro (não é mais item solto no grupo FINANCEIRO) e continua como item em RH; o topo do Financeiro NÃO tem
+// mais o botão "Folha de pagamento" (03/12/2026: redundante com o menu, em nenhuma aba); na Folha, "← Financeiro" volta para a Visão Geral e o texto
 // diz que os lançamentos entram no DRE em Mão-de-Obra (link só para quem abre o DRE). Só aparece para quem tem a
 // área Folha; quem tem só a Folha não ganha o Financeiro. Perfis pelo flowSim (mesmo login de membro). Roda contra o _site/, em 1280 e 390 px.
 //
@@ -72,24 +72,18 @@ async function dono(largura) {
   checa(icones.length === 1 && icones[0], `${rot}: a Folha do RH sem ícone ou repetida (${icones.length})`);
   const nomes = await pag.evaluate(() => [...document.querySelectorAll('#nav a[data-route="folha"], #nav [data-sub="financeiro:folha"]')].map((a) => a.textContent.trim()));
   checa(nomes.length === 2 && nomes.every((n) => n === "Folha de Pagamento"), `${rot}: a Folha não está em RH e dentro do Financeiro com o mesmo nome: ${JSON.stringify(nomes)}`);
-  for (const tab of ["visao", "lanc"]) {
+  // nenhuma aba do Financeiro tem o botão "Folha de pagamento" no topo (a Folha fica no menu)
+  for (const tab of ["visao", "lanc", "fluxo", "dre", "conc"]) {
     await irFin(pag, tab);
-    checa(await visivelNaTela(pag, atalho(pag, "folha")), `${rot}: no Financeiro (${tab}) o atalho "Folha de pagamento" não aparece na tela`);
+    checa(await atalho(pag, "folha").count() === 0, `${rot}: na aba ${tab} voltou o botão "Folha de pagamento" no topo`);
+    if (largura < 600 && !["visao", "lanc"].includes(tab)) checa(await pag.evaluate(() => getComputedStyle(document.getElementById("topActions")).display === "none"), `${rot}: na aba ${tab} o topo ganhou uma linha vazia`);
   }
-  // abas sem botão próprio não ganham uma linha a mais no topo só pelo atalho
-  for (const tab of ["fluxo", "dre", "conc"]) {
-    await irFin(pag, tab);
-    checa(await atalho(pag, "folha").count() === 0, `${rot}: na aba ${tab} o atalho criou botão no topo`);
-    if (largura < 600) checa(await pag.evaluate(() => getComputedStyle(document.getElementById("topActions")).display === "none"), `${rot}: na aba ${tab} o topo ganhou uma linha vazia`);
-  }
-  const ico = await pag.evaluate(() => { finTab = "visao"; go("financeiro"); const b = document.querySelector('#topActions [data-atalho="folha"] svg'), m = document.querySelector('#nav a[data-route="folha"] svg'); return !!b && !!m && b.innerHTML === m.innerHTML; });
-  checa(ico, `${rot}: o botão e o menu não usam o mesmo ícone da Folha`);
   await irFin(pag, "visao");
   checa(await sobra(pag) <= 1, `${rot}: o Financeiro rola na horizontal (${await sobra(pag)}px)`);
   await pag.screenshot({ path: join(PRINTS, `folha-atalho-financeiro-${largura}.png`) });
-  if (await atalho(pag, "folha").count()) await atalho(pag, "folha").click();
+  await pag.evaluate(() => go("folha"));
   await pag.waitForTimeout(400);
-  checa(await rota(pag) === "folha" && (await pag.locator("#pageTitle").textContent()) === "Folha de Pagamento", `${rot}: o atalho não abriu a Folha (rota ${await rota(pag)})`);
+  checa(await rota(pag) === "folha" && (await pag.locator("#pageTitle").textContent()) === "Folha de Pagamento", `${rot}: não abriu a Folha (rota ${await rota(pag)})`);
   checa(await pag.evaluate(() => [...document.querySelectorAll('#nav a[data-route="folha"]')].every((a) => a.classList.contains("active")) && document.querySelector('#nav [data-sub="financeiro:folha"]').classList.contains("on")), `${rot}: a Folha do menu (RH e dentro do Financeiro) não ficou marcada`);
   checa(await visivelNaTela(pag, atalho(pag, "financeiro")), `${rot}: na Folha não há "← Financeiro" na tela`);
   const dre = await pag.locator("[data-folha-dre]").innerText().catch(() => "");
@@ -122,7 +116,7 @@ async function membro(largura, perfil, rot, espera) {
       await irFin(pag, tab);
       checa(await rota(pag) === "financeiro", `${largura} ${rot}: não abriu o Financeiro`);
       const tem = await atalho(pag, "folha").count();
-      checa(espera.folha ? tem === 1 : tem === 0, `${largura} ${rot}: no Financeiro (${tab}) o atalho da Folha ${tem ? "aparece" : "não aparece"}`);
+      checa(tem === 0, `${largura} ${rot}: no Financeiro (${tab}) voltou o botão "Folha de pagamento" no topo`);
     }
     checa(await sobra(pag) <= 1, `${largura} ${rot}: o Financeiro rola na horizontal`);
   }

@@ -109,7 +109,7 @@ async function rodar(largura) {
       return { texto: w ? w.innerText.replace(/\s+/g, " ") : "", aviso: !!(w && w.querySelector(".lm-emb-aviso")), qi: lmQtdNaUnidade(lancDraft[0], DB.insumos[id]) };
     };
     const un = caso("UN", "un"), cx = caso("CX", "CX"), pct = caso("PCT", "PCT");
-    const n0 = DB.lancamentos.length; const s0 = +DB.insumos[id].estoqueAtual || 0; lancarModalSalvar();
+    const n0 = DB.lancamentos.length; const s0 = +DB.insumos[id].estoqueAtual || 0; lmParcPerguntou = true; lancarModalSalvar();   // "é parcelada?": smoke próprio
     const nv = DB.lancamentos.slice(n0).find((l) => l.insumoId === id);
     const ent = nv ? DB.estoqueMov.filter((m) => m.refId === nv.id && m.tipo === "entrada").map((m) => m.q) : [];
     return { un, cx, pct, ent, delta: (+DB.insumos[id].estoqueAtual || 0) - s0, emb: [DB.insumos[id].embNome, DB.insumos[id].embQtd] };

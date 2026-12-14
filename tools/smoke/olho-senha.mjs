@@ -39,7 +39,7 @@ const fonte = await readFile(resolve(AQUI, "../../index.html"), "utf8");
 for (const id of ["auth_pass", "nv_p1", "nv_p2", "sec_p1", "sec_p2"])
   checa(fonte.includes(`senhaCampo('${id}'`), `código: o campo #${id} não usa senhaCampo()`);
 const soltos = [...fonte.matchAll(/<input[^>]*type="password"[^>]*>/g)].map((m) => (m[0].match(/id="([^"]+)"/) || [])[1]);
-const integ = ["bk_sec", "tka_key", "cw_token", "mpi_token", "sui_secret"];
+const integ = ["bk_sec", "tka_key", "cw_token", "mpi_token", "deeliv_token", "sui_secret"];
 checa(soltos.filter((id) => !integ.includes(id) && id !== "${id}").length === 0, `código: campo de senha fora do componente: ${soltos.join(", ")}`);
 for (const id of integ) checa(soltos.includes(id), `código: a chave/token #${id} deixou de ser um campo escondido sem olho`);
 checa((fonte.match(/class="senha-olho"/g) || []).length === 1, "código: o botão do olho aparece copiado em mais de um lugar");

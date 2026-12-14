@@ -213,9 +213,9 @@ async function dono(largura) {
   // Sair no rodapé do menu (no celular, dentro da gaveta, com 44 px)
   await gaveta(pag, largura);
   const sairMenu = pag.locator(".side-foot .side-sair");
-  const ed = await pag.evaluate(() => { const f = document.querySelector(".side-foot"), g = document.getElementById("footCfg"); return { antigo: /Editar dados do neg/.test(f.textContent), g: !!(g && g.offsetParent), dentro: !!g && g.getBoundingClientRect().right <= f.getBoundingClientRect().right + 0.5 }; });
-  checa(!ed.antigo && ed.g && ed.dentro, `${rot}: rodapé sem a engrenagem dos dados do negócio ou com o botão antigo (${JSON.stringify(ed)})`);
-  if (cel(largura)) checa(await alvoToque(pag, pag.locator("#footCfg")) >= 44, `${rot}: a engrenagem tem menos de 44 px de toque`);
+  const ed = await pag.evaluate(() => { const f = document.querySelector(".side-foot"), g = document.getElementById("footCfg"), x = f.querySelector(".side-sair"); return { antigo: /Editar dados do neg|Seu Restaurante/.test(f.textContent), g: !!(g && g.offsetParent), dentro: !!g && !!x && x.getBoundingClientRect().right <= f.getBoundingClientRect().right + 0.5 && Math.abs(g.getBoundingClientRect().top + g.getBoundingClientRect().height / 2 - (x.getBoundingClientRect().top + x.getBoundingClientRect().height / 2)) < 12 }; });
+  checa(!ed.antigo && ed.g && ed.dentro, `${rot}: rodapé sem o bloco do restaurante na linha do Sair ou com o texto antigo (${JSON.stringify(ed)})`);
+  if (cel(largura)) checa(await alvoToque(pag, pag.locator("#footCfg")) >= 44, `${rot}: o bloco do restaurante tem menos de 44 px de toque`);
   if (cel(largura)) checa(await alvoToque(pag, sairMenu) >= 44, `${rot}: o Sair tem menos de 44 px de toque`);
   checa(!(await pag.locator("#sairTopo").isVisible()), `${rot}: o Sair do topo aparece com o menu à vista`);
   await sairMostraConfirmacao(pag, sairMenu, rot);
@@ -253,26 +253,31 @@ async function escondido(largura) {
   const rot = `${largura} menu escondido`;
   const s = await abrir(largura); const { pag } = s;
   await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(300);
-  const btn = pag.locator("#sideBtn");
+  const btn = pag.locator("#sideBtn"), btnTopo = pag.locator("#sideBtnTopo");   // esconder: no menu lateral (lugar do sol); mostrar: no topo, só com o menu escondido
   if (cel(largura)) {
     checa(!(await btn.isVisible()), `${rot}: o botão de esconder aparece no celular`);
     checa(await pag.locator(".topbar .menu-btn").isVisible(), `${rot}: o ☰ sumiu no celular`);
     await fechar(s, rot); return;
   }
   checa(await btn.isVisible(), `${rot}: sem o botão de esconder o menu`);
-  const pos0 = await btn.boundingBox();
+  checa(await pag.evaluate(() => !!document.querySelector("#sidebar .brand-row #sideBtn") && !document.querySelector("#sidebar #themeBtn") && !!document.querySelector(".topbar #topRight #themeBtn")), `${rot}: o esconder não está no lugar do sol, ou o sol não foi para a direita do topo`);
+  checa(!(await btnTopo.isVisible()), `${rot}: o botão de mostrar o menu aparece no topo com o menu à vista`);
+  // topo: as ações da tela (filtros de data do Dashboard) vêm antes; impressora, sino e sol ficam no canto direito
+  const ordem = await pag.evaluate(() => { const r = (e) => e.getBoundingClientRect(); const a = r(document.getElementById("topActions")), p = r(document.getElementById("printBtn")), t = r(document.getElementById("themeBtn"));
+    return { ok: a.width > 0 && a.right <= p.left + 1 && p.right <= t.left + 1 && t.right <= innerWidth - 8, a: Math.round(a.right), p: Math.round(p.left), t: Math.round(t.right) }; });
+  checa(ordem.ok, `${rot}: no topo, os filtros não vêm antes da impressora, sino e sol (${JSON.stringify(ordem)})`);
   const kpiOk = () => pag.evaluate(() => [...document.querySelectorAll("#view .kpi")].filter((k) => k.offsetParent).every((k) => k.classList.contains("kpi-estreito") === (k.getBoundingClientRect().width < 200)));
   const largMain = () => pag.evaluate(() => document.querySelector(".main").getBoundingClientRect().width);
   const w0 = await largMain();
   const tit = () => pag.evaluate(() => document.getElementById("pageTitle").getBoundingClientRect().left);
   const t0 = await tit();
   await btn.click(); await pag.waitForTimeout(450);
-  const r1 = await pag.evaluate(() => { const b = document.getElementById("sidebar").getBoundingClientRect(); return { off: document.body.classList.contains("side-off"), dir: b.right, vis: getComputedStyle(document.getElementById("sidebar")).visibility, pressed: document.getElementById("sideBtn").getAttribute("aria-pressed") }; });
+  const r1 = await pag.evaluate(() => { const b = document.getElementById("sidebar").getBoundingClientRect(); return { off: document.body.classList.contains("side-off"), dir: b.right, vis: getComputedStyle(document.getElementById("sidebar")).visibility, pressed: document.getElementById("sideBtnTopo").getAttribute("aria-pressed") }; });
   checa(r1.off && r1.dir <= 0.5 && r1.vis === "hidden" && r1.pressed === "true", `${rot}: o menu não escondeu ${JSON.stringify(r1)}`);
   checa(Math.abs((await largMain()) - largura) <= 1 && (await largMain()) > w0, `${rot}: o conteúdo não ocupou a largura toda (${await largMain()} de ${largura})`);
-  const pos1 = await btn.boundingBox();
-  checa(Math.abs(pos1.y - pos0.y) < 1, `${rot}: o botão mudou de altura`);
-  checa(pos1.x < 60, `${rot}: com o menu escondido o botão não está no canto esquerdo (${pos1.x})`);
+  checa(await btnTopo.isVisible(), `${rot}: com o menu escondido não há botão no topo para mostrar o menu`);
+  const pos1 = await btnTopo.boundingBox();
+  checa(pos1 && pos1.x < 60, `${rot}: com o menu escondido o botão não está no canto esquerdo (${pos1 && pos1.x})`);
   checa(await kpiOk(), `${rot}: os KPIs não se reajustaram depois de esconder`);
   checa(t0 - (await tit()) > 200, `${rot}: o título do topo não acompanhou a largura nova (${t0} → ${await tit()})`);
   checa(await sobra(pag) <= 1, `${rot}: rolagem lateral com o menu escondido`);
@@ -284,9 +289,10 @@ async function escondido(largura) {
   await recarregar(pag);
   checa(await pag.evaluate(() => document.body.classList.contains("side-off")), `${rot}: recarregar não lembrou o menu escondido`);
   checa(Math.abs((await largMain()) - largura) <= 1, `${rot}: depois de recarregar o conteúdo não ocupa a largura toda`);
-  // mesmo botão, mesmo lugar: traz de volta
-  await btn.click(); await pag.waitForTimeout(450);
+  // o botão do topo traz o menu de volta e some
+  await btnTopo.click(); await pag.waitForTimeout(450);
   checa(await pag.evaluate(() => !document.body.classList.contains("side-off") && document.getElementById("sidebar").getBoundingClientRect().left >= 0), `${rot}: o botão não trouxe o menu de volta`);
+  checa(!(await btnTopo.isVisible()) && (await btn.isVisible()), `${rot}: depois de mostrar o menu, o botão do topo não sumiu ou o do menu não voltou`);
   await pag.evaluate(() => go("dashboard")); await pag.waitForTimeout(400);
   checa(await kpiOk(), `${rot}: os KPIs não se reajustaram depois de mostrar o menu`);
   await recarregar(pag);

@@ -7,12 +7,18 @@
 //   node tools/smoke/rodar.mjs --sem-build      # usa o _site/ que já existe
 //   node tools/smoke/rodar.mjs --tempo=900      # tempo-limite por smoke, em segundos (padrão 600)
 //   node tools/smoke/rodar.mjs --paralelo=2     # quantos smokes ao mesmo tempo (padrão 1; mais que isso pode dar falso vermelho por lentidão)
+//   node tools/smoke/rodar.mjs --parte=2/4      # só a 2ª de 4 partes da lista (o CI divide a suíte em máquinas paralelas)
+//   node tools/smoke/rodar.mjs --conferir       # só a conferência de demo, sem build nem navegador (o .githooks/pre-push roda)
+//
+// Enquanto roda, deixa a trava .smoke-rodando na raiz: o preview_build.py recusa remontar o _site/ no meio da suíte
+// (os smokes leem o _site/ o tempo todo; remontar no meio dá falso vermelho). Trava de processo morto é ignorada.
 //
 // A saída completa de cada smoke fica em tools/smoke/logs/<nome>.log. No fim, imprime
 //   smokes=N falharam=M -> lista
 // e sai com código 1 se algum falhou (ou passou do tempo, ou o build ou a conferência de demo falhou).
 import { spawn, execFileSync } from "node:child_process";
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join, resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +39,17 @@ const todos = (await readdir(AQUI)).filter((f) => f.endsWith(".mjs") && !f.start
 const desconhecidos = PEDIDOS.filter((p) => !todos.includes(p + ".mjs"));
 if (desconhecidos.length) { console.error(`rodar: smoke não encontrado: ${desconhecidos.join(", ")}`); process.exit(2); }
 const lista = (PEDIDOS.length ? PEDIDOS.map((p) => p + ".mjs") : todos).filter((f) => !PULAR.has(f.replace(/\.mjs$/, "")));
+// --parte=i/n: fica com 1 a cada n smokes da lista em ordem alfabética, começando no i-ésimo. As n partes juntas
+// cobrem a lista inteira, sem repetir. Com --parte omitido, roda a lista toda (uso local e agente noturno).
+const PARTE = opt("parte", "");
+if (PARTE) {
+  const m = /^(\d+)\/(\d+)$/.exec(PARTE);
+  const i = m ? Number(m[1]) : 0, n = m ? Number(m[2]) : 0;
+  if (!m || n < 1 || i < 1 || i > n) { console.error(`rodar: --parte inválida: ${PARTE} (use i/n, ex.: 2/4)`); process.exit(2); }
+  const minha = lista.filter((_, k) => k % n === i - 1);
+  lista.length = 0; lista.push(...minha);
+  console.log(`parte ${i}/${n}: ${lista.length} smoke(s)`);
+}
 if (!lista.length) { console.error("rodar: nenhum smoke para rodar"); process.exit(2); }
 
 // ---------- 1. todo goto diz qual demo abre ----------
@@ -86,6 +103,13 @@ function rodar(arq) {
   });
 }
 
+if (args.includes("--conferir")) {
+  const erros = await conferirDemo(lista);
+  erros.forEach((e) => console.log("  - " + e));
+  console.log(erros.length ? `conferência de demo: ${erros.length} goto sem dizer qual demo abre` : `conferência de demo: ok (${lista.length} smokes)`);
+  process.exit(erros.length ? 1 : 0);
+}
+
 await mkdir(LOGS, { recursive: true });
 const falhas = [];
 
@@ -96,8 +120,20 @@ if (demo.length) {
   falhas.push("conferência de demo");
 }
 
+// ---------- trava do _site/ (ver o cabeçalho) ----------
+const TRAVA = join(RAIZ, ".smoke-rodando");
+const vivo = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+let donoTrava = 0;
+try { donoTrava = Number(readFileSync(TRAVA, "utf8").trim()) || 0; } catch {}
+if (donoTrava && donoTrava !== process.pid && vivo(donoTrava)) {
+  console.log(`smokes=0 falharam=1 -> outra suíte já está rodando (pid ${donoTrava}); espere ela terminar`);
+  process.exit(1);
+}
+writeFileSync(TRAVA, String(process.pid));
+process.on("exit", () => { try { if (readFileSync(TRAVA, "utf8").trim() === String(process.pid)) unlinkSync(TRAVA); } catch {} });
+
 if (!semBuild) {
-  try { execFileSync("python3", [join(RAIZ, "tools/preview_build.py")], { cwd: RAIZ, stdio: "inherit" }); }
+  try { execFileSync("python3", [join(RAIZ, "tools/preview_build.py")], { cwd: RAIZ, stdio: "inherit", env: { ...process.env, SMOKE_TRAVA_DONO: String(process.pid) } }); }
   catch { console.log("smokes=0 falharam=1 -> preview_build.py"); process.exit(1); }
 }
 
