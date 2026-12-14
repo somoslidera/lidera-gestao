@@ -159,11 +159,11 @@ src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js:1 ===== Filtro de pe
 src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js: periodoRange:3 setPeriodo:14 setPeriodoCustom:15 setComparar:18 periodoSeletor:19 totaisGerais:27
 src/js/inicio/02-dashboard.js:1 ===== DASHBOARD
 src/js/inicio/02-dashboard.js:13 ===== CMV real a partir da Contagem física
-src/js/inicio/02-dashboard.js:76 ===== DASHBOARD do dono
-src/js/inicio/02-dashboard.js:104 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
-src/js/inicio/02-dashboard.js: gaugeSVG:2 CMV_FECHA_PADRAO:18 CMV_FECHA_DIAS:19 cmvUltimoDiaMes:20 cmvContData:21 cmvContagemDias:22 cmvRealFisico:35 cmvRealDepois:45 cmvRealDetalhe:49 cmvRealDetalheReg:50 cmvRealPeriodo:64 cmvRealPerTxt:66 cmvRealContTxt:67 cmvRealDepoisTxt:68 cmvRealFaltaTxt:70
-src/js/inicio/02-dashboard.js: cmvLancPeriodo:72 periodoAnterior:80 diasPeriodo:84 diasDecorridos:85 dashCentros:87 dashMesVals:95 dashMeses:97 dashCaixa:100 MESES_CURTOS:105 isoAnoMenos:106 periodoComparado:110 dashPratos:120 dashCmpDados:122 dashVar:125 fmtMil:131 dashSpark:133 dashBullet:137
-src/js/inicio/02-dashboard.js: dashArc:140 dashSvgMeses:143 dashCmvBars:152 dashCmvRealLinha:159 viewDashboard:164 alertRow:269 miniEngenharia:270 ico:275
+src/js/inicio/02-dashboard.js:80 ===== DASHBOARD do dono
+src/js/inicio/02-dashboard.js:108 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
+src/js/inicio/02-dashboard.js: gaugeSVG:2 CMV_FECHA_PADRAO:18 CMV_FECHA_DIAS:19 cmvUltimoDiaMes:20 cmvContData:21 cmvContagemDias:22 cmvRealFisico:35 cmvRealDepois:45 cmvRealDetalhe:49 cmvRealDetalheReg:50 cmvRealUltimoFechado:65 cmvRealPeriodo:68 cmvRealPerTxt:70 cmvRealContTxt:71
+src/js/inicio/02-dashboard.js: cmvRealDepoisTxt:72 cmvRealFaltaTxt:74 cmvLancPeriodo:76 periodoAnterior:84 diasPeriodo:88 diasDecorridos:89 dashCentros:91 dashMesVals:99 dashMeses:101 dashCaixa:104 MESES_CURTOS:109 isoAnoMenos:110 periodoComparado:114 dashPratos:124 dashCmpDados:126 dashVar:129
+src/js/inicio/02-dashboard.js: fmtMil:135 dashSpark:137 dashBullet:141 dashArc:144 dashSvgMeses:147 dashCmvBars:156 dashCmvRealLinha:163 viewDashboard:168 alertRow:273 miniEngenharia:274 ico:279
 src/js/inicio/03-boas-vindas-em-3-passos-61.js:1 ===== Boas-vindas em 3 passos
 src/js/inicio/03-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVista:25 bvMarcar:27 contaNova:33 bvEtapas:35 boasVindasAuto:37 boasVindasAbrir:41 bvRender:43 bvPasso:57 bvFechar:58 bvIr:59 bvComecar:60 ERR_VISTOS:62 errRegistrar:63
 

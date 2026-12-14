@@ -96,6 +96,9 @@ input,select,textarea{font-family:inherit}
 .kpi-grid.kpi5 .k-lbl{font-size:11px}
 .kpi-grid.kpi5 .ic{width:34px;height:34px;margin-bottom:8px}
 @media(max-width:860px){.kpi-grid.kpi5{grid-template-columns:repeat(2,1fr)}}
+/* Posição com o card CMV real (#180): 6 cards = 3×2 na faixa média e 6 numa linha no computador largo; no celular segue 2 colunas */
+@media(min-width:861px){.kpi-grid.kpi5.kpi6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1181px){body:not(.side-off) .kpi-sec>.kpi-grid.kpi5.kpi6,.kpi-grid.kpi5.kpi6{grid-template-columns:repeat(6,minmax(0,1fr))}}
 /* Estoque → Posição (#48): chips de filtro na faixa de status e uma barra de filtros só, com Colunas encostado à direita */
 .est-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .est-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;font-weight:600;background:var(--card);color:var(--ink);cursor:pointer;line-height:1.3}
@@ -4917,6 +4920,10 @@ function cmvRealDetalheReg(R){const todas=(DB.cmvRegistros||[]).filter(r=>r&&r.d
   if(aberta)return {ok:false,falta:'final',ini:aberta.de||aberta.data,eiAberta:aberta.ei,ultimo};
   if(ultF)return {ok:false,falta:'final',ini:ultF.data,ultimo};
   return {ok:false,falta:'duas',ultimo:null};}
+/* CMV real do período fechado mais recente (#180): últimos 12 meses fechados, o primeiro com as duas pontas. Mesma cmvRealDetalhe do Dashboard e do Controle de CMV */
+function cmvRealUltimoFechado(){const h=hojeISO();let a=+h.slice(0,4),m=+h.slice(5,7);
+  for(let k=0;k<12;k++){m--;if(m<1){m=12;a--;}const ym=a+'-'+String(m).padStart(2,'0');const R={de:ym+'-01',ate:cmvUltimoDiaMes(ym)};const d=cmvRealDetalhe(R);if(d.ok)return Object.assign({},d,{R,ym});}
+  return null;}
 function cmvRealPeriodo(R){const d=cmvRealDetalhe(R);return d.ok?d.pct:null;}
 /* frase curta do período do CMV real: "01/11 a 30/11" e de qual contagem a qual */
 function cmvRealPerTxt(d){return (d.de?ddmm(d.de)+' a ':'até ')+ddmm(d.ate);}
@@ -13689,9 +13696,11 @@ function viewEstoque(){
     const visiveis=['comprar','nome','min','pacotes','uni'].concat(CRIT?['crit']:[],VCOMPRA?['compra']:[],!MULTI||souDoPrincipal()?['atual']:[],COMP?['grupo','sub','fornecedor']:[],VCUSTO?['custo','ultCompra']:[]);
     if(!visiveis.includes(SORT.estoque.k))SORT.estoque={k:'comprar',d:-1};   // ordenado por coluna que sumiu (visão, filtro "Preço subiu", marca de compra): volta ao padrão
     const filt=applySort('estoque',filt0);window.EST_POS_FILT=filt;const CHIPS=estPosKpisHTML(baseCat,SEMEMB);
+    const _posCmvU=souDoPrincipal()&&podeVerValores()?cmvRealUltimoFechado():null;
     const _posHtml=`
     ${estTabsHTML()}
-    ${souDoPrincipal()&&!podeVerValores()?`<section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="kpi"><div class="ic ${nComprar?'ic-red':'ic-green'}">${ico('cmv')}</div><div class="k-lbl">Itens a comprar</div><div class="k-val" style="color:${nComprar?'var(--red)':'var(--green)'}">${nComprar}</div><div class="k-sub" style="color:var(--soft)">abaixo do mínimo</div></div><div class="kpi"><div class="ic ic-navy">${ico('cmv')}</div><div class="k-lbl">Produtos no estoque</div><div class="k-val">${items.length}</div><div class="k-sub" style="color:var(--soft)">${itCMV.length} do CMV · ${itFora.length} fora</div></div></div>${estAlertasHTML(items,CHIPS)}</section>`:souDoPrincipal()?`<section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid kpi5">
+    ${souDoPrincipal()&&!podeVerValores()?`<section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="kpi"><div class="ic ${nComprar?'ic-red':'ic-green'}">${ico('cmv')}</div><div class="k-lbl">Itens a comprar</div><div class="k-val" style="color:${nComprar?'var(--red)':'var(--green)'}">${nComprar}</div><div class="k-sub" style="color:var(--soft)">abaixo do mínimo</div></div><div class="kpi"><div class="ic ic-navy">${ico('cmv')}</div><div class="k-lbl">Produtos no estoque</div><div class="k-val">${items.length}</div><div class="k-sub" style="color:var(--soft)">${itCMV.length} do CMV · ${itFora.length} fora</div></div></div>${estAlertasHTML(items,CHIPS)}</section>`:souDoPrincipal()?`<section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid kpi5${_posCmvU?' kpi6':''}">
+      ${(function(){const u=_posCmvU;if(!u)return '';return `<div class="kpi" data-pos-cmv-real="${u.pct!=null?u.pct.toFixed(2):''}" title="${esc('Último período fechado: '+cmvRealContTxt(u)+'. Clique para abrir o Controle de CMV.')}" style="cursor:pointer" role="link" tabindex="0" onclick="go('cmv')" onkeydown="if(event.key==='Enter')go('cmv')"><div class="ic ic-gold">${ico('cmv')}</div><div class="k-lbl">CMV real</div><div class="k-val">${u.pct!=null?fmtPct(u.pct):'—'}</div><div class="k-sub" style="color:var(--soft)">${esc(cmvRealPerTxt(u))} · contagens ${esc(ddmm(u.cIni||u.de))} → ${esc(ddmm(u.cFim))}</div></div>`;})()}
       <div class="kpi"><div class="ic ic-navy">${ico('cash')}</div><div class="k-lbl">Estoque CMV agora</div><div class="k-val">${fmtBRL(valorCMV)}</div><div class="k-sub" style="color:var(--soft)" title="Saldo atual × custo atual dos produtos que entram no CMV. Muda a cada compra, venda ou desperdício lançado.">${itCMV.length} produtos · ao vivo, às ${(()=>{const d=new Date();return d.getHours()+'h'+String(d.getMinutes()).padStart(2,'0');})()}</div></div>
       <div class="kpi"><div class="ic ic-gold">${ico('cash')}</div><div class="k-lbl">Estoque CMV no último fechamento</div><div class="k-val">${ultReg?fmtBRL(+ultReg.ef||0):'—'}</div><div class="k-sub" style="color:var(--soft)">${ultReg?('CMV fechado em '+fmtDataBR(ultReg.data)):'nenhum fechamento ainda'}</div></div>
       <div class="kpi"><div class="ic ${nComprar?'ic-red':'ic-green'}">${ico('cmv')}</div><div class="k-lbl">Itens a comprar</div><div class="k-val" style="color:${nComprar?'var(--red)':'var(--green)'}">${nComprar}</div><div class="k-sub" style="color:var(--soft)">abaixo do mínimo</div></div>
