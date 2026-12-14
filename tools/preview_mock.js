@@ -483,6 +483,16 @@
     /* #152: produto com embalagem lembrada (pacote com 12 un), no fim para não mexer na sequência dos números acima */
     guaranaLata();
 
+    /* #187: quem lançou cada movimentação (coluna "Por" e filtro em Movimentações). O saldo inicial fica sem autor, como os
+       movimentos de antes da mudança ("—"); contagem com o estoquista, produção com o chefe da produção, baixa por vendas com o
+       gerente; o resto com o dono. Mais 1 movimentação desfeita hoje, para a tabela "Desfeitas no mês". */
+    (DB.estoqueMov||[]).forEach(function(m){delete m.porId;
+      if(m.motivo==='Saldo inicial'){delete m.por;return;}
+      m.por=m.origem==='contagem'?'Colaborador 7':m.origem==='producao'?'Colaborador 2':m.tipo==='venda'?'Colaborador 1':'Sócio 1';});
+    try{var dIns=K.maminha||Object.values(DB.insumos).find(function(i){return estEstocavel(i);});
+      if(dIns)DB.estoqueMovDesfeitos=[{id:'mock-mov-desfeito-1',data:HOJE,hora:'08:05',tipo:'ajuste',insumoId:dIns.id,q:-7,custo:estCustoAtual(dIns),valor:r3(7*estCustoAtual(dIns)),
+        saldo:+dIns.estoqueAtual||0,arm:EST_ARM_PRINCIPAL,origem:'manual',refId:'',motivo:'Ajuste',obs:'lançado no produto errado',por:'Colaborador 7',desfeitoPor:'Sócio 1',desfeitoEm:emISO(HOJE,'08:20')}];}catch(e){}
+
     /* limpa as marcas internas da simulação */
     Object.values(DB.insumos).forEach(function(i){delete i._f;delete i._p0;});
     void tomateSobe;
