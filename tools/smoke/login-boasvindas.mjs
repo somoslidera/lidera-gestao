@@ -13,6 +13,8 @@ import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { extname, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -41,7 +43,16 @@ const fonte = await readFile(resolve(AQUI, "../../index.html"), "utf8");
 checa((fonte.match(/const LOGIN_ARTE=\{imagem:/g) || []).length === 1, "código: LOGIN_ARTE (ponto único da arte do login) não existe ou está repetido");
 checa(!/url\(['"]?[^)'"]*login[^)]*\)/i.test(fonte.replace(/const LOGIN_ARTE=.*\n/, "")), "código: imagem do login fora do LOGIN_ARTE");
 let fonteMain = null;
-try { fonteMain = execFileSync("git", ["show", "origin/main:index.html"], { cwd: resolve(AQUI, "../.."), maxBuffer: 64 << 20 }).toString(); } catch (e) {}
+try { fonteMain = execFileSync("git", ["show", "origin/main:index.html"], { cwd: resolve(AQUI, "../.."), maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch (e) {}
+// desde o #203 a main não tem o index.html commitado: monta a versão da main a partir do src/ dela
+if (!fonteMain) try {
+  const raiz = resolve(AQUI, "../..");
+  const tmp = mkdtempSync(join(tmpdir(), "flow-main-src-"));
+  execFileSync("tar", ["-x", "-C", tmp], { input: execFileSync("git", ["-C", raiz, "archive", "origin/main", "src"], { maxBuffer: 256 << 20 }) });
+  execFileSync("python3", [join(raiz, "tools/montar.py"), "--src", join(tmp, "src"), "--saida", join(tmp, "index.html"), "--mapa", join(tmp, "MAPA.md")], { stdio: "ignore" });
+  fonteMain = readFileSync(join(tmp, "index.html"), "utf8");
+  rmSync(tmp, { recursive: true, force: true });
+} catch (e) {}
 // texto da função: de "function nome(" até a próxima declaração de topo (função, comentário, const/let)
 const corpo = (src, nome) => { const i = src.indexOf(`function ${nome}(`); if (i < 0) return null;
   const m = /\n(?:async function |function |\/\*|const |let |if\()/.exec(src.slice(i + 1)); return src.slice(i, m ? i + 1 + m.index : undefined); };
@@ -50,7 +61,7 @@ if (fonteMain) {
     checa(corpo(fonte, fn) !== null && corpo(fonte, fn) === corpo(fonteMain, fn), `código: ${fn}() mudou em relação à main (o fluxo de autenticação não pode mudar)`);
   for (const t of ["signInWithPassword", "signUp(", "resetPasswordForEmail", "updateUser(", "type=recovery", "PASSWORD_RECOVERY", "signInWithOAuth"])
     checa(fonte.split(t).length === fonteMain.split(t).length, `código: o número de usos de ${t} mudou`);
-} else falhas.push("código: não deu para ler origin/main:index.html (rode git fetch)");
+} else falhas.push("código: não deu para ler a versão da main (origin/main:index.html nem o src/ dela; rode git fetch)");
 checa(/boasVindasAuto\(quem\)/.test(corpo(fonte, "entrarComoCliente") || fonte.slice(fonte.indexOf("async function entrarComoCliente"), fonte.indexOf("function checarBackupPendente"))),
   "código: o login de cliente não chama as boas-vindas");
 
