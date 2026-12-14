@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2743 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2755 símbolos.
 
 ## nucleo
 
@@ -185,16 +185,18 @@ src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js:1 ===== CM
 src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: CMV_FECHA_PADRAO:6 CMV_FECHA_DIAS:7 cmvUltimoDiaMes:8 cmvContData:9 cmvContagemDias:10 cmvRealFisico:23 cmvRealDepois:33 cmvRealDetalhe:37 cmvRealDetalheReg:38 cmvRealUltimoFechado:53 cmvRealPeriodo:56 cmvRealPerTxt:58
 src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: cmvRealContTxt:59 cmvRealDepoisTxt:60 cmvRealFaltaTxt:62 cmvLancPeriodo:64
 src/js/compras-estoque/02-insumos.js:1 ===== INSUMOS
-src/js/compras-estoque/02-insumos.js:42 ===== FORNECEDOR DERIVADO DAS COMPRAS
-src/js/compras-estoque/02-insumos.js:223 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
-src/js/compras-estoque/02-insumos.js: SORT:4 SORTCOLS:5 setSort:8 applySort:9 thS:10 viewInsumos:11 insFornecedores:46 insFornAtual:49 insFornResumoHTML:50 lcFornSelectHTML:53 lcFornSet:55 LC_AGRUP:57 lcGuardavel:62 lcImprimir:64 lcSet:65 lcToggle:66 insGrupoOptions:68 insSubOptions:69
-src/js/compras-estoque/02-insumos.js: insSubRefresh:70 insSubMaybeNew:71 editInsumo:72 updUniLabels:157 updUniOptions:158 setInsTipo:160 applyInsTipo:161 renderInsCompList:165 insCompCost:176 addInsComp:177 fmtBRLp:178 updEmb:179 updInsPreview:186 saveInsumo:193 insDim:229 insDimIncompat:230
-src/js/compras-estoque/02-insumos.js: insRecN:231 insUsos:232 compUniTroca:236 recPendencias:237 recPendTxt:244 insApagadoNome:246 insApagadosLimpar:247 compQtdTxt:248 compApagadoLinhaPrint:250 prepUsaAlgum:251 insSugestoes:253 insConvPergunta:257 insApagar:261 insRerender:264 delInsumo:265
-src/js/compras-estoque/02-insumos.js: insTrocaModal:271 insTrocaCtx:272 insTrocaPode:276 insTrocaRender:277 insTrocaBusca:297 qtdIgual:302 insTrocarEmReceitas:305 recDoUso:316 insTrocaMesmaQtd:318 insTrocaFim:321 insTrocaAplicar:323 insTrocaSem:331 fichasPendModal:338 insConvInfo:354
-src/js/compras-estoque/02-insumos.js: insConvCheck:356 insConvPrev:364 insConvLer:369 insConvAplicar:374 compApagadoCard:377 fichaSubBusca:385 fichaSubEscolher:390 fichaCompConcluir:395 gerenciarCategorias:399 CATF:456 catFerrHTML:457 catChkHTML:459 catLinhaSync:461 catContagens:464 catChkToggle:467
-src/js/compras-estoque/02-insumos.js: catColToggle:470 catEntradaSel:478 catDelLinha:479 catSoMarc:480 catFiltrar:481 addCatItem:486 delSubIns:491 delCatIdx:496 fornCondSet:497 fornCond:500 delForn:502 baixarTemplateInsumos:505 insumoAOA:524 exportarInsumos:530 loadXLSX:540 parseCSV:541 normUni:547
-src/js/compras-estoque/02-insumos.js: parseNumBR:548 importarInsumos:551 aplicarImportInsumos:559 parseNFe:583 nfeCalcExtras:616 nfeAplicaDups:639 nfeCustoItem:648 nfeComImp:649 nfeImpRefresh:650 nfeMatch:654 NFE_UNIDS:658 nfeBrNum:659 ensurePdfJs:660 pdfRows:661 parseDanfePdf:668 importarNFe:720
-src/js/compras-estoque/02-insumos.js: nfeEnsureCats:732 nfeSubRefresh:733 nfeMapChanged:734 nfeRowTot:735 nfeTotEdit:738 nfeConfirmModal:739 nfeAplicar:788
+src/js/compras-estoque/02-insumos.js:40 ===== MUDAR CATEGORIA EM LOTE
+src/js/compras-estoque/02-insumos.js:88 ===== FORNECEDOR DERIVADO DAS COMPRAS
+src/js/compras-estoque/02-insumos.js:269 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
+src/js/compras-estoque/02-insumos.js: SORT:4 SORTCOLS:5 setSort:8 applySort:9 thS:10 viewInsumos:11 insCatLoteLista:46 insCatLoteCats:47 insCatLoteVisivel:48 insCatLoteAbrir:49 insCatLoteToggle:62 insCatLoteFiltrar:64 insCatLoteVisiveis:66 insCatLoteMarcar:67 insCatLoteDestMuda:69 insCatLoteDest:70
+src/js/compras-estoque/02-insumos.js: insCatLoteResumo:71 insCatLoteAplicar:75 insFornecedores:92 insFornAtual:95 insFornResumoHTML:96 lcFornSelectHTML:99 lcFornSet:101 LC_AGRUP:103 lcGuardavel:108 lcImprimir:110 lcSet:111 lcToggle:112 insGrupoOptions:114 insSubOptions:115 insSubRefresh:116
+src/js/compras-estoque/02-insumos.js: insSubMaybeNew:117 editInsumo:118 updUniLabels:203 updUniOptions:204 setInsTipo:206 applyInsTipo:207 renderInsCompList:211 insCompCost:222 addInsComp:223 fmtBRLp:224 updEmb:225 updInsPreview:232 saveInsumo:239 insDim:275 insDimIncompat:276 insRecN:277
+src/js/compras-estoque/02-insumos.js: insUsos:278 compUniTroca:282 recPendencias:283 recPendTxt:290 insApagadoNome:292 insApagadosLimpar:293 compQtdTxt:294 compApagadoLinhaPrint:296 prepUsaAlgum:297 insSugestoes:299 insConvPergunta:303 insApagar:307 insRerender:310 delInsumo:311 insTrocaModal:317
+src/js/compras-estoque/02-insumos.js: insTrocaCtx:318 insTrocaPode:322 insTrocaRender:323 insTrocaBusca:343 qtdIgual:348 insTrocarEmReceitas:351 recDoUso:362 insTrocaMesmaQtd:364 insTrocaFim:367 insTrocaAplicar:369 insTrocaSem:377 fichasPendModal:384 insConvInfo:400 insConvCheck:402 insConvPrev:410
+src/js/compras-estoque/02-insumos.js: insConvLer:415 insConvAplicar:420 compApagadoCard:423 fichaSubBusca:431 fichaSubEscolher:436 fichaCompConcluir:441 gerenciarCategorias:445 CATF:502 catFerrHTML:503 catChkHTML:505 catLinhaSync:507 catContagens:510 catChkToggle:513 catColToggle:516
+src/js/compras-estoque/02-insumos.js: catEntradaSel:524 catDelLinha:525 catSoMarc:526 catFiltrar:527 addCatItem:532 delSubIns:537 delCatIdx:542 fornCondSet:543 fornCond:546 delForn:548 baixarTemplateInsumos:551 insumoAOA:570 exportarInsumos:576 loadXLSX:586 parseCSV:587 normUni:593 parseNumBR:594
+src/js/compras-estoque/02-insumos.js: importarInsumos:597 aplicarImportInsumos:605 parseNFe:629 nfeCalcExtras:662 nfeAplicaDups:685 nfeCustoItem:694 nfeComImp:695 nfeImpRefresh:696 nfeMatch:700 NFE_UNIDS:704 nfeBrNum:705 ensurePdfJs:706 pdfRows:707 parseDanfePdf:714 importarNFe:766 nfeEnsureCats:778
+src/js/compras-estoque/02-insumos.js: nfeSubRefresh:779 nfeMapChanged:780 nfeRowTot:781 nfeTotEdit:784 nfeConfirmModal:785 nfeAplicar:834
 src/js/compras-estoque/03-nota-sem-valor-bonificacao-e-troca.js:1 ===== NOTA SEM VALOR: BONIFICAÇÃO E TROCA
 src/js/compras-estoque/03-nota-sem-valor-bonificacao-e-troca.js:59 ===== PERMUTA COM FORNECEDOR
 src/js/compras-estoque/03-nota-sem-valor-bonificacao-e-troca.js: NOTA_TIPOS:6 ehNotaGratis:8 foraDoCaixa:9 lmGratis:10 lmLinhaOk:11 notaTipoDetecta:13 lmTipoSet:22 lmTipoRender:23 lmNotaMarca:37 lmEntradaGratis:43 notaGratisTag:47 lmAbrirDoXml:49 PERMUTA:64 ehPermutaForma:66 ehPermuta:67 permNome:68
