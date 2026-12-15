@@ -320,10 +320,18 @@ function localBackupBaseKey(){return 'flow_bkp_base_'+((ORG&&ORG.id)||'x');}
    (restaurarBackup → merge3). A base fica numa chave própria e só é regravada quando muda; sem espaço para ela,
    fica só o atualizado_em, e a cópia só se junta se a nuvem não mudou desde então. */
 let _bkpBaseTs=null;
+let _bkpSemEspaco=false,_bkpAvisou=false,_bkpFalha=null; // a falha fica na memória: com o armazenamento cheio, nem ela caberia nele
+const BKP_MSG_SEM_ESPACO='Este aparelho está sem espaço para a cópia de segurança local. Mantenha a internet ligada até aparecer Salvo.';
+function bkpSemEspaco(kb,baseDescartada){ // #377: a cópia não coube nem sem a base → avisa 1x por sessão e deixa registro
+  _bkpSemEspaco=true;
+  _bkpFalha={kb,baseDescartada:!!(baseDescartada||(_bkpFalha&&_bkpFalha.baseDescartada)),quando:new Date().toISOString()};
+  if(!_bkpAvisou){_bkpAvisou=true;try{toast(BKP_MSG_SEM_ESPACO);}catch(_){}}
+}
 function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o lugar a ela
   const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
-  try{localStorage.setItem(localBackupKey(),copia);}
-  catch(e){try{localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);}catch(_){}return;}
+  try{localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+    catch(_){bkpSemEspaco(Math.round(copia.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);}return;}
   if(CLOUD_BASE&&_bkpBaseTs!==baseTs&&_bkpBaseTs!=='sem-espaco:'+baseTs){
     try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({baseTs,base:CLOUD_BASE}));_bkpBaseTs=baseTs;}
     catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}
@@ -346,7 +354,10 @@ function setSaveStatus(state){
     error:['⚠','Sem conexão · salvo neste aparelho','var(--amber)'],
     conflict:['⚠','Conflito — não foi salvo','var(--red)']
   };
-  const m=map[state]||map.saved;el.style.display='inline-flex';el.style.color=m[2];
+  const m=(map[state]||map.saved).slice();
+  if(_bkpSemEspaco&&(state==='pending'||state==='saving'||state==='error')){m[0]='⚠';m[1]=state==='error'?'Sem conexão · sem espaço para a cópia local':'Salvando… sem espaço para a cópia local';m[2]='var(--amber)';}
+  el.title=(_bkpSemEspaco&&state!=='saved')?BKP_MSG_SEM_ESPACO:'';
+  el.style.display='inline-flex';el.style.color=m[2];
   el.innerHTML='<span style="font-size:13px">'+m[0]+'</span> '+m[1];
 }
 function pushCloud(){

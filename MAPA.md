@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2789 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2791 símbolos.
 
 ## nucleo
 
@@ -32,16 +32,16 @@ src/js/nucleo/04-helpers.js: filtrarLinhas:2 emptyState:3 SUPA_URL:6 pode:10 pod
 src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOTIF_AREAS:43 notifIco:44 notifSwitchHTML:47 notifItemHTML:49 bellListaHTML:51 NTF_MOV:57 ntfSaiDaLista:59 ntfSome:60 ntfSwipeInit:64 notifQuando:73 folhaLogoHTML:77 pgWrap:78 prLimpo:79 prEnxuga:81 prVazios:89
 src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaAlvo:172 dicaFoco:173 dicaDesfoca:174 dicaTeclaAlvo:175 dicaHTML:176 dicaBal:177 dicaHover:178 dicaSai:179 dicaClick:180 dicaAbrir:181 dicaFechar:188 dicaFora:191 dicaTecla:192 dicaRola:193
 src/js/nucleo/04-helpers.js: ddFechar:194 topFit:200 topFitAgenda:224 topFitIniciar:225 bellToggle:229 bellFora:230 bellLerTodas:232 bellRedesenha:239 bellVerTodas:240 notifDiaRot:243 notifListaFiltrada:244 notifListaInner:247 notifListaPag:250 viewNotificacoes:251 bellMarcar:261
-src/js/nucleo/04-helpers.js: bellDesmarcarTodas:265 bellAbrir:266 iniciarPoll:274 cloudPoll:276 cloudPollUma:277 emptyDB:291 dbDaOrg:293 ORG_GRAVAR_TENTATIVAS:304 orgDadosAplicar:305 orgDadosCache:313 localBackupKey:316 localBackupBaseKey:317 bkpGravar:323 bkpLimpar:331 bkpLer:332 setSaveStatus:338
-src/js/nucleo/04-helpers.js: pushCloud:352
+src/js/nucleo/04-helpers.js: bellDesmarcarTodas:265 bellAbrir:266 iniciarPoll:274 cloudPoll:276 cloudPollUma:277 emptyDB:291 dbDaOrg:293 ORG_GRAVAR_TENTATIVAS:304 orgDadosAplicar:305 orgDadosCache:313 localBackupKey:316 localBackupBaseKey:317 BKP_MSG_SEM_ESPACO:324 bkpSemEspaco:325 bkpGravar:330
+src/js/nucleo/04-helpers.js: bkpLimpar:339 bkpLer:340 setSaveStatus:346 pushCloud:363
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:81 ===== Falha ao salvar na nuvem: registro
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:274 ===== Alterações que não chegaram à nuvem
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:276 ===== Alterações que não chegaram à nuvem
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: _cloneDB:2 _eq:3 _igualDado:6 _isRec:15 _isIdMap:16 _mergeArr:17 _mergeUnion:31 _temSaldo:39 _saldoPor:40 _mergeRegSaldo:41 _isObjPlano:54 _mergeRegistro:55 _mergeCampos:59 _mergeObj:66 merge3:74 salvarFalhaChave:86 salvarFalhaReg:87
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: salvarFalhaEnviar:96 cloudCommit:99 cloudFlush:129 scheduleRetry:150 avisarConflito:155 conflitoRecarregar:166 conflitoJuntar:167 reRenderVista:170 salvarAoEsconder:180 chamarFn:185 bootApp:188 afterAuth:195 entrarClienteRouter:208
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: showUnidades:220 abrirUnidade:230 acessoLogin:235 entrarComoCliente:239 BKP_ROTULOS:282 bkpResumo:284 bkpAvaliar:296 bkpJuntar:302 checarBackupPendente:306 descartarBackup:329 restaurarBackup:330 aplicarAcessoMembro:343 OLHO_ICO:353
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaCampo:356 senhaOlhoSegura:359 senhaOlhoEstado:360 senhaOlho:361 senhaEsconder:366 LOGIN_ARTE:377 authHTML:381 authBox:389 showLogin:390 hideLogin:400 authErr:401 doLogin:402 doSignup:404 sairConfirma:408 logout:412 secMsg:415
-src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: trocarSenha:417 telaEsqueci:431 doEsqueci:442 telaNovaSenha:455 doNovaSenha:465 telaMensagem:476 bannerCloud:479 adminBox:483 hideAdmin:484 withDB:485
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: salvarFalhaEnviar:96 cloudCommit:101 cloudFlush:131 scheduleRetry:152 avisarConflito:157 conflitoRecarregar:168 conflitoJuntar:169 reRenderVista:172 salvarAoEsconder:182 chamarFn:187 bootApp:190 afterAuth:197 entrarClienteRouter:210
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: showUnidades:222 abrirUnidade:232 acessoLogin:237 entrarComoCliente:241 BKP_ROTULOS:284 bkpResumo:286 bkpAvaliar:298 bkpJuntar:304 checarBackupPendente:308 descartarBackup:331 restaurarBackup:332 aplicarAcessoMembro:345 OLHO_ICO:355
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: senhaCampo:358 senhaOlhoSegura:361 senhaOlhoEstado:362 senhaOlho:363 senhaEsconder:368 LOGIN_ARTE:379 authHTML:383 authBox:391 showLogin:392 hideLogin:402 authErr:403 doLogin:404 doSignup:406 sairConfirma:410 logout:414 secMsg:417
+src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js: trocarSenha:419 telaEsqueci:433 doEsqueci:444 telaNovaSenha:457 doNovaSenha:467 telaMensagem:478 bannerCloud:481 adminBox:485 hideAdmin:486 withDB:487
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js:1 ===== Revisão geral de 12/11/2026: saúde dos dados, trava de data, versão nova e registro de er…
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: dataValida:4 dataForaDoComum:5 anoErrado:6 saudeDados:7 saudeLinhas:15 adminSaudeDe:25 adminSaudeBuscar:26 adminSaudeHTML:29 adminSaudeSelo:32 lmDatasConferir:34 datasAnoRuins:39 datasAnoNova:40 datasAnoBannerHTML:41 datasAnoModal:43
 src/js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js: datasAnoCorrigir:56 VER_MAIOR:64 verChecar:66 salvarAntesDeSair:72 verRecarregar:78 verAtualizar:79 verAviso:84 NOVIDADES:90 novChave:102 novVista:103 novFechar:104 novChecar:105
