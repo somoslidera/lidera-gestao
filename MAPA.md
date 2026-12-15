@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2795 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2804 símbolos.
 
 ## nucleo
 
@@ -159,13 +159,14 @@ src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js: canalDel:404 cana
 ## inicio
 
 src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js:1 ===== Filtro de período
-src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js: periodoRange:3 setPeriodo:14 setPeriodoCustom:15 setComparar:18 periodoSeletor:19 totaisGerais:27
+src/js/inicio/01-filtro-de-periodo-dashboard-faturamento.js: periodoRange:3 setPeriodo:14 setPeriodoCustom:15 setComparar:18 periodoSeletor:19 equilibrioCalc:30 totaisGerais:72
 src/js/inicio/02-dashboard.js:1 ===== DASHBOARD
 src/js/inicio/02-dashboard.js: gaugeSVG:2
 src/js/inicio/03-dashboard-do-dono.js:1 ===== DASHBOARD do dono
 src/js/inicio/03-dashboard-do-dono.js:29 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
 src/js/inicio/03-dashboard-do-dono.js: periodoAnterior:5 diasPeriodo:9 diasDecorridos:10 dashCentros:12 dashMesVals:20 dashMeses:22 dashCaixa:25 MESES_CURTOS:30 isoAnoMenos:31 periodoComparado:35 dashPratos:45 dashCmpDados:47 dashVar:50 fmtMil:56 dashSpark:58 dashBullet:62 MESES_EXT:65 dashMesExt:66
-src/js/inicio/03-dashboard-do-dono.js: dashDifTxt:67 dashArc:71 dashSvgMeses:74 dashCmvBars:87 dashCmvRealLinha:97 viewDashboard:102 alertRow:218 miniEngenharia:219 ico:224
+src/js/inicio/03-dashboard-do-dono.js: dashDifTxt:67 dashArc:71 dashSvgMeses:74 dashCmvBars:87 dashCmvRealLinha:97 metaBaseChave:104 metaBaseModo:105 metaBaseSet:106 metaBaseAltHTML:107 PE_TXT_SEM_FIXOS:108 PE_TXT_SEM_MARGEM:109 PE_FONTE_NOME:110 metaBaseEquilibrio:113 viewDashboard:123 alertRow:244
+src/js/inicio/03-dashboard-do-dono.js: miniEngenharia:245 ico:250
 src/js/inicio/04-boas-vindas-em-3-passos-61.js:1 ===== Boas-vindas em 3 passos
 src/js/inicio/04-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVista:25 bvMarcar:27 contaNova:33 bvEtapas:35 boasVindasAuto:37 boasVindasAbrir:41 bvRender:43 bvPasso:57 bvFechar:58 bvIr:59 bvComecar:60 ERR_VISTOS:62 errRegistrar:63
 
@@ -367,8 +368,8 @@ src/css/04-ficha-tecnica-modal-em-2-paineis.css:104 ===== Impressão da planilha
 src/css/04-ficha-tecnica-modal-em-2-paineis.css:289 ===== GESTÃO DE PROJETOS · componentes do cockpit, painel do cliente e reuniões
 src/css/05-parametros-painel-de-configuracoes.css:1 ===== Parâmetros
 src/css/05-parametros-painel-de-configuracoes.css:31 ===== Dashboard
-src/css/05-parametros-painel-de-configuracoes.css:224 ===== Buffet do dia
-src/css/05-parametros-painel-de-configuracoes.css:278 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/05-parametros-painel-de-configuracoes.css:226 ===== Buffet do dia
+src/css/05-parametros-painel-de-configuracoes.css:280 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:1 ===== Mapa do Buffet: bancada escura e cubas de inox
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:86 ===== Programação da semana
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:107 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…

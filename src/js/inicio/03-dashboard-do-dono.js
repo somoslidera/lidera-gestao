@@ -99,6 +99,27 @@ function dashCmvRealLinha(d){const V=podeVerValores();
     return `<div class="dsh-cmv-real" data-cmv-real="ok" title="${esc(conta)}">Real de <b>${d.de===d.ate?ddmm(d.ate):cmvRealPerTxt(d)}</b> · ${d.cIni?`contagens ${ddmm(d.cIni)} → ${ddmm(d.cFim)}`:`até a contagem de ${ddmm(d.cFim)}`}</div>`;}
   const txt=d.depois?cmvRealDepoisTxt(d):d.falta==='duas'?'Real: faltam as duas contagens':`Real: falta a contagem de fechamento (inicial ${ddmm(d.ini)})`;
   return `<div class="dsh-cmv-real falta" data-cmv-real="falta" title="${esc(cmvRealFaltaTxt(d)+(d.ultimo&&d.ultimo.pct!=null?` Último CMV real fechado: ${fmtPct(d.ultimo.pct)}, ${d.ultimo.de?ddmm(d.ultimo.de)+' a ':'até '}${ddmm(d.ultimo.ate)}.`:''))}">${icoWarn}<span>${txt}${d.ultimo&&d.ultimo.pct!=null?` · último: <b>${fmtPct(d.ultimo.pct)}</b> até ${ddmm(d.ultimo.ate)}`:''}</span></div>`;}
+/* Meta Base pelo ponto de equilíbrio (#400): cada pessoa escolhe no card da Meta de onde vem a Meta Base: 'manual' (Parâmetros ›
+   Metas, o padrão) ou 'eq' (equilíbrio do período com o CMV do último mês fechado). Escolha por usuário e aparelho, nunca no banco. */
+function metaBaseChave(){return 'flow_meta_base_'+String((PERFIL&&PERFIL.id)||DONO_UID||'local');}
+function metaBaseModo(){try{return localStorage.getItem(metaBaseChave())==='eq'?'eq':'manual';}catch(e){return 'manual';}}
+function metaBaseSet(v){try{if(v==='eq')localStorage.setItem(metaBaseChave(),'eq');else localStorage.removeItem(metaBaseChave());}catch(e){}if(current==='dashboard')viewDashboard();}
+function metaBaseAltHTML(modo,extra){return `<div class="dsh-mb-alt no-print"><span>Meta Base</span><div class="visoes" role="group" aria-label="De onde vem a Meta Base">${[['manual','Manual'],['eq','Equilíbrio']].map(([k,l])=>`<button type="button" class="${modo===k?'on':''}" aria-pressed="${modo===k}" data-mb="${k}" onclick="metaBaseSet('${k}')">${l}</button>`).join('')}</div>${extra||''}</div>`;}
+const PE_TXT_SEM_FIXOS='Nenhuma despesa fixa encontrada no período (lançamentos, contas a pagar ou folha). Registre as despesas para o Flow calcular quanto você precisa vender.';
+const PE_TXT_SEM_MARGEM='A margem de contribuição está zerada ou negativa: CMV, impostos, taxas e comissões consomem toda a receita.';
+const PE_FONTE_NOME={real:'CMV real',lanc:'CMV lançado',teorico:'CMV teórico das fichas',manual:'CMV digitado em Parâmetros'};
+/* o último mês fechado antes do último mês do período (Mês atual → mês anterior); CMV real dele (com contagem), senão o lançado;
+   sem os dois, a mesma fonte do card do ponto de equilíbrio (t, do totaisGerais) */
+function metaBaseEquilibrio(R,t){const h=hojeISO(),ref=(R.ate<h?R.ate:h);let a=+ref.slice(0,4),m=+ref.slice(5,7)-1;if(m<1){m=12;a--;}
+  const ym=a+'-'+String(m).padStart(2,'0'),Rm={de:ym+'-01',ate:cmvUltimoDiaMes(ym)};const mes=MESES_EXT[m-1]+' de '+a;
+  let cmvUsar=null;const d=cmvRealDetalhe(Rm);
+  if(d.ok&&d.pct!=null)cmvUsar={pct:d.pct,fonte:'real'};else{const cl=cmvLancPeriodo(Rm);if(cl&&cl.pct!=null)cmvUsar={pct:cl.pct,fonte:'lanc'};}
+  const e=cmvUsar?equilibrioCalc(R,t,cmvUsar):t;const ok=isFinite(e.faturamentoEq)&&e.faturamentoEq>0;
+  const curto=MESES_CURTOS[m-1]+'/'+String(a).slice(2),fonteCurta=cmvUsar?(cmvUsar.fonte==='real'?'CMV real ':'CMV lançado ')+curto:({real:'CMV real',lanc:'CMV lançado',teorico:'CMV teórico',manual:'CMV digitado'}[e.cmvEqFonteUsada]||'CMV')+' do período';
+  const cmvTxt=cmvUsar?`${PE_FONTE_NOME[cmvUsar.fonte]} de ${mes}`:`${PE_FONTE_NOME[e.cmvEqFonteUsada]||'CMV'} do período (sem CMV real nem lançado em ${mes}, vale a fonte do ponto de equilíbrio)`;
+  return {valor:ok?e.faturamentoEq:0,ok,semFixos:e.peSemFixos,msg:ok?'':e.peSemFixos?PE_TXT_SEM_FIXOS:PE_TXT_SEM_MARGEM,ym,mesFechado:!!cmvUsar,fonteCurta,fonte:cmvUsar?cmvUsar.fonte:e.cmvEqFonteUsada,cmvTxt,
+    fixos:e.fixosPE,varPct:e.varPctEq,cmvPct:e.cmvEqPct,impostosPct:e.impostosPct,taxasPct:e.taxasPct,comissaoPct:e.comissaoPct,
+    conta:`Despesas fixas do período ${fmtBRL(e.fixosPE)} ÷ (1 − variáveis ${fmtPct(e.varPctEq)})${ok?' = '+fmtBRL(e.faturamentoEq):''}\nVariáveis: CMV ${fmtPct(e.cmvEqPct)} + impostos ${fmtPct(e.impostosPct)} + taxas ${fmtPct(e.taxasPct)} + comissões ${fmtPct(e.comissaoPct)}\nCMV usado: ${cmvTxt}`};}
 function viewDashboard(){
   $('#topActions').innerHTML=periodoSeletor({dash:true});
   const R=periodoRange();const t=totaisGerais(R);
@@ -111,7 +132,7 @@ function viewDashboard(){
   // ponto de equilíbrio
   const pe=t.faturamentoEq,peOk=isFinite(pe)&&pe>0;const gpct=peOk?t.faturamento/pe*100:0;const falta=peOk?pe-t.faturamento:0;
   const peDia=peOk?pe/dias:0;const ritmoDias=peOk&&porDia>0?pe/porDia:Infinity;const peCor=gpct>=100?'var(--green)':gpct>=80?'var(--amber)':'var(--red)';
-  const peTxt=!peOk?(t.peSemFixos?'Nenhuma despesa fixa encontrada no período (lançamentos, contas a pagar ou folha). Registre as despesas para o Flow calcular quanto você precisa vender.':t.faturamento<=0?'Sem receita no período: lance as vendas para o Flow medir o CMV, os impostos e as taxas e calcular quanto precisa vender.':'A margem de contribuição está zerada ou negativa: CMV, impostos, taxas e comissões consomem toda a receita.')
+  const peTxt=!peOk?(t.peSemFixos?PE_TXT_SEM_FIXOS:t.faturamento<=0?'Sem receita no período: lance as vendas para o Flow medir o CMV, os impostos e as taxas e calcular quanto precisa vender.':PE_TXT_SEM_MARGEM)
     :gpct>=100?`Cada real vendido daqui em diante deixa cerca de <b>${fmtPct(t.mcPctEq)}</b> de margem.`
     :decorr<dias&&porDia>0?`No ritmo atual (${fmtBRL(porDia)}/dia) o empate chega no <b>dia ${Math.ceil(ritmoDias)}</b>${ritmoDias>dias?', depois do fim do período':''}.`
     :`Faltou vender <b>${fmtBRL(falta)}</b> para pagar todas as contas do período.`;
@@ -131,11 +152,15 @@ function viewDashboard(){
       cmv:cmvFonte?`CMV ${cmvFonte} <b>${fmtPct(cmvAt)}</b> ${dashVar(cmvAt,cmvB,{pp:true,menorMelhor:true,semTit:'Sem CMV '+cmvFonte+' no período de comparação'})}`:`CMV <b>—</b> <span class="dsh-sembase">sem contagem nem compra lançada</span>`,
       cmvReal:b.cmvReal,cmvLanc:b.cmvLanc,fatB:b.fat,lucroB:b.lucro,ext:(periodoComparar==='ano'?'Ano anterior':'Período anterior')+' ('+(B.de===B.ate?fmtDataBR(B.de):fmtDataBR(B.de)+' a '+fmtDataBR(B.ate))+')'};}
   // meta de faturamento do período (Parâmetros › Metas); mês de hoje sem meta repete a do anterior (#136)
-  if(metasRepetirMesAtual())save();const MT=metaPeriodo(R);const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
+  if(metasRepetirMesAtual())save();const MT0=metaPeriodo(R);
+  // Meta Base: a digitada (Manual) ou o equilíbrio do período com o CMV do último mês fechado (#400), escolha de cada pessoa
+  const mbModo=metaBaseModo(),EQ=mbModo==='eq'?metaBaseEquilibrio(R,t):null;const MT=EQ?Object.assign({},MT0,{minimo:EQ.valor}):MT0;
+  const nomeMin=EQ?'Equilíbrio':META_NOME.minimo,nomeMinTxt=EQ?META_NOME.minimo+' (equilíbrio)':META_NOME.minimo;
+  const metaRef=MT.realista||MT.minimo||MT.desafiador;const mPct=metaRef>0?t.faturamento/metaRef*100:0;
   const mFalta=Math.max(0,metaRef-t.faturamento);const porDiaTrab=MT.diasTrabDecorr>0?t.faturamento/MT.diasTrabDecorr:0;const projecao=porDiaTrab*MT.diasTrab;
   const mCor=metaRef<=0?'var(--soft)':t.faturamento>=(MT.desafiador||Infinity)?'var(--green)':t.faturamento>=metaRef?'var(--green)':t.faturamento>=(MT.minimo||0)&&MT.minimo>0?'var(--amber)':mPct>=70?'var(--amber)':'var(--red)';
-  const marcos=[[META_NOME.minimo,MT.minimo,'var(--amber)'],[META_NOME.realista,MT.realista,'var(--navy)'],[META_NOME.desafiador,MT.desafiador,'var(--green)']].filter(x=>x[1]>0);const escala=Math.max(t.faturamento,MT.desafiador,MT.realista,MT.minimo,1)*1.08;
-  const mTxt=metaRef<=0?'':t.faturamento>=metaRef?`${MT.realista?META_NOME.realista:META_NOME.minimo} batida${MT.desafiador>t.faturamento?`: faltam <b>${fmtBRL(MT.desafiador-t.faturamento)}</b> para a ${META_NOME.desafiador}`:MT.desafiador?` e a ${META_NOME.desafiador} também`:''}.`
+  const marcos=[[nomeMin,MT.minimo,'var(--amber)'],[META_NOME.realista,MT.realista,'var(--navy)'],[META_NOME.desafiador,MT.desafiador,'var(--green)']].filter(x=>x[1]>0);const escala=Math.max(t.faturamento,MT.desafiador,MT.realista,MT.minimo,1)*1.08;
+  const mTxt=metaRef<=0?'':t.faturamento>=metaRef?`${MT.realista?META_NOME.realista:nomeMinTxt} batida${MT.desafiador>t.faturamento?`: faltam <b>${fmtBRL(MT.desafiador-t.faturamento)}</b> para a ${META_NOME.desafiador}`:MT.desafiador?` e a ${META_NOME.desafiador} também`:''}.`
     :MT.diasTrabRest>0?`Faltam <b>${fmtBRL(mFalta)}</b>: <b>${fmtBRL(mFalta/MT.diasTrabRest)}</b> por dia nos ${MT.diasTrabRest} dias de funcionamento que restam${porDiaTrab>0?`. No ritmo atual (${fmtBRL(porDiaTrab)}/dia) o período fecha em <b>${fmtBRL(projecao)}</b>`:''}.`
     :`Período encerrado em ${fmtPct(mPct)} da meta.`;
   const CS=metaCompraSemana();const VS=vendasSemana();
@@ -146,9 +171,9 @@ function viewDashboard(){
   if(cmp){cmvItens[1].ant=cmp.cmvReal;cmvItens[2].ant=cmp.cmvLanc;cmvItens[1].cmpRot=cmvItens[2].cmpRot=cmp.B.rot;cmvItens[1].cmpExt=cmvItens[2].cmpExt=cmp.ext;cmvItens[0].semCmp='Sem comparação: o teórico vem das fichas de hoje.';cmvItens.forEach(it=>it.perRot=R.label);}
   // dicas da barra das metas e dos bullets (#376)
   const perAt=cmp?R.label+': ':'';
-  const mDica=[`${perAt||'Faturado: '}${fmtBRL(t.faturamento)}${metaRef>0?` (${fmtPct(mPct)} da ${MT.realista?META_NOME.realista:MT.minimo?META_NOME.minimo:META_NOME.desafiador})`:''}`]
+  const mDica=[`${perAt||'Faturado: '}${fmtBRL(t.faturamento)}${metaRef>0?` (${fmtPct(mPct)} da ${MT.realista?META_NOME.realista:MT.minimo?nomeMinTxt:META_NOME.desafiador})`:''}`]
     .concat(cmp?[`${cmp.ext}: ${fmtBRL(cmp.fatB||0)}`,dashDifTxt(t.faturamento,cmp.fatB||0)]:[])
-    .concat(marcos.map(([n,v])=>`${n}: ${fmtBRL(v)}${t.faturamento>=v?' · batida':` · faltam ${fmtBRL(v-t.faturamento)}`}`)).filter(Boolean).join('\n');
+    .concat(marcos.map(([n,v])=>`${n}: ${fmtBRL(v)}${t.faturamento>=v?' · batida':` · faltam ${fmtBRL(v-t.faturamento)}`}`)).filter(Boolean).concat(EQ?['',EQ.conta]:[]).join('\n');
   const lucroPctB=cmp&&cmp.fatB>0?cmp.lucroB/cmp.fatB*100:null;
   const rDica={t:'Margem · '+R.label.toLowerCase(),txt:[`${perAt||'Margem: '}${fmtPct(cen.lucroPct)} (${cen.lucro>=0?'':'−'}${fmtBRL(Math.abs(cen.lucro))})`]
     .concat(cmp?[`${cmp.ext}: ${lucroPctB!=null?fmtPct(lucroPctB):'sem base'}`,dashDifTxt(lucroPctB!=null?cen.lucroPct:null,lucroPctB,{pp:true})]:[])
@@ -186,15 +211,16 @@ function viewDashboard(){
   </div>
   <div class="dsh-3">
     <div class="card dsh-card dsh-pe-card">
-      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?META_NOME.minimo:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
+      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?nomeMinTxt:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
       ${metaRef>0?`<div class="dsh-pe-body">
         ${dashArc(mPct,mCor)}
         <div class="dsh-pe-n">${fmtBRL(metaRef)}</div>
-        <div class="dsh-marcos"><div class="dsh-marcos-bar" ${dicaAlvo(mDica,'Meta de faturamento · '+R.label.toLowerCase())}><i style="width:${clamp(t.faturamento/escala*100,0,100)}%;background:${mCor}"></i>${marcos.map(([n,v,c])=>`<b style="left:${clamp(v/escala*100,0,100)}%;background:${c}"></b>`).join('')}</div><div class="dsh-marcos-leg">${marcos.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} <b>${fmtBRL(v)}</b></span>`).join('')}</div></div>
-        <div class="dsh-pe-txt">${mTxt}</div>
+        <div class="dsh-marcos"><div class="dsh-marcos-bar" ${dicaAlvo(mDica,'Meta de faturamento · '+R.label.toLowerCase())}><i style="width:${clamp(t.faturamento/escala*100,0,100)}%;background:${mCor}"></i>${marcos.map(([n,v,c])=>`<b style="left:${clamp(v/escala*100,0,100)}%;background:${c}"></b>`).join('')}</div><div class="dsh-marcos-leg">${marcos.map(([n,v,c])=>`<span${EQ&&n===nomeMin?' data-mb-marco':''}><i style="background:${c}"></i>${n} <b>${fmtBRL(v)}</b>${EQ&&n===nomeMin?` <em class="dsh-mb-fonte" data-mb-fonte>${esc(EQ.fonteCurta)}</em>`:''}</span>`).join('')}</div></div>
+        <div class="dsh-pe-txt">${mTxt}</div>${EQ&&!EQ.ok?`<div class="dsh-pe-txt dsh-mb-aviso" data-mb-aviso>${EQ.msg}</div>`:''}
       </div>
-      <div class="dsh-foot dsh-pe-base">Faturamento = receitas lançadas no período. <a class="gp-link" onclick="prmIr('metasfat')">ajustar metas</a></div>`
-      :`<div class="dsh-pe-body"><div class="dsh-vazio">Sem meta de faturamento para este período.<br><button class="btn btn-primary btn-sm" onclick="prmIr('metasfat')">Definir meta</button></div></div>`}
+      <div class="dsh-foot dsh-pe-base">${metaBaseAltHTML(mbModo,EQ?dicaHTML(EQ.conta,{titulo:'Meta Base pelo equilíbrio'}):'')}Faturamento = receitas lançadas no período. <a class="gp-link" onclick="prmIr('metasfat')">ajustar metas</a></div>`
+      :`<div class="dsh-pe-body"><div class="dsh-vazio">${EQ&&!EQ.ok?`<span data-mb-aviso>${EQ.msg}</span>`:'Sem meta de faturamento para este período.'}<br><button class="btn btn-primary btn-sm" onclick="prmIr('metasfat')">Definir meta</button></div></div>
+      <div class="dsh-foot dsh-pe-base">${metaBaseAltHTML(mbModo,EQ?dicaHTML(EQ.conta,{titulo:'Meta Base pelo equilíbrio'}):'')}</div>`}
     </div>
     <div class="card dsh-card">
       <div class="dsh-head"><div><div class="ttl">Últimos 6 meses</div><div class="desc">Receita e despesas lançadas, com o resultado de cada mês</div></div><div class="dsh-legend"><span><i style="background:var(--navy)"></i>Receita</span><span><i style="background:var(--gold)"></i>Despesas</span>${cmp&&meses.some(m=>m.cmp&&(m.cmp.rec||m.cmp.desp))?`<span><i class="fantasma"></i>ano anterior</span>`:''}</div></div>
