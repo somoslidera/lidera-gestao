@@ -57,7 +57,7 @@ MAPA.md              gerado: função → arquivo:linha
 Quando uma seção serve a dois módulos, ela fica no módulo da tela que a chama primeiro, e o `MAPA.md` resolve a busca. Mover uma seção de pasta depois é barato: o check byte a byte continua valendo.
 
 - Cada arquivo tem no máximo ~1.000 linhas, sempre cortado num banner, nunca no meio de uma seção.
-- O `MAPA.md` é gerado pelo `montar.py` e conferido no PR. O assistente lê o mapa e abre só o trecho que precisa.
+- O `MAPA.md` é gerado pelo `montar.py`. (Atualização 15/12/2026: saiu do git, como o `index.html`, porque todo PR conflitava nele e cada merge exigia atualizar a branch e rodar o CI de novo.) O assistente lê o mapa e abre só o trecho que precisa.
 - `src/dados/` fica fora da busca do assistente, a não ser quando a tarefa é nos textos.
 
 **Etapa 1b: o `index.html` sai do repo (#203).** Logo depois da etapa 1, sem esperar uma a duas semanas (revisto em 14/12): enquanto o `index.html` montado é commitado, todo PR leva o arquivo regenerado e conflita nele, e o ganho do corte (PRs em módulos diferentes sem conflito) não aparece. Num PR pequeno: o workflow "Publicar site" roda `python3 tools/montar.py` antes de separar os arquivos, e o `index.html` deixa de ser commitado. Rollback: reverter esse PR.
