@@ -205,6 +205,39 @@ body.dark .fcard.fc-nova{color:#9DB4E8}
   .fc-dd .dd-menu{top:auto;bottom:12px}
 }
 
+/* página do prato (#58, 2ª parte): leitura antes de editar */
+.fc-ler{cursor:pointer}
+.fc-ler:hover{color:var(--gold)}
+.modal.fl-modal{max-width:640px}
+.fl-corpo{min-width:0}
+.fl-hero .fc-foto{height:240px;border-radius:12px;cursor:default}
+.fl-hero .fc-ico .fc-ico-sv svg{width:88px;height:88px}
+.fl-hero .fc-ph-ic svg{width:44px;height:44px}
+.fl-cat{font-size:12.5px;color:var(--muted);margin:10px 0 2px}
+.fl-corpo .fc-num{margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:11px}
+.fl-corpo .fc-cel b{font-size:15px}
+.fl-info{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px}
+.fl-info span{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.fl-info small{font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.fl-info b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.fl-sec{margin-top:16px}
+.fl-sec-t{font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.fl-desc{font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.fl-ings{list-style:none;margin:0;padding:0}
+.fl-ings li{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+.fl-ings li span{min-width:0;overflow-wrap:anywhere}
+.fl-ings li b{flex:0 0 auto;font-weight:600;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.fl-ings li.fl-apagado span{color:var(--red)}
+.fl-passos{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5}
+.fl-passos li{margin-bottom:4px;overflow-wrap:anywhere}
+.fl-vazio{font-size:13px;color:var(--soft)}
+.fl-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.fl-foot svg{width:15px;height:15px}
+@media(max-width:640px){
+  .fl-hero .fc-foto{height:180px}
+  .fl-foot .btn{flex:1 1 0;min-width:0;justify-content:center}
+}
+
 /* ficha modular */
 .mod-cost{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
 .mod-cost>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px}

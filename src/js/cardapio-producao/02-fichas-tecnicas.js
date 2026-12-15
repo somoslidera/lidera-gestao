@@ -153,3 +153,44 @@ function fcFotoOk(u){u=(u||'')+'';return /^data:image\//i.test(u)||/^https?:\/\/
    sem logo, as iniciais do prato. É escolhida NA HORA DE MOSTRAR: nada disso é gravado na ficha, em DB nem no save().
    Casamento por palavra (lmNorm: sem acento, minúsculas): vale o termo que aparece primeiro no nome do prato (empate: ordem da
    tabela); se o nome não casa, tenta a categoria. Palavra com 5+ letras casa também no plural/derivado ("hamburgueres"). */
+/* ===== PÁGINA DO PRATO (#58, 2ª parte): leitura antes de editar. Clicar na foto ou no nome do cartão abre a foto grande,
+   a descrição (anotação interna da cozinha, nunca vai a integração de venda), os números do cartão (mesmo cálculo),
+   os produtos da receita e o modo de preparo. Editar só para quem pode mexer em ficha. Modular continua abrindo a edição. */
+function fichaPodeEditar(){return !MEMBRO_PERMS||MEMBRO_PERMS.includes('fichas');}
+function fichaLerIngHTML(comps){const ls=(comps||[]).filter(c=>c&&c[0]).map(c=>{const ins=DB.insumos[c[0]];
+    if(!ins){const nm=insApagadoNome(c[0]);return `<li class="fl-apagado"><span>Ingrediente apagado${nm?' ('+esc(nm)+')':''}</span><b>${esc(compQtdTxt(c,null))}</b></li>`;}
+    return `<li><span>${esc(ins.nome)}${ins.tipo==='preparado'?' <small class="gp-mini">(preparado)</small>':''}</span><b>${esc(compQtdTxt(c,ins))}</b></li>`;});
+  return ls.length?`<ul class="fl-ings">${ls.join('')}</ul>`:'<div class="fl-vazio">Nenhum produto na receita.</div>';}
+function fichaLerHTML(o){
+  const passos=(o.modo||[]).filter(s=>(s||'').trim());
+  const sec=(t,h)=>`<div class="fl-sec"><div class="fl-sec-t">${t}</div>${h}</div>`;
+  return `<div class="modal-head"><h3>${esc(o.nome)}</h3><button class="x" onclick="closeModal()" aria-label="Fechar">${icoX}</button></div>
+  <div class="modal-body fl-corpo" data-ler="${esc(o.tipo)}" data-id="${esc(o.id)}">
+    <div class="fl-hero">${fcFotoHTML(o.foto,o.cat,o.selos,'',o.tipo==='ficha'?o.nome:undefined)}</div>
+    <div class="fl-cat">${esc(o.cat||'Sem categoria')}</div>
+    ${fcNumHTML(o.num)}
+    ${o.info.length?`<div class="fl-info">${o.info.map(x=>`<span><small>${esc(x[0])}</small><b>${esc(x[1])}</b></span>`).join('')}</div>`:''}
+    ${o.desc?sec('Descrição (anotação da cozinha)',`<div class="fl-desc">${esc(o.desc)}</div>`):''}
+    ${sec('Produtos da receita',fichaLerIngHTML(o.comps))}
+    ${sec('Modo de preparo',passos.length?`<ol class="fl-passos">${passos.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:'<div class="fl-vazio">Sem passos cadastrados.</div>')}
+    ${o.final?sec('Padrão de finalização',`<div class="fl-desc">${esc(o.final)}</div>`):''}
+  </div>
+  <div class="modal-foot fl-foot">
+    <button class="btn btn-ghost" data-acao="duplicar" onclick="${o.dup}">${icoCopy} Duplicar</button>
+    <button class="btn btn-ghost" data-acao="imprimir" onclick="${o.imp}">🖨️ Imprimir</button>
+    ${fichaPodeEditar()?`<button class="btn btn-primary" data-acao="editar" onclick="${o.edit}">Editar</button>`:''}
+  </div>`;}
+function fichaLer(id){const f=DB.fichas[id];if(!f)return;
+  const info=[];if(f.rendGramas)info.push(['Rendimento',nNum(f.rendGramas)+' '+uSym(f.rendUni||'g')]);
+  if(f.tempoPreparo)info.push(['Preparo',f.tempoPreparo+' min']);if((f.utensilios||'').trim())info.push(['Utensílios',f.utensilios.trim()]);
+  modal(fichaLerHTML({tipo:'ficha',id,nome:f.nome,cat:f.cat,foto:f.foto,selos:fichaSelos(f),num:fichaNumCels(f),info,desc:(f.descricao||'').trim(),
+    comps:f.comps,modo:f.modoPreparo,final:(f.padraoFinalizacao||'').trim(),
+    edit:`editFicha('${id}')`,imp:`fichaImprimirCard('${id}')`,dup:`closeModal();duplicarFicha('${id}')`}),true);
+  const m=document.querySelector('#modalRoot .modal');if(m)m.classList.add('fl-modal');}
+function prepLer(id){const p=DB.insumos[id];if(!p||p.tipo!=='preparado')return;
+  const pz=prepPorcao(p);const info=[['Rendimento',estQ(p.rendimento,uSym(p.uni))+(pz?' = '+prepPorcaoTxt(p,p.rendimento||1):'')]];
+  if(p.tempoPreparo)info.push(['Preparo',/^\d+([.,]\d+)?$/.test(p.tempoPreparo+'')?p.tempoPreparo+' min':p.tempoPreparo+'']);if((p.utensilios||'').trim())info.push(['Utensílios',p.utensilios.trim()]);
+  modal(fichaLerHTML({tipo:'preparado',id,nome:p.nome,cat:p.cat,foto:p.foto,selos:`<span class="fcard-badge tag-navy">Preparado</span>`,num:prepNumCels(p),info,desc:(p.descricao||'').trim(),
+    comps:p.comps,modo:p.modoPreparo,final:'',
+    edit:`editPreparado('${id}')`,imp:`imprimirPreparado('${id}')`,dup:`closeModal();duplicarPreparado('${id}')`}),true);
+  const m=document.querySelector('#modalRoot .modal');if(m)m.classList.add('fl-modal');}
