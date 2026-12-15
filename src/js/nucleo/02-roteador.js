@@ -45,7 +45,7 @@ const PROD_ABA_DO_SLUG=Object.fromEntries(PROD_ABAS.map(a=>[a[2],a[0]])),PROD_AB
 let prodAba='ordens';
 const ROTA_ABAS={
   estoque:{contagem:'posicao',mov:'movimentacoes',contar:'contar',producao:'producao',requisicoes:'requisicoes',vendas:'baixa-por-vendas',vendaspdv:'vendas-por-produto',compras:'lista-de-compras',porcoes:'quanto-comprar',historico:'historico-de-compras'},
-  financeiro:{visao:'visao-geral',lanc:'lancamentos',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'}};
+  financeiro:{visao:'visao-geral',lanc:'lancamentos',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',equilibrio:'ponto-de-equilibrio',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'}};
 function rotaInv(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));}
 const ROTA_DO_SLUG=rotaInv(ROTA_SLUG),ROTA_ABA_DO_SLUG={estoque:rotaInv(ROTA_ABAS.estoque),financeiro:rotaInv(ROTA_ABAS.financeiro)};
 function rotaLer(h){const m=/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/?$/.exec(String(h||'').toLowerCase());if(!m)return null;

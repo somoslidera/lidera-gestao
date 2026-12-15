@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2795 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2811 símbolos.
 
 ## nucleo
 
@@ -144,10 +144,10 @@ src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmEhBoleto:515 l
 src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmCondLabel:560 lmNotaAutoCond:562 lmNotaParcInfo:568 lmParcelasModal:573 lmParcGerar:578 lmParcGerarSel:580 lmParcAdd:585 lmParcDel:587 lmParcSet:588 lmParcRender:592 lmParcLimpar:634 lmParcSemData:640 lmParcFechar:649 lmSubRefresh:660
 src/js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js: lmAddRow:661 lmRemoveRow:662 lmIaStatus:664 lmFileToB64:665 lmComprimeImg:668 lmNorm:676 lmFuzzyFind:677 lmMatchCat:678 lmMatchSub:679 lmInferGrupo:680 lmLerNota:687
 src/js/financeiro/06-financeiro.js:1 ===== FINANCEIRO
-src/js/financeiro/06-financeiro.js: curFolhaYM:3 ICO_FOLHA:5 viewFolha:7 FIN_TEMPLATES:8 finAdd:19 finTouch:20 finList:21 finTabsLista:34 finTabsHTML:35 viewFinanceiro:38 finCard:56 FUNC_CATS_DEFAULT:62 funcCats:63 funcCatsRows:64 addFuncCat:65 delFuncCat:66 funcCatsModal:67
-src/js/financeiro/06-financeiro.js: FOLHA_CAMPOS_SUGESTOES:75 folhaCamposRows:76 folhaCamposRefresh:82 folhaCampoAdd:83 folhaCampoAddNovo:86 folhaCampoDel:87 folhaCamposModal:90 funcExtrasModal:98 funcExtrasSave:110 funcExtrasCopiar:115 funcRmLanc:118 funcRmAllLancs:119 funcDel:120 rsParcelas:154
-src/js/financeiro/06-financeiro.js: rsPrevia:156 rsLancar:160 funcDelAplicar:168 FREQ_LABEL:186 funcPagtos:187 funcPagoTotal:188 funcSugestao:189 funcPagtosModal:195 funcPagtoAdd:221 funcPagtoDel:227 funcSyncPago:231 funcTogglePago:233 funcDespKey:256 funcDespLancados:257 funcDespItens:258
-src/js/financeiro/06-financeiro.js: funcDespModal:272 funcDespTotal:304 funcDespLancar:305 funcConfirmPago:316 funcEdit:329 funcSave:361 finFolha:368 syncContaLanc:429 contaToggle:442 contaSetGrupo:445 contaResync:447
+src/js/financeiro/06-financeiro.js: curFolhaYM:3 ICO_FOLHA:5 viewFolha:7 FIN_TEMPLATES:8 finAdd:19 finTouch:20 finList:21 finTabsLista:34 finTabsHTML:35 viewFinanceiro:38 finCard:57 FUNC_CATS_DEFAULT:63 funcCats:64 funcCatsRows:65 addFuncCat:66 delFuncCat:67 funcCatsModal:68
+src/js/financeiro/06-financeiro.js: FOLHA_CAMPOS_SUGESTOES:76 folhaCamposRows:77 folhaCamposRefresh:83 folhaCampoAdd:84 folhaCampoAddNovo:87 folhaCampoDel:88 folhaCamposModal:91 funcExtrasModal:99 funcExtrasSave:111 funcExtrasCopiar:116 funcRmLanc:119 funcRmAllLancs:120 funcDel:121 rsParcelas:155
+src/js/financeiro/06-financeiro.js: rsPrevia:157 rsLancar:161 funcDelAplicar:169 FREQ_LABEL:187 funcPagtos:188 funcPagoTotal:189 funcSugestao:190 funcPagtosModal:196 funcPagtoAdd:222 funcPagtoDel:228 funcSyncPago:232 funcTogglePago:234 funcDespKey:257 funcDespLancados:258 funcDespItens:259
+src/js/financeiro/06-financeiro.js: funcDespModal:273 funcDespTotal:305 funcDespLancar:306 funcConfirmPago:317 funcEdit:330 funcSave:362 finFolha:369 syncContaLanc:430 contaToggle:443 contaSetGrupo:446 contaResync:448
 src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js:1 ===== Contas a pagar/receber em LISTA ÚNICA
 src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js:70 ===== Boleto já no lançamento da nota
 src/js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js:124 ===== Impressão dos pagamentos de um dia ou período
@@ -255,6 +255,8 @@ src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: pdvVincula
 src/js/relatorios/01-dre.js:1 ===== DRE
 src/js/relatorios/01-dre.js: dreCustosDetalhe:2 GRAF_SERIES:36 GRAF_PADRAO:39 GRAF_CMP:40 GRAF_N:41 grafLS:42 grafVista:43 grafRedesenha:44 grafSetVista:45 grafSeries:46 grafSerie:47 grafCmp:48 grafSetCmp:49 grafSubabasHTML:50 grafPerCmp:52 grafRotCurto:54 grafCmpRot:57 grafCtrlHTML:59
 src/js/relatorios/01-dre.js: grafSvgHTML:63 dreGrafVals:81 dreGrafPontos:83 dreGrafico:86 fluxoGrafVals:92 fluxoGrafPontos:94 fluxoGraficoHTML:97
+src/js/relatorios/02-ponto-de-equilibrio.js:1 ===== PONTO DE EQUILÍBRIO por dia e por período
+src/js/relatorios/02-ponto-de-equilibrio.js: PE_DOW:11 PE_ST_ROT:12 peRecPorDia:13 peDias:14 peMeses:33 peCorRes:40 peSinal:41 peDiaTxt:42 peSvgDias:48 peSvgDow:63 peSvgMeses:77 peCalHTML:90 peStatusTxt:98 peDesenha:103 peDesenhaDepois:105 finEquilibrio:108
 
 ## configuracoes
 
@@ -369,6 +371,7 @@ src/css/05-parametros-painel-de-configuracoes.css:1 ===== Parâmetros
 src/css/05-parametros-painel-de-configuracoes.css:31 ===== Dashboard
 src/css/05-parametros-painel-de-configuracoes.css:224 ===== Buffet do dia
 src/css/05-parametros-painel-de-configuracoes.css:278 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
+src/css/05-parametros-painel-de-configuracoes.css:348 ===== Ponto de equilíbrio por dia e por período
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:1 ===== Mapa do Buffet: bancada escura e cubas de inox
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:86 ===== Programação da semana
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:107 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…

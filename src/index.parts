@@ -30,6 +30,7 @@ js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js
 js/cardapio-producao/04-engenharia-de-menu.js
 js/financeiro/02-faturamento.js
 js/relatorios/01-dre.js
+js/relatorios/02-ponto-de-equilibrio.js
 js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js
 js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js
 js/configuracoes/01-metas-de-faturamento-parametros-metas.js
