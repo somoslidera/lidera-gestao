@@ -36,26 +36,26 @@ function fcFotoHTML(foto,cat,selos,acao,nome){const u=fcFotoOk(foto);
     :c?`<span class="fc-ico-sv" data-pfc="${esc(c.k)}" title="${esc(c.nome)}">${pratoIcoSVG(c)}</span>`
     :nome==null?`<span class="fc-ph-ic">${icoFicha}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`
     :`<span class="fc-ph-av">${orgAvatarHTML(nome,orgLogo({dados:DB}),52)}</span><span class="fc-ph-cat">${esc(cat||'Sem categoria')}</span>`;
-  return `<div class="fc-foto${cls}" style="--h:${fcHue(cat)}" onclick="${acao}" title="Editar">${dentro}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
+  return `<div class="fc-foto${cls}" style="--h:${fcHue(cat)}"${acao?` onclick="${acao}" title="${/^edit/.test(acao)?'Editar':'Ver o prato'}"`:''}>${dentro}${selos?`<span class="fc-selos">${selos}</span>`:''}</div>`;}
 function fcNumHTML(cels){return `<div class="fc-num">${cels.map(c=>c.pill!=null?`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l||'CMV'}</small><b class="fc-pill ${c.cls||''}">${c.pill}</b></span>`:`<span class="fc-cel" title="${esc(c.t||'')}"><small>${c.l}</small><b${c.c?` style="color:${c.c}"`:''}>${c.v}</b></span>`).join('')}</div>`;}
 function fcActsHTML(editar,itens){return `<div class="fc-acts no-print"><button class="btn btn-ghost btn-sm fc-edit" onclick="${editar}">Editar</button>`
   +`<div class="dd fc-dd"><button class="btn btn-ghost btn-sm fc-mais" aria-label="Mais ações" title="Mais ações" onclick="event.stopPropagation();ddToggle(this)">⋯</button><div class="dd-menu" onclick="ddFechar()">${itens.map(x=>`<button class="btn btn-ghost${x.perigo?' fc-del':''}" data-acao="${x.k}" onclick="${x.on}"${x.t?` title="${esc(x.t)}"`:''}>${x.ic||''} ${x.l}</button>`).join('')}</div></div></div>`;}
 function fichaImprimirCard(id){if(!DB.fichas[id])return;draftFichaId=id;imprimirFicha();}
 function fichaNovaCard(filtro){const [on,l]=filtro==='Preparado'?['novoPreparado()','Novo preparado']:filtro==='Modular'?['editModular()','Nova ficha modular']:['editFicha()','Nova ficha'];
   return `<button type="button" class="fcard fc2 fc-nova no-print" onclick="${on}"><span class="fc-nova-ic">${icoPlus}</span><span>${l}</span></button>`;}
-function fichaCard(f,fixosPct){
-  const m=metricasFicha(f);
-  const preco=m.balcao.preco, cmv=m.balcao.cmv, mc=m.balcao.mc;
-  const cmvCls=cmvClasse(cmv);
-  const selos=fRev(f)?`<span class="fcard-badge tag-navy" title="${f.revDose?'Dose de produto de revenda: baixa só os ml da dose':'Produto de revenda: ficha espelho mantida pelo cadastro do produto'}">${f.revDose?'Dose':'Revenda'}</span>`+(!f.revDose&&revendaSemConteudo(DB.insumos[f.insumoId])?`<span class="fcard-badge tag-red" title="Falta dizer quanto tem cada unidade no cadastro do produto (Como você compra)">sem conteúdo</span>`:''):'';
-  const sub=`${esc(f.cat||'—')}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}`;
-  const num=fcNumHTML([
-    preco>0?{pill:fmtPct(cmv),cls:cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red',t:'CMV no balcão'}:{pill:'sem preço',cls:'tag-amber',t:'Sem preço de venda no balcão'},
+/* CMV · Venda · MC no balcão: os mesmos números no cartão e na página do prato (#58) */
+function fichaNumCels(f){const m=metricasFicha(f);const preco=m.balcao.preco, cmv=m.balcao.cmv, mc=m.balcao.mc;const cmvCls=cmvClasse(cmv);
+  return [preco>0?{pill:fmtPct(cmv),cls:cmvCls==='excelente'?'tag-green':cmvCls==='atencao'?'tag-amber':'tag-red',t:'CMV no balcão'}:{pill:'sem preço',cls:'tag-amber',t:'Sem preço de venda no balcão'},
     {l:'Venda',v:preco>0?fmtBRL(preco):'—',t:'Preço de venda no balcão'},
-    {l:'MC',v:preco>0?fmtBRL(mc):'—',c:preco>0?(mc<0?'var(--red)':'var(--green)'):'',t:'Margem de contribuição no balcão'}]);
+    {l:'MC',v:preco>0?fmtBRL(mc):'—',c:preco>0?(mc<0?'var(--red)':'var(--green)'):'',t:'Margem de contribuição no balcão'}];}
+function fichaSelos(f){return fRev(f)?`<span class="fcard-badge tag-navy" title="${f.revDose?'Dose de produto de revenda: baixa só os ml da dose':'Produto de revenda: ficha espelho mantida pelo cadastro do produto'}">${f.revDose?'Dose':'Revenda'}</span>`+(!f.revDose&&revendaSemConteudo(DB.insumos[f.insumoId])?`<span class="fcard-badge tag-red" title="Falta dizer quanto tem cada unidade no cadastro do produto (Como você compra)">sem conteúdo</span>`:''):'';}
+function fichaCard(f,fixosPct){
+  const selos=fichaSelos(f);
+  const sub=`${esc(f.cat||'—')}${estMultiArm()?(f.armVenda&&estArm(f.armVenda)?' · sai de '+esc(estArmNome(f.armVenda)):(estCfg().vendasNuncaPrincipal?' · <span style="color:var(--red);font-weight:600">sem estoque de saída</span>':'')):''}${recPendTxt(f)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(f)+'</span>':''}`;
+  const num=fcNumHTML(fichaNumCels(f));
   return `<div class="fcard fc2" data-nome="${esc(f.nome)}" data-id="${esc(f.id)}">
-    ${fcFotoHTML(f.foto,f.cat,selos,`editFicha('${f.id}')`,f.nome)}
-    <div class="fc-corpo"><div class="fcard-nm" title="${esc(f.nome)}">${esc(f.nome)}</div><div class="fcard-sub">${sub}</div>
+    ${fcFotoHTML(f.foto,f.cat,selos,`fichaLer('${f.id}')`,f.nome)}
+    <div class="fc-corpo"><div class="fcard-nm fc-ler" role="button" tabindex="0" onclick="fichaLer('${f.id}')" onkeydown="if(event.key==='Enter')fichaLer('${f.id}')" title="${esc(f.nome)}">${esc(f.nome)}</div><div class="fcard-sub">${sub}</div>
     ${num}
     ${fcActsHTML(`editFicha('${f.id}')`,[
       {k:'duplicar',l:'Duplicar',ic:icoCopy,on:`duplicarFicha('${f.id}')`},
@@ -75,15 +75,18 @@ function prepPlural(nome,n){if(Math.abs(n-1)<0.0005)return nome;const M=nome===n
 function prepPorcoesDe(p,qtdUni){const pz=prepPorcao(p);if(!pz)return null;return (+qtdUni||0)*(TO_BASE[p.uni]||1)/pz.base;}
 function prepPorcaoTxt(p,qtdUni){const n=prepPorcoesDe(p,qtdUni);if(n==null)return '';const pz=prepPorcao(p);return fmtN(n,1).replace(/,0$/,'')+' '+prepPlural(pz.nome,n);}
 function prepCustoPorcao(p){const pz=prepPorcao(p);return pz?custoInsumoBase(p)*pz.base:null;}
-function preparadoCard(p){
+function prepNumCels(p){
   const custoTotal=custoInsumoBase(p)*((p.rendimento||1)*(TO_BASE[p.uni]||1)), custoUnit=custoInsumoBase(p);
   const pz=prepPorcao(p);
-  const num=fcNumHTML([{l:'Receita',v:fmtBRL(custoTotal),t:'Custo da receita inteira'},
+  return [{l:'Receita',v:fmtBRL(custoTotal),t:'Custo da receita inteira'},
     pz?{l:esc(pz.nome),v:fmtBRL(prepCustoPorcao(p)),c:'var(--navy)',t:'Custo por '+pz.nome+' de '+estQ(pz.base,bSym(p.uni))}:{l:'Por '+bSym(p.uni),v:fmtBRL(custoUnit),t:'Custo por '+bSym(p.uni)},
-    {l:'Rende',v:estQ(p.rendimento,uSym(p.uni)),t:pz?'Rende '+prepPorcaoTxt(p,p.rendimento||1):'Rendimento da receita'}]);
+    {l:'Rende',v:estQ(p.rendimento,uSym(p.uni)),t:pz?'Rende '+prepPorcaoTxt(p,p.rendimento||1):'Rendimento da receita'}];}
+function preparadoCard(p){
+  const pz=prepPorcao(p);
+  const num=fcNumHTML(prepNumCels(p));
   return `<div class="fcard fc2" data-nome="${esc(p.nome)}" data-id="${esc(p.id)}" data-tipo="preparado">
-    ${fcFotoHTML(p.foto,p.cat,`<span class="fcard-badge tag-navy">Preparado</span>`,`editPreparado('${p.id}')`)}
-    <div class="fc-corpo"><div class="fcard-nm" title="${esc(p.nome)}">${esc(p.nome)}</div><div class="fcard-sub">${esc(p.cat||'—')}${recPendTxt(p)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(p)+'</span>':''}</div>
+    ${fcFotoHTML(p.foto,p.cat,`<span class="fcard-badge tag-navy">Preparado</span>`,`prepLer('${p.id}')`)}
+    <div class="fc-corpo"><div class="fcard-nm fc-ler" role="button" tabindex="0" onclick="prepLer('${p.id}')" onkeydown="if(event.key==='Enter')prepLer('${p.id}')" title="${esc(p.nome)}">${esc(p.nome)}</div><div class="fcard-sub">${esc(p.cat||'—')}${recPendTxt(p)?' · <span style="color:var(--red);font-weight:600">'+recPendTxt(p)+'</span>':''}</div>
     ${num}
     ${fcActsHTML(`editPreparado('${p.id}')`,[
       {k:'duplicar',l:'Duplicar',ic:icoCopy,on:`duplicarPreparado('${p.id}')`}]
@@ -131,6 +134,7 @@ function editPreparado(id){
             <div class="field"><label>Categoria</label><select class="input" id="pp_cat">${catOptions('insumo',p.cat)}</select></div>
             <div class="field"><label>Fornecedor <span class="hint">opcional</span></label><select class="input" id="pp_forn">${fornOptions(p.fornecedor)}</select></div>
           </div>
+          ${prepSetorPode()?fichaSetorCampoHTML(p,'prep'):''}
           <div class="field" style="max-width:260px"><label>Rendimento da receita</label><div style="display:flex;gap:6px"><input class="input" id="i_rend" type="number" step="0.001" value="${p.rendimento||''}" placeholder="Ex.: 1000" style="flex:1;min-width:0" oninput="updPrepPreview()"><select class="input" id="i_uni" style="flex:0 0 84px" onchange="updPrepPreview();insConvCheck()">${UNIDADES.map(u=>`<option value="${u}" ${u===p.uni?'selected':''}>${uSym(u)}</option>`).join('')}</select></div></div>
           <div id="i_conv_box"></div>
           <div class="field" id="pp_unpeso_box" style="max-width:460px;${p.uni==='un'?'':'display:none'}"><label>1 un equivale a <span class="hint">peso de cada unidade, para custo e CMV</span></label><div style="display:flex;gap:6px;align-items:center"><input class="input" id="pp_unpeso" type="number" step="0.001" min="0" value="${p.unG?(p.unG>=1000&&p.unG%100===0?p.unG/1000:p.unG):''}" placeholder="Ex.: 360" style="flex:0 0 110px;min-width:0" oninput="updPrepPreview()"><select class="input" id="pp_unpeso_u" style="flex:0 0 76px"><option value="g" ${p.unG>=1000&&p.unG%100===0?'':'selected'}>gr</option><option value="kg" ${p.unG>=1000&&p.unG%100===0?'selected':''}>kg</option></select></div><div style="font-size:11.5px;color:var(--soft);margin-top:4px">Ex.: maminha em porções de <b>360 gr</b>: o estoque é contado em unidades e o Flow mostra o peso ao lado.</div></div>
@@ -148,6 +152,7 @@ function editPreparado(id){
           <div style="font-size:12px;color:var(--soft);margin-top:8px">O preparado é usado como ingrediente nas fichas técnicas e no Mapa do Buffet. O custo por unidade vem dos ingredientes ÷ rendimento (subproduto: custo médio das produções, quando houver).</div>
         </div>
         <div id="ptab_op" style="display:none">
+          <div class="field"><label>Descrição <span class="hint">anotação interna da cozinha</span></label><textarea class="input" id="pp_desc" rows="3" maxlength="600" placeholder="Ex.: base da feijoada de sábado">${esc(p.descricao||'')}</textarea></div>
           <div class="fx-g2">
             <div class="field"><label>Tempo de preparo <span class="hint">min</span></label><input class="input" id="pp_tempo" type="number" value="${p.tempoPreparo||''}" placeholder="Ex.: 30"></div>
             <div class="field"><label>Utensílios</label><input class="input" id="pp_utens" value="${(p.utensilios||'').replace(/"/g,'&quot;')}" placeholder="Ex.: Panela, fouet"></div>
@@ -183,8 +188,9 @@ function savePreparado(id){
   const conv=insConvLer(id);if(conv===false)return;
   const uni=$('#i_uni').value, cat=$('#pp_cat').value.trim()||'Preparado', forn=$('#pp_forn')?$('#pp_forn').value:'';
   const obj={id:id||uid(),nome,cat,tipo:'preparado',uni,rendimento:parseFloat($('#i_rend').value)||1,comps,fornecedor:forn,estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value),unG:uni==='un'?prepUnG(($('#pp_unpeso')||{}).value,($('#pp_unpeso_u')||{}).value):0,
-    tempoPreparo:$('#pp_tempo').value||'',utensilios:($('#pp_utens').value||'').trim(),modoPreparo:draftModo.filter(s=>(s||'').trim()),foto:draftFoto||'',
+    tempoPreparo:$('#pp_tempo').value||'',utensilios:($('#pp_utens').value||'').trim(),modoPreparo:draftModo.filter(s=>(s||'').trim()),foto:draftFoto||'',descricao:(($('#pp_desc')||{}).value||'').trim(),
     rendMin:parseFloat(($('#pp_rendmin')||{}).value)||0,toler:(($('#pp_toler')||{}).value!==''&&$('#pp_toler'))?(parseFloat($('#pp_toler').value)||0):'',rendForn:(draftRendForn||[]).filter(r=>(r.forn||'').trim()&&r.rend>0).map(r=>({forn:r.forn.trim(),rend:+r.rend}))};
+  if(document.querySelector('input.f_setor'))obj.setores=fichaSetorLer([]);   // sem o campo na tela, o Object.assign abaixo guarda o que havia
   const antes=DB.insumos[obj.id];if(antes&&antes.estocavel&&!obj.estocavel&&Math.abs(+antes.estoqueAtual||0)>0.0005&&!confirm('Este subproduto tem '+fmtN(+antes.estoqueAtual||0,3).replace(/,?0+$/,'')+' '+uSym(antes.uni)+' em estoque. Ao desmarcar, esse saldo deixa de ser controlado. Continuar?'))return;
   DB.insumos[obj.id]=Object.assign({},antes||{},obj);   // preserva estoque, custo médio, mínimo e saldo por armazém
   if(conv)insConvAplicar(obj.id,conv);insApagadosLimpar();
@@ -382,6 +388,7 @@ function editFicha(id){
             <div class="field"><label>Categoria</label><select class="input" id="f_cat" onchange="renderFichaFoto()">${catOptions('prato',f.cat)}</select></div>
             <div class="field"><label>Código no PDV <span class="hint">como o prato aparece no sistema de vendas</span></label><input class="input" id="f_codpdv" value="${(f.codPdv||'').replace(/"/g,'&quot;')}" placeholder="Ex.: 1042 ou ALA MINUTA CARNE"></div>
           </div>
+          ${fichaSetorCampoHTML(f,'ficha')}
           ${estMultiArm()?`<div class="field"><label>Estoque de saída <span class="hint">de onde os insumos saem quando o item é vendido</span></label><select class="input" id="f_armvenda"><option value="">${estCfg().vendasNuncaPrincipal?'Sem estoque de saída (fica como pendência na baixa)':'Padrão ('+esc(estArmNome(estCfg().armVendas))+')'}</option>${setoresSemPrincipal().map(a=>`<option value="${a.id}" ${f.armVenda===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></div>`:''}
           <div class="fx-g2">
             <div class="field"><label>Rendimento</label><div style="display:flex;gap:6px"><input class="input" id="f_rend" type="number" step="0.001" value="${f.rendGramas||''}" placeholder="0" style="flex:1"><select class="input" id="f_renduni" style="flex:0 0 78px">${UNIDADES.map(u=>`<option value="${u}" ${(f.rendUni||'g')===u?'selected':''}>${uSym(u)}</option>`).join('')}</select></div></div>
@@ -412,6 +419,7 @@ function editFicha(id){
           <div id="f_calc"></div>
         </div>
         <div id="ftab_op" style="display:none">
+          <div class="field"><label>Descrição <span class="hint">anotação interna da cozinha · não vai para o PDV nem para o iFood</span></label><textarea class="input" id="f_desc" rows="3" maxlength="600" placeholder="Ex.: prato da casa, sai com o molho à parte">${esc(f.descricao||'')}</textarea></div>
           <div class="fx-g2">
             <div class="field"><label>Tempo de preparo <span class="hint">min</span></label><input class="input" id="f_tempo" type="number" value="${f.tempoPreparo||''}" placeholder="Ex.: 45 min"></div>
             <div class="field"><label>Utensílios necessários</label><input class="input" id="f_utens" value="${(f.utensilios||'').replace(/"/g,'&quot;')}" placeholder="Ex.: Faca, Tábua, Panela de Pressão"></div>
@@ -585,7 +593,7 @@ function coletarFichaForm(id){const nome=($('#f_nome').value||'').trim();
     precoVenda:moneyVal('f_preco')||0,precos:coletarPrecosCanais(id),
     vendasMes:parseInt($('#f_vendas').value)||0,tempoPreparo:parseFloat($('#f_tempo')?.value)||0,
     utensilios:$('#f_utens')?.value||'',modoPreparo:draftModo.filter(s=>(s||'').trim()),
-    padraoFinalizacao:$('#f_final')?.value||'',foto:draftFoto||'',codPdv:(($('#f_codpdv')||{}).value||'').trim(),armVenda:(($('#f_armvenda')||{}).value||''),comps:draftComps.filter(c=>c[0]&&c[1]>0),
+    padraoFinalizacao:$('#f_final')?.value||'',descricao:(($('#f_desc')||{}).value||'').trim(),foto:draftFoto||'',codPdv:(($('#f_codpdv')||{}).value||'').trim(),armVenda:(($('#f_armvenda')||{}).value||''),setores:fichaSetorLer((id&&DB.fichas[id]&&DB.fichas[id].setores)||[]),comps:draftComps.filter(c=>c[0]&&c[1]>0),
     criada:(id&&DB.fichas[id]&&DB.fichas[id].criada)||hoje()};}
 function saveFicha(id){if(!($('#f_nome').value||'').trim())return toast('Informe o nome');
   const obj=coletarFichaForm(id);const old=id&&DB.fichas[id];if(fRev(old)){const ins=DB.insumos[old.insumoId];obj.insumoId=old.insumoId;if(!old.revDose)obj.revenda=true;

@@ -1,6 +1,6 @@
 # O código mora em src/ (#202) e o index.html não é commitado (#203): ele é montado na publicação.
-# Este check exige que o src/ monte sem erro, que corte e montagem continuem idempotentes, que o MAPA.md
-# commitado esteja em dia e que ninguém commite o index.html da raiz de volta. Rápido, separado dos smokes.
+# Este check exige que o src/ monte sem erro, que corte e montagem continuem idempotentes e que ninguém
+# commite de volta o index.html nem o MAPA.md da raiz (os dois são gerados pelo montar.py). Rápido, separado dos smokes.
 # O id do job continua ida-e-volta.
 name: Ida e volta do src/
 
@@ -39,22 +39,19 @@ jobs:
       - name: Testes da lógica de dados e de dinheiro
         run: node --test "tools/testes/*.test.mjs"
 
-      - name: index.html da raiz fora do repo
+      - name: index.html e MAPA.md da raiz fora do repo
         run: |
           if git ls-files --error-unmatch index.html >/dev/null 2>&1; then
             echo "::error::O index.html da raiz voltou a ser commitado. Ele é montado a partir do src/ (#203): git rm --cached index.html"
             exit 1
           fi
+          if git ls-files --error-unmatch MAPA.md >/dev/null 2>&1; then
+            echo "::error::O MAPA.md voltou a ser commitado. Ele é gerado pelo montar.py e fica fora do git: git rm --cached MAPA.md"
+            exit 1
+          fi
 
       - name: Montar o src/ (grava index.html e MAPA.md)
         run: python3 tools/montar.py
-
-      - name: MAPA.md em dia
-        run: |
-          if ! git diff --exit-code --stat MAPA.md; then
-            echo "::error::O MAPA.md commitado não é o que o src/ gera. Rode python3 tools/montar.py e commite o MAPA.md."
-            exit 1
-          fi
 
       - name: Corte e montagem continuam idempotentes
         run: python3 tools/cortar.py --conferir

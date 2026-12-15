@@ -188,7 +188,7 @@ async function rodar(largura) {
     await pag.evaluate(() => closeModal());
 
     // 2) lista de contagens: zerado não conta como contado nem aparece duas vezes
-    const celulas = await pag.evaluate(() => { closeModal(); estoqueTab = "contar"; viewEstoque();
+    const celulas = await pag.evaluate(() => { closeModal(); estoqueTab = "contar"; viewEstoque(); document.querySelectorAll("[data-cont-abre]").forEach((b) => b.click());   // #180: parciais do mesmo dia ficam numa linha; abre para ler cada uma
       return [...document.querySelectorAll("table tbody tr td.num:first-of-type, table tbody tr td")].map((td) => td.innerText.replace(/\s+/g, " ").trim()).filter((t) => /contado/.test(t)); });
     checa(celulas.some((t) => /^7 contados 3 zerados$/.test(t)), `${L}: a lista não mostra "7 contados · 3 zerados" ${JSON.stringify(celulas)}`);
     checa(celulas.some((t) => /^7 contados 3 fora \(mantidos\)$/.test(t)), `${L}: a lista não mostra "7 contados · 3 fora (mantidos)" ${JSON.stringify(celulas)}`);

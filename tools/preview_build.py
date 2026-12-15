@@ -259,7 +259,7 @@ def atualizar_mapa() -> None:
         texto = mapa.mapa_do_index((RAIZ / "index.html").read_bytes()).encode("utf-8")
         if not alvo.is_file() or alvo.read_bytes() != texto:
             alvo.write_bytes(texto)
-            print("preview_build: MAPA.md atualizado (commite junto no PR)")
+            print("preview_build: MAPA.md local atualizado (fora do git)")
     except (mapa.ErroCorte, OSError, UnicodeDecodeError) as e:
         print(f"preview_build: AVISO: não regenerei o MAPA.md ({e}); rode python3 tools/mapa.py", file=sys.stderr)
 
