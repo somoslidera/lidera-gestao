@@ -165,6 +165,8 @@ const neutro125 = (pag) => pag.evaluate(() => {
   // Dica (i) (#269): o botão (i) e o invólucro do rótulo dos KPIs do Dashboard são novos; saem das DUAS páginas para o resto da tela continuar tendo de bater.
   document.querySelectorAll(".dica-bt").forEach((e) => e.remove());
   document.querySelectorAll(".dsh-lblw").forEach((e) => e.replaceWith(...e.childNodes));
+  // Dica dos gráficos (#376): as barras do Dashboard trocaram o <title> nativo do SVG pela dica própria; o <title> (invisível) sai das DUAS páginas.
+  document.querySelectorAll("#view .dsh-chart title").forEach((e) => e.remove());
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
   // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
   // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.

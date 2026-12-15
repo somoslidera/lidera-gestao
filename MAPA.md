@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2781 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2788 símbolos.
 
 ## nucleo
 
@@ -27,12 +27,13 @@ src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPre
 src/js/nucleo/04-helpers.js:1 ===== HELPERS
 src/js/nucleo/04-helpers.js:5 ===== SAAS: AUTH + NUVEM + ADMIN
 src/js/nucleo/04-helpers.js:23 ===== Notificações internas. Ficam no JSON do restaurante; cada sessão puxa a nuvem a cada 45 s.
-src/js/nucleo/04-helpers.js:288 ===== Gravação de chaves no JSON de outro restaurante
+src/js/nucleo/04-helpers.js:294 ===== Gravação de chaves no JSON de outro restaurante
 src/js/nucleo/04-helpers.js: filtrarLinhas:2 emptyState:3 SUPA_URL:6 pode:10 podeArea:12 meusSetores:13 setorPermitido:14 podeIdeal:16 souDoPrincipal:17 podeVerValores:19 armazensPermitidos:20 quemSou:21 meuEmail:22 notifs:25 notificar:26 notifParaMim:28 notifMinhas:31 notifLida:32 renderBell:33
 src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOTIF_AREAS:43 notifIco:44 notifSwitchHTML:47 notifItemHTML:49 bellListaHTML:51 NTF_MOV:57 ntfSaiDaLista:59 ntfSome:60 ntfSwipeInit:64 notifQuando:73 folhaLogoHTML:77 pgWrap:78 prLimpo:79 prEnxuga:81 prVazios:89
-src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaHTML:170 dicaBal:171 dicaHover:172 dicaSai:173 dicaClick:174 dicaAbrir:175 dicaFechar:182 dicaFora:185 dicaTecla:186 dicaRola:187 ddFechar:188 topFit:194 topFitAgenda:218 topFitIniciar:219
-src/js/nucleo/04-helpers.js: bellToggle:223 bellFora:224 bellLerTodas:226 bellRedesenha:233 bellVerTodas:234 notifDiaRot:237 notifListaFiltrada:238 notifListaInner:241 notifListaPag:244 viewNotificacoes:245 bellMarcar:255 bellDesmarcarTodas:259 bellAbrir:260 iniciarPoll:268 cloudPoll:270
-src/js/nucleo/04-helpers.js: cloudPollUma:271 emptyDB:285 dbDaOrg:287 ORG_GRAVAR_TENTATIVAS:298 orgDadosAplicar:299 orgDadosCache:307 localBackupKey:310 localBackupBaseKey:311 bkpGravar:317 bkpLimpar:325 bkpLer:326 setSaveStatus:332 pushCloud:346
+src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaAlvo:172 dicaFoco:173 dicaDesfoca:174 dicaTeclaAlvo:175 dicaHTML:176 dicaBal:177 dicaHover:178 dicaSai:179 dicaClick:180 dicaAbrir:181 dicaFechar:188 dicaFora:191 dicaTecla:192 dicaRola:193
+src/js/nucleo/04-helpers.js: ddFechar:194 topFit:200 topFitAgenda:224 topFitIniciar:225 bellToggle:229 bellFora:230 bellLerTodas:232 bellRedesenha:239 bellVerTodas:240 notifDiaRot:243 notifListaFiltrada:244 notifListaInner:247 notifListaPag:250 viewNotificacoes:251 bellMarcar:261
+src/js/nucleo/04-helpers.js: bellDesmarcarTodas:265 bellAbrir:266 iniciarPoll:274 cloudPoll:276 cloudPollUma:277 emptyDB:291 dbDaOrg:293 ORG_GRAVAR_TENTATIVAS:304 orgDadosAplicar:305 orgDadosCache:313 localBackupKey:316 localBackupBaseKey:317 bkpGravar:323 bkpLimpar:331 bkpLer:332 setSaveStatus:338
+src/js/nucleo/04-helpers.js: pushCloud:352
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:81 ===== Falha ao salvar na nuvem: registro
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:274 ===== Alterações que não chegaram à nuvem
@@ -163,8 +164,8 @@ src/js/inicio/02-dashboard.js:1 ===== DASHBOARD
 src/js/inicio/02-dashboard.js: gaugeSVG:2
 src/js/inicio/03-dashboard-do-dono.js:1 ===== DASHBOARD do dono
 src/js/inicio/03-dashboard-do-dono.js:29 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
-src/js/inicio/03-dashboard-do-dono.js: periodoAnterior:5 diasPeriodo:9 diasDecorridos:10 dashCentros:12 dashMesVals:20 dashMeses:22 dashCaixa:25 MESES_CURTOS:30 isoAnoMenos:31 periodoComparado:35 dashPratos:45 dashCmpDados:47 dashVar:50 fmtMil:56 dashSpark:58 dashBullet:62 dashArc:65 dashSvgMeses:68
-src/js/inicio/03-dashboard-do-dono.js: dashCmvBars:77 dashCmvRealLinha:84 viewDashboard:89 alertRow:194 miniEngenharia:195 ico:200
+src/js/inicio/03-dashboard-do-dono.js: periodoAnterior:5 diasPeriodo:9 diasDecorridos:10 dashCentros:12 dashMesVals:20 dashMeses:22 dashCaixa:25 MESES_CURTOS:30 isoAnoMenos:31 periodoComparado:35 dashPratos:45 dashCmpDados:47 dashVar:50 fmtMil:56 dashSpark:58 dashBullet:62 MESES_EXT:65 dashMesExt:66
+src/js/inicio/03-dashboard-do-dono.js: dashDifTxt:67 dashArc:71 dashSvgMeses:74 dashCmvBars:87 dashCmvRealLinha:97 viewDashboard:102 alertRow:218 miniEngenharia:219 ico:224
 src/js/inicio/04-boas-vindas-em-3-passos-61.js:1 ===== Boas-vindas em 3 passos
 src/js/inicio/04-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVista:25 bvMarcar:27 contaNova:33 bvEtapas:35 boasVindasAuto:37 boasVindasAbrir:41 bvRender:43 bvPasso:57 bvFechar:58 bvIr:59 bvComecar:60 ERR_VISTOS:62 errRegistrar:63
 
