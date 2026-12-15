@@ -101,6 +101,7 @@ MODULOS: list[tuple[str, str]] = [
     ("permuta com fornecedor", "compras-estoque"),
     ("controle de cmv", "compras-estoque"),
     ("cmv real a partir", "compras-estoque"),
+    ("setor da ficha escolhido", "cardapio-producao"),
     ("controle de desperdicios", "compras-estoque"),
     ("estoque", "compras-estoque"),
     ("porcionados no estoque", "compras-estoque"),
