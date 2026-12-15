@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2757 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2781 símbolos.
 
 ## nucleo
 
@@ -251,7 +251,8 @@ src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: pdvVincula
 ## relatorios
 
 src/js/relatorios/01-dre.js:1 ===== DRE
-src/js/relatorios/01-dre.js: dreCustosDetalhe:2
+src/js/relatorios/01-dre.js: dreCustosDetalhe:2 GRAF_SERIES:36 GRAF_PADRAO:39 GRAF_CMP:40 GRAF_N:41 grafLS:42 grafVista:43 grafRedesenha:44 grafSetVista:45 grafSeries:46 grafSerie:47 grafCmp:48 grafSetCmp:49 grafSubabasHTML:50 grafPerCmp:52 grafRotCurto:54 grafCmpRot:57 grafCtrlHTML:59
+src/js/relatorios/01-dre.js: grafSvgHTML:63 dreGrafVals:81 dreGrafPontos:83 dreGrafico:86 fluxoGrafVals:92 fluxoGrafPontos:94 fluxoGraficoHTML:97
 
 ## configuracoes
 
@@ -262,7 +263,7 @@ src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: META_NOME:5 DI
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: feriadoRestaurar:28 prmFeriadosHTML:29 metasAno:36 metaRefLancada:37 metasDoMes:38 META_REPETE_MESES:48 ymAnterior:49 ymCurto:50 metaRepetidaDe:51 metaRepetidaTag:53 podeMetas:54 metaMesCru:55 metasRepetirMesAtual:56 diasTrabEntre:64
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: diasTrabMes:65 metaPeriodo:67 metasFatSet:73 diasTrabToggle:74 prmMetasFatHTML:76 semanaAtual:100 semanaCompras:102 ddmm:104 metaCompraSemana:107 vendasSemana:113 CP_COR_FLOW:118 reguaCentros:119 reguaLucro:122 reguaSet:123
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:127 dreCentroDe:128 dreCentros:136 dreCentroStatus:140 dreToggleCentro:147 dreToggle:149 ahOn:155 ahToggle:156 ahPct:157 ahHTML:158 ahBtnHTML:162 DRE_MODOS:166 DRE_COLS:167 dreAgr:169 dreSetAgr:170 dreModo:171
-src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: dreSetModo:172 dreSetRef:173 drePerAtual:174 dreDe:175 dreCmvDe:176 dreTemLanc:177 drePickHTML:178 dreCabHTML:183 drePlanilha:189 viewDRE:226 lancSubRefresh:282
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: dreSetModo:172 dreSetRef:173 drePerAtual:174 dreDe:175 dreCmvDe:176 dreTemLanc:177 drePickHTML:178 dreCabHTML:183 drePlanilha:189 viewDRE:226 lancSubRefresh:283
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js:1 ===== PARÂMETROS · painel de configurações
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: PRM_ICO:5 PRM_SECOES:16 prmIr:28 prmBuscar:29 prmBuscaEnter:33 prmResumo:34 prmOnde:37 finParamCompleto:38 prmImpostosHTML:46 prmCanaisHTML:73 prmRecebimentoHTML:76 prmFormasHTML:78 prmCategoriasHTML:82 prmMetasHTML:83 prmContasHTML:109
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: prmEstoqueHTML:113
