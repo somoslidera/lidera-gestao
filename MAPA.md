@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2788 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2789 símbolos.
 
 ## nucleo
 
@@ -281,13 +281,13 @@ src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:1 ===== NF-e recebidas da S
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js:3 ===== Aviso de vencimento do certificado digital
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: CERT_AVISO_DIAS:8 certDias:9 certQuando:10 certAvisoHTML:11 certChecar:14 adminCertsCarregar:21 adminCertsHTML:23 nfeAtivo:27 nfeNuvem:30 nfeOrg:31 nfeFn:32 nfeGuardarCfgs:34 fmtCnpj:36 nfeRotulo:37 nfeChaveLancada:38 normUniNfe:39
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: embDaUnidade:40 nfeInboxHTML:41 nfeInboxCarregar:43 nfeCnpjsDaCaixa:48 nfeFiltrar:49 nfeInboxRender:50 nfeNavBadge:74 nfeSync:75 nfeIgnorar:84 nfeMarcarLancada:86 nfeReabrir:87 nfeHistoricoModal:88 nfeRevisar:93 nfeCardHTML:123 nfeContagemTxt:143
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeCfgLinhaHTML:144 nfeFormPreencher:151 nfeSelecionar:157 nfeNovoCnpj:158 nfeStatusRender:159 nfeCarregarStatus:162 nfeLerArquivo:167 nfeSalvar:168 nfeLigar:178 notaItens:182 editNota:184 lancarModalSalvarEdicao:192 lmCustoEmbOk:224
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmSemVinculo:232 lmSemVinculoAviso:233 lmParcAviso:250 lancarModalSalvar:263 lmSemConvMsg:311 delLancamento:312 formaSelect:315 formasEditRows:316 formaLadoOpts:322 formaLadoMudar:323 fpRefresh:324 addForma:325 renForma:328 delForma:336
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: finFormasInner:340 elFormaRefresh:344 elSubRefresh:345 semDataDe:348 semDataPodeNota:349 semDataBtn:350 semDataAbrir:351 editLancamento:359 saveLancamento:387 lancFiltrados:396 lancInfoHTML:411 lancCardsHTML:413 lancMobileHTML:423
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancRowsHTML:430 lancFootHTML:434 lancRefreshTabela:435 lancTotaisPeriodo:444 lancAbaAtual:447 lancAbaNovas:448 lancAbaBadge:449 lancAbaContar:450 lancAbasHTML:452 finLancamentos:454 finLancNovo:455 finLancFeitos:467 fluxoSetJanela:505
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_VISOES:509 FLUXO_ABERTOS:510 fluxoVisao:511 fluxoSetVisao:512 fluxoSemIni:513 agrPeriodo:516 agrAnterior:524 agrProximo:525 AGR_ROT:526 fluxoGrupo:527 fluxoGrpToggle:529 FLUXO_MODOS:536 FLUXO_PL_ABERTOS:537 fluxoModo:538 fluxoSetModo:539
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: fluxoPlToggle:540 FXP_POR_FOLHA:543 plTabelaHTML:546 fluxoPlanilhaHTML:557 finFluxo:585 parseDataISO:707 mesNum:713 lancModeloAOA:715 baixarModeloLanc:721 modeloLancModal:725 normHdr:733 colIdx:734 importarLancamentos:735 catAddSub:770
-src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: saveNovoSub:775 ngTipo:778 catDelSub:779 catAddGrupo:780 saveNovoGrupo:795 catDelGrupo:798 finCategorias:799
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: nfeCfgLinhaHTML:144 nfeFormPreencher:151 nfeSelecionar:157 nfeNovoCnpj:158 nfeStatusRender:159 nfeCarregarStatus:162 nfeLerArquivo:167 nfeSalvar:168 nfeLigar:178 notaItens:182 editNota:184 finRedesenhar:193 lancarModalSalvarEdicao:194
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lmCustoEmbOk:226 lmSemVinculo:234 lmSemVinculoAviso:235 lmParcAviso:252 lancarModalSalvar:265 lmSemConvMsg:313 delLancamento:314 formaSelect:317 formasEditRows:318 formaLadoOpts:324 formaLadoMudar:325 fpRefresh:326 addForma:327 renForma:330
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: delForma:338 finFormasInner:342 elFormaRefresh:346 elSubRefresh:347 semDataDe:350 semDataPodeNota:351 semDataBtn:352 semDataAbrir:353 editLancamento:361 saveLancamento:389 lancFiltrados:398 lancInfoHTML:413 lancCardsHTML:415 lancMobileHTML:425
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: lancRowsHTML:432 lancFootHTML:436 lancRefreshTabela:437 lancTotaisPeriodo:446 lancAbaAtual:449 lancAbaNovas:450 lancAbaBadge:451 lancAbaContar:452 lancAbasHTML:454 finLancamentos:456 finLancNovo:457 finLancFeitos:469 fluxoSetJanela:507
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_VISOES:511 FLUXO_ABERTOS:512 fluxoVisao:513 fluxoSetVisao:514 fluxoSemIni:515 agrPeriodo:518 agrAnterior:526 agrProximo:527 AGR_ROT:528 fluxoGrupo:529 fluxoGrpToggle:531 FLUXO_MODOS:538 FLUXO_PL_ABERTOS:539 fluxoModo:540 fluxoSetModo:541
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: fluxoPlToggle:542 FXP_POR_FOLHA:545 plTabelaHTML:548 fluxoPlanilhaHTML:559 finFluxo:587 parseDataISO:709 mesNum:715 lancModeloAOA:717 baixarModeloLanc:723 modeloLancModal:727 normHdr:735 colIdx:736 importarLancamentos:737 catAddSub:772
+src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: saveNovoSub:777 ngTipo:780 catDelSub:781 catAddGrupo:782 saveNovoGrupo:797 catDelGrupo:800 finCategorias:801
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:1 ===== Bancos e Conciliação bancária · as credenciais ficam só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:198 ===== Integração Takeat · a chave fica só no servidor
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 finConciliacao:96
