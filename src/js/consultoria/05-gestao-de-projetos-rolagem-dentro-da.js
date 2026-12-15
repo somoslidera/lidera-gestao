@@ -131,8 +131,8 @@ function gpReuniaoModal(orgId,rid,modo){const _g=grupoDe(ADMIN_ORGS.find(x=>x.id
     <div id="gr_so_agendar" class="gp-note-box" style="display:${_grModo==='agendar'?'block':'none'}">${gcalFormHTML(o,r)}</div>
     <div id="gr_so_feita" style="display:${_grModo==='feita'?'block':'none'}">
       <div class="gp-note-box" style="padding-top:10px">
-        <div style="font-size:13px;font-weight:600">Próximos passos <span class="hint">um por linha · data opcional</span></div>
-        <div class="gp-mini" style="margin:2px 0 8px">Vira uma demanda "Reunião dd/mm · Cliente" em "Tarefas", com cada linha como subtarefa com a sua data. Enter pula para a próxima linha; linhas repetidas não são duplicadas.</div>
+        <div style="font-size:13px;font-weight:600">Próximos passos <span class="hint">um por linha</span></div>
+        <div class="gp-mini" style="margin:2px 0 8px">Vira uma demanda "Reunião dd/mm · Cliente" em "Tarefas", com cada linha como subtarefa. <span id="gr_prazos"></span> Enter pula para a próxima linha; linhas repetidas não são duplicadas.</div>
         ${grPassosInicial(r)}
         <div class="grid-2" style="align-items:start">
           <div><div style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px"><span class="tag tag-navy">Nossos</span><span class="hint">o que a Lidera faz</span></div><div id="gr_pl_lidera">${grPassosHTML('lidera')}</div></div>
@@ -150,19 +150,19 @@ function gpReuniaoModal(orgId,rid,modo){const _g=grupoDe(ADMIN_ORGS.find(x=>x.id
   <div class="modal-foot">${r?`<button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="gpReuniaoDel('${orgId}','${rid}')">Excluir</button>`:''}<button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="gr_salvar" onclick="gpReuniaoSalvar('${orgId}','${rid||''}')">${_grModo==='feita'?'Registrar':'Agendar'}</button></div>`,true);
   gpReuniaoDia();gcalFormInit();_grFimManual=!!(r&&r.gcalFim);}
 function gpReuniaoDia(){const d=$('#gr_data'),s=$('#gr_dia');if(!d||!s)return;const v=d.value;if(!v){s.textContent='';return;}
-  const ds=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(v+'T12:00:00').getDay()];const h=hojeISO();s.textContent=ds+(v===h?' · hoje':v>h?' · '+gpEm(v):' · '+gpHa(v));}
+  const ds=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(v+'T12:00:00').getDay()];const h=hojeISO();s.textContent=ds+(v===h?' · hoje':v>h?' · '+gpEm(v):' · '+gpHa(v));
+  const pz=$('#gr_prazos');if(pz){const x=gpReuniaoPrazos(v);pz.textContent='Prazos automáticos: Do cliente em '+fmtDataBR(x.cliente).slice(0,5)+' (5 dias úteis) e Nossos em '+fmtDataBR(x.lidera).slice(0,5)+' (3 dias úteis depois).';}}
 function gpReuniaoPassos(){const t=$('#gr_passos'),b=$('#gr_criar_box');if(t&&b)b.style.display=t.value.trim()?'block':'none';}
-/* próximos passos da reunião: linhas independentes, cada uma com a própria data */
+/* próximos passos da reunião: linhas independentes; o prazo vem da regra de gpReuniaoPrazos (#415), não de cada linha */
 let _grPassos={lidera:[],cliente:[]};
 function grPassosInicial(r){const h=hojeISO();const d7='';const deTexto=(txt,quem)=>gpOpLinhas(txt).map(t=>({t,p:''}));
   if(r&&Array.isArray(r.passosItens)&&r.passosItens.length){_grPassos={lidera:r.passosItens.filter(x=>x.quem!=='cliente').map(x=>({t:x.t||'',p:x.p||''})),cliente:r.passosItens.filter(x=>x.quem==='cliente').map(x=>({t:x.t||'',p:x.p||''}))};}
   else _grPassos={lidera:deTexto(r?(r.passosLidera!=null?r.passosLidera:(r.passos||'')):'','lidera'),cliente:deTexto(r?r.passosCliente||'':'','cliente')};
   ['lidera','cliente'].forEach(q=>{if(!_grPassos[q].length)_grPassos[q]=[{t:'',p:d7}];});return '';}
-function grPassosLer(q){const box=$('#gr_pl_'+q);if(!box)return;_grPassos[q]=[...box.querySelectorAll('.gr-pl')].map(row=>({t:(row.querySelector('.gr-pl-t').value||'').trim(),p:row.querySelector('.gr-pl-p').value||''}));}
+function grPassosLer(q){const box=$('#gr_pl_'+q);if(!box)return;_grPassos[q]=[...box.querySelectorAll('.gr-pl')].map(row=>({t:(row.querySelector('.gr-pl-t').value||'').trim(),p:''}));}
 function grPassosHTML(q){const rows=_grPassos[q]||[];const ph=q==='cliente'?'Ex.: Enviar as notas de agosto':'Ex.: Revisar as fichas técnicas';
-  return rows.map((x,i)=>`<div class="gr-pl" style="display:grid;grid-template-columns:minmax(0,1fr) 126px 28px;gap:6px;align-items:center;margin-bottom:6px">
+  return rows.map((x,i)=>`<div class="gr-pl" style="display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:6px;align-items:center;margin-bottom:6px">
     <input class="input gr-pl-t" value="${esc(x.t)}" placeholder="${ph}" style="padding:8px 10px;font-size:13px;min-width:0" onkeydown="if(event.key==='Enter'){event.preventDefault();grPassoAdd('${q}',${i});}">
-    <input type="date" class="input gr-pl-p" value="${esc(x.p)}" style="padding:8px 6px;font-size:12.5px" title="Prazo desta subtarefa (opcional)">
     <button class="icon-btn" title="Remover linha" style="width:28px;height:28px" onclick="grPassoDel('${q}',${i})">${icoX}</button></div>`).join('')
     +`<a class="gp-link" style="font-size:12px" onclick="grPassoAdd('${q}')">+ outra linha</a>`;}
 function grPassosDesenhar(q,focoIdx){const box=$('#gr_pl_'+q);if(!box)return;box.innerHTML=grPassosHTML(q);if(focoIdx!=null){const t=box.querySelectorAll('.gr-pl-t')[focoIdx];if(t)t.focus();}}
@@ -170,13 +170,19 @@ function grPassoAdd(q,depois){grPassosLer(q);const rows=_grPassos[q];const nova=
   if(depois!=null&&depois<rows.length-1)rows.splice(depois+1,0,nova);else rows.push(nova);grPassosDesenhar(q,depois!=null?depois+1:rows.length-1);}
 function grPassoDel(q,i){grPassosLer(q);_grPassos[q].splice(i,1);if(!_grPassos[q].length)_grPassos[q]=[{t:'',p:''}];grPassosDesenhar(q);}
 function grPassosColher(){['lidera','cliente'].forEach(grPassosLer);const out=[];['lidera','cliente'].forEach(q=>(_grPassos[q]||[]).forEach(x=>{if(x.t&&x.t.length>1)out.push({quem:q,t:x.t,p:x.p||''});}));return out;}
-/* Cada reunião registrada vira UMA demanda por lado (nossa / do cliente): "Reunião dd/mm · Cliente", e cada próximo passo é uma subtarefa com o próprio prazo. Editar a reunião acrescenta os passos novos na mesma demanda. */
-function gpOpCriarItens(o,itens,r){let n=0;const rid=(r&&r.id)||(typeof r==='string'?r:'');const data=(r&&r.data)||hojeISO();const ts=gpTarefasOp(o);
-  ['lidera','cliente'].forEach(quem=>{const its=itens.filter(x=>x.quem===quem&&x.t&&x.t.length>1);if(!its.length)return;
+/* Prazos da reunião registrada (#415): a demanda "Do cliente" vence em reunião + 5 dias úteis e a "Nossa" 3 dias úteis depois,
+   para a Lidera cobrar o cliente depois do prazo dele (a lista de Tarefas ordena pelo vencimento). Dia útil = sem sábado e domingo; feriado não conta. */
+const GP_PRAZO_CLIENTE_UTEIS=5,GP_PRAZO_NOSSA_UTEIS=3;
+function diasUteisSoma(iso,n){let d=iso;if(!d)return d;let k=+n||0;while(k>0){d=diasSoma(d,1);const w=new Date(d+'T12:00:00').getDay();if(w!==0&&w!==6)k--;}return d;}
+function gpReuniaoPrazos(data){const cliente=diasUteisSoma(data,GP_PRAZO_CLIENTE_UTEIS);return {cliente,lidera:diasUteisSoma(cliente,GP_PRAZO_NOSSA_UTEIS)};}
+/* Cada reunião registrada vira UMA demanda por lado (nossa / do cliente): "Reunião dd/mm · Cliente", e cada próximo passo é uma subtarefa.
+   Demanda e subtarefas herdam o prazo de gpReuniaoPrazos, para a ordem nunca inverter. Editar a reunião acrescenta os passos novos na mesma demanda. */
+function gpOpCriarItens(o,itens,r){let n=0;const rid=(r&&r.id)||(typeof r==='string'?r:'');const data=(r&&r.data)||hojeISO();const ts=gpTarefasOp(o);const pz=gpReuniaoPrazos(data);
+  ['lidera','cliente'].forEach(quem=>{const its=itens.filter(x=>x.quem===quem&&x.t&&x.t.length>1);if(!its.length)return;const prazo=pz[quem];
     let t=ts.find(x=>x.deReuniao===rid&&x.quem===quem&&Array.isArray(x.subs));
     if(!t){t=gpOpNova(o,'Reunião '+fmtDataBR(data).slice(0,5)+' · '+(o.nome||''),quem,'',{deReuniao:rid,reuniaoData:data});t.subs=[];}
-    its.forEach(x=>{if(gpSubs(t).some(s=>lmNorm(s.t)===lmNorm(x.t)))return;gpSubs(t).push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:x.t,feito:false,feitoEm:'',prazo:x.p||''});n++;});
-    const pr=gpSubs(t).map(s=>s.prazo).filter(Boolean).sort();t.prazo=pr.length?pr[pr.length-1]:(t.prazo||diasSoma(data,7));
+    its.forEach(x=>{if(gpSubs(t).some(s=>lmNorm(s.t)===lmNorm(x.t)))return;gpSubs(t).push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:x.t,feito:false,feitoEm:'',prazo});n++;});
+    t.prazo=prazo;
     if(t.feito&&gpSubsInfo(t).abertas){t.feito=false;t.feitoEm='';}});
   return n;}
 function gpReuniaoModo(m){_grModo=m;['feita','agendar'].forEach(x=>{const b=$('#gr_m_'+x);if(b)b.classList.toggle('on',x===m);});
