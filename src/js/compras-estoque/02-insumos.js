@@ -11,7 +11,8 @@ function thS(tab,label,k,num,title){const s=SORT[tab],a=s.k===k?(s.d>0?' ↑':' 
 function viewInsumos(){
   $('#topActions').innerHTML=`<button class="btn btn-primary" onclick="editInsumo()">${icoPlus} Novo produto</button>`
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('insumo')">≡ Categorias</button>`
-    +ddMais(`<button class="btn btn-ghost" onclick="gerenciarCategorias('fornecedor')">≡ Fornecedores e condições</button>`
+    +ddMais((podeArea('insumos')?`<button class="btn btn-ghost" id="insCatLoteBtn" onclick="insCatLoteAbrir()">☑ Mudar categoria de vários</button>`:'')
+    +`<button class="btn btn-ghost" onclick="gerenciarCategorias('fornecedor')">≡ Fornecedores e condições</button>`
     +`<button class="btn btn-ghost" onclick="baixarTemplateInsumos()">⬇ Baixar modelo (planilha)</button>`
     +`<label class="btn btn-ghost" style="cursor:pointer">⬆ Importar planilha<input type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarInsumos(this)"></label>`);
   const list=Object.values(DB.insumos).filter(i=>i.tipo!=='preparado'); // preparados ficam só nas Fichas Técnicas
@@ -36,6 +37,51 @@ function viewInsumos(){
   :emptyState('Nenhum produto cadastrado','Cadastre os produtos que você compra. Os preparados ficam nas Fichas Técnicas.','editInsumo()')}</div>`;
   if(buscaProd){const _e=$('#prodBusca');if(_e)filtrarLinhas(_e,'#insumosTbody');}
 }
+/* ===== MUDAR CATEGORIA EM LOTE (#252) =====
+   Em Produtos › ⋯ Mais › "Mudar categoria de vários": a janela abre com a busca e a categoria que estão na tela, a pessoa marca
+   os produtos e escolhe a categoria de destino (uma que já existe ou uma nova, digitada na hora). Grava o mesmo campo do cadastro
+   individual (cat = sub = destino; o grupo do DRE não muda), e por isso vale para a Lista de Compras, a Contagem e a Posição.
+   Só quem acessa Produtos (a mesma regra que deixa editar o cadastro) vê a ação. */
+let _icSel=new Set(),_icCat='',_icQ='';
+function insCatLoteLista(){return Object.values(DB.insumos||{}).filter(i=>i&&i.tipo!=='preparado').sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));}
+function insCatLoteCats(){return ordPt([...new Set(insCatLoteLista().map(i=>i.cat).filter(Boolean))]);}
+function insCatLoteVisivel(i){if(_icCat&&i.cat!==_icCat)return false;if(!_icQ)return true;const q=lmNorm(_icQ.trim());return !q||lmNorm([i.nome,i.cat,i.grupo,i.sub,i.fornecedor].filter(Boolean).join(' ')).includes(q);}
+function insCatLoteAbrir(){if(!podeArea('insumos'))return toast('Seu acesso não permite editar o cadastro de produtos');
+  const lista=insCatLoteLista();if(!lista.length)return toast('Nenhum produto cadastrado');
+  _icSel=new Set();_icCat=insumoFiltro&&insumoFiltro!=='Todos'?insumoFiltro:'';_icQ=buscaProd||'';
+  const cats=insCatLoteCats();
+  modal(`<div class="modal-head"><h3>Mudar categoria de vários</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+<div class="modal-body">
+<div class="gp-mini" style="margin-bottom:8px">Marque os produtos e escolha a categoria para onde eles vão. A Lista de Compras, a Contagem física e a Posição passam a agrupar pela categoria nova. A janela abre com a busca e o filtro da tela.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select class="input" id="ic_cat" style="max-width:200px" onchange="_icCat=this.value;insCatLoteFiltrar()"><option value="">Todas as categorias</option>${cats.map(c=>`<option value="${esc(c)}" ${_icCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input class="input" id="ic_q" style="max-width:220px" placeholder="🔎 Buscar produto" value="${esc(_icQ)}" oninput="_icQ=this.value;insCatLoteFiltrar()"><button class="btn btn-ghost" id="ic_marcar" onclick="insCatLoteMarcar()">Marcar os visíveis</button></div>
+<div id="ic_lista" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">${lista.map(i=>`<label data-id="${esc(i.id)}" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer;min-height:36px"><input type="checkbox" onchange="insCatLoteToggle(this)" style="width:18px;height:18px;flex:none"><span style="flex:1;min-width:0">${esc(i.nome)}</span><span class="gp-mini" style="text-align:right">${esc(i.cat||'Sem categoria')}</span></label>`).join('')}<div id="ic_vazio" class="gp-mini" style="padding:10px 0;display:none">Nenhum produto com esse filtro.</div></div>
+<div class="field" style="margin-top:12px"><label>Mudar para a categoria</label><select class="input" id="ic_dest" onchange="insCatLoteDestMuda()"><option value="">Escolha…</option>${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}<option value="__nova__">＋ Nova categoria…</option></select>
+<input class="input" id="ic_nova" style="display:none;margin-top:6px" placeholder="Nome da nova categoria (ex.: Proteínas)" oninput="insCatLoteResumo()"></div>
+<div id="ic_resumo" style="font-size:13px;margin-top:6px"></div>
+</div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="ic_aplicar" onclick="insCatLoteAplicar()">Mudar categoria</button></div>`,true);insCatLoteFiltrar();}
+function insCatLoteToggle(cb){const el=cb.closest('[data-id]');if(!el)return;const id=el.getAttribute('data-id');cb.checked?_icSel.add(id):_icSel.delete(id);insCatLoteResumo();}
+/* filtra no lugar, sem redesenhar a janela (não perde o foco da busca nem o que já foi marcado) */
+function insCatLoteFiltrar(){let n=0;document.querySelectorAll('#ic_lista [data-id]').forEach(el=>{const i=DB.insumos[el.getAttribute('data-id')],v=!!i&&insCatLoteVisivel(i);el.style.display=v?'flex':'none';if(v)n++;});
+  const vz=document.getElementById('ic_vazio');if(vz)vz.style.display=n?'none':'block';insCatLoteResumo();}
+function insCatLoteVisiveis(){return insCatLoteLista().filter(insCatLoteVisivel);}
+function insCatLoteMarcar(){const v=insCatLoteVisiveis();if(!v.length)return;const todos=v.every(i=>_icSel.has(i.id));v.forEach(i=>todos?_icSel.delete(i.id):_icSel.add(i.id));
+  document.querySelectorAll('#ic_lista [data-id]').forEach(el=>{const cb=el.querySelector('input');if(cb)cb.checked=_icSel.has(el.getAttribute('data-id'));});insCatLoteResumo();}
+function insCatLoteDestMuda(){const d=$('#ic_dest'),n=$('#ic_nova');if(n){n.style.display=d&&d.value==='__nova__'?'':'none';if(d&&d.value==='__nova__')n.focus();}insCatLoteResumo();}
+function insCatLoteDest(){const d=$('#ic_dest');if(!d)return '';if(d.value==='__nova__')return (($('#ic_nova')||{}).value||'').trim().replace(/\s+/g,' ');return d.value||'';}
+function insCatLoteResumo(){const el=document.getElementById('ic_resumo');const vis=insCatLoteVisiveis();
+  const b=document.getElementById('ic_marcar');if(b)b.textContent=(vis.length&&vis.every(i=>_icSel.has(i.id))?'Desmarcar':'Marcar')+' os '+vis.length+' visíveis';
+  if(!el)return;const dest=insCatLoteDest();const fora=[..._icSel].filter(id=>DB.insumos[id]&&!insCatLoteVisivel(DB.insumos[id])).length;
+  el.innerHTML=`<b id="ic_n">${_icSel.size}</b> produto(s) marcado(s)${dest?` → <b>${esc(dest)}</b>`:''}.${fora?` <span style="color:var(--amber);font-weight:600">${fora} fora do filtro atual.</span>`:''}`;}
+function insCatLoteAplicar(){if(!podeArea('insumos'))return toast('Seu acesso não permite editar o cadastro de produtos');
+  const ids=[..._icSel].filter(id=>DB.insumos[id]&&DB.insumos[id].tipo!=='preparado');if(!ids.length)return toast('Marque ao menos um produto');
+  let dest=insCatLoteDest();if(!dest)return toast(($('#ic_dest')||{}).value==='__nova__'?'Digite o nome da nova categoria':'Escolha a categoria de destino');
+  const igual=insCatLoteCats().find(c=>lmNorm(c)===lmNorm(dest));if(igual)dest=igual;   // "proteinas" digitado = "Proteínas" que já existe
+  const n=ids.length;
+  uxConfirma({titulo:'Mudar a categoria?',texto:`<p><b>${n}</b> produto(s) passam para a categoria <b>${esc(dest)}</b>.</p><p class="gp-mini">A Lista de Compras, a Contagem física e a Posição passam a mostrar esses produtos nessa categoria.</p>`,sim:'Mudar categoria',nao:'Voltar'},()=>{
+    let k=0;ids.forEach(id=>{const i=DB.insumos[id];if(!i)return;i.cat=dest;i.sub=dest;k++;
+      const g=i.grupo;if(g&&DB.categorias&&DB.categorias[g]){const c=DB.categorias[g];c.subs=c.subs||[];if(!c.subs.includes(dest))c.subs.push(dest);}});   // como no cadastro: a subcategoria nova entra na lista do grupo
+    _icSel=new Set();save();closeModal();toast(k+' produto(s) agora em '+dest,6000);if(current==='insumos')viewInsumos();});
+  const u=document.getElementById('uxConfirm');if(u)u.style.zIndex=600;/* a confirmação ficaria atrás desta janela */}
 let editingInsId=null, draftInsTipo='pronto', draftInsComps=[];
 let catGrupoIns='CMV';let estoqueArmF='';
 /* Lista de compras: agrupamento escolhido na hora (fornecedor ou categoria) + filtro de quais grupos puxar. Estrutura aberta para outros agrupamentos. */
