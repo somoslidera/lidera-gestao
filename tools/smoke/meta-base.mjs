@@ -52,7 +52,7 @@ const leCard = () => {
     txt: cl.innerText.replace(/\s+/g, " ").trim(), leg, cor: bar ? bar.style.background : "", desc: (c.querySelector(".dsh-head .desc") || {}).textContent || "",
     n: (c.querySelector(".dsh-pe-n") || {}).textContent || "", frase: [...c.querySelectorAll(".dsh-pe-txt")].map((e) => e.textContent).join(" | "),
     vazio: (c.querySelector(".dsh-vazio") || {}).textContent || "", aviso: (c.querySelector("[data-mb-aviso]") || {}).textContent || "",
-    fonte: (c.querySelector("[data-mb-fonte]") || {}).textContent || "", temEq: !!c.querySelector("[data-mb-marco],[data-mb-fonte],[data-mb-aviso]"),
+    fonte: (c.querySelector("[data-mb-fonte]") || {}).textContent || "", origem: (c.querySelector("[data-mb-origem]") || { getAttribute: () => "" }).getAttribute("data-mb-origem") || "", origemTxt: (c.querySelector("[data-mb-origem]") || {}).textContent || "", temEq: !!c.querySelector("[data-mb-marco],[data-mb-fonte],[data-mb-aviso]"),
     alt: alt ? [...alt.querySelectorAll(".visoes button")].map((b) => b.textContent.trim() + (b.classList.contains("on") ? "*" : "")).join("|") : "",
     dica: dica ? dica.getAttribute("data-dica") : "", barDica: (c.querySelector(".dsh-marcos-bar") || { getAttribute: () => "" }).getAttribute("data-dica") || "",
   };
@@ -70,6 +70,8 @@ const contaEq = (fonte) => {
   const V = cmv + t.impostosPct + t.taxasPct + t.comissaoPct;
   return { ym, F: t.fixosPE, V, cmv, eq: t.fixosPE / (1 - V / 100), fat: t.faturamento, arco: t.faturamentoEq };
 };
+// metas do card arredondadas para cima: R$ 1.000 a partir de R$ 10 mil, R$ 100 abaixo (mesma regra do metaArred do app)
+const arr = (v) => { if (!(v > 0)) return v; const p = v >= 10000 ? 1000 : 100; return Math.ceil(v / p - 1e-9) * p; };
 const rolLat = () => document.documentElement.scrollWidth > document.documentElement.clientWidth;
 
 async function abrir(ctx) {
@@ -96,17 +98,19 @@ async function computador() {
   const MT = await pag.evaluate(() => metaPeriodo(periodoRange()));
   checa(man && man.alt === "Manual*|Equilíbrio", `${L}: alternador "Meta Base: Manual · Equilíbrio" ausente ou fora do padrão Manual (${man && man.alt})`);
   checa(man && !man.temEq && !man.dica, `${L}: em Manual o card mostra algo do equilíbrio`);
+  checa(man && (!MT.minimo || (man.origem === "manual" && /definida em Parâmetros/.test(man.origemTxt))), `${L}: em Manual o card não diz que a Meta Base é a definida (${man && man.origemTxt})`);
   checa(man && man.leg[0] && man.leg[0].n === "Meta Base" && num(man.leg[0].v) === MT.minimo, `${L}: em Manual o 1º marco não é a Meta Base digitada (${JSON.stringify(man && man.leg[0])} × ${MT.minimo})`);
-  checa(man && num(man.n) === (MT.realista || MT.minimo), `${L}: meta do card em Manual ${man && man.n} ≠ ${MT.realista}`);
+  checa(man && num(man.n) === arr(MT.realista || MT.minimo), `${L}: meta do card em Manual ${man && man.n} ≠ ${MT.realista}`);
 
   // 2) Equilíbrio: o marco vale F ÷ (1 − V/100), com o CMV real do mês anterior
   await modo(pag, "eq");
   const eq = await pag.evaluate(leCard);
   const c1 = await pag.evaluate(contaEq, "real");
   checa(eq.alt === "Manual|Equilíbrio*", `${L}: o alternador não marcou Equilíbrio (${eq.alt})`);
+  checa(eq.origem === "eq" && /pelo equilíbrio \(CMV real /.test(eq.origemTxt) && /R\$\s[\d.]+,00/.test(eq.origemTxt), `${L}: em Equilíbrio o card não diz de onde vem a Meta Base (${eq.origemTxt})`);
   checa(c1.F > 0 && c1.cmv > 0, `${L}: o mock não tem fixos ou CMV real no mês anterior (${JSON.stringify(c1)})`);
   checa(eq.leg[0] && eq.leg[0].n === "Equilíbrio", `${L}: o marco da Meta Base não se chama "Equilíbrio" (${eq.leg[0] && eq.leg[0].txt})`);
-  checa(eq.leg[0] && Math.abs(num(eq.leg[0].v) - c1.eq) < 0.011, `${L}: Equilíbrio ${eq.leg[0] && eq.leg[0].v} ≠ ${c1.F.toFixed(2)} ÷ (1 − ${c1.V.toFixed(2)}%) = ${c1.eq.toFixed(2)}`);
+  checa(eq.leg[0] && num(eq.leg[0].v) === arr(c1.eq), `${L}: Equilíbrio ${eq.leg[0] && eq.leg[0].v} ≠ arredondado de ${c1.F.toFixed(2)} ÷ (1 − ${c1.V.toFixed(2)}%) = ${c1.eq.toFixed(2)}`);
   checa(Math.abs(c1.eq - c1.arco) > 1, `${L}: o mock não distingue o CMV do mês anterior do CMV do período (${c1.eq} = ${c1.arco})`);
   checa(/CMV real/.test(eq.fonte) && /CMV real de \w+ de \d{4}/.test(eq.dica) && /Despesas fixas/.test(eq.dica) && /variáveis/.test(eq.dica), `${L}: a dica/fonte não mostra a conta e o CMV real usado (${eq.fonte} · ${eq.dica})`);
   checa(/Despesas fixas/.test(eq.barDica), `${L}: a dica da barra não mostra a conta do equilíbrio`);
@@ -122,16 +126,16 @@ async function computador() {
   await pag.evaluate(() => { DB.contagens = []; DB.cmvRegistros = []; });   // sem contagem: o mês anterior perde o CMV real
   await redesenha(pag);
   const eqL = await pag.evaluate(leCard); const cL = await pag.evaluate(contaEq, "lanc");
-  checa(cL.cmv > 0 && Math.abs(num(eqL.leg[0].v) - cL.eq) < 0.011, `${L}: sem CMV real, o Equilíbrio ${eqL.leg[0].v} ≠ conta com o CMV lançado ${cL.eq.toFixed(2)}`);
+  checa(cL.cmv > 0 && num(eqL.leg[0].v) === arr(cL.eq), `${L}: sem CMV real, o Equilíbrio ${eqL.leg[0].v} ≠ conta com o CMV lançado ${cL.eq.toFixed(2)}`);
   checa(/CMV lançado/.test(eqL.fonte) && /CMV lançado de/.test(eqL.dica), `${L}: sem CMV real, a dica não diz que usou o lançado (${eqL.fonte} · ${eqL.dica})`);
   await pag.evaluate((ym) => { DB.lancamentos.push({ id: "smk-cmv-ant", data: ym + "-10", grupo: "CMV", sub: "Insumos", valor: 20000, desc: "smoke" }); }, cL.ym);
   await redesenha(pag);
   const eqL2 = await pag.evaluate(leCard); const cL2 = await pag.evaluate(contaEq, "lanc");
-  checa(num(eqL2.leg[0].v) > num(eqL.leg[0].v) && Math.abs(num(eqL2.leg[0].v) - cL2.eq) < 0.011, `${L}: CMV do mês anterior subiu e o Equilíbrio não acompanhou (${eqL.leg[0].v} → ${eqL2.leg[0].v}, esperado ${cL2.eq.toFixed(2)})`);
+  checa(num(eqL2.leg[0].v) > num(eqL.leg[0].v) && num(eqL2.leg[0].v) === arr(cL2.eq), `${L}: CMV do mês anterior subiu e o Equilíbrio não acompanhou (${eqL.leg[0].v} → ${eqL2.leg[0].v}, esperado ${cL2.eq.toFixed(2)})`);
   await pag.evaluate((ym) => { DB.lancamentos = DB.lancamentos.filter((l) => !(l.grupo === "CMV" && l.data.startsWith(ym))); }, cL.ym);
   await redesenha(pag);
   const eqT = await pag.evaluate(leCard); const cT = await pag.evaluate(contaEq, "arco");
-  checa(Math.abs(num(eqT.leg[0].v) - cT.eq) < 0.011 && Math.abs(num(eqT.leg[0].v) - cT.arco) < 0.011, `${L}: sem CMV no mês anterior, o Equilíbrio ${eqT.leg[0].v} ≠ o do ponto de equilíbrio ${cT.arco.toFixed(2)}`);
+  checa(num(eqT.leg[0].v) === arr(cT.eq) && num(eqT.leg[0].v) === arr(cT.arco), `${L}: sem CMV no mês anterior, o Equilíbrio ${eqT.leg[0].v} ≠ o do ponto de equilíbrio ${cT.arco.toFixed(2)}`);
   checa(/do período/.test(eqT.fonte) && /sem CMV real nem lançado/.test(eqT.dica), `${L}: sem CMV no mês anterior, o card não diz qual fonte usou (${eqT.fonte} · ${eqT.dica})`);
 
   // 4) sem Meta de Referência: a meta do card é o equilíbrio; "batida" e a cor usam ele (Mês anterior, Meta Base digitada alta)
@@ -198,7 +202,7 @@ async function celular() {
   await pag.locator(".dsh-pe-card .dsh-mb-alt").scrollIntoViewIfNeeded();
   await pag.tap(".dsh-pe-card .dsh-mb-alt button[data-mb='eq']"); await pag.waitForTimeout(300);
   const eq = await pag.evaluate(leCard); const c1 = await pag.evaluate(contaEq, "real");
-  checa(eq.leg[0] && eq.leg[0].n === "Equilíbrio" && Math.abs(num(eq.leg[0].v) - c1.eq) < 0.011, `${L}: Equilíbrio ${eq.leg[0] && eq.leg[0].v} ≠ ${c1.eq.toFixed(2)}`);
+  checa(eq.leg[0] && eq.leg[0].n === "Equilíbrio" && num(eq.leg[0].v) === arr(c1.eq), `${L}: Equilíbrio ${eq.leg[0] && eq.leg[0].v} ≠ arredondado de ${c1.eq.toFixed(2)}`);
   const bt = await pag.evaluate(() => [...document.querySelectorAll(".dsh-mb-alt .visoes button")].map((b) => { const r = b.getBoundingClientRect(); return { h: r.height, r: r.right, txt: b.textContent }; }));
   checa(bt.every((b) => b.h >= 36 && b.r <= 390.5 && b.txt.trim()), `${L}: botões do alternador baixos, sem texto ou fora da tela ${JSON.stringify(bt)}`);
   checa(!(await pag.evaluate(rolLat)), `${L}: rolagem lateral`);
