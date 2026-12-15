@@ -284,8 +284,9 @@ async function cloudPollUma(){try{if(!CLOUD||!sb||!ORG||ADMIN_MODE||CLOUD_CONFLI
 let CLOUD_TS=null, SAVE_STATE='idle', SAVE_RETRY=0, CLOUD_CONFLICT=false, CLOUD_BASE=null, _mergeHouve=false;
 /* Gravação em voo (hotfix 14/12/2026). _DB_VER conta as mudanças (cada save() → pushCloud); _CLOUD_VOO impede dois
    cloudFlush ao mesmo tempo (o segundo vira _CLOUD_DE_NOVO e o primeiro grava de novo ao voltar); _CLOUD_TALVEZ guarda
-   o que foi enviado numa gravação que caiu por erro de rede: ela pode ter chegado ao servidor. */
-let _DB_VER=0, _CLOUD_VOO=false, _CLOUD_DE_NOVO=false, _CLOUD_TALVEZ=null;
+   o que foi enviado nas gravações que caíram por erro de rede: elas podem ter chegado ao servidor (#391: uma lista curta,
+   não um envio só, e uma marca de cada uma fica no aparelho para valer também depois de recarregar). */
+let _DB_VER=0, _CLOUD_VOO=false, _CLOUD_DE_NOVO=false, _CLOUD_TALVEZ=[];
 let IS_SUPER=false, MY_UID=null, MY_LIMITE=5, CONSULTORES=[], adminConsFiltro='';
 let DONO_MODE=false, DONO_UNIDADES=[], DONO_EMAIL='', DONO_UID=null; // cliente que administra várias unidades (usa organizacoes.consultor_id, sem ser consultor)
 function emptyDB(){return {insumos:{},fichas:{},fin:{regime:'simples',aliquota:6,impostoFixo:75,comissaoIfood:27,canais:[{id:'ifood',nome:'iFood',taxa:27,mix:0}],taxaCartao:2.5,custosFixos:[],provisoes:[],funcionarios:[],socios:[],meiosPagamento:[],fornecedores:[],contasBancarias:[],contasPagar:[],contasReceber:[]},fat:{lancado:0,mixIfood:0},cmvAlvo:30,equipe:[],conta:{restaurante:'',nome:'',email:'',telefone:'',cpf:'',nascimento:''},buffet:{precoVendaKg:'',cubas:[]},cmvRegistros:[]};}
@@ -336,13 +337,36 @@ function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o 
     try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({baseTs,base:CLOUD_BASE}));_bkpBaseTs=baseTs;}
     catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}
 }
-function bkpLimpar(){try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());}catch(e){}_bkpBaseTs=null;}
-function bkpLer(){ // → {dados,ts,baseTs,base?} ou null; a base só vale se for a mesma de onde a cópia partiu
+function bkpLimpar(){try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());localStorage.removeItem(localBackupTalvezKey());}catch(e){}_bkpBaseTs=null;}
+function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
   let bkp=null,b=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
   if(!bkp||!bkp.dados)return null;
   try{b=JSON.parse(localStorage.getItem(localBackupBaseKey()));}catch(e){}
   if(b&&b.base&&bkp.baseTs&&b.baseTs===bkp.baseTs)bkp.base=b.base;
+  const tv=talvezMarcas();if(tv.length)bkp.talvez=tv;
   return bkp;}
+/* Gravações em dúvida (#391): enviadas, mas a resposta não voltou (erro de rede). Podem ter chegado ao servidor.
+   Na memória fica o que foi enviado (as 3 últimas), para o cloudCommit reconhecer a própria gravação ao reler a nuvem;
+   no aparelho fica só uma marca de cada (hash do JSON com as chaves em ordem, porque o Postgres devolve o jsonb
+   reordenado), para o "Juntar com a nuvem" reconhecer depois de recarregar. Só existe depois de uma falha: sem falha,
+   nada disso é calculado nem gravado. */
+const TALVEZ_MAX=3;
+function localBackupTalvezKey(){return 'flow_bkp_talvez_'+((ORG&&ORG.id)||'x');}
+function _hashDado(v){ // cyrb53 sobre o JSON canônico (chaves ordenadas; undefined some, como no JSON.stringify)
+  const canon=x=>{if(x===null||typeof x!=='object')return x===undefined?undefined:JSON.stringify(x);
+    if(Array.isArray(x))return '['+x.map(e=>{const c=canon(e);return c===undefined?'null':c;}).join(',')+']';
+    const p=[];Object.keys(x).sort().forEach(k=>{const c=canon(x[k]);if(c!==undefined)p.push(JSON.stringify(k)+':'+c);});return '{'+p.join(',')+'}';};
+  const s=canon(v)||'';let h1=0xdeadbeef,h2=0x41c6ce57;
+  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(36)+'-'+(h1>>>0).toString(36)+'-'+s.length.toString(36);}
+function talvezMarcas(){try{const l=JSON.parse(localStorage.getItem(localBackupTalvezKey()));return Array.isArray(l)?l:[];}catch(e){return [];}}
+function talvezAnotar(enviado){
+  _CLOUD_TALVEZ=_CLOUD_TALVEZ.concat([enviado]).slice(-TALVEZ_MAX);
+  try{localStorage.setItem(localBackupTalvezKey(),JSON.stringify(talvezMarcas().concat([_hashDado(enviado)]).slice(-TALVEZ_MAX)));}catch(e){}}
+function talvezAchar(nuvem){return _CLOUD_TALVEZ.find(t=>_igualDado(nuvem,t))||null;}
+function talvezZerar(){_CLOUD_TALVEZ=[];try{localStorage.removeItem(localBackupTalvezKey());}catch(e){}}
 function setSaveStatus(state){
   SAVE_STATE=state;const el=document.getElementById('saveStatus');if(!el)return;
   if(!CLOUD){el.style.display='none';return;}
