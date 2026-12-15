@@ -235,7 +235,8 @@ class TestArquitetura(unittest.TestCase):
     def test_diagrama_do_repo_em_dia_e_com_todos_os_modulos(self):
         arqs = arquitetura.arquivos_do_src(RAIZ / "src")
         self.assertIsNone(arquitetura.conferir(arqs, arquitetura.DOC))
-        mods_mapa = re.findall(r"(?m)^## (\S+)$", (RAIZ / "MAPA.md").read_text(encoding="utf-8"))
+        # MAPA.md está fora do git (#401): gera o mapa em memória a partir do src/
+        mods_mapa = re.findall(r"(?m)^## (\S+)$", mapa.gerar_mapa(arqs))
         bloco = arquitetura.gerar_bloco(arqs)
         for m in mods_mapa:
             self.assertIn(f"<b>{m}</b>", bloco)
