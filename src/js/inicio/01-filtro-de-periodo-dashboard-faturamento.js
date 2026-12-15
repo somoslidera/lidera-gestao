@@ -16,7 +16,7 @@ function setPeriodoCustom(k,v){periodoCustom[k]=v;periodo='custom';if(periodoCus
 /* "Comparar com" (#74, só no Dashboard): nada · período anterior (mesmo tamanho, logo antes) · mesmo período do ano anterior */
 let periodoComparar='nada';
 function setComparar(v){periodoComparar=v;ROUTES[current].render();}
-function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||periodo==='ult30'||periodo==='ult7';
+function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||cfg.moveis||periodo==='ult30'||periodo==='ult7';
   const opts=[['mesAtual','Mês atual'],['mesAnterior','Mês anterior'],...(moveis?[['ult30','Últimos 30 dias'],['ult7','Últimos 7 dias']]:[]),['ult3','Últimos 3 meses'],['ano','Este ano'],['anoAnterior','Ano anterior'],['custom','Selecionar período…']];
   const cmpOpts=[['nada','Nada'],['anterior','Período anterior'],['ano','Mesmo período do ano anterior']];
   return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" class="per-sel">

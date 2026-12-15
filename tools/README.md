@@ -88,7 +88,7 @@ Para abrir o preview com a base vazia: `?vazio=1`. Com só a demo simples (sem o
 
 ## Cortar e montar o `index.html` (`cortar.py`, `montar.py`, #200, #202)
 
-Decisão 0001 (`docs/decisoes/0001-codigo-em-src-montado.md`, PR #198): **o código mora em `src/`** (commitado desde o corte do #202) e o `index.html` é montado a partir dele. Edite em `src/`, rode `python3 tools/montar.py` e commite `src/` e `MAPA.md` juntos. **O `index.html` da raiz não é commitado (#203)**: o `pages.yml` roda o `montar.py` antes de publicar, e o `preview_build.py` (local, Cloudflare e smokes) monta o `index.html` e o `MAPA.md` da raiz antes de montar o `_site/`. Rollback: reverter o PR da #203 devolve o `index.html` commitado e a publicação antiga.
+Decisão 0001 (`docs/decisoes/0001-codigo-em-src-montado.md`, PR #198): **o código mora em `src/`** (commitado desde o corte do #202) e o `index.html` é montado a partir dele. Edite em `src/`, rode `python3 tools/montar.py` e commite só o `src/` (o `index.html` e o `MAPA.md` são gerados e ficam fora do git). **O `index.html` da raiz não é commitado (#203)**: o `pages.yml` roda o `montar.py` antes de publicar, e o `preview_build.py` (local, Cloudflare e smokes) monta o `index.html` e o `MAPA.md` da raiz antes de montar o `_site/`. Rollback: reverter o PR da #203 devolve o `index.html` commitado e a publicação antiga.
 
 ```bash
 python3 tools/cortar.py              # index.html -> src/ (refaz o src/; recusa se ele tiver mudança que o index.html não tem, --forcar descarta)
@@ -108,7 +108,7 @@ Nenhum arquivo passa de 1.000 linhas (fora `dados/`, e só como aviso: o check n
 
 **Montar** junta os arquivos de `src/index.parts` na ordem, sem acrescentar nem tirar nenhum caractere. Falha se faltar um arquivo da lista, se a lista apontar para fora de `src/` ou se houver arquivo em `src/` que a lista não cita (o código dele sumiria do app; arquivos ocultos e de editor são ignorados).
 
-**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, exige que o `index.html` da raiz não esteja no git, monta o `src/`, exige o `MAPA.md` commitado em dia e confere que cortar e montar continuam idempotentes. O `.githooks/pre-push` confere a montagem e o `MAPA.md` antes do push. Roda também a cada push na `main`, para um mapa velho na `main` aparecer logo.
+**No GitHub:** `.github/workflows/ida-e-volta.yml` (check "Ida e volta do src/") roda em todo PR para a `main`, em poucos segundos e separado dos smokes: testes, exige que o `index.html` e o `MAPA.md` da raiz não estejam no git, monta o `src/` e confere que cortar e montar continuam idempotentes. O `.githooks/pre-push` confere a montagem antes do push. Roda também a cada push na `main`.
 
 ### `MAPA.md` (`mapa.py`, #201)
 
@@ -120,7 +120,7 @@ python3 tools/test_mapa.py         # testes do mapa
 
 O mapa lista, por módulo e por arquivo de `src/`, os banners de seção, as funções de nível superior (`function`, `async function`, `const nome=(…)=>`) e as constantes em maiúsculas, cada um com a linha dentro do arquivo. Toda linha começa com o caminho do arquivo, então um `grep` pelo nome já devolve arquivo e linha. Os textos de `src/dados/` entram só pelo nome. Nenhuma linha passa de 300 caracteres e o arquivo fica bem abaixo de 100 KB.
 
-Quem regenera: `mapa.py`, o `preview_build.py` (no fim do build, para quem testa local) e o `montar.py` (quando monta o `index.html` do repo, com as linhas das partes de `src/`; `--mapa` grava em outro lugar). No CI o `preview_build.py` não mexe no mapa. O `MAPA.md` não entra no `index.html`. Qualquer mudança que desloca uma função pede o mapa novo no mesmo PR; conflito no `MAPA.md` entre PRs se resolve rodando `python3 tools/mapa.py` de novo, nunca à mão.
+Quem regenera: `mapa.py`, o `preview_build.py` (no fim do build, para quem testa local) e o `montar.py` (quando monta o `index.html` do repo, com as linhas das partes de `src/`; `--mapa` grava em outro lugar). No CI o `preview_build.py` não mexe no mapa. O `MAPA.md` não entra no `index.html`. **Fora do git desde 15/12/2026:** é gerado local por quem precisa (rode o `montar.py` antes de consultar), e os PRs não conflitam mais nele.
 
 O `.ignore` da raiz tira `src/dados/` da busca do ripgrep (Grep do Claude Code, Codex). `rg --no-ignore-dot` busca lá também.
 

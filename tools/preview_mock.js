@@ -174,6 +174,10 @@
       8:fotoPrato('#2f5d3a','#f3e9d2',[[160,100,40,'#f39c1f'],[160,100,30,'#f7b84a'],[188,72,10,'#3f7d2c']])};
     Object.keys(FOTOS).forEach(function(n){var fi=DB.fichas['mock-ficha-'+n];if(fi)fi.foto=FOTOS[n];});
     if(K.feijoada)K.feijoada.foto=fotoPrato('#3d2a1e','#c9b79c',[[160,100,56,'#2b1a14'],[140,86,14,'#7a3b22'],[182,112,12,'#a0522d'],[170,80,8,'#5b3a24']]);
+    /* página do prato (#58, 2ª parte): descrição (anotação interna da cozinha), modo de preparo e finalização em um prato e num preparado */
+    (function(){var bp=DB.fichas['mock-ficha-3'];if(bp){bp.descricao='Prato da casa. O molho vai por cima só na hora de servir, para o empanado não amolecer.';bp.utensilios='Frigideira funda, travessa de inox';
+      bp.modoPreparo=['Bater o bife até ficar com 1 cm.','Empanar: farinha, ovo e farinha de novo.','Fritar a 170 °C até dourar dos dois lados.','Cobrir com o molho e o queijo e gratinar por 4 minutos.'];bp.padraoFinalizacao='Arroz à esquerda, batata à direita e o bife no centro do prato.';}
+      if(K.feijoada){K.feijoada.descricao='Base da feijoada de sábado. Deixar o feijão de molho na véspera.';K.feijoada.modoPreparo=['Dessalgar as carnes por 12 horas, trocando a água 3 vezes.','Cozinhar o feijão com as carnes na pressão por 40 minutos.','Refogar cebola e alho no óleo e juntar ao feijão.'];}})();
     REVENDA.forEach(function(rv){var ins=K[rv[0]];if(!ins)return;ins.revenda=true;var fi=revendaSync(ins);if(!fi)return;fi.precoVenda=rv[1];fi.cat='Bebidas';fi.armVenda='bar';semana[fi.id]=rv[2];});
     /* bebidas sem ingrediente ligado a setor (#144): sem setor escolhido, aparecem na previsão de TODOS os setores da Nova requisição.
        Para escolher o setor na ficha (campo Setor) ou em lote (Fichas › ⋯ › Setor em lote). Sem vendas: não mexem no DRE. */
@@ -625,6 +629,42 @@
         por_hora:{'11':9,'12':31,'13':27,'14':8,'18':6,'19':22,'20':29,'21':18,'22':7},tipos:{BAL:88,ENT:41,RET:22,CON:6},formas_7d:{'Cartão de débito':52,'Pix':41,'Dinheiro':23,'Cartão de crédito':31,'Não informada no PDV':10}}};
       return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
     try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
+
+  /* Conciliação bancária (Financeiro › Conciliação, #373): extrato fictício de uma conta, com entradas e saídas, linhas
+     pendentes com e sem sugestão, uma conciliada e uma ignorada. Responde às ações listar, conciliar e desconciliar da
+     Edge Function banco-sync; nada vai para o banco. Liga sozinho no restaurante fictício completo. */
+  var tcc=0;(function ligarConc(){tcc++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof concCandidatos==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tcc<80)setTimeout(ligarConc,250);return;}
+    window.__concPreview=true;
+    var conta={id:'prev-conta-1',banco:'santander',apelido:'Conta movimento',conta:'12345-6',saldo:18432.57};
+    var txs=null;
+    function montarExtrato(){var h=hojeISO(),de=diasSoma(h,-28),out=[],n=0;
+      function tx(data,valor,descricao,extra){n++;out.push(Object.assign({id:'prev-tx-'+n,conexao_id:conta.id,data:data,valor:valor,descricao:descricao,complemento:'',documento:'',origem:'api',conc_tipo:null,conc_ref:null},extra||{}));}
+      // pendentes com sugestão: o mesmo valor de lançamentos do Flow (um pagamento e um recebimento)
+      var cands=[];try{cands=concCandidatos().filter(function(c){return c.data>=de&&c.data<=h&&c.tipo!=='grupo';});}catch(e){}
+      var saida=cands.filter(function(c){return c.valor<0;}).slice(0,2),entrada=cands.filter(function(c){return c.valor>0;}).slice(0,1);
+      saida.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'PAGTO BOLETO '+String(c.nome||'').toUpperCase().slice(0,28));});
+      entrada.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'CRED '+String(c.nome||'').toUpperCase().slice(0,28));});
+      // pendentes sem sugestão
+      tx(diasSoma(h,-3),-39.9,'TARIFA PACOTE SERVICOS',{documento:'000123'});
+      tx(diasSoma(h,-5),-212.35,'PAGTO CONTA ENERGIA ELETRICA');
+      tx(diasSoma(h,-2),187.4,'PIX RECEBIDO CLIENTE EVENTO',{complemento:'Cliente 1'});
+      tx(diasSoma(h,-9),640,'TED RECEBIDA ALUGUEL ESPACO');
+      // conciliada e ignorada
+      var lc=(DB.lancamentos||[]).find(function(l){return grupoTipo(l.grupo)!=='receita'&&!(l.liquidacoes&&l.liquidacoes.length)&&l.data>=de;});
+      tx(diasSoma(h,-12),-(lc?+lc.valor||98:98),'PAGTO FORNECEDOR',{conc_tipo:'lanc',conc_ref:lc?lc.id:'',conc_em:new Date().toISOString()});
+      tx(diasSoma(h,-7),-1500,'TRANSF ENTRE CONTAS MESMA TITULARIDADE',{conc_tipo:'ignorado',conc_ref:''});
+      tx(diasSoma(h,-14),2350,'CRED ANTECIPACAO CARTOES',{conc_tipo:'ignorado',conc_ref:''});
+      return out;}
+    var real=window.chamarFn;
+    window.chamarFn=async function(nome,body){if(nome!=='banco-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
+      var a=(body&&body.acao)||'';if(!txs)txs=montarExtrato();
+      if(a==='listar'){var de=body.de||'',ate=body.ate||'9999';return {status:200,data:{ok:true,conexoes:[conta],transacoes:txs.filter(function(t){return t.data>=de&&t.data<=ate;})}};}
+      if(a==='conciliar'){(body.itens||[]).forEach(function(it){var t=txs.find(function(x){return x.id===it.id;});if(t){t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref;}});return {status:200,data:{ok:true}};}
+      if(a==='desconciliar'){(body.ids||[]).forEach(function(id){var t=txs.find(function(x){return x.id===id;});if(t){t.conc_tipo=null;t.conc_ref=null;}});return {status:200,data:{ok:true}};}
+      return {status:200,data:{ok:false,erro:'sem banco no preview'}};};
+  })();
 
   window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar)nfpLigar();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */

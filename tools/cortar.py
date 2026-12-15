@@ -94,6 +94,7 @@ MODULOS: list[tuple[str, str]] = [
     ("boleto ja no lancamento", "financeiro"),
     ("impressao dos pagamentos", "financeiro"),
     ("dre", "relatorios"),
+    ("ponto de equilibrio", "relatorios"),
     ("insumos", "compras-estoque"),
     ("fornecedor derivado", "compras-estoque"),
     ("ingrediente apagado", "compras-estoque"),
@@ -101,6 +102,7 @@ MODULOS: list[tuple[str, str]] = [
     ("permuta com fornecedor", "compras-estoque"),
     ("controle de cmv", "compras-estoque"),
     ("cmv real a partir", "compras-estoque"),
+    ("setor da ficha escolhido", "cardapio-producao"),
     ("controle de desperdicios", "compras-estoque"),
     ("estoque", "compras-estoque"),
     ("porcionados no estoque", "compras-estoque"),
@@ -468,9 +470,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--saida", default=str(RAIZ / "src"), help="padrão: src/")
     ap.add_argument("--conferir", action="store_true",
                     help="corta numa pasta temporária, monta e compara byte a byte (não grava src/); "
-                         "confere também o MAPA.md")
+                         "com --mapa, confere também esse MAPA.md")
     ap.add_argument("--mapa", default=None,
-                    help="MAPA.md que o --conferir confere (padrão: o da raiz, só quando a entrada é o index.html do repo)")
+                    help="MAPA.md que o --conferir confere (sem --mapa, não confere mapa nenhum)")
     ap.add_argument("--forcar", action="store_true",
                     help="refaz o src/ mesmo que ele tenha mudanças que o index.html não tem")
     args = ap.parse_args(argv)
@@ -504,8 +506,8 @@ def main(argv: list[str] | None = None) -> int:
             print("cortar.py: FALHOU: a ida e volta não devolveu o mesmo arquivo", file=sys.stderr)
             return 1
         print("ida e volta OK: idêntico byte a byte")
-        if args.mapa is None and Path(args.entrada).resolve() != (RAIZ / "index.html").resolve():
-            return 0  # outro arquivo: o MAPA.md do repo não é dele (use --mapa para conferir um)
+        if args.mapa is None:
+            return 0  # o MAPA.md saiu do git (15/12/2026) e é gerado do src/ pelo montar.py: só confere com --mapa
         import mapa  # aqui dentro: mapa.py importa este arquivo
         mapa_arq = Path(args.mapa or RAIZ / "MAPA.md")
         esperado = mapa.gerar_mapa(res.arquivos).encode("utf-8")

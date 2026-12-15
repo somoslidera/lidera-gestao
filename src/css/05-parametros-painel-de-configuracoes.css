@@ -347,3 +347,35 @@ table.tc tfoot td.cmv-tot,table.tc tfoot tr.cmv-tot td{font-weight:700;backgroun
 }
 /* folha de cozinha do buffet (A4 deitado, para anotar à mão) */
 
+/* Ponto de equilíbrio por dia e por período (Financeiro → Ponto de equilíbrio) */
+.pe-rel{display:flex;flex-direction:column;gap:18px}
+.pe-2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+.pe-bloco{margin:0}
+.pe-txt{font-size:13px;color:var(--muted);line-height:1.5;margin:2px 0 10px}
+.pe-graf{width:100%;height:210px}
+.pe-graf-dias{height:230px}.pe-graf-meses{height:230px}.pe-graf-dow{height:220px;margin-bottom:12px}
+.pe-leg{margin-top:8px;flex-wrap:wrap;white-space:normal}
+.pe-leg i.pe-i-semv{background:none;border:1px dashed var(--amber)}
+.pe-tab td.num,.pe-tab th.num,.pe-n b{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.pe-tab{width:100%;font-size:13px}
+.pe-cal{display:flex;flex-wrap:wrap;gap:16px 22px}
+.pe-cal-mes{min-width:0;flex:1 1 230px;max-width:320px}
+.pe-cal-tit{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}.pe-cal-tit::first-letter{text-transform:uppercase}
+.pe-cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.pe-cal-dow{font-size:10px;color:var(--soft);text-align:center;padding-bottom:2px}
+.pe-cal-d{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:11px;font-family:var(--font-num);font-variant-numeric:tabular-nums;background:var(--line);color:var(--muted);cursor:default}
+.pe-cal-d.st-verde{background:color-mix(in srgb,var(--green) calc(var(--pe-a,.6)*100%),transparent);color:#fff;font-weight:600}
+.pe-cal-d.st-vermelho{background:color-mix(in srgb,var(--red) calc(var(--pe-a,.6)*100%),transparent);color:#fff;font-weight:600}
+.pe-cal-d i{position:absolute;top:0;right:3px;font-style:normal;font-size:10px;line-height:1.2}
+.pe-cal-d.st-semvenda{background:none;border:1px dashed var(--amber)}
+.pe-cal-d.st-fechado{opacity:.45}
+.pe-cal-d.st-futuro{background:none;border:1px solid var(--line);opacity:.6}
+.pe-dash{margin-top:18px}
+.pe-dash-corpo{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:start}
+.pe-dash-num .dsh-arc{width:min(100%,220px);display:block;margin:0 auto 6px}
+.pe-n{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
+.pe-n span{color:var(--muted)}
+.pe-dash-graf .pe-graf{height:200px}
+.pe-tab-wrap{overflow-x:auto;max-width:100%}
+@media(max-width:900px){.pe-2{grid-template-columns:minmax(0,1fr)}.pe-dash-corpo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.pe-rel{gap:10px}.pe-2{gap:10px}.pe-graf,.pe-graf-dias,.pe-graf-meses{height:190px}.pe-graf-dow{height:190px}.pe-cal-mes{max-width:none}.pe-tab{font-size:12px}}
