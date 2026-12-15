@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2789 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2795 símbolos.
 
 ## nucleo
 
@@ -185,8 +185,8 @@ src/js/equipe/05-equipe.js: ACESSOS:2 ESTOQUE_SUBS:4 SUB_TUDO:5 subDe:6 SUB_OPER
 ## compras-estoque
 
 src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js:1 ===== CMV real a partir da Contagem física
-src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: CMV_FECHA_PADRAO:6 CMV_FECHA_DIAS:7 cmvUltimoDiaMes:8 cmvContData:9 cmvContagemDias:10 cmvRealFisico:23 cmvRealDepois:33 cmvRealDetalhe:37 cmvRealDetalheReg:38 cmvRealUltimoFechado:53 cmvRealPeriodo:56 cmvRealPerTxt:58
-src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: cmvRealContTxt:59 cmvRealDepoisTxt:60 cmvRealFaltaTxt:62 cmvLancPeriodo:64
+src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: CMV_FECHA_PADRAO:6 CMV_FECHA_DIAS:7 cmvUltimoDiaMes:8 cmvContData:9 cmvContMescla:12 cmvContagemDias:17 cmvRealFisico:27 cmvRealDepois:37 cmvRealDetalhe:41 cmvRealDetalheReg:42 cmvRealUltimoFechado:57 cmvRealPeriodo:60
+src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: cmvRealPerTxt:62 cmvRealContTxt:63 cmvRealDepoisTxt:64 cmvRealFaltaTxt:66 cmvLancPeriodo:68
 src/js/compras-estoque/02-insumos.js:1 ===== INSUMOS
 src/js/compras-estoque/02-insumos.js:42 ===== FORNECEDOR DERIVADO DAS COMPRAS
 src/js/compras-estoque/02-insumos.js:223 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
@@ -243,8 +243,9 @@ src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: ltxtAlvo:503 estF
 src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estMovArmDef:578 estOutrosArm:581 estMovOutrosHTML:583 estMovUsarArm:586 estArmNaObs:587 estMovModal:589 estMovCols:619 estMovLer:620 estMovPesoQTxt:623 estMovPesoQ:624 estMovLinhas:625 estMovProd:634 estMovValidos:640 estMovResumo:641
 src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estMovBulkToggle:646 estMovBulkRender:649 estMovBulkLista:654 estMovBulkSet:658 estMovSalvar:662 estTransfModal:680 estTransfLer:696 estTransfLinhas:697 estTransfBulkToggle:707 estTransfBulkRender:708 estTransfBulkLista:713
 src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estTransfBulkSet:718 estTransfAddRecebidos:722 estTransfProd:727 estTransfSalvar:731 estTransfUnidade:742 estTransfRepetir:768 estPorTxt:773 estPorOk:774 estPorFiltroHTML:775 estDesfeitosHTML:778 estMovHTML:784 estContarHTML:804
-src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContItensTxt:813 estContagemNova:816 estContItensDe:848 estContForaN:849 estContCatDe:851 estContOrdena:852 estContQtd:854 estContFaltam:856 estContFaltaAviso:860 estContIrPara:895 estContLivro:899 estContDifTxt:900
-src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContTotalCont:903 estContTotalContTd:905 estContTotalTxt:906 estContSet:909 estContagemSalvar:911 cmvFechaMesPerguntar:926 cmvFechaMesAplicar:932 estContagemVer:934 estContagemDel:944
+src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContGrupos:813 estContAcoesHTML:823 estContCelulas:825 estContLinhaHTML:826 estContAbre:833 estContItensTxt:836 estContagemNova:839 estContItensDe:871 estContForaN:872 estContCatDe:874 estContOrdena:875 estContQtd:877
+src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContFaltam:879 estContFaltaAviso:883 estContIrPara:918 estContLivro:922 estContDifTxt:923 estContTotalCont:926 estContTotalContTd:928 estContTotalTxt:929 estContSet:932 estContagemSalvar:934 cmvFechaMesPerguntar:949
+src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: cmvFechaMesAplicar:955 estContagemVer:957 estContagemDel:967
 src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js:1 ===== Retorno ao estoque principal com aceite do estoquista
 src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: estRetornos:3 estArmsProducao:4 podeDevolverDe:5 estRetornoModal:7 estRetornoCriar:20 estRetornoAceitarModal:26 estRetornoAceitar:33 estRetornoRecusar:40 estRetornoCancelar:43 estRetornosHTML:44 estVendasHTML:56
 src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: pdvVincularPendente:74 estVendaTotTxt:79 estVendaTot:80 estVendasBaixar:81 estBaixaDel:86 estVendasCSV:88
