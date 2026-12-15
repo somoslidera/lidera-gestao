@@ -66,6 +66,8 @@ vm.createContext(ctx);
 vm.runInContext(`
 let DB={lancamentos:[{id:'a',valor:1}],estoqueMov:[]};let ORG={id:'org-smoke'};let CLOUD=true;let CLOUD_TS='t0';let CLOUD_BASE=null;
 let SAVE_STATE='saved';let _mergeHouve=false;
+// #391: os envios em dúvida moram no 04-helpers; aqui, só a parte da memória
+let _CLOUD_TALVEZ=[];function talvezAnotar(e){_CLOUD_TALVEZ=_CLOUD_TALVEZ.concat([e]).slice(-3);}function talvezAchar(n){return _CLOUD_TALVEZ.find(t=>_eq(n,t))||null;}function talvezZerar(){_CLOUD_TALVEZ=[];}
 async function saveNow(){const r=await cloudCommit();SAVE_STATE=r==='saved'?'saved':(r==='error'?'error':'conflict');return r==='saved';}
 ${codigo}
 globalThis.__api={cloudCommit,verAtualizar,salvarFalhaChave,set:(k,v)=>{if(k==='SAVE_STATE')SAVE_STATE=v;},get:(k)=>({SAVE_STATE,CLOUD_TS})[k]};
