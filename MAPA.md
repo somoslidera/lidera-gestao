@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2743 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2757 símbolos.
 
 ## nucleo
 
@@ -58,18 +58,20 @@ src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: canalPor
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: INSS_FAIXAS_2026:147 inssFaixas:148 inssProgressivo:149 folhaCampos:152 funcExtras:153 custoFuncionario:157 PROV_13:176 folhaTotal:177 custoSocio:178 proLaboreTotal:179 custosEstruturais:180 CUSTOS_FIXOS_ARQUIVADO:194
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: custosFixosAtivos:195 custosFixosTotais:196
 src/js/cardapio-producao/02-fichas-tecnicas.js:1 ===== FICHAS TÉCNICAS
-src/js/cardapio-producao/02-fichas-tecnicas.js:101 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
-src/js/cardapio-producao/02-fichas-tecnicas.js:108 ===== Ícone ilustrativo do prato
-src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:46 subprodLotePreps:48 subprodLoteVisivel:49 subprodLoteVisiveis:50 subprodLoteFora:52 subprodLoteAbrir:54 subprodLoteModal:55 subprodLoteToggle:66 subprodLoteFiltrar:68 subprodLoteMarcar:70 subprodLoteMudancas:72
-src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:73 subprodLoteAplicar:75 fichasArmLoteModal:88 fichasArmLoteVisiveis:98 fichasArmLoteMarcar:99 fichasArmLoteAplicar:100 FC_HUES:104 fcHue:105 fcFotoOk:107
+src/js/cardapio-producao/02-fichas-tecnicas.js:102 ===== Setor da ficha escolhido à mão
+src/js/cardapio-producao/02-fichas-tecnicas.js:144 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
+src/js/cardapio-producao/02-fichas-tecnicas.js:151 ===== Ícone ilustrativo do prato
+src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:47 subprodLotePreps:49 subprodLoteVisivel:50 subprodLoteVisiveis:51 subprodLoteFora:53 subprodLoteAbrir:55 subprodLoteModal:56 subprodLoteToggle:67 subprodLoteFiltrar:69 subprodLoteMarcar:71 subprodLoteMudancas:73
+src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:74 subprodLoteAplicar:76 fichasArmLoteModal:89 fichasArmLoteVisiveis:99 fichasArmLoteMarcar:100 fichasArmLoteAplicar:101 fichaSetorPode:105 prepSetorPode:107 fichaSetoresValidos:108 fichaSetorNomes:109 fichaSetorResumo:111
+src/js/cardapio-producao/02-fichas-tecnicas.js: fichaSetorCampoHTML:114 fichaSetorLer:118 fichasSetorItens:121 fichasSetorVisiveis:124 fichasSetorAbrir:125 fichasSetorModal:126 fichasSetorToggle:138 fichasSetorMarcar:139 fichasSetorAplicar:140 FC_HUES:147 fcHue:148 fcFotoOk:150
 src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js:66 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js:195 ===== FICHA MODULAR
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js:197 ===== FICHA MODULAR
 src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: PRATO_FOTO_CATS:1 pratoFotoCasa:22 pratoFotoCat:29 pratoIcoSVG:30 fcFotoHTML:32 fcNumHTML:40 fcActsHTML:41 fichaImprimirCard:43 fichaNovaCard:44 fichaCard:46 prepUnG:69 prepUnPeso:70 prepUnEqTxt:71 prepUnPesoTxt:72 prepPorcao:73
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: prepPlural:74 prepPorcoesDe:75 prepPorcaoTxt:76 prepCustoPorcao:77 preparadoCard:78 duplicarFicha:95 filtrarCards:96 novoPreparado:97 prepTab:98 updPrepPreview:99 fxResumo:106 editPreparado:108 renderRendForn:177 savePreparado:180
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: duplicarPreparado:193 opcaoCusto:198 custoLink:199 custoModular:200 linkOpts:204 modOptRow:205 modularModalHTML:214 editModular:242 modRerender:247 modUpdCusto:248 modAddModulo:249 modDelModulo:250 modAddOpcao:251 modDelOpcao:252
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: modSetPadrao:253 modToggleLink:254 saveModular:258 modularFichaCard:262 duplicarModular:275 delModular:276 simularPreco:278 simRecalc:298 fichaAOA:314 baixarModeloFichas:322 exportFichas:327 importarFichas:332 aplicarImportFichas:336
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: editFicha:355 fichaTab:440 renderFichaFoto:445 fichaFoto:451 nNum:455 renderInsumosPanel:456 fichaCompQty:498 fichaCompUnit:503 fichaInsumoSearch:504 addCompById:511 toggleNovoInsumo:513 salvarNovoInsumoFicha:530 renderModoList:538
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: addModo:544 fichaCustoAtual:545 recalcFicha:546 coletarPrecosCanais:578 coletarFichaForm:582 saveFicha:590 delFicha:595 imprimirFicha:596 imprimirPreparado:627
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: prepPlural:74 prepPorcoesDe:75 prepPorcaoTxt:76 prepCustoPorcao:77 preparadoCard:78 duplicarFicha:95 filtrarCards:96 novoPreparado:97 prepTab:98 updPrepPreview:99 fxResumo:106 editPreparado:108 renderRendForn:178 savePreparado:181
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: duplicarPreparado:195 opcaoCusto:200 custoLink:201 custoModular:202 linkOpts:206 modOptRow:207 modularModalHTML:216 editModular:244 modRerender:249 modUpdCusto:250 modAddModulo:251 modDelModulo:252 modAddOpcao:253 modDelOpcao:254
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: modSetPadrao:255 modToggleLink:256 saveModular:260 modularFichaCard:264 duplicarModular:277 delModular:278 simularPreco:280 simRecalc:300 fichaAOA:316 baixarModeloFichas:324 exportFichas:329 importarFichas:334 aplicarImportFichas:338
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: editFicha:357 fichaTab:443 renderFichaFoto:448 fichaFoto:454 nNum:458 renderInsumosPanel:459 fichaCompQty:501 fichaCompUnit:506 fichaInsumoSearch:507 addCompById:514 toggleNovoInsumo:516 salvarNovoInsumoFicha:533 renderModoList:541
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: addModo:547 fichaCustoAtual:548 recalcFicha:549 coletarPrecosCanais:581 coletarFichaForm:585 saveFicha:593 delFicha:598 imprimirFicha:599 imprimirPreparado:630
 src/js/cardapio-producao/04-engenharia-de-menu.js:1 ===== ENGENHARIA DE MENU
 src/js/cardapio-producao/04-engenharia-de-menu.js: engSetCat:7 engSetModo:8 classificar:9 ENG_COR:26 ENG_GLYPH:27 ENG_GUIA:28 ENG_GUIA_MC:29 ENG_QUAD_CMV:30 ENG_QUAD_MC:31 engTag:32 viewEngenharia:33
 src/js/cardapio-producao/05-mapa-do-buffet-nativo-usa-nossas-fichas.js:1 ===== MAPA DO BUFFET
