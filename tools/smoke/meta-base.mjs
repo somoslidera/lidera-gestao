@@ -98,7 +98,7 @@ async function computador() {
   const MT = await pag.evaluate(() => metaPeriodo(periodoRange()));
   checa(man && man.alt === "Manual*|Equilíbrio", `${L}: alternador "Meta Base: Manual · Equilíbrio" ausente ou fora do padrão Manual (${man && man.alt})`);
   checa(man && !man.temEq && !man.dica, `${L}: em Manual o card mostra algo do equilíbrio`);
-  checa(man && (!MT.minimo || (man.origem === "manual" && /definida em Parâmetros/.test(man.origemTxt))), `${L}: em Manual o card não diz que a Meta Base é a definida (${man && man.origemTxt})`);
+  checa(man && (!MT.minimo || (man.origem === "manual" && /^definida$/.test(man.origemTxt.trim()))), `${L}: em Manual o card não diz que a Meta Base é a definida (${man && man.origemTxt})`);
   checa(man && man.leg[0] && man.leg[0].n === "Meta Base" && num(man.leg[0].v) === MT.minimo, `${L}: em Manual o 1º marco não é a Meta Base digitada (${JSON.stringify(man && man.leg[0])} × ${MT.minimo})`);
   checa(man && num(man.n) === arr(MT.realista || MT.minimo), `${L}: meta do card em Manual ${man && man.n} ≠ ${MT.realista}`);
 
@@ -107,7 +107,7 @@ async function computador() {
   const eq = await pag.evaluate(leCard);
   const c1 = await pag.evaluate(contaEq, "real");
   checa(eq.alt === "Manual|Equilíbrio*", `${L}: o alternador não marcou Equilíbrio (${eq.alt})`);
-  checa(eq.origem === "eq" && /pelo equilíbrio \(CMV real /.test(eq.origemTxt) && /R\$\s[\d.]+,00/.test(eq.origemTxt), `${L}: em Equilíbrio o card não diz de onde vem a Meta Base (${eq.origemTxt})`);
+  checa(eq.origem === "eq" && /^CMV real \w{3}\/\d{2}$/.test(eq.origemTxt.trim()) && /^R\$\s[\d.]+$/.test(eq.leg[0].v.trim()), `${L}: em Equilíbrio o card não diz de onde vem a Meta Base (${eq.origemTxt})`);
   checa(c1.F > 0 && c1.cmv > 0, `${L}: o mock não tem fixos ou CMV real no mês anterior (${JSON.stringify(c1)})`);
   checa(eq.leg[0] && eq.leg[0].n === "Equilíbrio", `${L}: o marco da Meta Base não se chama "Equilíbrio" (${eq.leg[0] && eq.leg[0].txt})`);
   checa(eq.leg[0] && num(eq.leg[0].v) === arr(c1.eq), `${L}: Equilíbrio ${eq.leg[0] && eq.leg[0].v} ≠ arredondado de ${c1.F.toFixed(2)} ÷ (1 − ${c1.V.toFixed(2)}%) = ${c1.eq.toFixed(2)}`);

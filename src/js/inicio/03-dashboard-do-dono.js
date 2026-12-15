@@ -103,6 +103,7 @@ function dashCmvRealLinha(d){const V=podeVerValores();
    Metas, o padrão) ou 'eq' (equilíbrio do período com o CMV do último mês fechado). Escolha por usuário e aparelho, nunca no banco. */
 /* metas do card arredondadas para cima (pedido do Founder, 15/12): R$ 1.000 a partir de R$ 10 mil, R$ 100 abaixo; meta proporcional
    ao período e equilíbrio não ficam "quebrados" */
+const fmtMeta=v=>'R$\u00a0'+Math.round(v||0).toLocaleString('pt-BR');
 function metaArred(v){if(!(v>0))return v;const p=v>=10000?1000:100;return Math.ceil(v/p-1e-9)*p;}
 function metaBaseChave(){return 'flow_meta_base_'+String((PERFIL&&PERFIL.id)||DONO_UID||'local');}
 function metaBaseModo(){try{return localStorage.getItem(metaBaseChave())==='eq'?'eq':'manual';}catch(e){return 'manual';}}
@@ -164,8 +165,10 @@ function viewDashboard(){
   const mCor=metaRef<=0?'var(--soft)':t.faturamento>=(MT.desafiador||Infinity)?'var(--green)':t.faturamento>=metaRef?'var(--green)':t.faturamento>=(MT.minimo||0)&&MT.minimo>0?'var(--amber)':mPct>=70?'var(--amber)':'var(--red)';
   const marcos=[[nomeMin,MT.minimo,'var(--amber)'],[META_NOME.realista,MT.realista,'var(--navy)'],[META_NOME.desafiador,MT.desafiador,'var(--green)']].filter(x=>x[1]>0);const escala=Math.max(t.faturamento,MT.desafiador,MT.realista,MT.minimo,1)*1.08;
   const mTxt=metaRef<=0?'':t.faturamento>=metaRef?`${MT.realista?META_NOME.realista:nomeMinTxt} batida${MT.desafiador>t.faturamento?`: faltam <b>${fmtBRL(MT.desafiador-t.faturamento)}</b> para a ${META_NOME.desafiador}`:MT.desafiador?` e a ${META_NOME.desafiador} também`:''}.`
-    :MT.diasTrabRest>0?`Faltam <b>${fmtBRL(mFalta)}</b>: <b>${fmtBRL(mFalta/MT.diasTrabRest)}</b> por dia nos ${MT.diasTrabRest} dias de funcionamento que restam${porDiaTrab>0?`. No ritmo atual (${fmtBRL(porDiaTrab)}/dia) o período fecha em <b>${fmtBRL(projecao)}</b>`:''}.`
+    :MT.diasTrabRest>0?`Faltam <b>${fmtBRL(mFalta)}</b> · <b>${fmtBRL(mFalta/MT.diasTrabRest)}</b>/dia em ${MT.diasTrabRest} dias`
     :`Período encerrado em ${fmtPct(mPct)} da meta.`;
+  // dica do rodapé: o que é faturamento, ritmo e projeção (saíram da frente do card, pedido do Founder 15/12)
+  const mRodape=['Faturamento = receitas lançadas no período.'].concat(metaRef>0&&MT.diasTrabRest>0&&porDiaTrab>0?[`No ritmo atual (${fmtBRL(porDiaTrab)}/dia de funcionamento) o período fecha em ${fmtBRL(projecao)}.`]:[]).concat(metaRef>0?[`${MT.diasTrab} dias de funcionamento no período${MT.diasTrabRest>0?`, ${MT.diasTrabRest} pela frente`:''}.`]:[]).join('\n');
   const CS=metaCompraSemana();const VS=vendasSemana();
   const csDica=CS.meta>0?`Meta fixa da semana ${ddmm(CS.S.ini)} a ${ddmm(CS.S.fim)} (terça a segunda): vendeu de ${ddmm(CS.S.antIni)} a ${ddmm(CS.S.antFim)} ${fmtBRL(CS.vendasBase)} × CMV alvo ${fmtPct(CS.alvo)}. Comprou ${fmtBRL(CS.comprado)} (lançamentos de CMV de terça até hoje); ${CS.saldo>=0?'pode comprar':'passou'} ${fmtBRL(Math.abs(CS.saldo))}.`:'Sem vendas lançadas na semana passada ('+ddmm(CS.S.antIni)+' a '+ddmm(CS.S.antFim)+'): a meta de compra é o vendido na semana anterior × CMV alvo.';
   const margemCor=cen.lucro<0?'var(--red)':cen.lucroPct>=reguaLucro()?'var(--green)':'var(--amber)';
@@ -214,16 +217,15 @@ function viewDashboard(){
   </div>
   <div class="dsh-3">
     <div class="card dsh-card dsh-pe-card">
-      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?nomeMinTxt:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaRef>0?`<span class="chip soft">${MT.diasTrab} dias de funcionamento</span>`:''}</div>
+      <div class="dsh-head"><div><div class="ttl">Meta de faturamento</div><div class="desc">${MT.realista?META_NOME.realista:MT.minimo?nomeMinTxt:'Defina em Parâmetros › Metas de faturamento'} · ${R.label.toLowerCase()}${metaRef>0?` · ${MT.diasTrab} dias`:''}${MT.repetidas.length?' '+MT.repetidas.map(x=>metaRepetidaTag(x.de,MT.meses>1?x.ym:'')).join(' '):''}</div></div>${metaBaseAltHTML(mbModo,EQ?dicaHTML(EQ.conta,{titulo:'Meta Base pelo equilíbrio'}):'')}</div>
       ${metaRef>0?`<div class="dsh-pe-body">
         ${dashArc(mPct,mCor)}
-        <div class="dsh-pe-n">${fmtBRL(metaRef)}</div>
-        <div class="dsh-marcos"><div class="dsh-marcos-bar" ${dicaAlvo(mDica,'Meta de faturamento · '+R.label.toLowerCase())}><i style="width:${clamp(t.faturamento/escala*100,0,100)}%;background:${mCor}"></i>${marcos.map(([n,v,c])=>`<b style="left:${clamp(v/escala*100,0,100)}%;background:${c}"></b>`).join('')}</div><div class="dsh-marcos-leg">${marcos.map(([n,v,c])=>`<span${EQ&&n===nomeMin?' data-mb-marco':''}><i style="background:${c}"></i>${n} <b>${fmtBRL(v)}</b>${EQ&&n===nomeMin?` <em class="dsh-mb-fonte" data-mb-fonte>${esc(EQ.fonteCurta)}</em>`:''}</span>`).join('')}</div></div>
-        <div class="dsh-pe-txt">${mTxt}</div>${MT.minimo>0?`<div class="dsh-mb-fonte" data-mb-origem="${EQ?'eq':'manual'}">${META_NOME.minimo}: <b>${fmtBRL(MT.minimo)}</b> · ${EQ?`pelo equilíbrio (${esc(EQ.fonteCurta)})`:'definida em Parâmetros'}</div>`:''}${EQ&&!EQ.ok?`<div class="dsh-pe-txt dsh-mb-aviso" data-mb-aviso>${EQ.msg}</div>`:''}
+        <div class="dsh-pe-n">${fmtMeta(metaRef)}</div>
+        <div class="dsh-marcos"><div class="dsh-marcos-bar" ${dicaAlvo(mDica,'Meta de faturamento · '+R.label.toLowerCase())}><i style="width:${clamp(t.faturamento/escala*100,0,100)}%;background:${mCor}"></i>${marcos.map(([n,v,c])=>`<b style="left:${clamp(v/escala*100,0,100)}%;background:${c}"></b>`).join('')}</div><div class="dsh-marcos-leg">${marcos.map(([n,v,c])=>`<span${EQ&&n===nomeMin?' data-mb-marco':''}><i style="background:${c}"></i>${n} <b>${fmtMeta(v)}</b>${n===nomeMin?(EQ?` <em class="dsh-mb-fonte" data-mb-fonte data-mb-origem="eq">${esc(EQ.fonteCurta)}</em>`:` <em class="dsh-mb-fonte" data-mb-origem="manual">definida</em>`):''}</span>`).join('')}</div></div>
+        <div class="dsh-pe-txt">${mTxt}</div>${EQ&&!EQ.ok?`<div class="dsh-pe-txt dsh-mb-aviso" data-mb-aviso>${EQ.msg}</div>`:''}
       </div>
-      <div class="dsh-foot dsh-pe-base">${metaBaseAltHTML(mbModo,EQ?dicaHTML(EQ.conta,{titulo:'Meta Base pelo equilíbrio'}):'')}Faturamento = receitas lançadas no período. <a class="gp-link" onclick="prmIr('metasfat')">ajustar metas</a></div>`
-      :`<div class="dsh-pe-body"><div class="dsh-vazio">${EQ&&!EQ.ok?`<span data-mb-aviso>${EQ.msg}</span>`:'Sem meta de faturamento para este período.'}<br><button class="btn btn-primary btn-sm" onclick="prmIr('metasfat')">Definir meta</button></div></div>
-      <div class="dsh-foot dsh-pe-base">${metaBaseAltHTML(mbModo,EQ?dicaHTML(EQ.conta,{titulo:'Meta Base pelo equilíbrio'}):'')}</div>`}
+      <div class="dsh-foot dsh-pe-base dsh-mb-rodape">${dicaHTML(mRodape,{titulo:'Como ler a meta'})}<a class="gp-link" onclick="prmIr('metasfat')">ajustar metas</a></div>`
+      :`<div class="dsh-pe-body"><div class="dsh-vazio">${EQ&&!EQ.ok?`<span data-mb-aviso>${EQ.msg}</span>`:'Sem meta de faturamento para este período.'}<br><button class="btn btn-primary btn-sm" onclick="prmIr('metasfat')">Definir meta</button></div></div>`}
     </div>
     <div class="card dsh-card">
       <div class="dsh-head"><div><div class="ttl">Últimos 6 meses</div><div class="desc">Receita e despesas lançadas, com o resultado de cada mês</div></div><div class="dsh-legend"><span><i style="background:var(--navy)"></i>Receita</span><span><i style="background:var(--gold)"></i>Despesas</span>${cmp&&meses.some(m=>m.cmp&&(m.cmp.rec||m.cmp.desp))?`<span><i class="fantasma"></i>ano anterior</span>`:''}</div></div>
