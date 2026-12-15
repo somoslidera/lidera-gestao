@@ -94,6 +94,7 @@ MODULOS: list[tuple[str, str]] = [
     ("boleto ja no lancamento", "financeiro"),
     ("impressao dos pagamentos", "financeiro"),
     ("dre", "relatorios"),
+    ("ponto de equilibrio", "relatorios"),
     ("insumos", "compras-estoque"),
     ("fornecedor derivado", "compras-estoque"),
     ("ingrediente apagado", "compras-estoque"),

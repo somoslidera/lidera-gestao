@@ -31,6 +31,7 @@ js/cardapio-producao/04-engenharia-de-menu.js
 js/financeiro/02-faturamento.js
 js/relatorios/01-dre.js
 js/financeiro/03-categorias-lancamentos-dre-fluxo-de.js
+js/relatorios/02-ponto-de-equilibrio-por-dia-e-por.js
 js/financeiro/04-detalhe-da-parcela-boleto-12-11-2026-de.js
 js/configuracoes/01-metas-de-faturamento-parametros-metas.js
 js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js

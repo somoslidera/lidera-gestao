@@ -31,7 +31,7 @@ function finList(key,cols){
     <button class="mini-del" onclick="DB.fin['${key}'].splice(${i},1);save();viewFinanceiro()">${icoX}</button></div>`).join(''):`<div style="font-size:13px;color:var(--soft);padding:6px 0 4px">Nenhum registro.</div>`}
   <button class="btn btn-ghost btn-sm" onclick="finAdd('${key}')" style="margin-top:6px">${icoPlus} Adicionar</button>`;
 }
-function finTabsLista(){return [['visao','Visão Geral'],['lanc','Lançamentos'],['pagar','Contas a Pagar'],['receber','Contas a Receber'],...(permutaTem()?[['permuta','Permutas']]:[]),['fluxo','Fluxo de Caixa'],['dre','DRE'],['conc','Conciliação'],...(CUSTOS_FIXOS_ARQUIVADO?[]:[['custosfixos','Custos Fixos']]),['param','Parâmetros']];}   // abas do Financeiro: a tela e o menu lateral (NAV_SUB) usam a mesma lista
+function finTabsLista(){return [['visao','Visão Geral'],['lanc','Lançamentos'],['pagar','Contas a Pagar'],['receber','Contas a Receber'],...(permutaTem()?[['permuta','Permutas']]:[]),['fluxo','Fluxo de Caixa'],['dre','DRE'],['equilibrio','Ponto de equilíbrio'],['conc','Conciliação'],...(CUSTOS_FIXOS_ARQUIVADO?[]:[['custosfixos','Custos Fixos']]),['param','Parâmetros']];}   // abas do Financeiro: a tela e o menu lateral (NAV_SUB) usam a mesma lista
 function finTabsHTML(tabs){tabs=finTabsPermitidas(tabs||finTabsLista());
   if(tabs.length<2)return '';
   return abasHTML(tabs.map(([k,l])=>k==='param'?[k,l,{cls:'tab-conf',pre:UX_GEAR}]:[k,l]),finTab,k=>`finTab='${k}';viewFinanceiro()`,{cls:'no-print',rot:'Abas do Financeiro'});}
@@ -47,11 +47,12 @@ function viewFinanceiro(){finTabAjustar();
   else if(finTab==='conc')body=finConciliacao();
   else if(finTab==='custosfixos')body=finCustosFixos();
   else if(finTab==='visao')body=finVisao(t);
+  else if(finTab==='equilibrio')body=finEquilibrio();
   else if(finTab==='pagar')body=finContas('contasPagar');
   else if(finTab==='receber')body=finContas('contasReceber');
   else if(finTab==='permuta')body=finPermutas();
   else if(finTab==='param')body=finParamCompleto();
-  $('#view').innerHTML=certAvisoHTML()+tabsHTML+body;setTimeout(certChecar,150);
+  $('#view').innerHTML=certAvisoHTML()+tabsHTML+body;setTimeout(certChecar,150);if(finTab==='equilibrio')peDesenhaDepois();
 }
 function finCard(ttl,desc,inner,foot){
   return `<div class="card card-pad" style="max-width:880px">
