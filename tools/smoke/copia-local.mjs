@@ -54,6 +54,12 @@ bkpGravar(); bkpGravar(); bkpGravar();
 checa(toasts.length === 1 && /sem espaço/.test(toasts[0]), "aviso uma vez por sessão, não a cada gravação");
 setSaveStatus("pending");
 checa(/sem espaço/.test(el.innerHTML) && /Mantenha a internet/.test(el.title), "indicador mostra o aviso");
+// celular (390 px): o topo não cabe a frase inteira → texto curto, e o toque mostra o aviso de novo (no toque não há title)
+ctx.innerWidth = 390; setSaveStatus("pending");
+checa(/Sem espaço/.test(el.innerHTML) && !/cópia local/.test(el.innerHTML), "no celular o indicador usa o texto curto");
+const antesToque = toasts.length; if (typeof el.onclick === "function") el.onclick();
+checa(toasts.length === antesToque + 1 && /Mantenha a internet/.test(toasts.at(-1)), "tocar no indicador mostra o aviso");
+delete ctx.innerWidth; setSaveStatus("pending");
 salvarFalhaEnviar();
 checa(erros.length === 1 && erros[0].origem === "copia-local", "registro com origem copia-local");
 const p = JSON.parse(erros[0]?.pilha || "{}");

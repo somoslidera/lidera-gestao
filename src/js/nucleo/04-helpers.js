@@ -355,8 +355,12 @@ function setSaveStatus(state){
     conflict:['⚠','Conflito — não foi salvo','var(--red)']
   };
   const m=(map[state]||map.saved).slice();
-  if(_bkpSemEspaco&&(state==='pending'||state==='saving'||state==='error')){m[0]='⚠';m[1]=state==='error'?'Sem conexão · sem espaço para a cópia local':'Salvando… sem espaço para a cópia local';m[2]='var(--amber)';}
-  el.title=(_bkpSemEspaco&&state!=='saved')?BKP_MSG_SEM_ESPACO:'';
+  if(_bkpSemEspaco&&(state==='pending'||state==='saving'||state==='error')){m[0]='⚠';const estreito=typeof innerWidth!=='undefined'&&innerWidth<=640; // celular: o topo não cabe a frase inteira; texto curto e o toque mostra o aviso
+    m[1]=estreito?'Sem espaço':(state==='error'?'Sem conexão · sem espaço para a cópia local':'Salvando… sem espaço para a cópia local');m[2]='var(--amber)';}
+  const avisoEspaco=_bkpSemEspaco&&state!=='saved';
+  el.title=avisoEspaco?BKP_MSG_SEM_ESPACO:'';
+  el.onclick=avisoEspaco?()=>{try{toast(BKP_MSG_SEM_ESPACO);}catch(_){}}:null; // no toque não há title: tocar mostra o aviso de novo
+  el.style.cursor=avisoEspaco?'pointer':'';
   el.style.display='inline-flex';el.style.color=m[2];
   el.innerHTML='<span style="font-size:13px">'+m[0]+'</span> '+m[1];
 }

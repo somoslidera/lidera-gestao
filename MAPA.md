@@ -33,7 +33,7 @@ src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOT
 src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaAlvo:172 dicaFoco:173 dicaDesfoca:174 dicaTeclaAlvo:175 dicaHTML:176 dicaBal:177 dicaHover:178 dicaSai:179 dicaClick:180 dicaAbrir:181 dicaFechar:188 dicaFora:191 dicaTecla:192 dicaRola:193
 src/js/nucleo/04-helpers.js: ddFechar:194 topFit:200 topFitAgenda:224 topFitIniciar:225 bellToggle:229 bellFora:230 bellLerTodas:232 bellRedesenha:239 bellVerTodas:240 notifDiaRot:243 notifListaFiltrada:244 notifListaInner:247 notifListaPag:250 viewNotificacoes:251 bellMarcar:261
 src/js/nucleo/04-helpers.js: bellDesmarcarTodas:265 bellAbrir:266 iniciarPoll:274 cloudPoll:276 cloudPollUma:277 emptyDB:291 dbDaOrg:293 ORG_GRAVAR_TENTATIVAS:304 orgDadosAplicar:305 orgDadosCache:313 localBackupKey:316 localBackupBaseKey:317 BKP_MSG_SEM_ESPACO:324 bkpSemEspaco:325 bkpGravar:330
-src/js/nucleo/04-helpers.js: bkpLimpar:339 bkpLer:340 setSaveStatus:346 pushCloud:363
+src/js/nucleo/04-helpers.js: bkpLimpar:339 bkpLer:340 setSaveStatus:346 pushCloud:367
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:81 ===== Falha ao salvar na nuvem: registro
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:276 ===== Alterações que não chegaram à nuvem
