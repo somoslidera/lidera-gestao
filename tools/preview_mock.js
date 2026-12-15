@@ -174,6 +174,10 @@
       8:fotoPrato('#2f5d3a','#f3e9d2',[[160,100,40,'#f39c1f'],[160,100,30,'#f7b84a'],[188,72,10,'#3f7d2c']])};
     Object.keys(FOTOS).forEach(function(n){var fi=DB.fichas['mock-ficha-'+n];if(fi)fi.foto=FOTOS[n];});
     if(K.feijoada)K.feijoada.foto=fotoPrato('#3d2a1e','#c9b79c',[[160,100,56,'#2b1a14'],[140,86,14,'#7a3b22'],[182,112,12,'#a0522d'],[170,80,8,'#5b3a24']]);
+    /* página do prato (#58, 2ª parte): descrição (anotação interna da cozinha), modo de preparo e finalização em um prato e num preparado */
+    (function(){var bp=DB.fichas['mock-ficha-3'];if(bp){bp.descricao='Prato da casa. O molho vai por cima só na hora de servir, para o empanado não amolecer.';bp.utensilios='Frigideira funda, travessa de inox';
+      bp.modoPreparo=['Bater o bife até ficar com 1 cm.','Empanar: farinha, ovo e farinha de novo.','Fritar a 170 °C até dourar dos dois lados.','Cobrir com o molho e o queijo e gratinar por 4 minutos.'];bp.padraoFinalizacao='Arroz à esquerda, batata à direita e o bife no centro do prato.';}
+      if(K.feijoada){K.feijoada.descricao='Base da feijoada de sábado. Deixar o feijão de molho na véspera.';K.feijoada.modoPreparo=['Dessalgar as carnes por 12 horas, trocando a água 3 vezes.','Cozinhar o feijão com as carnes na pressão por 40 minutos.','Refogar cebola e alho no óleo e juntar ao feijão.'];}})();
     REVENDA.forEach(function(rv){var ins=K[rv[0]];if(!ins)return;ins.revenda=true;var fi=revendaSync(ins);if(!fi)return;fi.precoVenda=rv[1];fi.cat='Bebidas';fi.armVenda='bar';semana[fi.id]=rv[2];});
     /* bebidas sem ingrediente ligado a setor (#144): sem setor escolhido, aparecem na previsão de TODOS os setores da Nova requisição.
        Para escolher o setor na ficha (campo Setor) ou em lote (Fichas › ⋯ › Setor em lote). Sem vendas: não mexem no DRE. */
