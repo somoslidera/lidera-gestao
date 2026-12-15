@@ -372,6 +372,12 @@
         var compras=DB.lancamentos.filter(function(l){return l.grupo==='CMV'&&ymDe(l.data)===ym;}).reduce(function(s,l){return s+(+l.valor||0);},0);
         var ef=valorEstoque();DB.cmvRegistros.push({id:'mock-cmv-'+ym,data:d,ei:eiMes[ym],compras:r2(compras),ef:ef,vendas:r2(receitaMes[ym])});eiMes[ymSoma(ym,1)]=ef;}
     }
+    /* #180: o dia 10 do mês passado tem 3 contagens parciais (por categoria) do mesmo armazém, sem ajuste de saldo: a lista da Contagem física mostra UMA linha do dia, com as parciais ao abrir (um item repetido em duas parciais vale o da última). Fica fora do fim de mês, então não mexe no CMV real dos períodos. */
+    (function(){var d=ymSoma(YM,-1)+'-10';if(d<EST_INI||d>=HOJE)return;var arm=EST_ARM_PRINCIPAL;
+      var its=Object.values(DB.insumos).filter(function(i){return estEstocavel(i)&&uso[i.id]&&r3(estSaldoArm(i,arm))>0;}).slice(0,9);
+      [its.slice(0,3),its.slice(3,6),its.slice(5,9)].forEach(function(grp,k){var itens=grp.map(function(i){var t=r3(estSaldoArm(i,arm));return {insumoId:i.id,teorico:t,contado:t,dif:0,valorDif:0,valorCont:r2(t*estCustoAtual(i))};});
+        var fora=its.filter(function(i){return !grp.some(function(g){return g===i;});}).slice(0,1).map(function(i){return {insumoId:i.id,teorico:r3(estSaldoArm(i,arm)),trat:'mantido'};});
+        DB.contagens.push({id:uid(),data:d,arm:arm,itens:itens,naoContados:fora,obs:'Parcial '+(k+1)+' do dia (categoria)',totalDif:0,totalCont:r2(itens.reduce(function(s,x){return s+x.valorCont;},0)),por:'Colaborador '+(k+3),em:emISO(d,pad2(8+k)+':15')});});})();
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
     /* #151: o mês de hoje também tem as duas contagens do CMV real (a inicial é a de fim do mês passado, a final é a de hoje),
        para o card CMV do Dashboard (Mês atual) mostrar o Real com as datas. Sem sorteio: não muda o resto do restaurante. */
