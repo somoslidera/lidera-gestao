@@ -16,7 +16,7 @@ function setPeriodoCustom(k,v){periodoCustom[k]=v;periodo='custom';if(periodoCus
 /* "Comparar com" (#74, só no Dashboard): nada · período anterior (mesmo tamanho, logo antes) · mesmo período do ano anterior */
 let periodoComparar='nada';
 function setComparar(v){periodoComparar=v;ROUTES[current].render();}
-function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||periodo==='ult30'||periodo==='ult7';
+function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||cfg.moveis||periodo==='ult30'||periodo==='ult7';
   const opts=[['mesAtual','Mês atual'],['mesAnterior','Mês anterior'],...(moveis?[['ult30','Últimos 30 dias'],['ult7','Últimos 7 dias']]:[]),['ult3','Últimos 3 meses'],['ano','Este ano'],['anoAnterior','Ano anterior'],['custom','Selecionar período…']];
   const cmpOpts=[['nada','Nada'],['anterior','Período anterior'],['ano','Mesmo período do ano anterior']];
   return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" class="per-sel">
@@ -24,6 +24,51 @@ function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||periodo==='ult30
     ${cfg.dash?`<label class="per-cmp"><span>Comparar com</span><select class="input" id="dshComparar" aria-label="Comparar com" style="height:38px;padding-top:0;padding-bottom:0;box-sizing:border-box" onchange="setComparar(this.value)">${cmpOpts.map(([v,l])=>`<option value="${v}" ${periodoComparar===v?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
     ${periodo==='custom'?`<input type="date" class="input" style="max-width:150px;height:38px" value="${periodoCustom.de||''}" onchange="setPeriodoCustom('de',this.value)"><span style="color:var(--soft);font-size:12px">até</span><input type="date" class="input" style="max-width:150px;height:38px" value="${periodoCustom.ate||''}" onchange="setPeriodoCustom('ate',this.value)">`:''}
   </div>`;}
+/* Ponto de equilíbrio do período (#400): fixos do período ÷ (1 − variáveis %). b = bases do totaisGerais (faturamento, imposto,
+   taxas, comissões, custos fixos, folha, provisões, CMV teórico). cmvUsar={pct,fonte} troca o CMV % (ex.: o do último mês fechado,
+   na Meta Base do Dashboard); sem ele, vale a fonte escolhida para o ponto de equilíbrio (DB.fin.peCmvFonte), como no card do arco. */
+function equilibrioCalc(R,b,cmvUsar){
+  const {faturamento,impostoRS,taxaCartaoRS,comissaoRS,fixosBase,folha,provisoesRS,cmv}=b;const mix=mixDelivery()/100;
+  // CMV usado no PONTO DE EQUILÍBRIO (escolhível): real (padrão) · lançamentos · valor digitado · teórico (fallback)
+  const peFonte=DB.fin.peCmvFonte||'lanc';
+  let cmvEqPct,cmvEqFonteUsada=peFonte;
+  if(cmvUsar){cmvEqPct=cmvUsar.pct;cmvEqFonteUsada=cmvUsar.fonte;}
+  else if(peFonte==='manual'){cmvEqPct=DB.fin.peCmvManual||0;}
+  else if(peFonte==='lanc'){const cl=cmvLancPeriodo(R);if(cl&&cl.pct!=null){cmvEqPct=cl.pct;}else{cmvEqPct=cmv;cmvEqFonteUsada='teorico';}}
+  else if(peFonte==='teorico'){cmvEqPct=cmv;}
+  else {const cr=cmvRealPeriodo(R);if(cr!=null){cmvEqPct=cr;}
+    else{const cl=cmvLancPeriodo(R);   // sem contagem no período: usa o CMV lançado (compras ÷ receita) antes de cair no teórico das fichas
+      if(cl&&cl.pct!=null){cmvEqPct=cl.pct;cmvEqFonteUsada='lanc';}else{cmvEqPct=cmv;cmvEqFonteUsada='teorico';}}}
+  // ===== PONTO DE EQUILÍBRIO: TODAS as despesas que o restaurante tem no período, sem duplicar =====
+  // 1) lançamentos de despesa do período (competência);
+  // 2) contas a pagar EM ABERTO com vencimento no período (ainda não viraram lançamento; as pagas já são lançamento);
+  // 3) cadastro como piso por bloco: folha (com encargos) e custos fixos, quando o registrado ficou abaixo;
+  // 4) provisões cadastradas (13º, férias) e, no MEI, o DAS fixo;
+  // 5) variáveis: CMV (fonte escolhida) + impostos + taxas de cartão + comissões de canal, cada um pelo maior entre parâmetro e registrado.
+  const lancPer=(DB.lancamentos||[]).filter(l=>l.data>=R.de&&l.data<=R.ate);
+  const peCen={cmv:0,cmo:0,fixas:0,impostos:0,taxas:0,mkt:0,manut:0};
+  lancPer.forEach(l=>{if(grupoTipo(l.grupo)!=='receita')peCen[dreCentroDe(l.grupo,l.sub)]+=(l.valor||0);});
+  const cpAbertas=contasAbertas(R.de,R.ate);
+  const cpCen={cmv:0,cmo:0,fixas:0,impostos:0,taxas:0,mkt:0,manut:0};let contasAbertasRS=0;
+  cpAbertas.forEach(x=>{const v=+x.valor||0;cpCen[dreCentroDe(x.grupo,x.sub)]+=v;contasAbertasRS+=v;});
+  const taxasCalcRS=(taxasRecebimento(lancPer).total)||0;
+  const pessoalReg=peCen.cmo+cpCen.cmo, estruturaReg=peCen.fixas+peCen.mkt+peCen.manut+cpCen.fixas+cpCen.mkt+cpCen.manut;
+  const pessoalPE=Math.max(folha,pessoalReg), estruturaPE=Math.max(fixosBase,estruturaReg);
+  const pessoalFonte=pessoalReg>=folha?'registrado':'folha cadastrada', estruturaFonte=estruturaReg>=fixosBase?'registrado':'custos fixos cadastrados';
+  const impostoFixoPE=DB.fin.mei?impostoRS:0;
+  const fixosPE=pessoalPE+estruturaPE+provisoesRS+impostoFixoPE;
+  const fixosLanc=pessoalReg+estruturaReg, fixosFonte=fixosLanc>=fixosPE?'lanc':'cadastro', peFechado=R.ate<hojeISO(), peSemFixos=!(fixosPE>0);
+  const pct=v=>faturamento>0?v/faturamento*100:0;
+  if(!cmvUsar&&cmvEqFonteUsada==='lanc'&&cpCen.cmv>0)cmvEqPct+=pct(cpCen.cmv);          // compras de CMV ainda em aberto também são custo do período
+  const impostosPct=DB.fin.mei?0:(faturamento>0?Math.max(pct(impostoRS),pct(peCen.impostos+cpCen.impostos)):(DB.fin.aliquota||0));
+  const taxasPct=faturamento>0?Math.max(receitaEhBruta()?pct(taxaCartaoRS):0,pct(peCen.taxas+cpCen.taxas+taxasCalcRS)):(receitaEhBruta()?taxaMediaRec()*(1-mix):0);
+  const comissaoPct=pct(comissaoRS);
+  const varPctEq=cmvEqPct+impostosPct+taxasPct+comissaoPct;
+  const mcPctEq=100-varPctEq;
+  const faturamentoEq=(mcPctEq>0&&fixosPE>0)?fixosPE/(mcPctEq/100):Infinity;
+  const diaEq=faturamento>0&&isFinite(faturamentoEq)?faturamentoEq/faturamento*30:Infinity;
+  return {faturamentoEq,diaEq,cmvEqPct,cmvEqFonte:peFonte,cmvEqFonteUsada,mcPctEq,fixosPE,fixosLanc,fixosFonte,peSemFixos,pessoalPE,estruturaPE,impostoFixoPE,impostosPct,taxasPct,comissaoPct,varPctEq,peCen,cpCen,contasAbertasRS,pessoalFonte,estruturaFonte,peFechado};
+}
 function totaisGerais(R){
   R=R||{de:periodoRange('mesAtual').de,ate:periodoRange('mesAtual').ate,nm:1};
   const nm=R.nm||1;
@@ -61,49 +106,12 @@ function totaisGerais(R){
   const ticket=vendas?faturamento/vendas:0;
   const lucro=mcRS-fixos;
   const dinheiroMesa=comissaoRS+taxaCartaoRS;
-  // CMV usado no PONTO DE EQUILÍBRIO (escolhível): real (padrão) · lançamentos · valor digitado · teórico (fallback)
-  const peFonte=DB.fin.peCmvFonte||'lanc';
-  let cmvEqPct,cmvEqFonteUsada=peFonte;
-  if(peFonte==='manual'){cmvEqPct=DB.fin.peCmvManual||0;}
-  else if(peFonte==='lanc'){const cl=cmvLancPeriodo(R);if(cl&&cl.pct!=null){cmvEqPct=cl.pct;}else{cmvEqPct=cmv;cmvEqFonteUsada='teorico';}}
-  else if(peFonte==='teorico'){cmvEqPct=cmv;}
-  else {const cr=cmvRealPeriodo(R);if(cr!=null){cmvEqPct=cr;}
-    else{const cl=cmvLancPeriodo(R);   // sem contagem no período: usa o CMV lançado (compras ÷ receita) antes de cair no teórico das fichas
-      if(cl&&cl.pct!=null){cmvEqPct=cl.pct;cmvEqFonteUsada='lanc';}else{cmvEqPct=cmv;cmvEqFonteUsada='teorico';}}}
-  // ===== PONTO DE EQUILÍBRIO: TODAS as despesas que o restaurante tem no período, sem duplicar =====
-  // 1) lançamentos de despesa do período (competência);
-  // 2) contas a pagar EM ABERTO com vencimento no período (ainda não viraram lançamento; as pagas já são lançamento);
-  // 3) cadastro como piso por bloco: folha (com encargos) e custos fixos, quando o registrado ficou abaixo;
-  // 4) provisões cadastradas (13º, férias) e, no MEI, o DAS fixo;
-  // 5) variáveis: CMV (fonte escolhida) + impostos + taxas de cartão + comissões de canal, cada um pelo maior entre parâmetro e registrado.
-  const lancPer=(DB.lancamentos||[]).filter(l=>l.data>=R.de&&l.data<=R.ate);
-  const peCen={cmv:0,cmo:0,fixas:0,impostos:0,taxas:0,mkt:0,manut:0};
-  lancPer.forEach(l=>{if(grupoTipo(l.grupo)!=='receita')peCen[dreCentroDe(l.grupo,l.sub)]+=(l.valor||0);});
-  const cpAbertas=contasAbertas(R.de,R.ate);
-  const cpCen={cmv:0,cmo:0,fixas:0,impostos:0,taxas:0,mkt:0,manut:0};let contasAbertasRS=0;
-  cpAbertas.forEach(x=>{const v=+x.valor||0;cpCen[dreCentroDe(x.grupo,x.sub)]+=v;contasAbertasRS+=v;});
-  const taxasCalcRS=(taxasRecebimento(lancPer).total)||0;
-  const pessoalReg=peCen.cmo+cpCen.cmo, estruturaReg=peCen.fixas+peCen.mkt+peCen.manut+cpCen.fixas+cpCen.mkt+cpCen.manut;
-  const pessoalPE=Math.max(folha,pessoalReg), estruturaPE=Math.max(fixosBase,estruturaReg);
-  const pessoalFonte=pessoalReg>=folha?'registrado':'folha cadastrada', estruturaFonte=estruturaReg>=fixosBase?'registrado':'custos fixos cadastrados';
-  const impostoFixoPE=DB.fin.mei?impostoRS:0;
-  const fixosPE=pessoalPE+estruturaPE+provisoesRS+impostoFixoPE;
-  const fixosLanc=pessoalReg+estruturaReg, fixosFonte=fixosLanc>=fixosPE?'lanc':'cadastro', peFechado=R.ate<hojeISO(), peSemFixos=!(fixosPE>0);
-  const pct=v=>faturamento>0?v/faturamento*100:0;
-  if(cmvEqFonteUsada==='lanc'&&cpCen.cmv>0)cmvEqPct+=pct(cpCen.cmv);          // compras de CMV ainda em aberto também são custo do período
-  const impostosPct=DB.fin.mei?0:(faturamento>0?Math.max(pct(impostoRS),pct(peCen.impostos+cpCen.impostos)):(DB.fin.aliquota||0));
-  const taxasPct=faturamento>0?Math.max(receitaEhBruta()?pct(taxaCartaoRS):0,pct(peCen.taxas+cpCen.taxas+taxasCalcRS)):(receitaEhBruta()?taxaMediaRec()*(1-mix):0);
-  const comissaoPct=pct(comissaoRS);
-  const varPctEq=cmvEqPct+impostosPct+taxasPct+comissaoPct;
-  const mcPctEq=100-varPctEq;
-  const custosVarEq=faturamento*(varPctEq/100);
-  const faturamentoEq=(mcPctEq>0&&fixosPE>0)?fixosPE/(mcPctEq/100):Infinity;
-  const diaEq=faturamento>0&&isFinite(faturamentoEq)?faturamentoEq/faturamento*30:Infinity;
+  const PE=equilibrioCalc(R,{faturamento,impostoRS,taxaCartaoRS,comissaoRS,fixosBase,folha,provisoesRS,cmv});
   return {receita:receitaEst,faturamento,custoTot:cmvRS,cmv,vendas,ticket,
     recIfood,recDireto,comissaoRS,impostoRS,taxaCartaoRS,custosVar,custosVarPct:faturamento?custosVar/faturamento*100:0,
     fixosBase,provisoesRS,folha,prol,fixos,fixosPct:faturamento?fixos/faturamento*100:0,
     mcRS,mcPctMed,mcTot:mcRS,lucro,margemLiq:faturamento?lucro/faturamento*100:0,
-    dinheiroMesa,dinheiroMesaPct:faturamento?dinheiroMesa/faturamento*100:0,faturamentoEq,diaEq,cmvEqPct,cmvEqFonte:peFonte,cmvEqFonteUsada,mcPctEq,fixosPE,fixosLanc,fixosFonte,peSemFixos,pessoalPE,estruturaPE,impostoFixoPE,impostosPct,taxasPct,comissaoPct,varPctEq,peCen,cpCen,contasAbertasRS,pessoalFonte,estruturaFonte,peFechado,
+    dinheiroMesa,dinheiroMesaPct:faturamento?dinheiroMesa/faturamento*100:0,...PE,
     despLancGrupos,despLancTot,cmvLancRS,pessoalLancRS,outrasLancRS,lucroReal,margemReal};
 }
 

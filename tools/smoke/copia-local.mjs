@@ -1,0 +1,80 @@
+// #377: cópia local que não cabe no navegador avisa (1x por sessão) e deixa registro 'copia-local'.
+// Sem navegador: tira do _site/index.html bkpGravar/setSaveStatus e roda em Node com localStorage falso.
+//   python3 ../preview_build.py && node copia-local.mjs
+import { readFile, mkdir } from "node:fs/promises";
+import { resolve, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const html = await readFile(resolve(AQUI, "../../_site/index.html"), "utf8");
+const falhas = [];
+const checa = (c, m) => { if (!c) falhas.push(m); };
+function trecho(ini, fim) {
+  const a = html.indexOf(ini), b = html.indexOf(fim, a);
+  if (a < 0 || b < 0) { console.error(`copia-local: não achei "${ini}"`); process.exit(1); }
+  return html.slice(a, b + fim.length);
+}
+const codigo = [
+  trecho("function localBackupKey", "function bkpLimpar").replace(/function bkpLimpar$/, ""),
+  trecho("function setSaveStatus", "\n}"),
+  trecho("function salvarFalhaEnviar", "recuperou:new Date().toISOString()}));}"),
+].join("\n");
+let limite = Infinity;
+const loja = new Map(), toasts = [], erros = [];
+const el = { style: {}, innerHTML: "", title: "" };
+const ctx = {
+  console, JSON, Math, Date, ORG: { id: "o1" }, CLOUD: true, CLOUD_TS: "t1", CLOUD_BASE: { b: "x".repeat(50) },
+  DB: { x: "y".repeat(3000) }, SAVE_STATE: "pending",
+  document: { getElementById: () => el },
+  toast: (m) => toasts.push(m),
+  errRegistrar: (msg, origem, pilha) => erros.push({ msg, origem, pilha }),
+  localStorage: {
+    getItem: (k) => (loja.has(k) ? loja.get(k) : null),
+    setItem(k, v) { v = String(v); let t = v.length; for (const [kk, vv] of loja) if (kk !== k) t += vv.length; if (t > limite) throw new Error("QuotaExceeded"); loja.set(k, v); },
+    removeItem: (k) => loja.delete(k),
+  },
+};
+vm.createContext(ctx);
+vm.runInContext(codigo + "\nthis.__x={bkpGravar,setSaveStatus,salvarFalhaEnviar};", ctx);
+const { bkpGravar, setSaveStatus, salvarFalhaEnviar } = ctx.__x;
+const tamCopia = () => JSON.stringify({ v: 2, dados: ctx.DB, ts: 0, baseTs: "t1" }).length + 20;
+
+// 1) cabe tudo
+bkpGravar();
+checa(loja.has("flow_bkp_o1") && loja.has("flow_bkp_base_o1"), "com espaço grava cópia e base");
+checa(toasts.length === 0, "com espaço não avisa");
+// 2) cabe só sem a base
+loja.clear(); ctx.CLOUD_TS = "t2"; limite = tamCopia() + 30;
+bkpGravar();
+checa(loja.has("flow_bkp_o1") && !loja.has("flow_bkp_base_o1"), "cabe só sem a base: cópia fica, base cede");
+checa(toasts.length === 0, "cabendo sem a base não avisa");
+// 3) não cabe nem assim
+loja.clear(); loja.set("flow_bkp_base_o1", "z".repeat(10)); limite = 100;
+bkpGravar(); bkpGravar(); bkpGravar();
+checa(toasts.length === 1 && /sem espaço/.test(toasts[0]), "aviso uma vez por sessão, não a cada gravação");
+setSaveStatus("pending");
+checa(/sem espaço/.test(el.innerHTML) && /Mantenha a internet/.test(el.title), "indicador mostra o aviso");
+// celular (390 px): o topo não cabe a frase inteira → texto curto, e o toque mostra o aviso de novo (no toque não há title)
+ctx.innerWidth = 390; setSaveStatus("pending");
+checa(/Sem espaço/.test(el.innerHTML) && !/cópia local/.test(el.innerHTML), "no celular o indicador usa o texto curto");
+const antesToque = toasts.length; if (typeof el.onclick === "function") el.onclick();
+checa(toasts.length === antesToque + 1 && /Mantenha a internet/.test(toasts.at(-1)), "tocar no indicador mostra o aviso");
+delete ctx.innerWidth; setSaveStatus("pending");
+salvarFalhaEnviar();
+checa(erros.length === 1 && erros[0].origem === "copia-local", "registro com origem copia-local");
+const p = JSON.parse(erros[0]?.pilha || "{}");
+checa(p.kb >= 3 && p.baseDescartada === true, "registro leva kb e se a base foi descartada");
+checa(!/yyyy|"x"/.test(JSON.stringify(erros)), "registro sem dado do restaurante");
+// 4) volta a caber: aviso some
+limite = Infinity; bkpGravar();
+checa(!/sem espaço/.test(el.innerHTML), "aviso some quando a cópia volta a caber");
+
+try {
+  const PRINTS = resolve(AQUI, "../../prints"); await mkdir(PRINTS, { recursive: true });
+  const { chromium } = await import("playwright");
+  const b = await chromium.launch(), pag = await b.newPage({ viewport: { width: 390, height: 120 } });
+  await pag.setContent(`<body style="font:13px Inter,sans-serif;padding:16px"><div style="color:var(--amber,#b7791f);display:inline-flex;gap:4px">⚠ Salvando… sem espaço para a cópia local</div><p>${ctx.BKP_MSG_SEM_ESPACO || "Este aparelho está sem espaço para a cópia de segurança local. Mantenha a internet ligada até aparecer Salvo."}</p></body>`);
+  await pag.screenshot({ path: join(PRINTS, "copia-local-390.png") }); await b.close();
+} catch (e) { console.log("print ignorado:", e.message); }
+if (falhas.length) { console.error("copia-local FALHOU:\n- " + falhas.join("\n- ")); process.exit(1); }
+console.log("copia-local OK");

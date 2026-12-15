@@ -9,8 +9,8 @@ Você é o agente noturno do Flow. Está rodando sozinho no GitHub Actions, de m
 
 ## Como trabalhar
 
-- **O código mora em `src/`** (#202/#203), em arquivos de até ~1.000 linhas por módulo (`src/js/<módulo>/`, `src/css/`). O `index.html` da raiz é gerado e fica fora do git: **nunca edite ele**, a mudança não entraria no commit. Ache a função pelo `MAPA.md` (`grep -n "<nome>" MAPA.md` diz o arquivo de `src/` e a linha) e edite nesse arquivo.
-- Depois de mexer no `src/`, rode `python3 tools/montar.py` (monta o `index.html` local e grava o `MAPA.md`) e commite o `src/` e o `MAPA.md` juntos (`git add src MAPA.md`). Sem o `MAPA.md` em dia, o check "Ida e volta do src/" fica vermelho.
+- **O código mora em `src/`** (#202/#203), em arquivos de até ~1.000 linhas por módulo (`src/js/<módulo>/`, `src/css/`). O `index.html` da raiz é gerado e fica fora do git: **nunca edite ele**, a mudança não entraria no commit. Antes de procurar, rode `python3 tools/montar.py`: ele gera o `index.html` e o `MAPA.md` locais (os dois fora do git). Ache a função pelo `MAPA.md` (`grep -n "<nome>" MAPA.md` diz o arquivo de `src/` e a linha) e edite nesse arquivo.
+- Depois de mexer no `src/`, rode `python3 tools/montar.py` de novo (confere que o `src/` monta) e commite só o `src/` (e os testes e smokes que você criou). **Não commite o `index.html` nem o `MAPA.md`**: os dois são gerados e ficam fora do git.
 - Crie a branch: `git switch -c adv/noite-<tema>`, com `<tema>` de 3 a 14 letras minúsculas, números ou hífens (o link do preview corta o nome em 28 caracteres).
 - Faça a mudança mínima que resolve a issue inteira. Siga as convenções do `CLAUDE.md` (escape com `esc()`, `id` como chave, celular primeiro, nada de regra fixa por cliente).
 - **Mudança de tela:** acrescente em `tools/preview_mock.js` os dados fictícios que deixam a tela nova visível no preview.

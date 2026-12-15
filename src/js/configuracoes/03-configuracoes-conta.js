@@ -37,18 +37,20 @@ function viewConta(){
   const tabs=[['conta','Conta'],['negocio','Dados do negócio'],['seg','Segurança'],['plano','Plano e cobrança'],['priv','Privacidade'],['aparencia','Aparência'],['menu','Menu lateral']];
   let body='';
   if(contaTab==='conta')body=`<div class="card card-pad" style="max-width:740px">
-    <div class="section-head"><div><div class="ttl">Conta</div><div class="desc">Suas informações, usadas em comunicações e identificação</div></div></div>
+    <div class="section-head"><div><div class="ttl">Conta</div><div class="desc" data-conta-desc>Responsável pela conta do restaurante. Estes dados são do restaurante, não de quem está logado: todos que administram a conta veem e editam os mesmos dados.</div></div></div>
     <div class="field"><label>Nome do restaurante</label><input class="input" value="${esc(c.restaurante)}" placeholder="Ex.: Restaurante Lidera" oninput="DB.conta.restaurante=this.value;finTouch();renderFoot()"></div>
     ${logoCampoHTML(c.restaurante||(typeof ORG!=='undefined'&&ORG&&ORG.nome)||'',orgLogo({dados:DB}),'contaLogoArquivo(this)','contaLogoRemover()','conta_logo_st')}
+    <div data-conta-resp style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)"><div style="font-weight:600;font-size:14px;margin-bottom:10px">Responsável pela conta</div>
     <div class="grid-2">
-      <div class="field"><label>Nome completo</label><input class="input" value="${esc(c.nome)}" placeholder="Seu nome" oninput="DB.conta.nome=this.value;finTouch()"></div>
-      <div class="field"><label>E-mail</label><input class="input" value="${esc(c.email)}" placeholder="voce@email.com" oninput="DB.conta.email=this.value;finTouch()"></div>
+      <div class="field"><label>Nome completo</label><input class="input" value="${esc(c.nome)}" placeholder="Nome do responsável" oninput="DB.conta.nome=this.value;finTouch()"></div>
+      <div class="field"><label>E-mail</label><input class="input" value="${esc(c.email)}" placeholder="responsavel@email.com" oninput="DB.conta.email=this.value;finTouch()"></div>
     </div>
     <div class="grid-2">
       <div class="field"><label>Telefone</label><input class="input" value="${esc(c.telefone)}" placeholder="(11) 99999-9999" oninput="DB.conta.telefone=this.value;finTouch()"></div>
       <div class="field"><label>CPF</label><input class="input" value="${esc(c.cpf)}" placeholder="000.000.000-00" oninput="DB.conta.cpf=this.value;finTouch()"></div>
     </div>
     <div class="field" style="max-width:240px"><label>Data de nascimento</label><input class="input" type="date" value="${esc(c.nascimento)}" oninput="DB.conta.nascimento=this.value;finTouch()"></div>
+    </div>
   </div>`+(souLidera()?recursosCardHtml():'');
   else if(contaTab==='seg'){
     if(sb){body=`<div class="card card-pad" style="max-width:740px"><div class="ttl">Segurança</div><div class="desc" style="margin-bottom:16px">Troque sua senha de acesso</div>

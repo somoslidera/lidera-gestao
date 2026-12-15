@@ -94,6 +94,8 @@ function salvarFalhaReg(etapa,err,ms,att,status){try{
   if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;}else f={msg,n:1,primeira:det,ultima:det};
   localStorage.setItem(salvarFalhaChave(),JSON.stringify(f));}catch(_){}}
 function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
+  try{const cf=_bkpFalha;_bkpFalha=null;
+    if(cf)errRegistrar('Cópia local não coube no navegador','copia-local',JSON.stringify({kb:cf.kb,baseDescartada:cf.baseDescartada,quando:cf.quando}));}catch(_){}
   let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));localStorage.removeItem(salvarFalhaChave());}catch(_){}
   if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'

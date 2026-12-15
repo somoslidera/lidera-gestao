@@ -189,6 +189,8 @@ function editNota(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!l)retu
   lmEdit={nf:l.nfe||'',forn:l.fornecedor||'',ids:itens.map(x=>x.id)};lmObs=l.obs||'';lmPagtoModo='agora';
   {const g=itens.find(ehNotaGratis);lmTipoNota=g?g.tipoNota:'compra';lmTrocaSaida=!itens.some(x=>x.tipoNota==='troca'&&x.trocaSaida===false);lmTipoDet=null;}
   lancarModal(true);}
+/* Depois de gravar ou apagar um lançamento, redesenha a tela em que a pessoa está (#251): só o Financeiro desenha o Financeiro. */
+function finRedesenhar(){if(current==='financeiro')viewFinanceiro();else telaRedesenhar();}
 function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   const vivos=new Set();let n=0,prodAtu=0,novos=0,lastYM=null,estN=0;const semConv=[];
   {const validas=lancDraft.filter(lmLinhaOk);const numNota=(validas.find(r=>(r.nf||'').trim())||{}).nf||lmEdit.nf||'';
@@ -217,7 +219,7 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   remov.forEach(id=>estReverter('lanc',id,true));
   if(remov.length)DB.lancamentos=DB.lancamentos.filter(l=>!remov.includes(l.id)&&!remov.includes(l.fromTaxa));
   if(lastYM&&lastYM!==curYM())lancYM=lastYM;
-  lmEdit=null;save();closeModal();viewFinanceiro();
+  lmEdit=null;save();closeModal();finRedesenhar();
   if(lmGratis())lmTipoNota='compra';
   toast('Nota atualizada · '+n+' item(ns)'+(novos?' · '+novos+' novo(s)':'')+(remov.length?' · '+remov.length+' excluído(s)':'')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+lmSemConvMsg(semConv));}
 /* itens de CMV sem produto vinculado: pode ser decisão gerencial, então avisa no modal do Flow e deixa lançar */
@@ -305,13 +307,13 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   if(pendNomes.length){try{notificar({perm:'fin_pagto'},'Nota aguardando definição de pagamento',pendNomes.join(' · ')+' · '+fmtBRL(pendTot));}catch(e){}setTimeout(()=>{try{pagtoNavBadge();renderBell();}catch(e){}},50);}
   if(lastYM&&lastYM!==curYM())lancYM=lastYM;
   if(lmNfe){const c=lmNfe;lmNfe=null;nfeFn({acao:'lancada',orgId:nfeOrg(),chave:c.chave,ids:idsNfe}).then(()=>{nfeInboxCarregar();}).catch(()=>{});}
-  rascLimpar('nota');usoReg('salvar_lancamento','financeiro/lancamentos');save();closeModal();viewFinanceiro();
+  rascLimpar('nota');usoReg('salvar_lancamento','financeiro/lancamentos');save();closeModal();finRedesenhar();
   if(lmGratis()){const tp=lmTipoNota;lmTipoNota='compra';toast((tp==='bonif'?'Bonificação':'Troca')+' registrada · '+n+' item(ns)'+(estN?' · '+estN+' com entrada no estoque':'')+' · fora do DRE e do caixa'+lmSemConvMsg(semConv),6000);return;}
   toast((n===1?'Lançamento registrado':n+' lançamentos registrados')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+(nfGeradas.length?' · sem NF: nº interno '+nfGeradas.join(', ')+' gerado para agrupar a nota':'')+lmSemConvMsg(semConv));}
 function lmSemConvMsg(arr){return arr.length?' · custo NÃO atualizado em '+arr.join(', ')+': a nota veio em outra unidade. Defina o padrão de compra no produto.':'';}
 function delLancamento(id){const l0=(DB.lancamentos||[]).find(x=>x.id===id);if(!l0)return;
   uxConfirma({titulo:'Excluir este lançamento?',texto:bdHtml(l0.descricao||l0.sub||l0.grupo||'Lançamento')+' · '+fmtBRL(+l0.valor||0)+' · '+fmtDataBR(l0.data)+'<br>Ele sai do DRE e do Fluxo de Caixa'+(l0.insumoId?', e a entrada no estoque é desfeita':'')+'. Não dá para desfazer.',sim:'Excluir lançamento',perigo:true},
-    ()=>{estReverter('lanc',id,true);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();viewFinanceiro();toast('Lançamento excluído');});}
+    ()=>{estReverter('lanc',id,true);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();finRedesenhar();toast('Lançamento excluído');});}
 function formaSelect(val,onchange,lado){return `<select class="input" title="Forma de ${lado==='receber'?'recebimento':'pagamento'}" onchange="${onchange}">${formaOptsHTML(lado,val||'')}</select>`;}
 function formasEditRows(){const fs=DB.formasPagamento||[];
   if(!fs.length)return '<div style="color:var(--soft);font-size:12.5px;padding:6px 0">Nenhuma forma cadastrada. Adicione abaixo.</div>';
@@ -392,7 +394,7 @@ function saveLancamento(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!
   l.data=$('#el_data').value||l.data;l.grupo=$('#el_grupo').value;l.sub=subDoGrupo(l.grupo,$('#el_sub').value);l.descricao=($('#el_desc').value||'').trim();l.nfe=($('#el_nfe')?($('#el_nfe').value||'').trim():(l.nfe||''));l.fornecedor=($('#el_fornecedor')?($('#el_fornecedor').value||'').trim():(l.fornecedor||''));l.valor=valor;l.forma=$('#el_forma').value||'';{const ob=(($('#el_obs')||{}).value||'').trim();if(ob)l.obs=ob;else delete l.obs;}
   if(irmaos.length&&nfKey(l.nfe)&&nfKey(l.nfe)!==nfKey(nfAntes)&&confirm('Esta nota tem mais '+irmaos.length+(irmaos.length===1?' item':' itens')+' com o número '+nfAntes+'.\n\nAplicar o novo número ('+l.nfe+') a todos, para continuarem agrupados?'))irmaos.forEach(x=>{x.nfe=l.nfe;});
   if(grupoTipo(l.grupo)==='receita'&&!(l.liquidacoes||[]).some(x=>x&&x.pago)){const _m=meioDoLanc(l);if(_m)l.meioId=_m.id;else delete l.meioId;delete l.liquidacoes;aplicarLiquidacoes(l,{});}
-  syncTaxaLanc(l);save();closeModal();viewFinanceiro();toast('Lançamento atualizado');}
+  syncTaxaLanc(l);save();closeModal();finRedesenhar();toast('Lançamento atualizado');}
 function lancFiltrados(ym){
   const fl=lancFiltro, ativo=fl.data||fl.grupo||fl.sub||fl.desc||fl.nf||fl.fornecedor||fl.forma;
   const base=finRangeAtivo()?(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte):lancMes(ym);
@@ -441,7 +443,7 @@ function lancRefreshTabela(){
   const inf=$('#lancInfo'); if(inf)inf.innerHTML=lancInfoHTML(ls,ativo);
   const ft=$('#lancFoot'); if(ft)ft.innerHTML=lancFootHTML(ls,ativo,filtTot);
 }
-function lancTotaisPeriodo(){const ls=(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte);let recTot=0,despTot=0;ls.forEach(l=>{if(grupoTipo(l.grupo)==='receita')recTot+=(+l.valor||0);else despTot+=(+l.valor||0);});return {recTot,despTot,resultado:recTot-despTot};}
+function lancTotaisPeriodo(){return dreLancIntervalo(finDe,finAte);} /* #374: mesma regra do DRE (contas em aberto + taxa calculada) */
 /* Lançamentos em duas sub-abas (12/11/2026): "Novo Lançamento" (lançar, importar e as notas que chegam da Sefaz) e
    "Lançamentos Realizados" (período, totais, filtros e a lista). Quem não pode lançar (sem fin_nota) vê só a lista. */
 function lancAbaAtual(){return (podeFinNota()&&lancAba!=='feitos')?'novo':'feitos';}
@@ -668,9 +670,9 @@ function finFluxo(){
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
   const ah1=ahOn()&&visao!=='dia';   // na lista por dia não há período para comparar
   const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'}[visao];
-  const modo=fluxoModo();
-  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}${(modo==='planilha'||visao!=='dia')?`<span class="fx-rot fxp-rot no-print">Análise</span>${ahBtnHTML()}`:''}</div>
-    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()&&(modo==='planilha'||visao!=='dia')?' · com A.H. % contra o período anterior':''}</div>`;
+  const modo=fluxoModo(),graf=grafVista('fluxo')==='grafico';   // sub-aba Gráfico (#318): troca só a tabela pelo gráfico
+  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob||graf?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}${!graf&&(modo==='planilha'||visao!=='dia')?`<span class="fx-rot fxp-rot no-print">Análise</span>${ahBtnHTML()}`:''}</div>
+    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${graf?' · em gráfico':modo==='planilha'?' · em planilha (períodos nas colunas)':''}${!graf&&ahOn()&&(modo==='planilha'||visao!=='dia')?' · com A.H. % contra o período anterior':''}</div>`;
   const vencidas=movs.filter(x=>!x.pago&&!x.semData&&x.data<hoje);
   const semData=movs.filter(x=>x.semData&&!x.pago);
   const futuros=movs.filter(x=>!x.pago);
@@ -678,7 +680,7 @@ function finFluxo(){
   const aPagar=futuros.filter(x=>grupoTipo(x.lanc.grupo)!=='receita').reduce((s,x)=>s+x.valor,0);
   const saldoFim=+(saldoHoje+aReceber-aPagar).toFixed(2);
   const furou=menor.v<0;
-  return `<div class="card card-pad" style="max-width:${modo==='planilha'?'none':'1100px'}">
+  return grafSubabasHTML('fluxo')+`<div class="card card-pad" style="max-width:${modo==='planilha'||graf?'none':'1100px'}">
     <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${rng?'':`<select class="input" style="max-width:180px" onchange="fluxoSetJanela(this.value)">${[[30,'Próximos 30 dias'],[60,'Próximos 60 dias'],[90,'Próximos 90 dias']].map(([v,l])=>`<option value="${v}" ${fluxoJanela===v?'selected':''}>${l}</option>`).join('')}</select>`}${finPeriodoHTML('fluxo')}</div></div>
     ${!abertura?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>Sem <b>saldo inicial</b> o acumulado não representa o seu caixa real. Informe o saldo das contas em <b>Financeiro › Contas Bancárias</b>.</div></div>`:''}
@@ -693,7 +695,7 @@ function finFluxo(){
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
     ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Informe o vencimento de cada parcela na nota e salve.${(()=>{const ls=[...new Map(semData.map(x=>[x.lanc.id,x.lanc])).values()];return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ls.slice(0,3).map(l=>semDataBtn(l,ls.length>1?(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+' · '+liqNome(l):'')).join('')}</div>${ls.length>3?`<div style="margin-top:6px">E mais ${ls.length-3}: use o selo "sem data" de cada linha.</div>`:''}`;})()}</div></div>`:''}
     ${barra}
-    ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
+    ${graf?fluxoGraficoHTML(movs,visao):modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
       ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${AGR_ROT[visao]||'Período'}</th><th class="num">Entradas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saídas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo do período</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo acumulado</th></tr></thead>
     <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)

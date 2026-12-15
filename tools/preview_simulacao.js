@@ -112,6 +112,12 @@
     save();refazer();toast('Produtos em pacote e caixa prontos (veja Estoque › Posição)');
   }
 
+  /* dias fracos (Financeiro › Ponto de equilíbrio): a demo vende acima do equilíbrio todo dia; uma provisão fictícia de R$ 40 mil/mês
+     sobe o custo fixo e deixa os dias fracos (seg, ter, qua) abaixo do equilíbrio do dia. Id fixo para não duplicar; Zerar desfaz. */
+  function cenarioDiasFracos(){DB.fin.provisoes=DB.fin.provisoes||[];
+    if(!DB.fin.provisoes.some(function(p){return p.id==='sim-pe-fraco';}))DB.fin.provisoes.push({id:'sim-pe-fraco',nome:'Reserva de expansão (simulação)',valor:40000});
+    save();finTab='equilibrio';go('financeiro');refazer();toast('Custo fixo maior: os dias fracos ficam abaixo do equilíbrio (Financeiro › Ponto de equilíbrio)');
+  }
   /* preparado com porção e 8 ingredientes (Estoque › Quanto comprar): fictício, id fixo para não duplicar */
   function cenarioReceita8(){
     var itens=[['sim-r8-tomate','Tomate italiano','Hortifruti','kg',3000,2],['sim-r8-cebola','Cebola','Hortifruti','kg',800,0],['sim-r8-alho','Alho','Hortifruti','kg',100,0.5],
@@ -335,6 +341,7 @@
       '<button type="button" class="fs-btn" id="fsimSetoresCen">Restaurante com setores<div class="fs-d" style="margin:2px 0 0">Cozinha, Pizzaria e Churrascaria, com produtos e preparados vinculados e saldo em cada um</div></button>'+
       '<button type="button" class="fs-btn" id="fsimPacotes">Produtos em pacote e caixa<div class="fs-d" style="margin:2px 0 0">Arroz em PCT, óleo em CX, refrigerante em FD e notas em CX para conferir</div></button>'+
       '<button type="button" class="fs-btn" id="fsimReceita8">Preparado com 8 ingredientes<div class="fs-d" style="margin:2px 0 0">Molho da casa com porção de 250 g, ovo em bandeja e azeite em garrafa, para o Quanto comprar</div></button>'+
+      '<button type="button" class="fs-btn" id="fsimDiasFracos">Dias fracos no ponto de equilíbrio<div class="fs-d" style="margin:2px 0 0">Soma R$ 40 mil/mês de custo fixo fictício: segunda a quarta fecham abaixo do equilíbrio do dia</div></button>'+
       '<button type="button" class="fs-btn" id="fsimLidera">Painel Lidera (clientes fictícios)<div class="fs-d" style="margin:2px 0 0">Lista de clientes com logo ou iniciais, cabeçalho e Cadastro do cliente; enviar, trocar e remover logo. Recarregue a página para voltar ao app</div></button>'+
       '<div class="fs-t">Telas de senha</div>'+
       '<button type="button" class="fs-btn" id="fsimLogin">Tela de login<div class="fs-d" style="margin:2px 0 0">Entrar e Criar conta, com o olho para mostrar a senha. Sem banco, Entrar não entra de verdade. Recarregue a página para voltar ao app</div></button>'+
@@ -362,6 +369,7 @@
     q('fsimSetoresCen').onclick=cenarioSetores;
     q('fsimPacotes').onclick=cenarioPacotes;
     q('fsimReceita8').onclick=cenarioReceita8;
+    q('fsimDiasFracos').onclick=cenarioDiasFracos;
     q('fsimLidera').onclick=painelLidera;
     q('fsimUso').onclick=function(){painelLidera('uso');};
     q('fsimLogin').onclick=function(){fechar();telaLogin();};
@@ -377,7 +385,7 @@
   }
 
   /* API para o teste automatizado (tools/smoke/simulacao.mjs) e para quem preferir o console */
-  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,boasVindas:boasVindasSim,boasVindasLogin:boasVindasLogin,estado:lerEstado,abrir:abrir};
+  window.flowSim={aplicar:function(st){return aplicar(st);},dono:voltarDono,setores:cenarioSetores,pacotes:cenarioPacotes,receita8:cenarioReceita8,diasFracos:cenarioDiasFracos,painel:painelLidera,login:telaLogin,novaSenha:telaNovaSenhaSim,boasVindas:boasVindasSim,boasVindasLogin:boasVindasLogin,estado:lerEstado,abrir:abrir};
 
   // recarregou com uma simulação ligada: entra de novo como o membro de teste
   var st0=lerEstado();
