@@ -61,8 +61,8 @@ let ref = process.env.FLOW_TEMA_BASE;
 if (!ref) { try { ref = git("merge-base", "HEAD", "origin/main"); } catch { ref = "origin/main"; } }
 const TMP = await mkdtemp(join(tmpdir(), "flow-tema-"));
 // leva todo tools/preview_* que existir na referência (o preview_mock.js do #56 passou a ser exigido pelo build) e o que o build
-// importa: desde o #201 o preview_build.py atualiza o MAPA.md (tools/mapa.py, que usa o cortar.py e o montar.py)
-const prev = git("ls-tree", "-r", "--name-only", ref, "tools/").split("\n").filter((p) => /^tools\/(preview_[^/]+|mapa\.py|cortar\.py|montar\.py)$/.test(p));
+// importa: desde o #201 o preview_build.py atualiza o MAPA.md (tools/mapa.py, que usa o cortar.py e o montar.py), e desde o #388 o montar.py importa o arquitetura.py
+const prev = git("ls-tree", "-r", "--name-only", ref, "tools/").split("\n").filter((p) => /^tools\/(preview_[^/]+|mapa\.py|cortar\.py|montar\.py|arquitetura\.py)$/.test(p));
 // desde o #203 a referência pode não ter o index.html commitado: aí leva o src/ e o build monta a partir dele
 const temIndex = git("ls-tree", "--name-only", ref, "index.html") === "index.html";
 const temSrc = git("ls-tree", "--name-only", ref, "src") === "src";
