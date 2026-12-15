@@ -443,7 +443,7 @@ function lancRefreshTabela(){
   const inf=$('#lancInfo'); if(inf)inf.innerHTML=lancInfoHTML(ls,ativo);
   const ft=$('#lancFoot'); if(ft)ft.innerHTML=lancFootHTML(ls,ativo,filtTot);
 }
-function lancTotaisPeriodo(){const ls=(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte);let recTot=0,despTot=0;ls.forEach(l=>{if(grupoTipo(l.grupo)==='receita')recTot+=(+l.valor||0);else despTot+=(+l.valor||0);});return {recTot,despTot,resultado:recTot-despTot};}
+function lancTotaisPeriodo(){return dreLancIntervalo(finDe,finAte);} /* #374: mesma regra do DRE (contas em aberto + taxa calculada) */
 /* Lançamentos em duas sub-abas (12/11/2026): "Novo Lançamento" (lançar, importar e as notas que chegam da Sefaz) e
    "Lançamentos Realizados" (período, totais, filtros e a lista). Quem não pode lançar (sem fin_nota) vê só a lista. */
 function lancAbaAtual(){return (podeFinNota()&&lancAba!=='feitos')?'novo':'feitos';}
