@@ -275,6 +275,11 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
 .dica-bal.folha{left:12px!important;right:12px;bottom:12px;top:auto!important;width:auto!important;max-width:none;max-height:60vh;overflow:auto;padding:14px 16px;border-radius:16px;font-size:14px;white-space:pre-line}
 .dica-bal.folha .dica-fx{display:block;width:100%;margin-top:12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
 @media print{.dica-bt,.dica-bal{display:none!important}}
+/* Dica de gráfico (#376): barra ou marco com dicaAlvo(); o contorno de foco aparece só pelo teclado */
+[data-dica-alvo]{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+rect[data-dica-alvo]:focus-visible,rect[data-dica-alvo][aria-expanded=true]{stroke:var(--ink);stroke-width:1.5}
+div[data-dica-alvo]:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.dsh-bullet[data-dica-alvo]::after,.dsh-marcos-bar[data-dica-alvo]::after{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}
 .est-sug{position:fixed;z-index:700;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-lg);overflow-y:auto;padding:4px 0;-webkit-overflow-scrolling:touch}
 .est-sug-i{padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .est-sug-i:hover,.est-sug-i.on{background:var(--bg)}

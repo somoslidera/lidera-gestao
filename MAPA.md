@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2744 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2789 símbolos.
 
 ## nucleo
 
@@ -27,12 +27,13 @@ src/js/nucleo/03-ajustes-de-interface-19-11-2026.js: abasFixasAjusta:102 abasPre
 src/js/nucleo/04-helpers.js:1 ===== HELPERS
 src/js/nucleo/04-helpers.js:5 ===== SAAS: AUTH + NUVEM + ADMIN
 src/js/nucleo/04-helpers.js:23 ===== Notificações internas. Ficam no JSON do restaurante; cada sessão puxa a nuvem a cada 45 s.
-src/js/nucleo/04-helpers.js:288 ===== Gravação de chaves no JSON de outro restaurante
+src/js/nucleo/04-helpers.js:294 ===== Gravação de chaves no JSON de outro restaurante
 src/js/nucleo/04-helpers.js: filtrarLinhas:2 emptyState:3 SUPA_URL:6 pode:10 podeArea:12 meusSetores:13 setorPermitido:14 podeIdeal:16 souDoPrincipal:17 podeVerValores:19 armazensPermitidos:20 quemSou:21 meuEmail:22 notifs:25 notificar:26 notifParaMim:28 notifMinhas:31 notifLida:32 renderBell:33
 src/js/nucleo/04-helpers.js: NOTIF_ICO_ABA:37 NOTIF_ICO_SINO:41 notifArea:42 NOTIF_AREAS:43 notifIco:44 notifSwitchHTML:47 notifItemHTML:49 bellListaHTML:51 NTF_MOV:57 ntfSaiDaLista:59 ntfSome:60 ntfSwipeInit:64 notifQuando:73 folhaLogoHTML:77 pgWrap:78 prLimpo:79 prEnxuga:81 prVazios:89
-src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaHTML:170 dicaBal:171 dicaHover:172 dicaSai:173 dicaClick:174 dicaAbrir:175 dicaFechar:182 dicaFora:185 dicaTecla:186 dicaRola:187 ddFechar:188 topFit:194 topFitAgenda:218 topFitIniciar:219
-src/js/nucleo/04-helpers.js: bellToggle:223 bellFora:224 bellLerTodas:226 bellRedesenha:233 bellVerTodas:234 notifDiaRot:237 notifListaFiltrada:238 notifListaInner:241 notifListaPag:244 viewNotificacoes:245 bellMarcar:255 bellDesmarcarTodas:259 bellAbrir:260 iniciarPoll:268 cloudPoll:270
-src/js/nucleo/04-helpers.js: cloudPollUma:271 emptyDB:285 dbDaOrg:287 ORG_GRAVAR_TENTATIVAS:298 orgDadosAplicar:299 orgDadosCache:307 localBackupKey:310 localBackupBaseKey:311 bkpGravar:317 bkpLimpar:325 bkpLer:326 setSaveStatus:332 pushCloud:346
+src/js/nucleo/04-helpers.js: estPosImprimir:91 imprimirTela:122 ddMais:165 ddToggle:166 ddFora:167 dicaAlvo:172 dicaFoco:173 dicaDesfoca:174 dicaTeclaAlvo:175 dicaHTML:176 dicaBal:177 dicaHover:178 dicaSai:179 dicaClick:180 dicaAbrir:181 dicaFechar:188 dicaFora:191 dicaTecla:192 dicaRola:193
+src/js/nucleo/04-helpers.js: ddFechar:194 topFit:200 topFitAgenda:224 topFitIniciar:225 bellToggle:229 bellFora:230 bellLerTodas:232 bellRedesenha:239 bellVerTodas:240 notifDiaRot:243 notifListaFiltrada:244 notifListaInner:247 notifListaPag:250 viewNotificacoes:251 bellMarcar:261
+src/js/nucleo/04-helpers.js: bellDesmarcarTodas:265 bellAbrir:266 iniciarPoll:274 cloudPoll:276 cloudPollUma:277 emptyDB:291 dbDaOrg:293 ORG_GRAVAR_TENTATIVAS:304 orgDadosAplicar:305 orgDadosCache:313 localBackupKey:316 localBackupBaseKey:317 bkpGravar:323 bkpLimpar:331 bkpLer:332 setSaveStatus:338
+src/js/nucleo/04-helpers.js: pushCloud:352
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:1 ===== Mesclagem 3-way
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:81 ===== Falha ao salvar na nuvem: registro
 src/js/nucleo/05-mesclagem-3-way-multiusuario-combina.js:274 ===== Alterações que não chegaram à nuvem
@@ -58,18 +59,20 @@ src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: canalPor
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: INSS_FAIXAS_2026:147 inssFaixas:148 inssProgressivo:149 folhaCampos:152 funcExtras:153 custoFuncionario:157 PROV_13:176 folhaTotal:177 custoSocio:178 proLaboreTotal:179 custosEstruturais:180 CUSTOS_FIXOS_ARQUIVADO:194
 src/js/cardapio-producao/01-revenda-09-11-2026-produto-vendido-como.js: custosFixosAtivos:195 custosFixosTotais:196
 src/js/cardapio-producao/02-fichas-tecnicas.js:1 ===== FICHAS TÉCNICAS
-src/js/cardapio-producao/02-fichas-tecnicas.js:101 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
-src/js/cardapio-producao/02-fichas-tecnicas.js:108 ===== Ícone ilustrativo do prato
-src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:46 subprodLotePreps:48 subprodLoteVisivel:49 subprodLoteVisiveis:50 subprodLoteFora:52 subprodLoteAbrir:54 subprodLoteModal:55 subprodLoteToggle:66 subprodLoteFiltrar:68 subprodLoteMarcar:70 subprodLoteMudancas:72
-src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:73 subprodLoteAplicar:75 fichasArmLoteModal:88 fichasArmLoteVisiveis:98 fichasArmLoteMarcar:99 fichasArmLoteAplicar:100 FC_HUES:104 fcHue:105 fcFotoOk:107
+src/js/cardapio-producao/02-fichas-tecnicas.js:102 ===== Setor da ficha escolhido à mão
+src/js/cardapio-producao/02-fichas-tecnicas.js:144 ===== Grade de fichas: cartão compacto com foto, nome e categoria, uma linha de
+src/js/cardapio-producao/02-fichas-tecnicas.js:151 ===== Ícone ilustrativo do prato
+src/js/cardapio-producao/02-fichas-tecnicas.js: hoje:4 viewFichas:6 souAdminConta:47 subprodLotePreps:49 subprodLoteVisivel:50 subprodLoteVisiveis:51 subprodLoteFora:53 subprodLoteAbrir:55 subprodLoteModal:56 subprodLoteToggle:67 subprodLoteFiltrar:69 subprodLoteMarcar:71 subprodLoteMudancas:73
+src/js/cardapio-producao/02-fichas-tecnicas.js: subprodLoteResumo:74 subprodLoteAplicar:76 fichasArmLoteModal:89 fichasArmLoteVisiveis:99 fichasArmLoteMarcar:100 fichasArmLoteAplicar:101 fichaSetorPode:105 prepSetorPode:107 fichaSetoresValidos:108 fichaSetorNomes:109 fichaSetorResumo:111
+src/js/cardapio-producao/02-fichas-tecnicas.js: fichaSetorCampoHTML:114 fichaSetorLer:118 fichasSetorItens:121 fichasSetorVisiveis:124 fichasSetorAbrir:125 fichasSetorModal:126 fichasSetorToggle:138 fichasSetorMarcar:139 fichasSetorAplicar:140 FC_HUES:147 fcHue:148 fcFotoOk:150
 src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js:66 ===== PORÇÃO do preparado: quanto é uma porção e como se chama
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js:195 ===== FICHA MODULAR
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js:197 ===== FICHA MODULAR
 src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: PRATO_FOTO_CATS:1 pratoFotoCasa:22 pratoFotoCat:29 pratoIcoSVG:30 fcFotoHTML:32 fcNumHTML:40 fcActsHTML:41 fichaImprimirCard:43 fichaNovaCard:44 fichaCard:46 prepUnG:69 prepUnPeso:70 prepUnEqTxt:71 prepUnPesoTxt:72 prepPorcao:73
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: prepPlural:74 prepPorcoesDe:75 prepPorcaoTxt:76 prepCustoPorcao:77 preparadoCard:78 duplicarFicha:95 filtrarCards:96 novoPreparado:97 prepTab:98 updPrepPreview:99 fxResumo:106 editPreparado:108 renderRendForn:177 savePreparado:180
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: duplicarPreparado:193 opcaoCusto:198 custoLink:199 custoModular:200 linkOpts:204 modOptRow:205 modularModalHTML:214 editModular:242 modRerender:247 modUpdCusto:248 modAddModulo:249 modDelModulo:250 modAddOpcao:251 modDelOpcao:252
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: modSetPadrao:253 modToggleLink:254 saveModular:258 modularFichaCard:262 duplicarModular:275 delModular:276 simularPreco:278 simRecalc:298 fichaAOA:314 baixarModeloFichas:322 exportFichas:327 importarFichas:332 aplicarImportFichas:336
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: editFicha:355 fichaTab:440 renderFichaFoto:445 fichaFoto:451 nNum:455 renderInsumosPanel:456 fichaCompQty:498 fichaCompUnit:503 fichaInsumoSearch:504 addCompById:511 toggleNovoInsumo:513 salvarNovoInsumoFicha:530 renderModoList:538
-src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: addModo:544 fichaCustoAtual:545 recalcFicha:546 coletarPrecosCanais:578 coletarFichaForm:582 saveFicha:590 delFicha:595 imprimirFicha:596 imprimirPreparado:627
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: prepPlural:74 prepPorcoesDe:75 prepPorcaoTxt:76 prepCustoPorcao:77 preparadoCard:78 duplicarFicha:95 filtrarCards:96 novoPreparado:97 prepTab:98 updPrepPreview:99 fxResumo:106 editPreparado:108 renderRendForn:178 savePreparado:181
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: duplicarPreparado:195 opcaoCusto:200 custoLink:201 custoModular:202 linkOpts:206 modOptRow:207 modularModalHTML:216 editModular:244 modRerender:249 modUpdCusto:250 modAddModulo:251 modDelModulo:252 modAddOpcao:253 modDelOpcao:254
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: modSetPadrao:255 modToggleLink:256 saveModular:260 modularFichaCard:264 duplicarModular:277 delModular:278 simularPreco:280 simRecalc:300 fichaAOA:316 baixarModeloFichas:324 exportFichas:329 importarFichas:334 aplicarImportFichas:338
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: editFicha:357 fichaTab:443 renderFichaFoto:448 fichaFoto:454 nNum:458 renderInsumosPanel:459 fichaCompQty:501 fichaCompUnit:506 fichaInsumoSearch:507 addCompById:514 toggleNovoInsumo:516 salvarNovoInsumoFicha:533 renderModoList:541
+src/js/cardapio-producao/03-icone-ilustrativo-do-prato-271.js: addModo:547 fichaCustoAtual:548 recalcFicha:549 coletarPrecosCanais:581 coletarFichaForm:585 saveFicha:593 delFicha:598 imprimirFicha:599 imprimirPreparado:630
 src/js/cardapio-producao/04-engenharia-de-menu.js:1 ===== ENGENHARIA DE MENU
 src/js/cardapio-producao/04-engenharia-de-menu.js: engSetCat:7 engSetModo:8 classificar:9 ENG_COR:26 ENG_GLYPH:27 ENG_GUIA:28 ENG_GUIA_MC:29 ENG_QUAD_CMV:30 ENG_QUAD_MC:31 engTag:32 viewEngenharia:33
 src/js/cardapio-producao/05-mapa-do-buffet-nativo-usa-nossas-fichas.js:1 ===== MAPA DO BUFFET
@@ -161,8 +164,8 @@ src/js/inicio/02-dashboard.js:1 ===== DASHBOARD
 src/js/inicio/02-dashboard.js: gaugeSVG:2
 src/js/inicio/03-dashboard-do-dono.js:1 ===== DASHBOARD do dono
 src/js/inicio/03-dashboard-do-dono.js:29 ===== Comparar com: só Faturamento, CMV %, Lucro e Ticket, sem mudar o cálculo do período atual
-src/js/inicio/03-dashboard-do-dono.js: periodoAnterior:5 diasPeriodo:9 diasDecorridos:10 dashCentros:12 dashMesVals:20 dashMeses:22 dashCaixa:25 MESES_CURTOS:30 isoAnoMenos:31 periodoComparado:35 dashPratos:45 dashCmpDados:47 dashVar:50 fmtMil:56 dashSpark:58 dashBullet:62 dashArc:65 dashSvgMeses:68
-src/js/inicio/03-dashboard-do-dono.js: dashCmvBars:77 dashCmvRealLinha:84 viewDashboard:89 alertRow:194 miniEngenharia:195 ico:200
+src/js/inicio/03-dashboard-do-dono.js: periodoAnterior:5 diasPeriodo:9 diasDecorridos:10 dashCentros:12 dashMesVals:20 dashMeses:22 dashCaixa:25 MESES_CURTOS:30 isoAnoMenos:31 periodoComparado:35 dashPratos:45 dashCmpDados:47 dashVar:50 fmtMil:56 dashSpark:58 dashBullet:62 MESES_EXT:65 dashMesExt:66
+src/js/inicio/03-dashboard-do-dono.js: dashDifTxt:67 dashArc:71 dashSvgMeses:74 dashCmvBars:87 dashCmvRealLinha:97 viewDashboard:102 alertRow:218 miniEngenharia:219 ico:224
 src/js/inicio/04-boas-vindas-em-3-passos-61.js:1 ===== Boas-vindas em 3 passos
 src/js/inicio/04-boas-vindas-em-3-passos-61.js: ETAPAS_INICIO:10 bvChave:24 bvVista:25 bvMarcar:27 contaNova:33 bvEtapas:35 boasVindasAuto:37 boasVindasAbrir:41 bvRender:43 bvPasso:57 bvFechar:58 bvIr:59 bvComecar:60 ERR_VISTOS:62 errRegistrar:63
 
@@ -249,7 +252,8 @@ src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: pdvVincula
 ## relatorios
 
 src/js/relatorios/01-dre.js:1 ===== DRE
-src/js/relatorios/01-dre.js: dreCustosDetalhe:2
+src/js/relatorios/01-dre.js: dreCustosDetalhe:2 GRAF_SERIES:36 GRAF_PADRAO:39 GRAF_CMP:40 GRAF_N:41 grafLS:42 grafVista:43 grafRedesenha:44 grafSetVista:45 grafSeries:46 grafSerie:47 grafCmp:48 grafSetCmp:49 grafSubabasHTML:50 grafPerCmp:52 grafRotCurto:54 grafCmpRot:57 grafCtrlHTML:59
+src/js/relatorios/01-dre.js: grafSvgHTML:63 dreGrafVals:81 dreGrafPontos:83 dreGrafico:86 fluxoGrafVals:92 fluxoGrafPontos:94 fluxoGraficoHTML:97
 
 ## configuracoes
 
@@ -260,7 +264,7 @@ src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: META_NOME:5 DI
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: feriadoRestaurar:28 prmFeriadosHTML:29 metasAno:36 metaRefLancada:37 metasDoMes:38 META_REPETE_MESES:48 ymAnterior:49 ymCurto:50 metaRepetidaDe:51 metaRepetidaTag:53 podeMetas:54 metaMesCru:55 metasRepetirMesAtual:56 diasTrabEntre:64
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: diasTrabMes:65 metaPeriodo:67 metasFatSet:73 diasTrabToggle:74 prmMetasFatHTML:76 semanaAtual:100 semanaCompras:102 ddmm:104 metaCompraSemana:107 vendasSemana:113 CP_COR_FLOW:118 reguaCentros:119 reguaLucro:122 reguaSet:123
 src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: reguaReset:127 dreCentroDe:128 dreCentros:136 dreCentroStatus:140 dreToggleCentro:147 dreToggle:149 ahOn:155 ahToggle:156 ahPct:157 ahHTML:158 ahBtnHTML:162 DRE_MODOS:166 DRE_COLS:167 dreAgr:169 dreSetAgr:170 dreModo:171
-src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: dreSetModo:172 dreSetRef:173 drePerAtual:174 dreDe:175 dreCmvDe:176 dreTemLanc:177 drePickHTML:178 dreCabHTML:183 drePlanilha:189 viewDRE:226 lancSubRefresh:282
+src/js/configuracoes/01-metas-de-faturamento-parametros-metas.js: dreSetModo:172 dreSetRef:173 drePerAtual:174 dreDe:175 dreCmvDe:176 dreTemLanc:177 drePickHTML:178 dreCabHTML:183 drePlanilha:189 viewDRE:226 lancSubRefresh:283
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js:1 ===== PARÂMETROS · painel de configurações
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: PRM_ICO:5 PRM_SECOES:16 prmIr:28 prmBuscar:29 prmBuscaEnter:33 prmResumo:34 prmOnde:37 finParamCompleto:38 prmImpostosHTML:46 prmCanaisHTML:73 prmRecebimentoHTML:76 prmFormasHTML:78 prmCategoriasHTML:82 prmMetasHTML:83 prmContasHTML:109
 src/js/configuracoes/02-parametros-painel-de-configuracoes.js: prmEstoqueHTML:113

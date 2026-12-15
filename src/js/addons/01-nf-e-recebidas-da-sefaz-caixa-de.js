@@ -670,9 +670,9 @@ function finFluxo(){
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
   const ah1=ahOn()&&visao!=='dia';   // na lista por dia não há período para comparar
   const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'}[visao];
-  const modo=fluxoModo();
-  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}${(modo==='planilha'||visao!=='dia')?`<span class="fx-rot fxp-rot no-print">Análise</span>${ahBtnHTML()}`:''}</div>
-    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()&&(modo==='planilha'||visao!=='dia')?' · com A.H. % contra o período anterior':''}</div>`;
+  const modo=fluxoModo(),graf=grafVista('fluxo')==='grafico';   // sub-aba Gráfico (#318): troca só a tabela pelo gráfico
+  const barra=`<div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter fx-visao" role="group" aria-label="Ver o fluxo por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-fxv="${k}" class="${visao===k?'on':''}" aria-pressed="${visao===k}" onclick="fluxoSetVisao('${k}')">${l}</button>`).join('')}</div>${mob||graf?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter fxp-modo" role="group" aria-label="Mostrar o fluxo em">${FLUXO_MODOS.map(([k,l])=>`<button type="button" data-fxm="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="fluxoSetModo('${k}')">${l}</button>`).join('')}</div>`}${!graf&&(modo==='planilha'||visao!=='dia')?`<span class="fx-rot fxp-rot no-print">Análise</span>${ahBtnHTML()}`:''}</div>
+    <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${visaoRot}${graf?' · em gráfico':modo==='planilha'?' · em planilha (períodos nas colunas)':''}${!graf&&ahOn()&&(modo==='planilha'||visao!=='dia')?' · com A.H. % contra o período anterior':''}</div>`;
   const vencidas=movs.filter(x=>!x.pago&&!x.semData&&x.data<hoje);
   const semData=movs.filter(x=>x.semData&&!x.pago);
   const futuros=movs.filter(x=>!x.pago);
@@ -680,7 +680,7 @@ function finFluxo(){
   const aPagar=futuros.filter(x=>grupoTipo(x.lanc.grupo)!=='receita').reduce((s,x)=>s+x.valor,0);
   const saldoFim=+(saldoHoje+aReceber-aPagar).toFixed(2);
   const furou=menor.v<0;
-  return `<div class="card card-pad" style="max-width:${modo==='planilha'?'none':'1100px'}">
+  return grafSubabasHTML('fluxo')+`<div class="card card-pad" style="max-width:${modo==='planilha'||graf?'none':'1100px'}">
     <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${rng?'':`<select class="input" style="max-width:180px" onchange="fluxoSetJanela(this.value)">${[[30,'Próximos 30 dias'],[60,'Próximos 60 dias'],[90,'Próximos 90 dias']].map(([v,l])=>`<option value="${v}" ${fluxoJanela===v?'selected':''}>${l}</option>`).join('')}</select>`}${finPeriodoHTML('fluxo')}</div></div>
     ${!abertura?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>Sem <b>saldo inicial</b> o acumulado não representa o seu caixa real. Informe o saldo das contas em <b>Financeiro › Contas Bancárias</b>.</div></div>`:''}
@@ -695,7 +695,7 @@ function finFluxo(){
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
     ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Informe o vencimento de cada parcela na nota e salve.${(()=>{const ls=[...new Map(semData.map(x=>[x.lanc.id,x.lanc])).values()];return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ls.slice(0,3).map(l=>semDataBtn(l,ls.length>1?(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+' · '+liqNome(l):'')).join('')}</div>${ls.length>3?`<div style="margin-top:6px">E mais ${ls.length-3}: use o selo "sem data" de cada linha.</div>`:''}`;})()}</div></div>`:''}
     ${barra}
-    ${modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
+    ${graf?fluxoGraficoHTML(movs,visao):modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
       ?(grupos?`<div class="scroll-x"><table class="tc fx-tab" data-ord="nao" data-fx-visao="${visao}"><thead><tr><th>${AGR_ROT[visao]||'Período'}</th><th class="num">Entradas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saídas</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo do período</th>${ah1?'<th class="num" title="Variação contra o período anterior">A.H. %</th>':''}<th class="num">Saldo acumulado</th></tr></thead>
     <tbody>${grupos}</table></div>`:`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)

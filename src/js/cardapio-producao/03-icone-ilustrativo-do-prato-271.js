@@ -131,6 +131,7 @@ function editPreparado(id){
             <div class="field"><label>Categoria</label><select class="input" id="pp_cat">${catOptions('insumo',p.cat)}</select></div>
             <div class="field"><label>Fornecedor <span class="hint">opcional</span></label><select class="input" id="pp_forn">${fornOptions(p.fornecedor)}</select></div>
           </div>
+          ${prepSetorPode()?fichaSetorCampoHTML(p,'prep'):''}
           <div class="field" style="max-width:260px"><label>Rendimento da receita</label><div style="display:flex;gap:6px"><input class="input" id="i_rend" type="number" step="0.001" value="${p.rendimento||''}" placeholder="Ex.: 1000" style="flex:1;min-width:0" oninput="updPrepPreview()"><select class="input" id="i_uni" style="flex:0 0 84px" onchange="updPrepPreview();insConvCheck()">${UNIDADES.map(u=>`<option value="${u}" ${u===p.uni?'selected':''}>${uSym(u)}</option>`).join('')}</select></div></div>
           <div id="i_conv_box"></div>
           <div class="field" id="pp_unpeso_box" style="max-width:460px;${p.uni==='un'?'':'display:none'}"><label>1 un equivale a <span class="hint">peso de cada unidade, para custo e CMV</span></label><div style="display:flex;gap:6px;align-items:center"><input class="input" id="pp_unpeso" type="number" step="0.001" min="0" value="${p.unG?(p.unG>=1000&&p.unG%100===0?p.unG/1000:p.unG):''}" placeholder="Ex.: 360" style="flex:0 0 110px;min-width:0" oninput="updPrepPreview()"><select class="input" id="pp_unpeso_u" style="flex:0 0 76px"><option value="g" ${p.unG>=1000&&p.unG%100===0?'':'selected'}>gr</option><option value="kg" ${p.unG>=1000&&p.unG%100===0?'selected':''}>kg</option></select></div><div style="font-size:11.5px;color:var(--soft);margin-top:4px">Ex.: maminha em porções de <b>360 gr</b>: o estoque é contado em unidades e o Flow mostra o peso ao lado.</div></div>
@@ -185,6 +186,7 @@ function savePreparado(id){
   const obj={id:id||uid(),nome,cat,tipo:'preparado',uni,rendimento:parseFloat($('#i_rend').value)||1,comps,fornecedor:forn,estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value),unG:uni==='un'?prepUnG(($('#pp_unpeso')||{}).value,($('#pp_unpeso_u')||{}).value):0,
     tempoPreparo:$('#pp_tempo').value||'',utensilios:($('#pp_utens').value||'').trim(),modoPreparo:draftModo.filter(s=>(s||'').trim()),foto:draftFoto||'',
     rendMin:parseFloat(($('#pp_rendmin')||{}).value)||0,toler:(($('#pp_toler')||{}).value!==''&&$('#pp_toler'))?(parseFloat($('#pp_toler').value)||0):'',rendForn:(draftRendForn||[]).filter(r=>(r.forn||'').trim()&&r.rend>0).map(r=>({forn:r.forn.trim(),rend:+r.rend}))};
+  if(document.querySelector('input.f_setor'))obj.setores=fichaSetorLer([]);   // sem o campo na tela, o Object.assign abaixo guarda o que havia
   const antes=DB.insumos[obj.id];if(antes&&antes.estocavel&&!obj.estocavel&&Math.abs(+antes.estoqueAtual||0)>0.0005&&!confirm('Este subproduto tem '+fmtN(+antes.estoqueAtual||0,3).replace(/,?0+$/,'')+' '+uSym(antes.uni)+' em estoque. Ao desmarcar, esse saldo deixa de ser controlado. Continuar?'))return;
   DB.insumos[obj.id]=Object.assign({},antes||{},obj);   // preserva estoque, custo médio, mínimo e saldo por armazém
   if(conv)insConvAplicar(obj.id,conv);insApagadosLimpar();
@@ -382,6 +384,7 @@ function editFicha(id){
             <div class="field"><label>Categoria</label><select class="input" id="f_cat" onchange="renderFichaFoto()">${catOptions('prato',f.cat)}</select></div>
             <div class="field"><label>Código no PDV <span class="hint">como o prato aparece no sistema de vendas</span></label><input class="input" id="f_codpdv" value="${(f.codPdv||'').replace(/"/g,'&quot;')}" placeholder="Ex.: 1042 ou ALA MINUTA CARNE"></div>
           </div>
+          ${fichaSetorCampoHTML(f,'ficha')}
           ${estMultiArm()?`<div class="field"><label>Estoque de saída <span class="hint">de onde os insumos saem quando o item é vendido</span></label><select class="input" id="f_armvenda"><option value="">${estCfg().vendasNuncaPrincipal?'Sem estoque de saída (fica como pendência na baixa)':'Padrão ('+esc(estArmNome(estCfg().armVendas))+')'}</option>${setoresSemPrincipal().map(a=>`<option value="${a.id}" ${f.armVenda===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select></div>`:''}
           <div class="fx-g2">
             <div class="field"><label>Rendimento</label><div style="display:flex;gap:6px"><input class="input" id="f_rend" type="number" step="0.001" value="${f.rendGramas||''}" placeholder="0" style="flex:1"><select class="input" id="f_renduni" style="flex:0 0 78px">${UNIDADES.map(u=>`<option value="${u}" ${(f.rendUni||'g')===u?'selected':''}>${uSym(u)}</option>`).join('')}</select></div></div>
@@ -585,7 +588,7 @@ function coletarFichaForm(id){const nome=($('#f_nome').value||'').trim();
     precoVenda:moneyVal('f_preco')||0,precos:coletarPrecosCanais(id),
     vendasMes:parseInt($('#f_vendas').value)||0,tempoPreparo:parseFloat($('#f_tempo')?.value)||0,
     utensilios:$('#f_utens')?.value||'',modoPreparo:draftModo.filter(s=>(s||'').trim()),
-    padraoFinalizacao:$('#f_final')?.value||'',foto:draftFoto||'',codPdv:(($('#f_codpdv')||{}).value||'').trim(),armVenda:(($('#f_armvenda')||{}).value||''),comps:draftComps.filter(c=>c[0]&&c[1]>0),
+    padraoFinalizacao:$('#f_final')?.value||'',foto:draftFoto||'',codPdv:(($('#f_codpdv')||{}).value||'').trim(),armVenda:(($('#f_armvenda')||{}).value||''),setores:fichaSetorLer((id&&DB.fichas[id]&&DB.fichas[id].setores)||[]),comps:draftComps.filter(c=>c[0]&&c[1]>0),
     criada:(id&&DB.fichas[id]&&DB.fichas[id].criada)||hoje()};}
 function saveFicha(id){if(!($('#f_nome').value||'').trim())return toast('Informe o nome');
   const obj=coletarFichaForm(id);const old=id&&DB.fichas[id];if(fRev(old)){const ins=DB.insumos[old.insumoId];obj.insumoId=old.insumoId;if(!old.revDose)obj.revenda=true;

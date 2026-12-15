@@ -182,10 +182,10 @@ function drePickHTML(p){if(p.agr==='mes')return `<input type="month" class="inpu
   return `<select class="input" style="max-width:170px" onchange="dreSetRef(this.value)" aria-label="${AGR_ROT[p.agr]}">${ops.map(o=>`<option value="${o.de}"${o.k===p.k?' selected':''}>${esc(o.rot)}</option>`).join('')}</select>`;}
 function dreCabHTML(per,modo){const mob=ehMobile(),rot=per.agr==='mes'?ymLabel(per.ym):per.rot;
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap">
-    <div style="font-size:13px;color:var(--muted)">${modo==='planilha'?'Até':'Período'}: <b style="color:var(--ink);text-transform:capitalize">${esc(rot)}</b> · alimentado pelos <b>Lançamentos</b> do Financeiro</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ahBtnHTML()}${drePickHTML(per)}</div></div>
-  <div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter dre-agr" role="group" aria-label="Ver o DRE por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-dreagr="${k}" class="${per.agr===k?'on':''}" aria-pressed="${per.agr===k}" onclick="dreSetAgr('${k}')">${l}</button>`).join('')}</div>${mob?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter dre-modo" role="group" aria-label="Mostrar o DRE em">${DRE_MODOS.map(([k,l])=>`<button type="button" data-drem="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="dreSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
-  <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${({dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'})[per.agr]}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${ahOn()?' · com A.H. % contra o período anterior':''}</div>`;}
+    <div style="font-size:13px;color:var(--muted)">${modo!=='lista'?'Até':'Período'}: <b style="color:var(--ink);text-transform:capitalize">${esc(rot)}</b> · alimentado pelos <b>Lançamentos</b> do Financeiro</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${modo==='grafico'?'':ahBtnHTML()}${drePickHTML(per)}</div></div>
+  <div class="fx-bar"><span class="fx-rot">Ver por</span><div class="pill-filter dre-agr" role="group" aria-label="Ver o DRE por">${FLUXO_VISOES.map(([k,l])=>`<button type="button" data-dreagr="${k}" class="${per.agr===k?'on':''}" aria-pressed="${per.agr===k}" onclick="dreSetAgr('${k}')">${l}</button>`).join('')}</div>${mob||modo==='grafico'?'':`<span class="fx-rot fxp-rot no-print">Mostrar em</span><div class="pill-filter dre-modo" role="group" aria-label="Mostrar o DRE em">${DRE_MODOS.map(([k,l])=>`<button type="button" data-drem="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}" onclick="dreSetModo('${k}')">${l}</button>`).join('')}</div>`}</div>
+  <div class="print-only fx-visao-pr" style="font-size:11px;color:var(--soft);margin-bottom:6px">Visão ${({dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'})[per.agr]}${modo==='planilha'?' · em planilha (períodos nas colunas)':''}${modo==='grafico'?' · em gráfico':ahOn()?' · com A.H. % contra o período anterior':''}</div>`;}
 function drePlanilha(){
   const per=drePerAtual(),agr=per.agr;const r2=v=>+(+v||0).toFixed(2);
   let ps=[per];for(let i=1;i<DRE_COLS[agr];i++)ps.unshift(agrAnterior(ps[0]));
@@ -221,9 +221,10 @@ function drePlanilha(){
   const vazio=!D.some(x=>x.tem);
   $('#view').innerHTML=dreCabHTML(per,'planilha')+(vazio?`<div class="card card-pad">${emptyState('Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`
     :`<div class="card card-pad" style="max-width:none"><div class="section-head"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Cada período com as mesmas regras do DRE mensal: competência, taxas de recebimento calculadas e centros da referência PLL. Despesas em negativo.</div></div></div>${plTabelaHTML(cols,L,{visao:agr,rotNm:'Valores em R$'})}</div>`);
-  if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
+  $('#view').insertAdjacentHTML('afterbegin',grafSubabasHTML('dre'));if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
 }
 function viewDRE(){
+  if(grafVista('dre')==='grafico'){dreGrafico();$('#view').insertAdjacentHTML('afterbegin',grafSubabasHTML('dre'));if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());return;}   // sub-aba Gráfico (#318)
   if(dreModo()==='planilha'){drePlanilha();return;}
   const per=drePerAtual(), ym=per.ym, d=dreDe(per), rec=d.recTot;
   const pct=v=>rec?v/rec*100:0;
@@ -276,7 +277,7 @@ function viewDRE(){
       </div>
     </div>
   </div>`}`;
-  if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
+  $('#view').insertAdjacentHTML('afterbegin',grafSubabasHTML('dre'));if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
 }
 /* ----- Lançamentos ----- */
 function lancSubRefresh(){const g=$('#lc_grupo');const s=$('#lc_sub');if(!g||!s)return;const c=DB.categorias[g.value];s.innerHTML=ordPt(c?c.subs:[]).map(x=>`<option>${esc(x)}</option>`).join('');}

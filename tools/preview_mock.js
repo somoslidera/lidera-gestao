@@ -175,6 +175,10 @@
     Object.keys(FOTOS).forEach(function(n){var fi=DB.fichas['mock-ficha-'+n];if(fi)fi.foto=FOTOS[n];});
     if(K.feijoada)K.feijoada.foto=fotoPrato('#3d2a1e','#c9b79c',[[160,100,56,'#2b1a14'],[140,86,14,'#7a3b22'],[182,112,12,'#a0522d'],[170,80,8,'#5b3a24']]);
     REVENDA.forEach(function(rv){var ins=K[rv[0]];if(!ins)return;ins.revenda=true;var fi=revendaSync(ins);if(!fi)return;fi.precoVenda=rv[1];fi.cat='Bebidas';fi.armVenda='bar';semana[fi.id]=rv[2];});
+    /* bebidas sem ingrediente ligado a setor (#144): sem setor escolhido, aparecem na previsão de TODOS os setores da Nova requisição.
+       Para escolher o setor na ficha (campo Setor) ou em lote (Fichas › ⋯ › Setor em lote). Sem vendas: não mexem no DRE. */
+    [['mock-bebida-vinho','Taça de vinho tinto',24.9],['mock-bebida-cachaca','Dose de cachaça',12.9],['mock-bebida-drink','Drinque da casa',22.9]].forEach(function(b){
+      DB.fichas[b[0]]={id:b[0],nome:b[1],cat:'Bebidas',porcoes:1,custoEmbalagem:0,precoVenda:b[2],precoIfood:0,precos:{},vendasMes:0,tempoPreparo:2,utensilios:'',modoPreparo:[],padraoFinalizacao:'',comps:[],armVenda:'bar'};});
     /* escala: o consumo pelas fichas fica perto de 31% da receita (CMV) */
     var RECEITA_DIA=5450,FATOR_DIA=[1.3,0.82,0.9,0.95,1.0,1.1,1.22];
     var custoPrato=function(fi){var acc=estExplodir(fi,1);var s=0;Object.keys(acc).forEach(function(id){var i=DB.insumos[id];if(!i)return;s+=acc[id]*(i.tipo==='preparado'?estCustoAtual(i):custoUnitCompra(i));});return s;};

@@ -12,6 +12,7 @@ function viewFichas(){
     +`<button class="btn btn-ghost" onclick="baixarModeloFichas()">⬇ Baixar modelo (planilha)</button>`
     +`<label class="btn btn-ghost" style="cursor:pointer">⬆ Importar planilha<input type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarFichas(this)"></label>`
     +(estMultiArm()?`<button class="btn btn-ghost" onclick="fichasArmLoteModal()">🏬 Estoque de saída em lote</button>`:'')
+    +(fichaSetorPode()?`<button class="btn btn-ghost" onclick="fichasSetorAbrir()">🧭 Setor em lote</button>`:'')
 +(recursoOn('subprodLote')&&souAdminConta()?`<button class="btn btn-ghost" onclick="subprodLoteAbrir()">📦 Subprodutos em lote</button>`:''));
   const fichas=Object.values(DB.fichas);
   const preparados=Object.values(DB.insumos).filter(i=>i.tipo==='preparado');
@@ -98,6 +99,48 @@ function fichasArmLoteModal(){const arms=setoresSemPrincipal();if(!arms.length)r
 function fichasArmLoteVisiveis(){return Object.values(DB.fichas).filter(f=>(!_flCat||f.cat===_flCat)&&(!_flQ||lmNorm(f.nome).includes(lmNorm(_flQ))));}
 function fichasArmLoteMarcar(){const v=fichasArmLoteVisiveis().map(f=>f.id);if(!v.length)return;const todas=v.every(id=>_flSel.has(id));v.forEach(id=>todas?_flSel.delete(id):_flSel.add(id));fichasArmLoteModal();}
 function fichasArmLoteAplicar(){const arm=(($('#fl_arm')||{}).value)||'';if(!arm||!estArm(arm))return toast('Escolha o estoque');if(!_flSel.size)return toast('Marque ao menos uma ficha');let n=0;_flSel.forEach(id=>{const f=DB.fichas[id];if(f){f.armVenda=arm;n++;}});_flSel=new Set();save();toast(n+' ficha(s) agora saem de '+estArmNome(arm));fichasArmLoteModal();if(typeof viewFichas==='function'&&document.querySelector('#fgrid'))viewFichas();}
+/* ===== Setor da ficha escolhido à mão (#144) =====
+   f.setores (pratos) e ins.setores (preparados) guardam ids de setor. Com escolha, a previsão da Nova requisição mostra o item
+   só nesses setores (estReqSetoresDaFicha / estReqInsRel); sem escolha (ou só com setor apagado), vale a maioria dos ingredientes. */
+function fichaSetorPode(){return estMultiArm()&&setoresSemPrincipal().length>0&&(!MEMBRO_PERMS||MEMBRO_PERMS.includes('fichas'));}
+/* o preparado é produto: o setor dele é o mesmo "Disponível nos setores" do cadastro, que só administrador e gerente alteram */
+function prepSetorPode(){return fichaSetorPode()&&podeEditarSetoresProduto();}
+function fichaSetoresValidos(l){return Array.isArray(l)?l.filter(id=>id!==EST_ARM_PRINCIPAL&&estArm(id)):[];}
+function fichaSetorNomes(l){return l.map(id=>estArmNome(id)).join(', ');}
+/* o que vale hoje para o item: escolhido à mão, pela maioria dos ingredientes ou em todos os setores */
+function fichaSetorResumo(x,tipo){const esc1=fichaSetoresValidos(x&&x.setores);if(esc1.length)return {modo:'mao',txt:fichaSetorNomes(esc1)};
+  let ded=null;try{ded=tipo==='prep'?estReqSetoresDosComps(x&&x.comps,new Set([x&&x.id])):estReqSetoresDosComps(x&&x.comps);}catch(e){ded=null;}
+  return ded&&ded.length?{modo:'maioria',txt:fichaSetorNomes(ded)}:{modo:'todos',txt:'todos os setores'};}
+function fichaSetorCampoHTML(x,tipo){if(!fichaSetorPode())return '';x=x||{};const sel=fichaSetoresValidos(x.setores);const r=fichaSetorResumo(x,tipo);
+  const hoje=r.modo==='mao'?'':' · hoje: '+(r.modo==='maioria'?'pela maioria dos ingredientes, '+esc(r.txt):'sem setor nos ingredientes, aparece em todos');
+  return `<div class="field" data-ficha-setor><label>Setor <span class="hint">em qual previsão da requisição ${tipo==='prep'?'o preparado':'o prato'} aparece · vazio = pela maioria dos ingredientes${hoje}</span></label><div style="display:flex;gap:8px 14px;flex-wrap:wrap;padding:4px 0">${setoresSemPrincipal().map(a=>`<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;min-height:30px"><input type="checkbox" class="f_setor" value="${esc(a.id)}" ${sel.includes(a.id)?'checked':''} style="width:16px;height:16px;accent-color:var(--navy)"> ${esc(a.nome)}</label>`).join('')}</div></div>`;}
+/* lê os setores marcados na tela; sem o campo na tela, devolve o que já estava gravado */
+function fichaSetorLer(antes){const cbs=document.querySelectorAll('input.f_setor');if(!cbs.length)return Array.isArray(antes)?antes.slice():[];return [...cbs].filter(c=>c.checked).map(c=>c.value);}
+/* em lote: marcar fichas (e preparados) por categoria ou busca, escolher um ou mais setores e aplicar; Limpar volta à maioria */
+let _fsSel=new Set(),_fsCat='',_fsQ='',_fsArms=new Set();
+function fichasSetorItens(){const L=Object.values(DB.fichas||{}).map(f=>({k:'f:'+f.id,x:f,tipo:'ficha',cat:f.cat||''}));
+  if(prepSetorPode())Object.values(DB.insumos||{}).filter(i=>i&&i.tipo==='preparado').forEach(i=>L.push({k:'p:'+i.id,x:i,tipo:'prep',cat:i.cat||'Preparado'}));
+  return L.sort((a,b)=>(a.x.nome||'').localeCompare(b.x.nome||''));}
+function fichasSetorVisiveis(){return fichasSetorItens().filter(it=>(!_fsCat||it.cat===_fsCat)&&(!_fsQ||lmNorm(it.x.nome||'').includes(lmNorm(_fsQ))));}
+function fichasSetorAbrir(){_fsSel=new Set();_fsCat='';_fsQ='';_fsArms=new Set();fichasSetorModal();}
+function fichasSetorModal(){if(!fichaSetorPode())return toast('Cadastre os estoques de setor em Estoque › configurar');
+  const itens=fichasSetorItens();const cats=[...new Set(itens.map(it=>it.cat).filter(Boolean))].sort();const vis=fichasSetorVisiveis();const arms=setoresSemPrincipal();
+  const nMao=itens.filter(it=>fichaSetoresValidos(it.x.setores).length).length;
+  modal(`<div class="modal-head"><h3>Setor em lote</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+  <div class="modal-body" id="fs_corpo">
+    <div class="gp-mini" style="margin-bottom:8px">Marque as fichas (ou uma categoria inteira), escolha um ou mais setores e aplique. Ficha com setor escolhido aparece só na previsão da requisição desses setores. <b>Limpar</b> volta à regra da maioria dos ingredientes. Hoje: ${nMao} de ${itens.length} com setor escolhido.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><select class="input" id="fs_cat" style="max-width:220px;flex:1 1 160px" onchange="_fsCat=this.value;fichasSetorModal()"><option value="">Todas as categorias</option>${cats.map(c=>`<option value="${esc(c)}" ${_fsCat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><input class="input" id="fs_q" style="max-width:220px;flex:1 1 160px" value="${esc(_fsQ)}" placeholder="🔎 Buscar" oninput="_fsQ=this.value;fichasSetorModal();setTimeout(()=>{const i=document.querySelector('#fs_q');if(i){i.focus();i.setSelectionRange(99,99);}},30)"><button class="btn btn-ghost btn-sm" id="fs_marcar" onclick="fichasSetorMarcar()">${vis.length&&vis.every(it=>_fsSel.has(it.k))?'Desmarcar':'Marcar'} as ${vis.length} visíveis</button></div>
+    <div id="fs_lista" style="max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px">${vis.map(it=>{const r=fichaSetorResumo(it.x,it.tipo);return `<label data-fs="${esc(it.k)}" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer"><input type="checkbox" ${_fsSel.has(it.k)?'checked':''} onchange="fichasSetorToggle(this)" style="width:16px;height:16px;flex:0 0 auto"><span style="flex:1;min-width:0">${esc(it.x.nome||'')} <span class="gp-mini">${esc(it.cat)}${it.tipo==='prep'?' · preparado':''}</span></span><span class="gp-mini" data-fs-hoje style="text-align:right;max-width:45%;${r.modo==='mao'?'color:var(--navy);font-weight:600':''}">${r.modo==='mao'?esc(r.txt):r.modo==='maioria'?'pela maioria: '+esc(r.txt):'em todos'}</span></label>`;}).join('')||'<div class="gp-mini" style="padding:10px 0">Nenhuma ficha com esse filtro.</div>'}</div>
+    <div style="margin-top:10px;font-size:13px"><b id="fs_n">${_fsSel.size}</b> marcada(s) → setores:</div>
+    <div style="display:flex;gap:8px 14px;flex-wrap:wrap;padding:6px 0">${arms.map(a=>`<label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;min-height:30px"><input type="checkbox" class="fs_arm" value="${esc(a.id)}" ${_fsArms.has(a.id)?'checked':''} onchange="this.checked?_fsArms.add(this.value):_fsArms.delete(this.value)" style="width:16px;height:16px;accent-color:var(--navy)"> ${esc(a.nome)}</label>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="fs_aplicar" onclick="fichasSetorAplicar(false)">Aplicar setores</button><button class="btn btn-ghost" id="fs_limpar" onclick="fichasSetorAplicar(true)">Limpar (volta à maioria)</button></div>
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="_fsSel=new Set();closeModal()">Fechar</button></div>`,true);}
+function fichasSetorToggle(cb){const el=cb.closest('[data-fs]');if(!el)return;const k=el.getAttribute('data-fs');cb.checked?_fsSel.add(k):_fsSel.delete(k);const n=document.querySelector('#fs_n');if(n)n.textContent=_fsSel.size;}
+function fichasSetorMarcar(){const v=fichasSetorVisiveis().map(it=>it.k);if(!v.length)return;const todas=v.every(k=>_fsSel.has(k));v.forEach(k=>todas?_fsSel.delete(k):_fsSel.add(k));fichasSetorModal();}
+function fichasSetorAplicar(limpar){if(!fichaSetorPode())return;if(!_fsSel.size)return toast('Marque ao menos uma ficha');
+  const arms=limpar?[]:[..._fsArms].filter(id=>estArm(id)&&id!==EST_ARM_PRINCIPAL);if(!limpar&&!arms.length)return toast('Escolha ao menos um setor');
+  let n=0;_fsSel.forEach(k=>{const id=k.slice(2);const x=k.startsWith('p:')?(prepSetorPode()?DB.insumos[id]:null):DB.fichas[id];if(!x)return;if(arms.length)x.setores=arms.slice();else delete x.setores;n++;});
+  _fsSel=new Set();save();toast(limpar?n+' ficha(s) voltaram à regra da maioria dos ingredientes':n+' ficha(s) agora são de '+fichaSetorNomes(arms));fichasSetorModal();if(document.querySelector('#fgrid'))viewFichas();}
 /* ===== Grade de fichas (#58): cartão compacto com foto (ou placeholder pela categoria), nome e categoria, uma linha de
    números (CMV % · Venda · MC, os mesmos de antes: balcão) e Editar + menu ⋯. Os selos (Revenda, Preparado…) ficam sobre a
    foto, então nunca espremem o nome (critério da #83 para as fichas). Produtos, Embalagem e Rendimento ficam na edição. */
