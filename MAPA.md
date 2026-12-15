@@ -5,7 +5,7 @@ Cada linha começa com o arquivo em `src/`: `arquivo:N ===== TÍTULO` é um bann
 linha N; `arquivo: nome:N …` são as funções e constantes de nível superior e a linha de cada uma.
 Busque o nome aqui e abra só o trecho do arquivo. Enquanto o `src/` não é commitado, edite o
 `index.html` (a função fica no banner de mesmo título) e rode o comando acima antes do PR.
-`src/dados/` (textos fixos) aparece só pelo nome. 2789 símbolos.
+`src/dados/` (textos fixos) aparece só pelo nome. 2798 símbolos.
 
 ## nucleo
 
@@ -185,8 +185,8 @@ src/js/equipe/05-equipe.js: ACESSOS:2 ESTOQUE_SUBS:4 SUB_TUDO:5 subDe:6 SUB_OPER
 ## compras-estoque
 
 src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js:1 ===== CMV real a partir da Contagem física
-src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: CMV_FECHA_PADRAO:6 CMV_FECHA_DIAS:7 cmvUltimoDiaMes:8 cmvContData:9 cmvContagemDias:10 cmvRealFisico:23 cmvRealDepois:33 cmvRealDetalhe:37 cmvRealDetalheReg:38 cmvRealUltimoFechado:53 cmvRealPeriodo:56 cmvRealPerTxt:58
-src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: cmvRealContTxt:59 cmvRealDepoisTxt:60 cmvRealFaltaTxt:62 cmvLancPeriodo:64
+src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: CMV_FECHA_PADRAO:6 CMV_FECHA_DIAS:7 cmvUltimoDiaMes:8 cmvContData:9 cmvContMescla:12 cmvContagemDias:17 cmvRealFisico:27 cmvRealDepois:37 cmvRealDetalhe:41 cmvRealDetalheReg:42 cmvRealUltimoFechado:57 cmvRealPeriodo:60
+src/js/compras-estoque/01-cmv-real-a-partir-da-contagem-fisica-180.js: cmvRealPerTxt:62 cmvRealContTxt:63 cmvRealDepoisTxt:64 cmvRealFaltaTxt:66 cmvLancPeriodo:68
 src/js/compras-estoque/02-insumos.js:1 ===== INSUMOS
 src/js/compras-estoque/02-insumos.js:42 ===== FORNECEDOR DERIVADO DAS COMPRAS
 src/js/compras-estoque/02-insumos.js:223 ===== INGREDIENTE APAGADO E TROCA DE UNIDADE
@@ -243,8 +243,9 @@ src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: ltxtAlvo:503 estF
 src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estMovArmDef:578 estOutrosArm:581 estMovOutrosHTML:583 estMovUsarArm:586 estArmNaObs:587 estMovModal:589 estMovCols:619 estMovLer:620 estMovPesoQTxt:623 estMovPesoQ:624 estMovLinhas:625 estMovProd:634 estMovValidos:640 estMovResumo:641
 src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estMovBulkToggle:646 estMovBulkRender:649 estMovBulkLista:654 estMovBulkSet:658 estMovSalvar:662 estTransfModal:680 estTransfLer:696 estTransfLinhas:697 estTransfBulkToggle:707 estTransfBulkRender:708 estTransfBulkLista:713
 src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estTransfBulkSet:718 estTransfAddRecebidos:722 estTransfProd:727 estTransfSalvar:731 estTransfUnidade:742 estTransfRepetir:768 estPorTxt:773 estPorOk:774 estPorFiltroHTML:775 estDesfeitosHTML:778 estMovHTML:784 estContarHTML:804
-src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContItensTxt:813 estContagemNova:816 estContItensDe:848 estContForaN:849 estContCatDe:851 estContOrdena:852 estContQtd:854 estContFaltam:856 estContFaltaAviso:860 estContIrPara:895 estContLivro:899 estContDifTxt:900
-src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContTotalCont:903 estContTotalContTd:905 estContTotalTxt:906 estContSet:909 estContagemSalvar:911 cmvFechaMesPerguntar:926 cmvFechaMesAplicar:932 estContagemVer:934 estContagemDel:944
+src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContGrupos:813 estContAcoesHTML:823 estContCelulas:825 estContLinhaHTML:826 estContAbre:833 estContItensTxt:836 estContagemNova:839 estContItensDe:871 estContForaN:872 estContCatDe:874 estContOrdena:875 estContQtd:877
+src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: estContFaltam:879 estContFaltaAviso:883 estContIrPara:918 estContLivro:922 estContDifTxt:923 estContTotalCont:926 estContTotalContTd:928 estContTotalTxt:929 estContSet:932 estContagemSalvar:934 cmvFechaMesPerguntar:949
+src/js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js: cmvFechaMesAplicar:955 estContagemVer:957 estContagemDel:967
 src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js:1 ===== Retorno ao estoque principal com aceite do estoquista
 src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: estRetornos:3 estArmsProducao:4 podeDevolverDe:5 estRetornoModal:7 estRetornoCriar:20 estRetornoAceitarModal:26 estRetornoAceitar:33 estRetornoRecusar:40 estRetornoCancelar:43 estRetornosHTML:44 estVendasHTML:56
 src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: pdvVincularPendente:74 estVendaTotTxt:79 estVendaTot:80 estVendasBaixar:81 estBaixaDel:86 estVendasCSV:88
@@ -289,13 +290,13 @@ src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: FLUXO_VISOES:511 FLUXO_ABE
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: fluxoPlToggle:542 FXP_POR_FOLHA:545 plTabelaHTML:548 fluxoPlanilhaHTML:559 finFluxo:587 parseDataISO:709 mesNum:715 lancModeloAOA:717 baixarModeloLanc:723 modeloLancModal:727 normHdr:735 colIdx:736 importarLancamentos:737 catAddSub:772
 src/js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js: saveNovoSub:777 ngTipo:780 catDelSub:781 catAddGrupo:782 saveNovoGrupo:797 catDelGrupo:800 finCategorias:801
 src/js/addons/02-bancos-santander-bradesco-ofx-e.js:1 ===== Bancos e Conciliação bancária · as credenciais ficam só no servidor
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js:198 ===== Integração Takeat · a chave fica só no servidor
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 finConciliacao:96
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concCarregar:112 concCandidatos:114 concSugerir:125 concRegraChave:130 concRegra:131 concRender:132 concTx:151 concAplicarLocal:152 concGravar:154 concAceitar:155 concAuto:158 concIgnorar:162 concDesfazer:163 concEscolher:166 concEscolherRows:175
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concEscolherFiltra:176 concLancar:177 concLancSubs:191 concLancarSalvar:192 instadeliveryCardHTML:199 instaCarregarStatus:221 instaSalvar:229 instaLigar:232 instaRecarregar:233 instaReprocessar:235 takeatCardHTML:236 takeatCarregarStatus:258
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: takeatSalvar:264 takeatSync:268 takeatConferir:273 takeatConferirExec:277 takeatDiag:283 takeatLigar:292 cardapiowebCardHTML:294 cwCarregarStatus:315 cwSalvar:321 cwSync:325 cwDiag:330 cwLigar:339 mpiCardHTML:341 mpiCarregarStatus:362
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: mpiSalvar:368 mpiSync:372 mpiDiag:377 mpiLigar:387 deelivOrg:389 deelivCardHTML:390 deelivCarregarStatus:411 deelivSalvar:417 deelivSync:421 DEELIV_ST:426 DEELIV_TIPO:427 deelivDiag:428 deelivLigar:440 estVendasProdutoHTML:443 vpAtalho:458
-src/js/addons/02-bancos-santander-bradesco-ofx-e.js: vpCarregar:459 vpRender:460
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js:202 ===== Integração Takeat · a chave fica só no servidor
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: BANCO_NOME:2 bancoChip:4 prmBancosHTML:5 bancosGuiaHTML:14 bancosCarregar:20 bancoModal:29 bancoModalModo:59 lerArquivoTexto:60 bancoSalvar:61 dig:72 bancoTestar:73 bancoSync:74 bancoRemover:77 ofxParse:80 ofxImportar:86 CONC_SENTIDOS:96
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concSentidoHTML:97 concSentido:98 finConciliacao:99 concCarregar:116 concCandidatos:118 concSugerir:129 concRegraChave:134 concRegra:135 concRender:136 concTx:155 concAplicarLocal:156 concGravar:158 concAceitar:159 concAuto:162 concIgnorar:166
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: concDesfazer:167 concEscolher:170 concEscolherRows:179 concEscolherFiltra:180 concLancar:181 concLancSubs:195 concLancarSalvar:196 instadeliveryCardHTML:203 instaCarregarStatus:225 instaSalvar:233 instaLigar:236 instaRecarregar:237
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: instaReprocessar:239 takeatCardHTML:240 takeatCarregarStatus:262 takeatSalvar:268 takeatSync:272 takeatConferir:277 takeatConferirExec:281 takeatDiag:287 takeatLigar:296 cardapiowebCardHTML:298 cwCarregarStatus:319 cwSalvar:325 cwSync:329
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: cwDiag:334 cwLigar:343 mpiCardHTML:345 mpiCarregarStatus:366 mpiSalvar:372 mpiSync:376 mpiDiag:381 mpiLigar:391 deelivOrg:393 deelivCardHTML:394 deelivCarregarStatus:415 deelivSalvar:421 deelivSync:425 DEELIV_ST:430 DEELIV_TIPO:431 deelivDiag:432
+src/js/addons/02-bancos-santander-bradesco-ofx-e.js: deelivLigar:444 estVendasProdutoHTML:447 vpAtalho:462 vpCarregar:463 vpRender:464
 src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js:1 ===== Integração Suitable · a chave fica só no servidor
 src/js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js: suitableCardHTML:3 suitableCarregarStatus:25 suitableSalvar:30 suitableSync:34 suitableDiag:39 suitableLigar:47
 
