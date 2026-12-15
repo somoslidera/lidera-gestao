@@ -345,7 +345,7 @@ table.tc tfoot td.cmv-tot,table.tc tfoot tr.cmv-tot td{font-weight:700;backgroun
 }
 /* folha de cozinha do buffet (A4 deitado, para anotar à mão) */
 
-/* ===== Ponto de equilíbrio por dia e por período (Financeiro → Ponto de equilíbrio e cartão do Dashboard) ===== */
+/* Ponto de equilíbrio por dia e por período (Financeiro → Ponto de equilíbrio) */
 .pe-rel{display:flex;flex-direction:column;gap:18px}
 .pe-2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
 .pe-bloco{margin:0}

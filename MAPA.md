@@ -255,8 +255,8 @@ src/js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js: pdvVincula
 src/js/relatorios/01-dre.js:1 ===== DRE
 src/js/relatorios/01-dre.js: dreCustosDetalhe:2 GRAF_SERIES:36 GRAF_PADRAO:39 GRAF_CMP:40 GRAF_N:41 grafLS:42 grafVista:43 grafRedesenha:44 grafSetVista:45 grafSeries:46 grafSerie:47 grafCmp:48 grafSetCmp:49 grafSubabasHTML:50 grafPerCmp:52 grafRotCurto:54 grafCmpRot:57 grafCtrlHTML:59
 src/js/relatorios/01-dre.js: grafSvgHTML:63 dreGrafVals:81 dreGrafPontos:83 dreGrafico:86 fluxoGrafVals:92 fluxoGrafPontos:94 fluxoGraficoHTML:97
-src/js/relatorios/02-ponto-de-equilibrio.js:1 ===== PONTO DE EQUILÍBRIO por dia e por período
-src/js/relatorios/02-ponto-de-equilibrio.js: PE_DOW:11 PE_ST_ROT:12 peRecPorDia:13 peDias:14 peMeses:33 peCorRes:40 peSinal:41 peDiaTxt:42 peSvgDias:48 peSvgDow:63 peSvgMeses:77 peCalHTML:90 peStatusTxt:98 peDesenha:103 peDesenhaDepois:105 finEquilibrio:108
+src/js/relatorios/02-ponto-de-equilibrio-por-dia-e-por.js:1 ===== PONTO DE EQUILÍBRIO por dia e por período
+src/js/relatorios/02-ponto-de-equilibrio-por-dia-e-por.js: PE_DOW:11 PE_ST_ROT:12 peRecPorDia:13 peDias:14 peMeses:33 peCorRes:40 peSinal:41 peDiaTxt:42 peSvgDias:48 peSvgDow:63 peSvgMeses:77 peCalHTML:90 peStatusTxt:98 peDesenha:103 peDesenhaDepois:105 finEquilibrio:108
 
 ## configuracoes
 
@@ -371,7 +371,6 @@ src/css/05-parametros-painel-de-configuracoes.css:1 ===== Parâmetros
 src/css/05-parametros-painel-de-configuracoes.css:31 ===== Dashboard
 src/css/05-parametros-painel-de-configuracoes.css:224 ===== Buffet do dia
 src/css/05-parametros-painel-de-configuracoes.css:278 ===== Telas médias: notebook pequeno, tablet deitado, monitor em pé
-src/css/05-parametros-painel-de-configuracoes.css:348 ===== Ponto de equilíbrio por dia e por período
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:1 ===== Mapa do Buffet: bancada escura e cubas de inox
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:86 ===== Programação da semana
 src/css/06-mapa-do-buffet-bancada-escura-e-cubas.css:107 ===== Ajustes de interface: celular, contraste, hierarquia de abas, confirmações, ícones e tecl…
