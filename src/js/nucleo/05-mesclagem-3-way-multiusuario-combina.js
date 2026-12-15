@@ -106,20 +106,22 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     let q=sb.from('organizacoes').update({dados:enviado,kpis:kpisResumo()}).eq('id',ORG.id);
     if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
     const t0=performance.now();
-    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){_CLOUD_TALVEZ=enviado;salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){talvezAnotar(enviado);salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
     const {data,error,status}=res;
     if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;_CLOUD_TALVEZ=null;salvarFalhaEnviar();return 'saved';}
+    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;talvezZerar();salvarFalhaEnviar();return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
     const t1=performance.now();
     let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
     if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
-    if(_igualDado(theirs,DB)){CLOUD_BASE=theirs;_CLOUD_TALVEZ=null;return 'saved';}   // já é igual ao nosso
-    // a gravação que caiu por erro de rede tinha chegado: a nuvem é exatamente o que eu mandei. Não é mudança de outra
-    // pessoa; mesclar com a base antiga somaria a minha diferença de saldo de novo. Ajusta a base e regrava o DB.
-    if(_CLOUD_TALVEZ&&_igualDado(theirs,_CLOUD_TALVEZ)){CLOUD_BASE=_CLOUD_TALVEZ;_CLOUD_TALVEZ=null;continue;}
-    _CLOUD_TALVEZ=null;
+    if(_igualDado(theirs,DB)){CLOUD_BASE=theirs;talvezZerar();return 'saved';}   // já é igual ao nosso
+    // uma gravação que caiu por erro de rede tinha chegado: a nuvem é exatamente o que eu mandei (qualquer um dos envios
+    // em dúvida, #391). Não é mudança de outra pessoa; mesclar com a base antiga somaria a minha diferença de saldo de
+    // novo. Ajusta a base e regrava o DB.
+    const meu=talvezAchar(theirs);
+    if(meu){CLOUD_BASE=meu;talvezZerar();continue;}
+    talvezZerar();
     DB=merge3(CLOUD_BASE||theirs,DB,theirs);                         // combina as duas edições
     CLOUD_BASE=_cloneDB(theirs);                                     // a nova base é a versão do servidor (CLOUD_TS já é a dela): se outra gravação entrar no meio, a próxima mescla parte daqui
     if(typeof normData==='function')normData();
@@ -297,6 +299,11 @@ function bkpResumo(base,dados){ // o que a cópia tem de diferente da base, por 
   return out;}
 function bkpAvaliar(bkp,nuvem,nuvemTs){
   if(!bkp||!bkp.dados)return {modo:'vazio',resumo:[]};
+  // #391: a nuvem é uma gravação minha que chegou sem a resposta voltar (marca guardada no aparelho). Ela já leva as
+  // minhas mudanças até ali: a base é a própria nuvem, e só o que veio depois (se veio) se junta.
+  if(bkp.talvez&&nuvem&&bkp.talvez.includes(_hashDado(nuvem))){
+    if(_igualDado(nuvem,bkp.dados))return {modo:'vazio',resumo:[]};   // a cópia é a própria gravação (jsonb reordena as chaves)
+    const resumo=bkpResumo(nuvem,bkp.dados);return resumo.length?{modo:'juntar',resumo,base:nuvem}:{modo:'vazio',resumo};}
   const base=bkp.base||((bkp.baseTs&&nuvemTs&&bkp.baseTs===nuvemTs)?nuvem:null);
   if(!base){const resumo=bkpResumo(nuvem,bkp.dados);return {modo:resumo.length?'sem_base':'vazio',resumo};}
   const resumo=bkpResumo(base,bkp.dados);
