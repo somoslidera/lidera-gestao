@@ -92,8 +92,11 @@ function ofxImportar(id){const inp=document.createElement('input');inp.type='fil
   toast(r.data.novas+' nova(s) de '+r.data.lidas+' linha(s) do OFX',7000);bancosCarregar();if(finTab==='conc')concCarregar();};inp.click();}
 
 /* ----- Conciliação: linhas do banco × lançamentos e parcelas do Flow ----- */
-let concState={de:diasSoma(hojeISO(),-30),ate:hojeISO(),conta:'',dados:null,busca:'',filtro:'pend'};
-function finConciliacao(){if(!(typeof sb!=='undefined'&&sb&&CLOUD&&ORG))return `<div class="card card-pad"><div class="ttl">Conciliação bancária</div><div class="desc">Disponível quando o restaurante está logado na nuvem.</div></div>`;
+let concState={de:diasSoma(hojeISO(),-30),ate:hojeISO(),conta:'',dados:null,busca:'',filtro:'pend',sentido:''};   // sentido: '' todos · 'rec' só entradas (valor > 0) · 'pag' só saídas (valor < 0)
+const CONC_SENTIDOS=[['','Todos'],['rec','Recebimentos'],['pag','Pagamentos']];
+function concSentidoHTML(){return `<div class="pill-filter" id="conc_sentido" style="margin:0;flex-wrap:wrap">${CONC_SENTIDOS.map(([k,l])=>`<button class="${concState.sentido===k?'on':''}" data-sentido="${k}" onclick="concSentido('${k}')">${l}</button>`).join('')}</div>`;}
+function concSentido(k){concState.sentido=k;const el=$('#conc_sentido');if(el)el.outerHTML=concSentidoHTML();concRender();}
+function finConciliacao(){if(!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window.__concPreview))return `<div class="card card-pad"><div class="ttl">Conciliação bancária</div><div class="desc">Disponível quando o restaurante está logado na nuvem.</div></div>`;
   setTimeout(concState.dados?concRender:concCarregar,30);
   return `<div class="card card-pad" style="max-width:1320px">
     <div class="section-head"><div><div class="ttl">Conciliação bancária</div><div class="desc">Cada linha do extrato do banco é casada com uma parcela ou lançamento do Flow. O que não existir no Flow você lança daqui; transferências e aplicações você ignora.</div></div>
@@ -102,14 +105,15 @@ function finConciliacao(){if(!(typeof sb!=='undefined'&&sb&&CLOUD&&ORG))return `
       <div class="field" style="margin:0"><label>De</label><input type="date" class="input" value="${concState.de}" onchange="concState.de=this.value;concCarregar()"></div>
       <div class="field" style="margin:0"><label>Até</label><input type="date" class="input" value="${concState.ate}" onchange="concState.ate=this.value;concCarregar()"></div>
       <div class="field" style="margin:0"><label>Conta</label><select class="input" id="conc_conta" onchange="concState.conta=this.value;concRender()"><option value="">Todas</option>${((concState.dados&&concState.dados.conexoes)||bancosCache||[]).map(c=>`<option value="${c.id}" ${concState.conta===c.id?'selected':''}>${esc(BANCO_NOME[c.banco]||c.banco)}${c.apelido?' · '+esc(c.apelido):''} ${esc(c.conta||'')}</option>`).join('')}</select></div>
-      <div class="pill-filter" style="margin:0">${[['pend','Pendentes'],['conc','Conciliadas'],['ign','Ignoradas'],['todas','Todas']].map(([k,l])=>`<button class="${concState.filtro===k?'on':''}" onclick="concState.filtro='${k}';concRender()">${l}</button>`).join('')}</div>
+      <div class="pill-filter" style="margin:0;flex-wrap:wrap">${[['pend','Pendentes'],['conc','Conciliadas'],['ign','Ignoradas'],['todas','Todas']].map(([k,l])=>`<button class="${concState.filtro===k?'on':''}" onclick="concState.filtro='${k}';concRender()">${l}</button>`).join('')}</div>
+      ${concSentidoHTML()}
       <div class="field" style="margin:0;flex:1;min-width:160px"><label>Buscar</label><input class="input" value="${esc(concState.busca)}" placeholder="descrição, valor, documento" oninput="concState.busca=this.value;concRender()"></div>
     </div>
     <div id="conc_kpis" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"></div>
     <div id="conc_lista">${concState.dados?'':'<div class="gp-mini">Carregando o extrato…</div>'}</div>
     <details class="ux-ajuda"><summary>Como funciona</summary><div style="font-size:11.5px;color:var(--soft);margin-top:14px;border-top:1px solid var(--line);padding-top:10px;line-height:1.55">o Flow procura, para cada linha do banco, uma parcela (Contas a Pagar/Receber) ou um lançamento à vista com o <b>mesmo valor</b> e data até <b>3 dias</b> de diferença. Vendas no cartão e no PIX são comparadas pelo total do dia por meio de recebimento. Ao conciliar uma parcela, ela é dada como paga na data do banco. <b>Lançar</b> cria o lançamento no DRE já conciliado e o Flow aprende a categoria para a próxima vez que aparecer a mesma descrição.</div></details>
   </div>`;}
-async function concCarregar(){const r=await chamarFn('banco-sync',{acao:'listar',orgId:ORG.id,de:concState.de,ate:concState.ate});if(!r.data||!r.data.ok){const el=$('#conc_lista');if(el)el.innerHTML='<span style="color:var(--red)">Não foi possível carregar: '+esc((r.data&&r.data.erro)||r.status)+'</span>';return;}
+async function concCarregar(){const r=await chamarFn('banco-sync',{acao:'listar',orgId:ORG&&ORG.id,de:concState.de,ate:concState.ate});if(!r.data||!r.data.ok){const el=$('#conc_lista');if(el)el.innerHTML='<span style="color:var(--red)">Não foi possível carregar: '+esc((r.data&&r.data.erro)||r.status)+'</span>';return;}
   concState.dados=r.data;bancosCache=r.data.conexoes||bancosCache;const sel=$('#conc_conta');if(sel&&sel.options.length<=1&&(r.data.conexoes||[]).length){viewFinanceiro();return;}concRender();}
 function concCandidatos(){const out=[];const used=new Set();
   (DB.lancamentos||[]).forEach(l=>{if(l.autoTaxa||l.pagtoPendente)return;const rec=grupoTipo(l.grupo)==='receita';const s=rec?1:-1;const cat=(l.grupo||'')+(l.sub?' · '+l.sub:'');
@@ -136,7 +140,7 @@ function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||
   const nSug=Object.keys(sug).length;
   const saldoCon=(concState.conta?cons.filter(c=>c.id===concState.conta):cons).reduce((s,c)=>s+(+c.saldo||0),0);
   $('#conc_kpis').innerHTML=`<div class="dash-pill"><span>Linhas do banco</span><b>${tot.n}</b></div><div class="dash-pill"><span>Pendentes</span><b style="color:${tot.pend?'var(--amber)':'var(--green)'}">${tot.pend}</b></div><div class="dash-pill"><span>Com sugestão</span><b>${nSug}</b></div><div class="dash-pill"><span>Conciliadas</span><b style="color:var(--green)">${tot.conc}</b></div><div class="dash-pill"><span>Entradas</span><b style="color:var(--green)">${fmtBRL(tot.ent)}</b></div><div class="dash-pill"><span>Saídas</span><b style="color:var(--red)">${fmtBRL(tot.sai)}</b></div>${cons.some(c=>c.saldo!=null)?`<div class="dash-pill"><span>Saldo no banco</span><b style="color:var(--navy)">${fmtBRL(saldoCon)}</b></div>`:''}`;
-  txs=txs.filter(t=>{if(concState.filtro==='pend'&&t.conc_tipo)return false;if(concState.filtro==='conc'&&(!t.conc_tipo||t.conc_tipo==='ignorado'))return false;if(concState.filtro==='ign'&&t.conc_tipo!=='ignorado')return false;
+  txs=txs.filter(t=>{if(concState.sentido==='rec'&&!(+t.valor>0))return false;if(concState.sentido==='pag'&&!(+t.valor<0))return false;if(concState.filtro==='pend'&&t.conc_tipo)return false;if(concState.filtro==='conc'&&(!t.conc_tipo||t.conc_tipo==='ignorado'))return false;if(concState.filtro==='ign'&&t.conc_tipo!=='ignorado')return false;
     if(q){const s=lmNorm([t.descricao,t.complemento,t.documento,fmtBRL(Math.abs(+t.valor)),String(Math.abs(+t.valor))].join(' '));if(!s.includes(q))return false;}return true;});
   if(!txs.length){el.innerHTML=`<div style="text-align:center;padding:26px 0;color:var(--soft)">${(D.transacoes||[]).length?'Nada nesse filtro.':'Nenhuma linha de extrato no período. Clique em <b>Puxar extrato</b> ou <b>Importar OFX</b>.'}</div>`;return;}
   const refNome=t=>{if(t.conc_tipo==='ignorado')return '<span class="tag tag-gray">ignorada</span>';const refs=String(t.conc_ref||'').split(',');const nomes=refs.map(r=>{const [id,idx]=r.split('#');const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!l)return '(lançamento removido)';return (l.descricao||l.fornecedor||l.grupo)+(idx!=null&&l.liquidacoes&&l.liquidacoes.length>1?' · '+(+idx+1)+'/'+l.liquidacoes.length:'');});return `<span class="tag tag-green">✓ ${esc(nomes.length>2?nomes.length+' vendas':nomes.join(' + '))}</span>`;};
@@ -151,7 +155,7 @@ function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||
 function concTx(id){return ((concState.dados&&concState.dados.transacoes)||[]).find(t=>t.id===id);}
 function concAplicarLocal(t,c){const refs=c.tipo==='grupo'?c.itens:[c];refs.forEach(x=>{if(x.tipo==='liq'){const liq=x.lanc.liquidacoes[x.idx];if(liq){liq.pago=true;liq.pagoEm=liq.pagoEm||t.data;liq.conc={tx:t.id,data:t.data};}}else{x.lanc.conc={tx:t.id,data:t.data};}});
   return {conc_tipo:c.tipo==='lanc'?'lanc':'liq',conc_ref:c.tipo==='grupo'?c.ref:c.ref};}
-async function concGravar(itens){const r=await chamarFn('banco-sync',{acao:'conciliar',orgId:ORG.id,itens});if(!r.data||!r.data.ok)toast('Banco: '+((r.data&&r.data.erro)||'falha ao gravar a conciliação'),7000);return r.data&&r.data.ok;}
+async function concGravar(itens){const r=await chamarFn('banco-sync',{acao:'conciliar',orgId:ORG&&ORG.id,itens});if(!r.data||!r.data.ok)toast('Banco: '+((r.data&&r.data.erro)||'falha ao gravar a conciliação'),7000);return r.data&&r.data.ok;}
 async function concAceitar(id,cand){const t=concTx(id);if(!t)return;const c=cand||(concState.sug[id]&&concState.sug[id].c);if(!c)return;
   const it=concAplicarLocal(t,c);t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref;t.conc_em=new Date().toISOString();save();concRender();
   await concGravar([{id,conc_tipo:it.conc_tipo,conc_ref:it.conc_ref}]);toast('Conciliado com '+c.nome);}
@@ -162,7 +166,7 @@ async function concAuto(){const sug=concState.sug||{};const ids=Object.keys(sug)
 async function concIgnorar(id){const t=concTx(id);if(!t)return;t.conc_tipo='ignorado';t.conc_ref='';concRender();await concGravar([{id,conc_tipo:'ignorado',conc_ref:''}]);}
 async function concDesfazer(id){const t=concTx(id);if(!t)return;
   if(t.conc_tipo&&t.conc_tipo!=='ignorado'){String(t.conc_ref||'').split(',').forEach(r=>{const [lid,idx]=r.split('#');const l=(DB.lancamentos||[]).find(x=>x.id===lid);if(!l)return;if(idx!=null&&l.liquidacoes&&l.liquidacoes[idx]){delete l.liquidacoes[idx].conc;}else{delete l.conc;}});save();}
-  t.conc_tipo=null;t.conc_ref=null;concRender();const r=await chamarFn('banco-sync',{acao:'desconciliar',orgId:ORG.id,ids:[id]});if(!r.data||!r.data.ok)toast('Falha ao desfazer no servidor',6000);}
+  t.conc_tipo=null;t.conc_ref=null;concRender();const r=await chamarFn('banco-sync',{acao:'desconciliar',orgId:ORG&&ORG.id,ids:[id]});if(!r.data||!r.data.ok)toast('Falha ao desfazer no servidor',6000);}
 function concEscolher(id){const t=concTx(id);if(!t)return;const v=+t.valor;const d2=(a,b)=>Math.abs((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/86400000);
   const ops=(concState.cands||[]).filter(c=>Math.sign(c.valor)===Math.sign(v)&&d2(c.data,t.data)<=45).map(c=>({c,dv:Math.abs(Math.abs(c.valor)-Math.abs(v)),dd:d2(c.data,t.data)})).sort((a,b)=>a.dv-b.dv||a.dd-b.dd).slice(0,40);
   window._concOps=ops;

@@ -7,13 +7,17 @@ const CMV_FECHA_PADRAO='anterior';   // mês que a contagem dos 3 primeiros dias
 const CMV_FECHA_DIAS=3;
 function cmvUltimoDiaMes(ym){const p=ym.split('-');return ym+'-'+String(new Date(+p[0],+p[1],0).getDate()).padStart(2,'0');}
 function cmvContData(c){return c.fechaMes?cmvUltimoDiaMes(c.fechaMes):c.data;}
+/* regra única de "parciais do mesmo dia": o item contado em duas parciais vale o da última (dup avisa), o "mantido" entra pelo livro.
+   Usada pelo CMV real (cmvContagemDias) e pela lista da Contagem física (estContGrupos): as duas telas sempre batem. cs vem em ordem de hora */
+function cmvContMescla(cs){const cont={},livro={},dup={};
+  cs.forEach(c=>{const arm=c.arm||EST_ARM_PRINCIPAL;
+    (c.itens||[]).forEach(x=>{const ch=arm+'|'+x.insumoId;if(cont[ch])dup[ch]=1;cont[ch]=x;});
+    (c.naoContados||[]).forEach(x=>{if(x.trat!=='zerado')livro[arm+'|'+x.insumoId]=x;});});
+  return {cont,livro,dup};}
 function cmvContagemDias(){const por={};
   estContagens().forEach(c=>{if(!c||!c.data||!Array.isArray(c.itens))return;const k=cmvContData(c);(por[k]=por[k]||[]).push(c);});
   return Object.keys(por).sort().map(k=>{const cs=por[k].slice().sort((a,b)=>(a.em||'').localeCompare(b.em||''));
-    const cont={},livro={},dup={};
-    cs.forEach(c=>{const arm=c.arm||EST_ARM_PRINCIPAL;
-      (c.itens||[]).forEach(x=>{const ch=arm+'|'+x.insumoId;if(cont[ch])dup[ch]=1;cont[ch]=x;});
-      (c.naoContados||[]).forEach(x=>{if(x.trat!=='zerado')livro[arm+'|'+x.insumoId]=x;});});
+    const {cont,livro,dup}=cmvContMescla(cs);
     let valor=0,nC=0,nL=0;
     Object.keys(cont).forEach(ch=>{const x=cont[ch],ins=DB.insumos[x.insumoId];if(ins&&!ehInsumoCMV(ins))return;valor+=x.valorCont!=null?+x.valorCont||0:(+x.contado||0)*(ins?cmvCustoNaData(ins,k):0);nC++;});   // contagem antiga sem valorCont: custo do livro na data
     

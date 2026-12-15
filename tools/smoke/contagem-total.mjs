@@ -39,8 +39,8 @@ for (const w of [1280, 390]) {
   // lista: coluna antes de Faltou, valores iguais ao cálculo, uma antiga (~) e uma nova na demo
   const r = await pag.evaluate(() => {
     const ths = [...document.querySelectorAll("#view table thead th")].map((t) => t.textContent.trim());
-    const tds = [...document.querySelectorAll("#view td[data-cont-total]")].map((t) => t.textContent.trim());
-    const cs = estContagens().slice().sort((a, b) => (b.data || "").localeCompare(a.data || ""));
+    const tds = [...document.querySelectorAll("#view tr[data-cont-grupo] td[data-cont-total]")].map((t) => t.textContent.trim());
+    const cs = estContGrupos(estContagens()).map((g) => g.c);   // #180: a lista mostra uma linha por dia e armazém
     const esperado = cs.map((c) => { const t = estContTotalCont(c); return (t.est ? "~" : "") + fmtBRL(t.v); });
     return { ths, tds, esperado, est: cs.map((c) => estContTotalCont(c).est) };
   });
