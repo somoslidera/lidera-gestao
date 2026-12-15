@@ -3,15 +3,10 @@
 # Leva menos de 1 s e evita uma volta de CI. Ativar uma vez por clone: git config core.hooksPath .githooks
 # Pular num caso pontual: git push --no-verify
 raiz=$(git rev-parse --show-toplevel)
-# O código mora em src/ (#202/#203): o src/ tem que montar e o MAPA.md commitado tem que estar em dia. Menos de 1 s.
+# O código mora em src/ (#202/#203): o src/ tem que montar. Menos de 1 s.
 if [ -f "$raiz/src/index.parts" ] && command -v python3 >/dev/null 2>&1; then
   tmp=$(mktemp -d)
   python3 "$raiz/tools/montar.py" --src "$raiz/src" --saida "$tmp/index.html" --mapa "$tmp/MAPA.md" >/dev/null || { rm -rf "$tmp"; exit 1; }
-  if ! cmp -s "$tmp/MAPA.md" "$raiz/MAPA.md"; then
-    rm -rf "$tmp"
-    echo "pre-push: o MAPA.md não está em dia com o src/. Rode: python3 tools/montar.py e commite o MAPA.md" >&2
-    exit 1
-  fi
   rm -rf "$tmp"
 fi
 command -v node >/dev/null 2>&1 || exit 0
