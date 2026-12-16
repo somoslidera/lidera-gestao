@@ -630,7 +630,7 @@
       return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
     try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
 
-  /* Conciliação bancária (Financeiro › Conciliação, #373): extrato fictício de uma conta, com entradas e saídas, linhas
+  /* Conciliação bancária (Financeiro › Conciliação, #373 e #372): extrato fictício de uma conta, com entradas e saídas, linhas
      pendentes com e sem sugestão, uma conciliada e uma ignorada. Responde às ações listar, conciliar e desconciliar da
      Edge Function banco-sync; nada vai para o banco. Liga sozinho no restaurante fictício completo. */
   var tcc=0;(function ligarConc(){tcc++;
@@ -644,7 +644,8 @@
       // pendentes com sugestão: o mesmo valor de lançamentos do Flow (um pagamento e um recebimento)
       var cands=[];try{cands=concCandidatos().filter(function(c){return c.data>=de&&c.data<=h&&c.tipo!=='grupo';});}catch(e){}
       var saida=cands.filter(function(c){return c.valor<0;}).slice(0,2),entrada=cands.filter(function(c){return c.valor>0;}).slice(0,1);
-      saida.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'PAGTO BOLETO '+String(c.nome||'').toUpperCase().slice(0,28));});
+      // a segunda saída cai 2 dias depois do vencimento, para o motivo da sugestão mostrar a diferença de datas (#372)
+      saida.forEach(function(c,i){var d=i?diasSoma(c.data,2):c.data;if(d>h)d=diasSoma(c.data,-2);tx(d,+c.valor.toFixed(2),'PAGTO BOLETO '+String(c.nome||'').toUpperCase().slice(0,28));});
       entrada.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'CRED '+String(c.nome||'').toUpperCase().slice(0,28));});
       // pendentes sem sugestão
       tx(diasSoma(h,-3),-39.9,'TARIFA PACOTE SERVICOS',{documento:'000123'});
