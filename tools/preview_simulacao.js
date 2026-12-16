@@ -162,7 +162,7 @@
   /* no preview o Sair abre a tela de login (#100); para sair do painel de mentira, um botão que recarrega o app de demonstração */
   /* o botão fica na barra canônica do painel (redesenhada a cada troca de tela), à esquerda do Sair */
   function voltarAppBtn(){var b=document.querySelector('#adminScreen [data-adm-sair]');if(!b||document.querySelector('#adminScreen #fsimVoltarApp'))return;
-    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.title='← App de demonstração';v.textContent='← App';v.onclick=function(){location.reload();};b.parentNode.insertBefore(v,b);if(typeof admTopoAjusta==='function')admTopoAjusta();}
+    var v=document.createElement('button');v.id='fsimVoltarApp';v.className='btn btn-ghost btn-sm';v.title='← App de demonstração';v.textContent='← App';v.onclick=function(){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}location.reload();};   /* sem o #/painel/…, que reabriria o painel (#417) */b.parentNode.insertBefore(v,b);if(typeof admTopoAjusta==='function')admTopoAjusta();}
   function painelLidera(modo){
     var alvo=(typeof modo==='string')?modo:'clientes';   // 'uso' abre direto na aba 📈 Uso (#82)
     fechar();
@@ -217,9 +217,10 @@
     try{IS_SUPER=true;}catch(e){}
     try{if(!PERFIL||!PERFIL.nome)PERFIL=Object.assign({},PERFIL||{},{nome:'Sócio Demo',email:'socio.demo@exemplo.com',papel:'admin'});}catch(e){}   // saudação do Início com o primeiro nome
     Promise.resolve().then(function(){return showAdmin();}).catch(function(e){console.error(e);}).then(function(){
-      try{adminModo=alvo;adminSel=null;}catch(e){}
+      try{if(!window.__fsimHash){adminModo=alvo;adminSel=null;}}catch(e){}
       try{renderAdmin();}catch(e){try{renderAdminList();renderAdminMain();}catch(e2){}}
       voltarAppBtn();
+      try{if(typeof painelBoot==='function')painelBoot();}catch(e){}
       toast('Painel Lidera de mentira: 6 restaurantes fictícios. "← App de demonstração" (no topo) volta ao app.');});
   }
 
@@ -394,9 +395,12 @@
   if(st0){if(entrar(st0))save();else desfazer('A simulação salva não abriu; voltando a dono');}
   selo();
   /* link direto: ?painel=uso (ou clientes, inicio, gestao; com &clientes=40 para uma carteira grande) abre o Painel Lidera de mentira; o parâmetro sai do endereço, para o Sair voltar ao app */
-  (function(){var m=/[?&]painel=(uso|clientes|inicio|gestao|1)(?:&|$)/.exec(location.search);if(!m)return;
+  (function(){var m=/[?&]painel=(uso|clientes|inicio|gestao|1)(?:&|$)/.exec(location.search);
+    /* #417: o endereço do painel (#/painel/…) também abre o Painel Lidera de mentira (F5 e link colado), na tela do endereço */
+    var h=typeof painelLer==='function'&&(painelLer(location.hash)||painelLer(PNL_HASH0));if(!m&&!h)return;
     try{var u=new URL(location.href);u.searchParams.delete('painel');history.replaceState(history.state,'',u.pathname+u.search+u.hash);}catch(e){}
-    setTimeout(function(){painelLidera(m[1]==='1'?'clientes':m[1]);},300);})();
+    if(h&&typeof painelPendDoHash==='function'){painelPendDoHash();window.__fsimHash=true;}
+    setTimeout(function(){painelLidera(m?(m[1]==='1'?'clientes':m[1]):'inicio');},300);})();
   // ?contanova=1: na 1ª visita troca a demonstração por uma conta recém-criada (emptyDB, só neste navegador)
   var CONTA_NOVA=/[?&]contanova=1(&|$)/.test(location.search);
   if(CONTA_NOVA){try{if(!localStorage.getItem('flow_preview_contanova')){DB=emptyDB();save();localStorage.setItem('flow_preview_contanova','1');renderFoot();go('dashboard');}}catch(e){console.warn('[preview] conta nova não abriu',e);}}

@@ -241,11 +241,11 @@ async function rodar(largura) {
   e = await estado();
   checa(e.c === "estoque" && e.et === "contar" && e.h === "#/estoque/contar", `${L}: depois do login a tela pendente não abriu: ${JSON.stringify(e)}`);
 
-  // painel Lidera/consultor: ao cair no painel, o endereço recarregado não vale para o 1º "Abrir app"
+  // painel Lidera/consultor: ao cair no painel, o endereço recarregado não vale para o 1º "Abrir app" (o painel passa a mostrar o próprio #/painel, #417)
   const adm = await pag.evaluate(async () => { ROTA_PEND = { alvo: rotaLer("#/financeiro/dre") }; try { await showAdmin(); } catch (err) {}
     const r = { alvo: ROTA_PEND && ROTA_PEND.alvo, h: location.hash };
     document.getElementById("adminScreen").style.display = "none"; go("dashboard"); r.depois = location.hash; r.c = current; return r; });
-  checa(adm.alvo === null && adm.h === "" && adm.c === "dashboard" && adm.depois === "#/dashboard", `${L}: painel herdou a rota do endereço: ${JSON.stringify(adm)}`);
+  checa(adm.alvo === null && adm.h === "#/painel" && adm.c === "dashboard" && adm.depois === "#/dashboard", `${L}: painel herdou a rota do endereço: ${JSON.stringify(adm)}`);
   erros.splice(0, erros.length, ...erros.filter((x) => !/sb|supabase|null/i.test(x)));   // showAdmin sem banco falha depois de esconder o app (esperado no preview)
 
   // impressão da tela continua saindo

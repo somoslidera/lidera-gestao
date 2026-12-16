@@ -63,7 +63,7 @@ flowchart LR
   m_addons -->|32| m_nucleo
   m_addons -->|70| m_financeiro
   m_addons -->|28| m_compras_estoque
-  m_consultoria -->|40| m_nucleo
+  m_consultoria -->|44| m_nucleo
 ```
 
 No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas funções ou constantes de um módulo o outro cita:
@@ -132,7 +132,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `addons` | `relatorios` | 3 |
 | `addons` | `configuracoes` | 6 |
 | `addons` | `consultoria` | 2 |
-| `consultoria` | `nucleo` | 40 |
+| `consultoria` | `nucleo` | 44 |
 | `consultoria` | `cardapio-producao` | 2 |
 | `consultoria` | `financeiro` | 7 |
 | `consultoria` | `inicio` | 3 |
