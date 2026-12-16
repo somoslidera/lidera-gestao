@@ -487,7 +487,7 @@ function gpAbrir(id,tab){const _g=grupoDe(ADMIN_ORGS.find(x=>x.id===id));if(_g)i
 
 function gpVivo(i){return i.sit!=='suspenso'&&i.sit!=='concluido';}
 let _gpFiltrosAberto=false;   // celular: folha de baixo com os filtros aberta
-let GP_SIDE=(function(){try{return localStorage.getItem('flow_gp_side')!=='0';}catch(e){return true;}})();   // computador: barra lateral de filtros aberta (por aparelho)
+let GP_SIDE=(function(){const larga=(typeof innerWidth!=='number'||innerWidth>=1200);try{const v=localStorage.getItem('flow_gp_side');return v===null?larga:v!=='0';}catch(e){return larga;}})();   // computador: barra lateral de filtros aberta (por aparelho); sem escolha salva, começa recolhida abaixo de 1200 px para a tabela caber
 /* Filtros da Gestão (#417): no computador (> 640 px) numa barra lateral recolhível ao lado da lista; no celular, numa folha de baixo aberta pelo botão "Filtros" (com o contador). */
 function gpToggleFiltros(){const lay=$('#gp_lay');if(!lay)return;
   if(ehMobile()){_gpFiltrosAberto=!_gpFiltrosAberto;lay.classList.toggle('sheet-on',_gpFiltrosAberto);}

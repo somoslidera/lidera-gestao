@@ -57,7 +57,12 @@ async function rodar(largura) {
 
   if (!cel) {
     // ---- computador: barra à esquerda, lista ao lado
+    if (largura < 1200) {   // tela estreita, sem escolha salva: a barra começa recolhida para a tabela caber; abre pelo botão Filtros
+      const s0 = await caixa("#gp_side"); checa(s0 === null || !s0.vis, `${rot}: abaixo de 1200 px a barra devia começar recolhida`);
+      await pag.click("#gp_fbtn"); await espera(600);
+    }
     let s = await caixa("#gp_side"), m = await caixa("#gp_lay .gp-main");
+    if (largura >= 1200) checa(await pag.evaluate(() => { const bx = document.querySelector("#gp_res [data-gp-rol]"), bt = document.querySelector("#gp_res tbody tr td:last-child button"); if (!bx || !bt) return false; const a = bx.getBoundingClientRect(), b = bt.getBoundingClientRect(); return b.right <= a.right + 1 && bx.scrollWidth - bx.clientWidth <= 1; }), `${rot}: com a barra aberta a tabela passa da caixa e esconde os botões da linha`);
     checa(s && s.vis && m && s.r <= m.l + 1, `${rot}: barra lateral não está à esquerda da lista (${JSON.stringify(s)} ${JSON.stringify(m)})`);
     let p = await pagina();
     checa(p.rola <= 2 && p.sobra <= 1, `${rot}: com a barra aberta a página rola (${JSON.stringify(p)})`);
