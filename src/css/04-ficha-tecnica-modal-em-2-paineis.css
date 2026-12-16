@@ -493,6 +493,8 @@ thead th{letter-spacing:.7px}
 .gp-op .b{flex:1;min-width:0;cursor:pointer}
 .gp-op .t{font-size:13px;line-height:1.35}
 .gp-op.done .t{text-decoration:line-through;color:var(--soft)}
+.gp-cob{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.gp-cob .tag{font-size:11px;padding:1px 7px;white-space:normal;line-height:1.35}
+.gp-bloq>summary{list-style:none}.gp-bloq>summary::-webkit-details-marker{display:none}
 .gp-check.ok{background:var(--green);border-color:var(--green);color:#fff}
 .gp-subs{margin-top:6px;border-left:2px solid var(--line);padding-left:8px}
 .gp-sub{display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-size:13px;line-height:1.35}
