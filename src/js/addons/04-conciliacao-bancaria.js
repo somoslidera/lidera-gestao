@@ -99,6 +99,8 @@ function concRegraChaveNome(t){const n=concPalavras(concNomeBanco(t)).slice(0,3)
 /* exata = aprendida para este favorecido (ou para uma descrição que não traz favorecido). Regra geral de "PIX enviado" não serve de certeza para outro favorecido. */
 function concRegraDe(t){const rg=(DB.fin&&DB.fin.concRegras)||{};const kn=concRegraChaveNome(t);
   if(kn&&rg[kn])return {r:rg[kn],exata:true};const g=rg[concRegraChave(t.descricao)];return g?{r:g,exata:!kn}:null;}
+/* a subcategoria vale no grupo? grupo sem subcategoria aceita vazio; grupo com subcategorias exige uma delas */
+function concSubVale(g,s){const subs=(((DB.categorias||{})[g])||{}).subs||[];return subs.length?subs.includes(s):true;}
 function concRegra(desc){const rg=(DB.fin&&DB.fin.concRegras)||{};return rg[concRegraChave(desc)]||null;}
 /* categoria, forma e textos para lançar uma linha sem correspondência. certo = dá para lançar em lote sem perguntar.
    origem: 'regra' (aprendida para este favorecido), 'regra-geral' (aprendida só pela descrição), 'palavra' (palpite pelo texto), 'padrao'. */
@@ -107,11 +109,12 @@ function concLancPadrao(t){const v=+t.valor;const rec=v>0;const grupos=ordPt(Obj
   const pal=[[/\b(tarifa|iof|anuidade|juros|cesta|pacote serv)/,/\b(tarif|banc|financ|juros)/],[/\b(energia|eletric|cemig|cpfl|celesc|enel|light)|\brge\b/,/\benergia/],[/\b(agua|saneamento|corsan|sabesp|copasa)\b/,/\bagua\b/],[/\b(gas|ultragaz|supergas|liquigas)\b/,/\bgas\b/],[/\b(telefon|internet)|\b(vivo|claro|tim|oi)\b/,/\b(telefon|internet)/],[/\b(aluguel|imobili)/,/\baluguel/],[/\b(contab|contador)/,/\bcontab/],[/\b(salario|folha|pagto func)/,/\bsalario/],[/\bfgts\b/,/\bfgts\b/],[/\b(inss|gps|dae)\b/,/\binss\b/],[/\bdas\b|\b(simples|darf|imposto|tribut)/,/\b(simples|darf|imposto)/],[/\bifood\b/,/\bifood\b/],[/\bpix receb/,/\bpix\b/]].concat(rec?[[/\b(cartao|cielo|stone|rede|getnet|pagseguro|mercadopago)\b/,/\bcart/]]:[]);   // cartão só é palpite para o que entra (repasse da maquininha): saída com 'cartão' é compra, não taxa
   const acha=g=>{const subs=((DB.categorias||{})[g]||{subs:[]}).subs||[];for(const [re,rs] of pal){if(re.test(dsc)){const s=subs.find(x=>rs.test(lmNorm(x)));if(s)return s;}}return '';};
   let g0=rg.grupo&&grupos.includes(rg.grupo)?rg.grupo:'';let s0=g0?(rg.sub||''):'';let origem=g0?(rd.exata?'regra':'regra-geral'):'';
+  const subOk=!g0||concSubVale(g0,s0);if(!subOk)s0='';   // subcategoria apagada depois (ou vinda de mescla): a regra continua dando o grupo, mas deixa de ser certeza
   if(!g0){for(const g of grupos){const s=acha(g);if(s){g0=g;s0=s;origem='palavra';break;}}}
   if(!g0){g0=rec?(grupos.includes('Receita')?'Receita':grupos[0]):(grupos.includes('Despesas Gerais')?'Despesas Gerais':grupos[0]);origem='padrao';}
   const forma=(origem.indexOf('regra')===0&&rg.forma)||(/pix/i.test(t.descricao)?'PIX':/bolet|tit |titulo|cobranca/i.test(t.descricao)?'Boleto':/cart|visa|master|elo|stone|cielo|rede|getnet|pagseguro/i.test(t.descricao)?'Cartão de Crédito':'Transferência');
   const exata=origem==='regra';
-  return {rec,grupos,grupo:g0||'',sub:s0,forma,origem,certo:origem==='regra'&&!!g0,   // certeza só do que a pessoa já lançou e mandou lembrar; palavra parecida é palpite
+  return {rec,grupos,grupo:g0||'',sub:s0,forma,origem,certo:origem==='regra'&&!!g0&&subOk,   // certeza só do que a pessoa já lançou e mandou lembrar; palavra parecida é palpite
     fornecedor:(exata&&rg.fornecedor)||(!rec?nomeB:''),descricao:(exata&&rg.descricao)||((t.descricao||'')+(nomeB?' · '+nomeB:''))};}
 
 /* ----- marcas no Flow: quem está conciliado com cada linha (não depende de conc_ref) ----- */
@@ -142,7 +145,7 @@ function finConciliacao(){if(!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window
   setTimeout(()=>{if(concState.dados)concRender();if(!concState.dados||Date.now()-concState.em>CONC_VALIDADE)concCarregar();},30);
   return `<div class="card card-pad" style="max-width:1320px">
     <div class="section-head"><div><div class="ttl">Conciliação bancária</div><div class="desc">De um lado, o que saiu e entrou no banco. Do outro, o que existe no Flow. O que não existir no Flow você lança daqui; transferência entre contas suas não vira receita nem despesa.</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="bancoSync()">⟳ Puxar extrato</button><button class="btn btn-ghost btn-sm" onclick="ofxImportar()">Importar OFX</button><button class="btn btn-primary btn-sm" onclick="concAuto()" title="Marca as linhas com sugestão segura e mostra o resumo antes de conciliar">✓ Conciliar sugestões</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="bancoSync()">⟳ Puxar extrato</button><button class="btn btn-ghost btn-sm" onclick="ofxImportar()">Importar OFX</button><button class="btn btn-ghost btn-sm" id="conc_btn_rg" onclick="concRegrasAbrir()" title="Ver, editar ou excluir o que o Flow aprendeu de cada favorecido">Favorecidos</button><button class="btn btn-primary btn-sm" onclick="concAuto()" title="Marca as linhas com sugestão segura e mostra o resumo antes de conciliar">✓ Conciliar sugestões</button></div></div>
     <div class="conc-topo" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
       <div class="field" style="margin:0"><label>De</label><input type="date" class="input" value="${concState.de}" onchange="concPeriodo('de',this.value)"></div>
       <div class="field" style="margin:0"><label>Até</label><input type="date" class="input" value="${concState.ate}" onchange="concPeriodo('ate',this.value)"></div>
@@ -155,7 +158,7 @@ function finConciliacao(){if(!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window
     <div id="conc_aviso"></div>
     <div id="conc_lote"></div>
     <div id="conc_lista">${concState.dados?'':'<div class="gp-mini">Carregando o extrato…</div>'}</div>
-    <details class="ux-ajuda"><summary>Como funciona</summary><div style="font-size:11.5px;color:var(--soft);margin-top:14px;border-top:1px solid var(--line);padding-top:10px;line-height:1.55">O Flow procura, para cada linha do banco, uma parcela (Contas a Pagar/Receber) ou um lançamento à vista com o <b>mesmo valor</b> e data até <b>${CONC_JANELA} dias</b> de diferença; quando o nome que o banco informa bate com o fornecedor, aceita até ${CONC_JANELA_NOME} dias. Vendas no cartão e no PIX são comparadas pelo total do dia por meio de recebimento. Ao conciliar uma parcela em aberto, ela é dada como paga na data do banco; <b>Desfazer</b> reabre. <b>Outra</b> busca outro lançamento, deixa marcar vários para a mesma linha e ajustar juros, multa ou desconto quando o valor não é igual. <b>Lançar</b> cria o lançamento no DRE já conciliado e o Flow aprende a categoria. <b>Transferência</b> liga a saída de uma conta à entrada na outra, sem passar pelo DRE. Marque as caixas para conciliar e lançar várias linhas de uma vez.</div></details>
+    <details class="ux-ajuda"><summary>Como funciona</summary><div style="font-size:11.5px;color:var(--soft);margin-top:14px;border-top:1px solid var(--line);padding-top:10px;line-height:1.55">O Flow procura, para cada linha do banco, uma parcela (Contas a Pagar/Receber) ou um lançamento à vista com o <b>mesmo valor</b> e data até <b>${CONC_JANELA} dias</b> de diferença; quando o nome que o banco informa bate com o fornecedor, aceita até ${CONC_JANELA_NOME} dias. Vendas no cartão e no PIX são comparadas pelo total do dia por meio de recebimento. Ao conciliar uma parcela em aberto, ela é dada como paga na data do banco; <b>Desfazer</b> reabre. <b>Outra</b> busca outro lançamento, deixa marcar vários para a mesma linha e ajustar juros, multa ou desconto quando o valor não é igual. <b>Lançar</b> cria o lançamento no DRE já conciliado e o Flow aprende a categoria. <b>Transferência</b> liga a saída de uma conta à entrada na outra, sem passar pelo DRE. Marque as caixas para conciliar e lançar várias linhas de uma vez. <b>Favorecidos</b> mostra o que o Flow aprendeu e deixa trocar a categoria ou excluir.</div></details>
   </div>`;}
 /* toda chamada ao banco passa por aqui: sem rede o fetch estoura, e isso precisa virar "não gravou", não um erro solto */
 async function concChamar(corpo){try{return await chamarFn('banco-sync',Object.assign({orgId:ORG&&ORG.id},corpo));}catch(e){return {status:0,data:{ok:false,erro:'sem conexão'}};}}
@@ -359,23 +362,96 @@ function concLancar(id){const t=concTx(id);if(!t||t.conc_tipo||concPreso(id))ret
   modal(`<div class="modal-head"><h3>Lançar a partir do extrato</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">
     <div class="gp-mini" style="margin-bottom:10px">Linha do banco: <b>${esc(t.descricao||'')}</b>${t.complemento?' · '+esc(t.complemento):''} · ${fmtDataBR(t.data)} · ${fmtBRL(Math.abs(v))}</div>
     <div class="grid-2"><div class="field"><label>Data no DRE (competência)</label><input type="date" class="input" id="cl_data" value="${t.data}"></div><div class="field"><label>Valor</label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" id="cl_valor" inputmode="numeric" value="${fmtMoneyInput(Math.abs(v))}" oninput="moneyMask(this)"></div></div></div>
-    <div class="grid-2"><div class="field"><label>Grupo</label><select class="input" id="cl_grupo" onchange="concLancSubs()">${p.grupos.map(g=>`<option ${g===p.grupo?'selected':''}>${esc(g)}</option>`).join('')}</select></div><div class="field"><label>Subcategoria</label><select class="input" id="cl_sub">${subs.map(s=>`<option ${s===p.sub?'selected':''}>${esc(s)}</option>`).join('')}</select></div></div>
+    <div class="grid-2"><div class="field"><label>Grupo</label><select class="input" id="cl_grupo" onchange="concLancSubs()">${p.grupos.map(g=>`<option value="${esc(g)}" ${g===p.grupo?'selected':''}>${esc(g)}</option>`).join('')}</select></div><div class="field"><label>Subcategoria</label><select class="input" id="cl_sub">${subs.map(s=>`<option value="${esc(s)}" ${s===p.sub?'selected':''}>${esc(s)}</option>`).join('')}</select></div></div>
     <div class="field"><label>Descrição</label><input class="input" id="cl_desc" value="${esc(p.descricao)}"></div>
     <div class="grid-2"><div class="field"><label>${rec?'Cliente / origem':'Fornecedor'}</label><input class="input" id="cl_forn" value="${esc(p.fornecedor)}" list="cl_forn_lista"><datalist id="cl_forn_lista">${((DB.fin&&DB.fin.fornecedores)||[]).map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist></div><div class="field"><label>Forma</label>${formaSelect(p.forma,'',rec?'receber':'pagar').replace('<select ','<select id="cl_forma" ')}</div></div>
     <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" id="cl_aprender" checked style="width:15px;height:15px"> Lembrar essa categoria para "${esc(kn?kn.replace(' | ',' · '):concRegraChave(t.descricao))}"</label>
     <div class="gp-mini" style="margin-top:8px">O ${rec?'recebimento':'pagamento'} entra no caixa em ${fmtDataBR(t.data)}, a data do banco. Mude a data acima só se a despesa ou receita for de outro período.</div>
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="concLancarSalvar()">Lançar e conciliar</button></div>`,true);}
-function concLancSubs(){const g=$('#cl_grupo').value;const subs=ordPt(((DB.categorias||{})[g]||{subs:[]}).subs);$('#cl_sub').innerHTML=subs.map(s=>`<option>${esc(s)}</option>`).join('');}
+function concLancSubs(){const g=$('#cl_grupo').value;const subs=ordPt(((DB.categorias||{})[g]||{subs:[]}).subs);$('#cl_sub').innerHTML=subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');}
 /* monta o lançamento novo já conciliado. Competência diferente da data do banco vira parcela paga na data do banco (DRE num mês, caixa no outro). */
 function concNovoLanc(t,o){const valor=+(+o.valor).toFixed(2);const novo={id:uid(),data:o.data||t.data,grupo:o.grupo,sub:subDoGrupo(o.grupo,o.sub),descricao:(o.descricao||'').trim(),fornecedor:(o.fornecedor||'').trim(),valor,forma:o.forma||'',fromBanco:t.id};
   if(novo.data!==t.data){novo.liquidacoes=[{data:t.data,valor,pago:true,pagoEm:t.data,conc:{tx:t.id,data:t.data}}];return {novo,conc_tipo:'liq',conc_ref:novo.id+'#0'};}
   novo.conc={tx:t.id,data:t.data};return {novo,conc_tipo:'lanc',conc_ref:novo.id};}
-function concAprender(t,novo){DB.fin.concRegras=DB.fin.concRegras||{};DB.fin.concRegras[concRegraChaveNome(t)||concRegraChave(t.descricao)]={grupo:novo.grupo,sub:novo.sub,forma:novo.forma,fornecedor:novo.fornecedor,descricao:novo.descricao};}
+function concAprender(t,novo){DB.fin.concRegras=DB.fin.concRegras||{};DB.fin.concRegras[concRegraChaveNome(t)||concRegraChave(t.descricao)]={grupo:novo.grupo,sub:novo.sub,forma:novo.forma,fornecedor:novo.fornecedor,descricao:novo.descricao,sent:+t.valor>0?'rec':'pag'};}   // sent: a linha era entrada ou saída (a janela Favorecidos usa para oferecer só os grupos que servem)
 async function concLancarSalvar(){const id=window._concLanc;const t=concTx(id);if(!t||t.conc_tipo)return closeModal();if(!$('#cl_valor'))return;const valor=moneyVal('cl_valor');if(!(valor>0))return toast('Informe o valor');
   const r=concNovoLanc(t,{data:$('#cl_data').value,valor,grupo:$('#cl_grupo').value,sub:$('#cl_sub').value,descricao:$('#cl_desc').value,fornecedor:$('#cl_forn').value,forma:$('#cl_forma').value});
   DB.lancamentos=DB.lancamentos||[];DB.lancamentos.push(r.novo);if($('#cl_aprender').checked)concAprender(t,r.novo);
   window._concLanc=null;t.conc_tipo=r.conc_tipo;t.conc_ref=r.conc_ref;t.conc_em=new Date().toISOString();delete concState.sel[id];save();closeModal();concRender();
   if(await concGravar([{id,conc_tipo:r.conc_tipo,conc_ref:r.conc_ref}]))toast('Lançado no DRE e conciliado');}
+
+/* ----- Favorecidos aprendidos: lista, edição e exclusão do que a conciliação guardou em fin.concRegras -----
+   chave = 'descrição da linha | nome que o banco informa' (favorecido) ou só 'descrição da linha' (linha sem nome no banco, ou regra geral antiga).
+   A chave não muda: ela sai da linha do banco. O que se edita é o que o Flow propõe quando a linha aparecer de novo.
+   sent = 'rec' | 'pag' (a linha que ensinou era entrada ou saída) · '?' = editada sem dar para saber. Regra antiga não tem o campo. */
+/* sentidos em que cada chave aparece no extrato aberto: Map chave → {rec,pag} */
+function concRegrasNoExtrato(){const m=new Map();const p=(k,rec)=>{if(!k)return;const o=m.get(k)||{};o[rec?'rec':'pag']=true;m.set(k,o);};
+  ((concState.dados&&concState.dados.transacoes)||[]).forEach(t=>{const rec=+t.valor>0;p(concRegraChaveNome(t),rec);p(concRegraChave(t.descricao),rec);});return m;}
+/* entrada ('rec') ou saída ('pag'): o que a linha que ensinou dizia; senão o extrato aberto; senão o tipo do grupo guardado; '' = não dá para saber */
+function concRegraSentido(k,ext){const r=((DB.fin&&DB.fin.concRegras)||{})[k];if(!r||typeof r!=='object')return '';
+  if(r.sent==='rec'||r.sent==='pag')return r.sent;
+  const e=(ext||concRegrasNoExtrato()).get(k);if(e&&(!!e.rec)!==(!!e.pag))return e.rec?'rec':'pag';
+  if(r.sent==='?'||(e&&e.rec&&e.pag))return '';
+  return (DB.categorias||{})[r.grupo]?(grupoTipo(r.grupo)==='receita'?'rec':'pag'):'';}
+function concRegrasLista(q){const rg=(DB.fin&&DB.fin.concRegras)||{};const n=lmNorm(q);const ext=concRegrasNoExtrato();
+  return Object.keys(rg).filter(k=>rg[k]&&typeof rg[k]==='object'&&!Array.isArray(rg[k])).map(k=>{const r=rg[k];const i=k.indexOf(' | ');const nome=i>=0?k.slice(i+3):'';const linha=i>=0?k.slice(0,i):k;
+      const cat=(DB.categorias||{})[r.grupo];const semCat=!cat||!concSubVale(r.grupo,r.sub||'');   // categoria apagada depois: o Flow deixa de tratar a regra como certeza
+      const sent=concRegraSentido(k,ext);const contra=!!cat&&!!sent&&(grupoTipo(r.grupo)==='receita')!==(sent==='rec');   // grupo de receita em linha de saída (ou o contrário): o Flow não usa
+      return {k,r,nome,linha,geral:!nome,semCat,sent,contra};})
+    .filter(x=>!n||lmNorm([x.k,x.r.grupo,x.r.sub,x.r.fornecedor,x.r.descricao,x.r.forma].join(' ')).includes(n))
+    .sort((a,b)=>(a.geral?1:0)-(b.geral?1:0)||(a.nome||a.linha).localeCompare(b.nome||b.linha,'pt-BR')||a.linha.localeCompare(b.linha,'pt-BR'));}
+/* grava a edição. Recusa grupo que não existe, grupo do sentido errado e subcategoria que não é do grupo. o.sent = sentido conhecido na hora da edição ('' = não se sabe) */
+function concRegraGravar(k,o){const rg=DB.fin&&DB.fin.concRegras;if(!k||!rg||!rg[k]||typeof rg[k]!=='object'||!o||!o.grupo||!(DB.categorias||{})[o.grupo])return false;
+  const sent=o.sent==='rec'||o.sent==='pag'?o.sent:'';if(sent&&(grupoTipo(o.grupo)==='receita')!==(sent==='rec'))return false;
+  const sub=String(o.sub||'');if(!concSubVale(o.grupo,sub))return false;
+  rg[k]=Object.assign({},rg[k],{grupo:o.grupo,sub:subDoGrupo(o.grupo,sub),forma:String(o.forma||''),fornecedor:String(o.fornecedor||'').trim(),descricao:String(o.descricao||'').trim(),sent:sent||'?'});return true;}
+function concRegraApagar(k){const rg=DB.fin&&DB.fin.concRegras;if(!k||!rg||!Object.prototype.hasOwnProperty.call(rg,k))return false;delete rg[k];return true;}
+function concRegraCatTxt(r){return String(r.grupo||'sem grupo')+(r.sub?' › '+r.sub:'');}
+function concRegrasRows(q){const L=concRegrasLista(q);window._concRg=L.map(x=>x.k);
+  return L.length?L.map((x,i)=>{const nm=esc(String(x.nome||x.linha).toUpperCase());return `<div class="conc-rg"><div style="min-width:0"><div class="conc-rg-nome">${nm}</div>
+      <div class="gp-mini">${x.geral?'qualquer linha “'+esc(x.linha)+'” sem favorecido próprio':'linha “'+esc(x.linha)+'”'}</div>
+      <div class="gp-mini">${x.semCat?'<b style="color:var(--amber)">categoria não existe mais: '+esc(concRegraCatTxt(x.r))+'</b>':x.contra?'<b style="color:var(--amber)">'+esc(concRegraCatTxt(x.r))+' é de '+(x.sent==='rec'?'despesa e a linha é de entrada':'receita e a linha é de saída')+': o Flow não usa</b>':'<b>'+esc(concRegraCatTxt(x.r))+'</b>'}${x.r.forma?' · '+esc(x.r.forma):''}${x.r.fornecedor?' · '+esc(x.r.fornecedor):''}</div></div>
+    <div class="conc-acoes"><button class="btn btn-ghost btn-sm" aria-label="Editar ${nm}" onclick="concRegraEditar(${i})">Editar</button><button class="btn btn-ghost btn-sm" aria-label="Excluir ${nm}" onclick="concRegraExcluir(${i})">Excluir</button></div></div>`;}).join('')
+    :`<div style="padding:14px;color:var(--soft);font-size:13px">${lmNorm(q)?'Nada encontrado com essa busca.':'O Flow ainda não aprendeu nenhum favorecido. Quando você usa <b>Lançar</b> numa linha do banco com “Lembrar essa categoria” marcado, ela aparece aqui.'}</div>`;}
+function concRegrasTotal(){const n=concRegrasLista('').length;const v=(window._concRg||[]).length;return n?(v===n?n+(n>1?' aprendidos':' aprendido'):v+' de '+n+' aprendidos'):'';}
+function concRegrasAbrir(q){q=typeof q==='string'?q:'';window._concRgQ=q;window._concRgEd=null;const rows=concRegrasRows(q);
+  modal(`<div class="modal-head"><h3>Favorecidos aprendidos</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">
+    <div class="gp-mini" style="margin-bottom:10px">O que o Flow lembra de cada favorecido ou tipo de linha do banco. É daqui que sai o “já vi” da conciliação. Editar ou excluir vale para as próximas linhas: o que já foi lançado não muda.</div>
+    <input class="input" id="conc_rg_q" value="${esc(q)}" aria-label="Buscar favorecido ou categoria" placeholder="Buscar favorecido ou categoria" oninput="concRegrasFiltra(this.value)" style="margin-bottom:8px">
+    <div id="conc_rg_lista" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px">${rows}</div>
+    <div class="gp-mini" id="conc_rg_tot" style="margin-top:8px">${concRegrasTotal()}</div>
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
+function concRegrasFiltra(q){window._concRgQ=q;const el=$('#conc_rg_lista');if(!el)return;el.innerHTML=concRegrasRows(q);const tt=$('#conc_rg_tot');if(tt)tt.textContent=concRegrasTotal();}
+function concRegraSubOpts(g,atual){const subs=ordPt((((DB.categorias||{})[g])||{}).subs||[]);if(!g)return '<option value="">Escolha o grupo primeiro</option>';if(!subs.length)return '<option value="">sem subcategoria</option>';
+  return (subs.includes(atual)?'':'<option value="" selected>Escolha a subcategoria</option>')+subs.map(s=>`<option value="${esc(s)}" ${s===atual?'selected':''}>${esc(s)}</option>`).join('');}
+function concRegraEditar(i){const k=(window._concRg||[])[i];const x=k?concRegrasLista('').find(y=>y.k===k):null;if(!x)return concRegrasAbrir(window._concRgQ);
+  const r=x.r;const sent=x.sent;const rec=sent==='rec';const cats=DB.categorias||{};
+  const todos=ordPt(Object.keys(cats));const doTipo=t=>todos.filter(g=>(grupoTipo(g)==='receita')===t);
+  const grupos=sent?doTipo(rec):todos;const g0=grupos.includes(r.grupo)?r.grupo:'';
+  const og=L=>L.map(g=>`<option value="${esc(g)}" ${g===g0?'selected':''}>${esc(g)}</option>`).join('');
+  window._concRgEd=k;window._concRgSent=sent;
+  modal(`<div class="modal-head"><h3>${x.geral?'Editar tipo de linha':'Editar favorecido'}</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">
+    <div style="font-size:13px;margin-bottom:4px;overflow-wrap:anywhere"><b>${esc(String(x.nome||x.linha).toUpperCase())}</b></div>
+    <div class="gp-mini" style="margin-bottom:10px">${x.geral?'Vale para qualquer linha “'+esc(x.linha)+'” que não tenha favorecido próprio.':'Vale para a linha “'+esc(x.linha)+'” com esse nome no banco.'}</div>
+    ${x.semCat?`<div class="gp-mini" style="margin-bottom:10px;color:var(--amber)"><b>A categoria guardada (${esc(concRegraCatTxt(r))}) não existe mais.</b> Escolha a categoria certa para o Flow voltar a reconhecer.</div>`:''}
+    ${x.contra?`<div class="gp-mini" style="margin-bottom:10px;color:var(--amber)"><b>A categoria guardada (${esc(concRegraCatTxt(r))}) é de ${rec?'despesa, e esta linha é de entrada':'receita, e esta linha é de saída'}.</b> O Flow não usa. Escolha um grupo de ${rec?'receita':'despesa'}.</div>`:''}
+    ${sent?'':`<div class="gp-mini" style="margin-bottom:10px">O Flow não sabe se esta linha é de entrada ou de saída. Escolha grupo de despesa para dinheiro que sai e de receita para dinheiro que entra: o Flow só usa quando o grupo combina com a linha.</div>`}
+    <div class="grid-2"><div class="field"><label for="crg_grupo">Grupo</label><select class="input" id="crg_grupo" onchange="concRegraSubs()">${g0?'':'<option value="" selected>Escolha o grupo</option>'}${sent?og(grupos):`<optgroup label="Despesa (dinheiro que sai)">${og(doTipo(false))}</optgroup><optgroup label="Receita (dinheiro que entra)">${og(doTipo(true))}</optgroup>`}</select></div><div class="field"><label for="crg_sub">Subcategoria</label><select class="input" id="crg_sub">${concRegraSubOpts(g0,r.sub||'')}</select></div></div>
+    <div class="field"><label for="crg_desc">Descrição do lançamento</label><input class="input" id="crg_desc" value="${esc(r.descricao||'')}"></div>
+    <div class="grid-2"><div class="field"><label for="crg_forn">${rec?'Cliente / origem':'Fornecedor'}</label><input class="input" id="crg_forn" value="${esc(r.fornecedor||'')}" list="crg_forn_lista"><datalist id="crg_forn_lista">${((DB.fin&&DB.fin.fornecedores)||[]).map(f=>`<option value="${esc(f.nome)}">`).join('')}</datalist></div><div class="field"><label for="crg_forma">Forma</label>${formaSelect(r.forma||'','',rec?'receber':'pagar').replace('<select ','<select id="crg_forma" ')}</div></div>
+    <div class="gp-mini" style="margin-top:8px">Vale para as próximas linhas do banco. Os lançamentos já feitos continuam como estão.</div>
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="concRegrasAbrir(window._concRgQ)">Voltar</button><button class="btn btn-primary" onclick="concRegraSalvar()">Salvar</button></div>`,true);}
+function concRegraSubs(){$('#crg_sub').innerHTML=concRegraSubOpts($('#crg_grupo').value,'');}
+function concRegraSalvar(){const k=window._concRgEd;if(!$('#crg_grupo'))return;const rg=DB.fin&&DB.fin.concRegras;
+  if(!k||!rg||!rg[k]){toast('Esse favorecido não está mais na lista');return concRegrasAbrir(window._concRgQ);}   // outra pessoa excluiu enquanto a janela estava aberta
+  const g=$('#crg_grupo').value,sb=$('#crg_sub').value;
+  if(!g||!(DB.categorias||{})[g])return toast('Escolha o grupo');
+  if(!concSubVale(g,sb))return toast('Escolha a subcategoria');
+  if(!concRegraGravar(k,{grupo:g,sub:sb,forma:$('#crg_forma').value,fornecedor:$('#crg_forn').value,descricao:$('#crg_desc').value,sent:window._concRgSent}))return toast('Esse grupo não serve para esta linha. Escolha outro.');
+  window._concRgEd=null;save();concRender();concRegrasAbrir(window._concRgQ);toast('Favorecido atualizado');}
+function concRegraExcluir(i){const k=(window._concRg||[])[i];const x=k?concRegrasLista('').find(y=>y.k===k):null;if(!x)return concRegrasFiltra(window._concRgQ||'');
+  uxConfirma({titulo:'Excluir o que o Flow aprendeu?',texto:x.geral?'O Flow deixa de sugerir categoria para as linhas <b>'+esc(x.linha)+'</b> sem favorecido próprio. Os lançamentos já feitos não mudam.':'O Flow deixa de lembrar a categoria de <b>'+esc(x.nome.toUpperCase())+'</b>. Na próxima linha do banco para esse favorecido, ele volta a pedir a categoria. Os lançamentos já feitos não mudam.',sim:'Excluir',perigo:true},
+    ()=>{if(!concRegraApagar(k))return concRegrasFiltra(window._concRgQ||'');save();concRender();concRegrasFiltra(window._concRgQ||'');toast('Favorecido excluído');});}
 
 /* ----- Transferência entre contas próprias: não vira receita nem despesa ----- */
 function concTransfOps(t){return ((concState.dados&&concState.dados.transacoes)||[]).filter(o=>o.id!==t.id&&o.conexao_id!==t.conexao_id&&Math.sign(+o.valor)===-Math.sign(+t.valor)&&concIgual(o.valor,t.valor)&&concDias(o.data,t.data)<=7&&(!o.conc_tipo||(concEhTransf(o)&&!concTransfInfo(o).par))).sort((a,b)=>concDias(a.data,t.data)-concDias(b.data,t.data));}

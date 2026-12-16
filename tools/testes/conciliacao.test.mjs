@@ -417,3 +417,140 @@ test('desconto maior que a parcela não deixa a cobrança negativa; em grupo, o 
   assert.deepEqual(J('[DB.lancamentos[0].liquidacoes[0].desconto||0,DB.lancamentos[1].liquidacoes[0].desconto]'), [0, 50]);
   assert.ok(J('DB.lancamentos.every(function(l){return liqCobr(l.liquidacoes[0])>0;})'));
 });
+
+// ----- Favorecidos aprendidos: lista, edição e exclusão do que a conciliação guardou -----
+const TXF = [
+  { id: 'j', data: '2026-12-02', valor: -150, descricao: 'PIX ENVIADO', complemento: 'JOAQUIM DIARISTA SOUZA' },
+  { id: 'b', data: '2026-12-02', valor: -90, descricao: 'PIX ENVIADO', complemento: 'BERENICE OUTRA' },
+  { id: 'r', data: '2026-12-02', valor: 300, descricao: 'PIX RECEBIDO', complemento: '' },
+];
+const KJ = 'pix enviado | joaquim diarista souza';
+const regrasF = () => a.avaliar("DB.fin.concRegras={'pix enviado':{grupo:G,sub:GS,forma:'PIX'},'pix enviado | joaquim diarista souza':{grupo:G,sub:GS,forma:'PIX',fornecedor:'Joaquim',descricao:'Diária'},'pix recebido':{grupo:R,sub:RS,forma:'PIX'}};");
+// outro grupo de despesa com subcategoria, e um grupo de despesa sem subcategoria nenhuma (criado só para o teste)
+const G2 = J("Object.keys(DB.categorias).filter(function(g){return grupoTipo(g)!=='receita'&&g!==G&&(DB.categorias[g].subs||[]).length;})[0]");
+const S2 = J(`DB.categorias[${JSON.stringify(G2)}].subs[0]`);
+a.avaliar("DB.categorias['Grupo sem sub (teste)']={tipo:'despesa',subs:[]};");
+const padrao = (id) => J(`(function(){var p=concLancPadrao(concTx(${JSON.stringify(id)}));return [p.grupo,p.sub,p.origem,p.certo];})()`);
+
+test('favorecidos: a lista separa nome e tipo de linha, põe favorecido antes de regra geral e busca sem acento', () => {
+  novo([], TXF); regrasF();
+  assert.deepEqual(J("concRegrasLista('').map(function(x){return [x.nome,x.linha,x.geral,x.semCat,x.contra,x.sent];})"), [
+    ['joaquim diarista souza', 'pix enviado', false, false, false, 'pag'], ['', 'pix enviado', true, false, false, 'pag'], ['', 'pix recebido', true, false, false, 'rec']]);
+  assert.deepEqual(J("concRegrasLista('JOAQUÍM').map(function(x){return x.k;})"), [KJ]);
+  assert.deepEqual(J("concRegrasLista('diaria').map(function(x){return x.k;})"), [KJ], 'busca também na descrição guardada');
+  assert.deepEqual(J("concRegrasLista('nada disso')"), []);
+  a.avaliar("DB.fin.concRegras.lixo=null;DB.fin.concRegras.texto='x';DB.fin.concRegras.lista=[1,2];");
+  assert.equal(J("concRegrasLista('').length"), 3, 'entrada estragada não quebra a lista');
+  assert.equal(J("concRegraGravar('texto',{grupo:G,sub:GS})"), false, 'entrada estragada não é editável');
+});
+
+test('favorecidos: editar troca o que o Flow propõe na próxima linha e não mexe em lançamento já feito', () => {
+  novo([V('feito', 150, '2026-11-02', { fornecedor: 'Joaquim', fromBanco: 'antiga' })], TXF); regrasF();
+  const antes = J('JSON.stringify(DB.lancamentos)');
+  assert.deepEqual(padrao('j'), [J('G'), J('GS'), 'regra', true]);
+  assert.equal(J(`concRegraGravar(${JSON.stringify(KJ)},{grupo:${JSON.stringify(G2)},sub:${JSON.stringify(S2)},forma:'Transferência',fornecedor:'  Joaquim Souza ',descricao:' Diarista ',sent:'pag'})`), true);
+  const p = J("(function(){var p=concLancPadrao(concTx('j'));return [p.grupo,p.sub,p.forma,p.fornecedor,p.descricao,p.origem,p.certo];})()");
+  assert.deepEqual(p, [G2, S2, 'Transferência', 'Joaquim Souza', 'Diarista', 'regra', true]);
+  assert.equal(J(`DB.fin.concRegras[${JSON.stringify(KJ)}].sent`), 'pag');
+  assert.equal(J('JSON.stringify(DB.lancamentos)'), antes, 'o lançamento antigo fica como estava');
+  assert.deepEqual(padrao('b'), [J('G'), J('GS'), 'regra-geral', false], 'o outro favorecido não é afetado');
+  assert.equal(J("Object.keys(DB.fin.concRegras).length"), 3, 'editar não cria chave nova');
+});
+
+test('favorecidos: editar recusa grupo que não existe, chave que não existe, subcategoria de outro grupo e grupo do sentido errado', () => {
+  novo([], TXF); regrasF();
+  const antes = J('JSON.stringify(DB.fin.concRegras)');
+  const g = (o) => J(`concRegraGravar(${JSON.stringify(KJ)},${o})`);
+  assert.equal(g("{grupo:'Grupo que não existe',sub:'x'}"), false);
+  assert.equal(J("concRegraGravar('pix enviado | ninguem',{grupo:G,sub:GS})"), false);
+  assert.equal(J("concRegraGravar('',{grupo:G,sub:GS})"), false);
+  assert.equal(g('null'), false);
+  assert.equal(g("{grupo:G,sub:'Subcategoria de outro grupo'}"), false, 'subcategoria que não é do grupo');
+  assert.equal(g("{grupo:G,sub:''}"), false, 'grupo com subcategorias exige uma');
+  assert.equal(g("{grupo:R,sub:RS,sent:'pag'}"), false, 'grupo de receita numa linha de saída');
+  assert.equal(g("{grupo:G,sub:GS,sent:'rec'}"), false, 'grupo de despesa numa linha de entrada');
+  assert.equal(J('JSON.stringify(DB.fin.concRegras)'), antes, 'nada mudou');
+  assert.equal(g("{grupo:'Grupo sem sub (teste)',sub:'',sent:'pag'}"), true, 'grupo sem subcategoria aceita vazio');
+  assert.deepEqual(padrao('j'), ['Grupo sem sub (teste)', '', 'regra', true]);
+});
+
+test('favorecidos: subcategoria que deixou de existir no grupo tira a certeza da regra e a linha fica fora do lote', () => {
+  novo([], TXF); regrasF();
+  a.avaliar("concState.sel={j:1};concRender();window._concLote=concLotePlano();");
+  assert.deepEqual(J("window._concLote.lancar.map(function(x){return x.t.id;})"), ['j'], 'com a regra sã, a linha entra no lote');
+  a.avaliar(`DB.fin.concRegras[${JSON.stringify(KJ)}].sub='Subcategoria apagada';`);
+  assert.deepEqual(padrao('j'), [J('G'), '', 'regra', false], 'mantém o grupo, sem subcategoria e sem certeza');
+  a.avaliar(`DB.fin.concRegras[${JSON.stringify(KJ)}]={grupo:${JSON.stringify(G2)},sub:GS,forma:'PIX'};`);   // o que uma mescla campo a campo pode produzir: grupo de um, subcategoria do outro
+  assert.equal(padrao('j')[3], false);
+  assert.equal(J(`concRegrasLista('').find(function(x){return x.k===${JSON.stringify(KJ)};}).semCat`), true, 'a lista avisa');
+  a.avaliar("window._concLote=concLotePlano();");
+  assert.deepEqual(J("[window._concLote.lancar.length,window._concLote.fora.map(function(x){return x.t.id;})]"), [0, ['j']]);
+});
+
+test('favorecidos: excluir o favorecido devolve a linha para a regra geral; excluir a geral deixa sem categoria conhecida', () => {
+  novo([], TXF); regrasF();
+  a.avaliar("concState.sel={j:1,r:1};concRender();window._concLote=concLotePlano();");
+  assert.deepEqual(J("window._concLote.lancar.map(function(x){return x.t.id;}).sort()"), ['j', 'r'], 'antes de excluir, as duas linhas entram no lote');
+  assert.equal(J(`concRegraApagar(${JSON.stringify(KJ)})`), true);
+  assert.deepEqual(padrao('j').slice(2), ['regra-geral', false]);
+  assert.equal(J(`concRegraApagar(${JSON.stringify(KJ)})`), false, 'excluir de novo não faz nada');
+  assert.equal(J("concRegraApagar('pix enviado')"), true);
+  assert.equal(padrao('j')[3], false);
+  assert.ok(padrao('j')[2].indexOf('regra') < 0);
+  assert.deepEqual(J("concRegrasLista('').map(function(x){return x.k;})"), ['pix recebido'], 'a regra de recebimento continua');
+  assert.equal(J("concRegraApagar('toString')"), false, 'nome de método do objeto não é regra');
+  a.avaliar("window._concLote=concLotePlano();");
+  assert.deepEqual(J("[window._concLote.lancar.map(function(x){return x.t.id;}),window._concLote.fora.map(function(x){return x.t.id;})]"), [['r'], ['j']], 'sem a regra, a linha sai do lote');
+});
+
+test('favorecidos: sentido da regra vem do que foi aprendido, depois do extrato aberto, depois do grupo guardado', () => {
+  novo([], TXF.concat([{ id: 'e', data: '2026-12-03', valor: 80, descricao: 'TRANSFERENCIA PIX', complemento: 'MARIA SILVA' }, { id: 's', data: '2026-12-03', valor: -80, descricao: 'TRANSFERENCIA PIX', complemento: 'MARIA SILVA' }]));
+  a.avaliar(`DB.fin.concRegras={
+    'pix enviado | joaquim diarista souza':{grupo:'Grupo apagado',sub:'Sub',forma:'PIX'},
+    'pix recebido':{grupo:R,sub:RS,forma:'PIX'},
+    'pix enviado | berenice outra':{grupo:R,sub:RS,forma:'PIX'},
+    'tarifa avulsa':{grupo:'Grupo apagado',sub:''},
+    'tarifa conhecida':{grupo:G,sub:GS},
+    'tarifa marcada':{grupo:G,sub:GS,sent:'?'},
+    'boleto aprendido':{grupo:'Grupo apagado',sub:'',sent:'rec'},
+    'transferencia pix | maria silva':{grupo:R,sub:RS}};`);
+  const s = (k) => J(`concRegraSentido(${JSON.stringify(k)})`);
+  assert.equal(s(KJ), 'pag', 'grupo apagado: vale a linha do extrato');
+  assert.equal(s('pix recebido'), 'rec');
+  assert.equal(s('pix enviado | berenice outra'), 'pag', 'o extrato vale mais que o grupo guardado');
+  assert.equal(s('tarifa avulsa'), '', 'sem grupo e sem linha no extrato: não dá para saber');
+  assert.equal(s('tarifa conhecida'), 'pag', 'regra antiga fora do extrato: vale o tipo do grupo');
+  assert.equal(s('tarifa marcada'), '', 'editada sem saber o sentido: o grupo guardado não prende a próxima edição');
+  assert.equal(s('boleto aprendido'), 'rec', 'o que a linha ensinou vale mesmo com o grupo apagado');
+  assert.equal(s('transferencia pix | maria silva'), '', 'a mesma chave entra e sai no extrato: não restringe');
+  assert.equal(s('não existe'), '');
+  const L = J("concRegrasLista('').reduce(function(o,x){o[x.k]=[x.semCat,x.contra];return o;},{})");
+  assert.deepEqual(L[KJ], [true, false]);
+  assert.deepEqual(L['pix enviado | berenice outra'], [false, true], 'grupo de receita numa linha de saída é avisado');
+  assert.deepEqual(L['pix recebido'], [false, false]);
+  assert.deepEqual(padrao('b').slice(2), ['padrao', false], 'e o leitor de fato não usa essa regra');
+});
+
+test('favorecidos: aprender pela linha guarda o sentido, e editar sem saber o sentido marca a regra', async () => {
+  novo([], TXF);
+  a.avaliar("concAprender(concTx('j'),{grupo:G,sub:GS,forma:'PIX',fornecedor:'J',descricao:'D'});concAprender(concTx('r'),{grupo:R,sub:RS,forma:'PIX',fornecedor:'',descricao:'P'});");
+  assert.deepEqual(J(`[DB.fin.concRegras[${JSON.stringify(KJ)}].sent,DB.fin.concRegras['pix recebido'].sent]`), ['pag', 'rec']);
+  a.avaliar("DB.fin.concRegras['tarifa avulsa']={grupo:'Grupo apagado',sub:''};");
+  assert.equal(J("concRegraGravar('tarifa avulsa',{grupo:R,sub:RS,sent:''})"), true, 'sem sentido conhecido, aceita qualquer tipo de grupo');
+  assert.equal(J("DB.fin.concRegras['tarifa avulsa'].sent"), '?');
+  assert.equal(J("concRegraSentido('tarifa avulsa')"), '', 'e a próxima edição continua oferecendo os dois tipos');
+});
+
+test('favorecidos: a janela lista e filtra, e nenhum texto guardado sai sem escape', () => {
+  novo([], TXF); regrasF();
+  a.avaliar('concRegrasAbrir()');
+  assert.equal(J("window._concRg.length"), 3);
+  a.avaliar("concRegrasFiltra('joaquim')");
+  assert.deepEqual(J('window._concRg'), [KJ]);
+  a.avaliar("concRegrasFiltra('')");
+  assert.ok(J("concRegrasRows('').indexOf('JOAQUIM DIARISTA SOUZA')>=0"));
+  a.avaliar("DB.fin.concRegras={'pix <i>linha | <b>nome':{grupo:'<u>grupo',sub:'<s>sub',forma:'<em>forma',fornecedor:'<p>forn',descricao:'x'}};");
+  const h = J("concRegrasRows('')");
+  for (const cru of ['<b>nome', '<B>NOME', '<i>linha', '<u>grupo', '<s>sub', '<em>forma', '<p>forn']) assert.equal(h.indexOf(cru), -1, 'saiu sem escape: ' + cru);
+  for (const esc of ['&lt;B&gt;NOME', '&lt;i&gt;linha', '&lt;u&gt;grupo', '&lt;s&gt;sub', '&lt;em&gt;forma', '&lt;p&gt;forn']) assert.ok(h.indexOf(esc) >= 0, 'faltou na lista: ' + esc);
+});
