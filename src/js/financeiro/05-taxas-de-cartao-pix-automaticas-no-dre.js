@@ -52,7 +52,7 @@ function meioReaplicar(i){const m=meiosRec()[i];if(!m)return;let n=0;
   save();viewFinanceiro();toast(n?n+' venda(s) de '+m.nome+' com a data de recebimento recalculada':'Nenhuma venda em aberto desse meio');}
 function receitaEhBruta(){return (DB.fin||{}).receitaBruta!==false;}   // padrão: ligado
 /* acha o meio de um lançamento: pelo id gravado; senão pelo nome (sub ou forma) */
-function meioDoLanc(l){if(!l||foraDoCaixa(l))return null;   // permuta não é meio de recebimento: sem taxa e sem prazo
+function meioDoLanc(l){if(!l||foraDoCaixa(l)||l.fromBanco)return null;   // permuta não é meio de recebimento: sem taxa e sem prazo. Lançado a partir do extrato (fromBanco): o valor já é o que entrou na conta, no dia em que entrou
   if(l.meioId){const m=meioPorId(l.meioId);if(m)return m;}
   const nm=x=>(''+(x||'')).trim().toLowerCase();
   const cand=[nm(l.sub),nm(l.forma)].filter(Boolean);

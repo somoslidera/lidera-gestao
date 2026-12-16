@@ -9,14 +9,17 @@ const a = app();
 const J = (js) => jsonDe(a, `(function(){var __v=(${js});return __v===undefined?null:__v;})()`);
 a.ctx.performance = { now: () => 0 };
 a.avaliar(`
-  var __cham=[],__saves=0,__falha=false;
+  var __cham=[],__saves=0,__falha=false,__srv={};   // __falha: true = o banco responde erro; 'rede' = a chamada estoura (sem conexão)
   save=function(){__saves++;};
-  chamarFn=async function(n,b){__cham.push(b);if(__falha)return {status:500,data:{ok:false,erro:'rede'}};
-    if(b.acao==='conciliar')(b.itens||[]).forEach(function(it){var t=concTx(it.id);if(t)t.__srv=it.conc_ref?String(it.conc_ref).slice(0,120):null;});
+  // servidor falso: guarda o que foi gravado e devolve cópias no listar, como a Edge Function (conc_ref cortado em 120)
+  chamarFn=async function(n,b){__cham.push(b);if(__falha==='rede')throw new TypeError('Failed to fetch');if(__falha)return {status:500,data:{ok:false,erro:'rede'}};
+    if(b.acao==='conciliar')(b.itens||[]).forEach(function(it){__srv[it.id]={conc_tipo:it.conc_tipo,conc_ref:it.conc_ref==null?null:String(it.conc_ref).slice(0,120)};var t=concTx(it.id);if(t)t.__srv=__srv[it.id].conc_ref;});
+    if(b.acao==='desconciliar')(b.ids||[]).forEach(function(id){__srv[id]={conc_tipo:null,conc_ref:null};});
+    if(b.acao==='listar')return {status:200,data:{ok:true,conexoes:concState.dados.conexoes,transacoes:concState.dados.transacoes.map(function(t){return Object.assign({},t,__srv[t.id]||{});})}};
     return {status:200,data:{ok:true}};};
   var G=Object.keys(DB.categorias).filter(function(g){return grupoTipo(g)!=='receita';})[0],GS=DB.categorias[G].subs[0];
   var R=Object.keys(DB.categorias).filter(function(g){return grupoTipo(g)==='receita';})[0],RS=DB.categorias[R].subs[0];
-  function __novo(lancs,txs){DB.lancamentos=lancs;DB.baixas={};DB.fin.concRegras={};BAIXA_IX=null;__cham=[];__saves=0;__falha=false;
+  function __novo(lancs,txs){DB.lancamentos=lancs;DB.baixas={};DB.fin.concRegras={};BAIXA_IX=null;__cham=[];__saves=0;__falha=false;__srv={};txs.forEach(function(t){__srv[t.id]={conc_tipo:t.conc_tipo||null,conc_ref:t.conc_ref||null};});
     concState.dados={conexoes:[{id:'c1',banco:'santander',apelido:'Movimento'},{id:'c2',banco:'outro',apelido:'Delivery'}],transacoes:txs.map(function(t){return Object.assign({conexao_id:'c1',descricao:'',complemento:'',documento:'',conc_tipo:null,conc_ref:null},t);})};
     concState.conta='';concState.sel={};concState.filtro='pend';concState.sentido='';concState.busca='';concState.lote=null;concRender();}
   function __parc(id,valor,venc,extra){return Object.assign({id:id,data:'2026-11-20',grupo:G,sub:GS,descricao:'Compra '+id,fornecedor:'Atacado Modelo Ltda',valor:valor,forma:'Boleto',liquidacoes:[{data:venc,valor:valor,pago:false}]},extra||{});}
@@ -152,13 +155,18 @@ test('a conferir: lançamento excluído, marca perdida e gravação que não che
 });
 
 test('rede caiu ao gravar: a linha reaparece em "a conferir" e não aceita Lançar em dobro', async () => {
-  novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-01', valor: -250, descricao: 'BOLETO' }]);
-  a.avaliar('__falha=true'); await a.avaliar("concAceitar('t')");
-  a.avaliar("__falha=false;var t=concTx('t');t.conc_tipo=null;t.conc_ref=null;concRender();");   // o que o servidor devolve ao recarregar
-  assert.equal(J("concState.prob.t.tipo"), 'orfa');
-  a.avaliar("concLancar('t')");   // não abre: a linha não está livre... a marca do Flow segura
-  await a.avaliar("concRemarcar('t')");
-  assert.equal(J("concTx('t').conc_tipo"), 'liq');
+  for (const modo of ['true', "'rede'"]) {   // resposta de erro e chamada que estoura (sem conexão)
+    novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-01', valor: -250, descricao: 'BOLETO' }]);
+    a.avaliar('__falha=' + modo); await a.avaliar("concAceitar('t')");
+    assert.equal(J("concTx('t').conc_tipo"), null, modo + ': a linha volta a pendente na tela, sem recarregar');
+    assert.equal(J('concState.prob.t.tipo'), 'orfa', modo);
+    assert.equal(sug('t'), null, modo + ': não sugere nem deixa lançar de novo');
+    a.avaliar('__falha=false'); await a.avaliar("concRemarcar('t')");
+    assert.equal(J("concTx('t').conc_tipo"), 'liq', modo);
+    assert.equal(J('__srv.t.conc_ref'), 'p1#0', modo);
+  }
+  // carregar o extrato sem rede não deixa a promessa estourar
+  a.avaliar("__falha='rede'"); await a.avaliar('concCarregar()'); a.avaliar('__falha=false');
 });
 
 test('excluir lançamento conciliado: a linha do banco volta para pendentes só quando era o único casado', async () => {
@@ -257,4 +265,155 @@ test('conc_ref curto: nunca passa de 120 nem corta uma referência', () => {
   const r = J(`concRefCurto(${JSON.stringify(refs)})`);
   assert.ok(r.length <= 120); assert.ok(r.split(',').every((x) => refs.includes(x)));
   assert.equal(J("concRefCurto(['a','b#1'])"), 'a,b#1');
+});
+
+// ---------- achados da revisão independente (16/12/2026) ----------
+
+test('troca de restaurante: o extrato do anterior é descartado, e a resposta que chega atrasada também', async () => {
+  novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-01', valor: -250, descricao: 'BOLETO' }]);
+  a.avaliar("ORG={id:'orgA'};concState.org='orgA';concState.em=Date.now();concState.sel={t:1};concState.lote={id:'x',ids:[],feito:[]};finConciliacao();");
+  assert.equal(J('!!concState.dados'), true, 'mesmo restaurante: mantém');
+  a.avaliar("ORG={id:'orgB'};finConciliacao();");
+  assert.deepEqual(J('[concState.dados,Object.keys(concState.sel).length,concState.lote,concState.org]'), [null, 0, null, 'orgB']);
+  // resposta do restaurante A chegando depois da troca para o B
+  a.avaliar("ORG={id:'orgA'};concState.dados={conexoes:[],transacoes:[{id:'a1',data:'2026-12-01',valor:-1,descricao:'A'}]};var __p=concCarregar();ORG={id:'orgB'};concState.dados=null;");
+  await a.avaliar('__p');
+  assert.equal(J('concState.dados'), null, 'a lista do restaurante A não entra na tela do B');
+  a.avaliar('ORG=null;concState.org="";');
+});
+
+test('a nuvem troca o DB com a tela aberta: conciliar marca o lançamento de agora, com baixa e ajuste', async () => {
+  novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-05', valor: -262.34, descricao: 'BOLETO' }]);
+  a.avaliar('DB.lancamentos=JSON.parse(JSON.stringify(DB.lancamentos));');   // o que o cloudPoll faz: objetos novos, sem redesenhar a conciliação
+  await a.avaliar("concAceitar('t',concState.cands[0],{campo:'juros',valor:12.34})");
+  assert.deepEqual(J('DB.lancamentos[0].liquidacoes[0].conc'), { tx: 't', data: '2026-12-05', pg: 1, aj: { campo: 'juros', valor: 12.34 } });
+  assert.equal(J('DB.lancamentos[0].liquidacoes[0].juros'), 12.34);
+  assert.equal(J('Object.keys(concState.prob).length'), 0);
+  // lançamento que sumiu na troca: não concilia nada
+  novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-01', valor: -250, descricao: 'BOLETO' }]);
+  a.avaliar('DB.lancamentos=[];'); await a.avaliar("concAceitar('t')");
+  assert.equal(J("concTx('t').conc_tipo"), null); assert.equal(J('__cham.length'), 0);
+});
+
+test('lote com o DB trocado e o resumo aberto: resolve linha e lançamento de novo', async () => {
+  novo([P('u', 111, '2026-12-01')], [{ id: 'tu', data: '2026-12-01', valor: -111, descricao: 'BOLETO' }]);
+  a.avaliar("concState.sel={tu:1};window._concLote=concLotePlano();DB.lancamentos=JSON.parse(JSON.stringify(DB.lancamentos));");
+  await a.avaliar('concLoteAplicar(false)');
+  assert.equal(J('DB.lancamentos[0].liquidacoes[0].conc.pg'), 1); assert.equal(J('DB.lancamentos[0].liquidacoes[0].pago'), true);
+});
+
+test('receita lançada a partir do extrato já é o que entrou na conta: sem taxa de cartão e sem prazo', () => {
+  novo([], [{ id: 't', data: '2026-12-03', valor: 980, descricao: 'CIELO VENDAS CREDITO' }]);
+  const r = J(`(function(){DB.fin.meios=[{id:'mrCred',nome:'Cartão de Crédito',taxa:3.2,prazo:30}];DB.fin.receitaBruta=true;
+    var sub=(DB.categorias[R].subs||[]).indexOf('Cartão de Crédito')>=0?'Cartão de Crédito':(DB.categorias[R].subs.push('Cartão de Crédito'),'Cartão de Crédito');
+    var n=concNovoLanc(concTx('t'),{data:'2026-12-03',valor:980,grupo:R,sub:sub,forma:'Cartão de Crédito'}).novo;DB.lancamentos.push(n);
+    var manual={id:'m1',data:'2026-12-03',grupo:R,sub:sub,descricao:'venda',valor:1000,forma:'Cartão de Crédito'};
+    return {taxaBanco:taxasRecebimento([n]).total,caixa:liqDe(n)[0],taxaManual:taxasRecebimento([manual]).total};})()`);
+  assert.equal(r.taxaBanco, 0); assert.equal(r.caixa.valor, 980); assert.equal(r.caixa.data, '2026-12-03');
+  assert.equal(r.taxaManual, 32, 'venda lançada à mão continua pagando a taxa');
+  a.avaliar('DB.fin.meios=[];');
+});
+
+test('receita à vista em meio com taxa: o candidato vale o líquido, que é o que o banco credita, e não se "corrige" o valor dela', async () => {
+  a.avaliar("DB.fin.meios=[{id:'mrPix',nome:'PIX',taxa:1,prazo:0}];DB.fin.receitaBruta=true;if(DB.categorias[R].subs.indexOf('PIX')<0)DB.categorias[R].subs.push('PIX');");
+  novo([{ id: 'v', data: '2026-12-01', grupo: J('R'), sub: 'PIX', descricao: 'Venda balcão', valor: 1000, forma: 'PIX' }], [{ id: 't', data: '2026-12-01', valor: 990, descricao: 'PIX RECEBIDO', complemento: '0123' }]);
+  assert.equal(J('concState.cands[0].valor'), 990);
+  assert.equal(sug('t').ref, 'v');
+  await a.avaliar("concAceitar('t')");
+  assert.equal(J('DB.lancamentos[0].valor'), 1000, 'o DRE continua com o bruto');
+  a.avaliar('DB.fin.meios=[];');
+});
+
+test('baixa desfeita em Contas a Pagar depois da conciliação: cai em A conferir e dá para dar baixa de novo', async () => {
+  novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-03', valor: -250, descricao: 'BOLETO' }]);
+  await a.avaliar("concAceitar('t')");
+  a.avaliar("baixaDesfazer(['p1'],0);concRender();");
+  assert.equal(J('concState.prob.t.tipo'), 'reaberta');
+  assert.equal(J('DB.lancamentos[0].liquidacoes[0].conc.pg'), null, 'deixou de ser "paga pela conciliação"');
+  // a pessoa paga de novo à mão e depois desfaz a conciliação: a parcela que ela pagou continua paga
+  a.avaliar("baixaAplicar([{ids:['p1'],idx:0}],'PIX','2026-12-04');concRender();");
+  assert.equal(J('Object.keys(concState.prob).length'), 0);
+  await a.avaliar("concDesfazer('t')");
+  assert.equal(J('DB.lancamentos[0].liquidacoes[0].pago'), true);
+  // e o caminho do botão "Dar baixa de novo"
+  novo([P('p1', 250, '2026-12-01')], [{ id: 't', data: '2026-12-03', valor: -250, descricao: 'BOLETO' }]);
+  await a.avaliar("concAceitar('t')"); a.avaliar("baixaDesfazer(['p1'],0);concRender();");
+  await a.avaliar("concRemarcar('t')");
+  assert.deepEqual(J("[DB.lancamentos[0].liquidacoes[0].pago,DB.lancamentos[0].liquidacoes[0].conc.pg,baixaDe('p1',0).data,Object.keys(concState.prob).length]"), [true, 1, '2026-12-03', 0]);
+});
+
+test('Desfazer o lote só devolve o que o lote fez: linha refeita à mão depois fica como está', async () => {
+  novo([P('u', 111, '2026-12-01')], [{ id: 'tu', data: '2026-12-01', valor: -111, descricao: 'BOLETO' }, { id: 'tp', data: '2026-12-01', valor: 45, descricao: 'PIX RECEBIDO', complemento: '0123' }]);
+  a.avaliar("DB.fin.concRegras={'pix recebido':{grupo:R,sub:RS,forma:'PIX'}};concState.sel={tu:1,tp:1};concRender();window._concLote=concLotePlano();");
+  await a.avaliar('concLoteAplicar(false)');
+  assert.equal(J('concState.lote.feito.length'), 2);
+  // a pessoa desfaz a linha do PIX (excluindo o lançamento do lote) e lança de novo à mão, em outra categoria
+  await a.avaliar("concDesfazer('tp',{excluir:true})");
+  a.avaliar("var r=concNovoLanc(concTx('tp'),{data:'2026-12-01',valor:45,grupo:R,sub:RS,descricao:'à mão'});DB.lancamentos.push(r.novo);var t=concTx('tp');t.conc_tipo=r.conc_tipo;t.conc_ref=r.conc_ref;concRender();");
+  a.avaliar('uxConfirma=function(o,ok){return ok();};__cham=[];'); await a.avaliar('concLoteDesfazer()'); await espera();
+  assert.equal(J("DB.lancamentos.filter(function(l){return l.descricao==='à mão';}).length"), 1, 'o lançamento feito à mão não é do lote');
+  assert.equal(J("concTx('tp').conc_tipo"), 'lanc');
+  assert.equal(J("concTx('tu').conc_tipo"), null, 'o que o lote fez e ninguém mexeu volta');
+  assert.deepEqual(J('__cham.map(function(c){return c.acao+":"+c.ids.join(",");})'), ['desconciliar:tu']);
+});
+
+test('linha com lançamento do Flow de mesmo valor é pagamento, não "possível transferência"', () => {
+  novo([P('p1', 500, '2026-12-01', { fornecedor: 'Frigorifico Boi Gordo' })], [
+    { id: 's', data: '2026-12-01', valor: -500, descricao: 'PIX ENVIADO', complemento: 'FRIGORIFICO BOI GORDO' },
+    { id: 'e', data: '2026-12-02', valor: 500, descricao: 'PIX RECEBIDO', complemento: '0999', conexao_id: 'c2' }]);
+  assert.equal(sug('s').ref, 'p1#0'); assert.deepEqual(J('concState.pares'), {});
+  a.avaliar("concState.sel={s:1};"); assert.equal(J('concLotePlano().conc.length'), 1);
+});
+
+test('categoria provável não casa pedaço de palavra e nunca entra no lote sem ter sido aprendida', () => {
+  a.avaliar("var __g=Object.keys(DB.categorias).filter(function(g){return grupoTipo(g)!=='receita';});DB.categorias[__g[0]].subs=['Descartáveis de cozinha','Energia Elétrica','Gás','Água / Esgoto','Telefonia / Internet','Tarifas Bancárias'];");
+  novo([], [['COMPRA CARTAO DEB SUPERMERCADO', ''], ['SERVICE CHARGE', ''], ['PAGTO TITULO SALAO GASPAR', ''], ['TED ENVIADA', 'PARAGUAI IMPORT'], ['TRANSF ULTIMA PARCELA', ''], ['PAGTO BOLETO INTIMUS', ''], ['TARIFA PACOTE SERVICOS', ''], ['PAGTO CONTA ENERGIA ELETRICA', '']].map(([d, c], i) => ({ id: 'k' + i, data: '2026-12-01', valor: -10 - i, descricao: d, complemento: c })));
+  const r = J("concState.dados.transacoes.map(function(t){var p=concLancPadrao(t);return [p.origem,p.origem==='palavra'?p.sub:'',p.certo];})");
+  assert.deepEqual(r.slice(0, 6).map((x) => x[0]), ['padrao', 'padrao', 'padrao', 'padrao', 'padrao', 'padrao'], 'cartão × descartáveis, charge × RGE, Gaspar × gás, Paraguai × água, última × TIM');
+  assert.deepEqual(r.slice(6), [['palavra', 'Tarifas Bancárias', false], ['palavra', 'Energia Elétrica', false]]);
+  a.avaliar("concState.sel={k6:1,k7:1};"); const pl = J('(function(){var p=concLotePlano();return [p.lancar.length,p.fora.map(function(x){return x.motivo;})];})()');
+  assert.equal(pl[0], 0); assert.match(pl[1][0], /categoria provável \(Tarifas Bancárias\)/);
+  a.avaliar('DB.categorias[__g[0]].subs=[GS];');
+});
+
+test('marcar de novo um boleto de 14 itens remonta os 14, não só os que cabem em conc_ref', async () => {
+  const itens = []; let soma = 0; for (let i = 1; i <= 14; i++) { const v = 10 + i; soma += v; itens.push(P('item' + String(i).padStart(3, '0'), v, '2026-12-01', { nfe: '777' })); }
+  novo(itens, [{ id: 't', data: '2026-12-01', valor: -soma, descricao: 'PAGAMENTO DE BOLETO' }]);
+  await a.avaliar("concAceitar('t')");
+  a.avaliar("DB.lancamentos.forEach(function(l){delete l.liquidacoes[0].conc;});concRender();");   // a marca se perdeu (nota regravada)
+  assert.equal(J('concState.prob.t.tipo'), 'semMarca'); assert.ok(J('concState.prob.t.its.length') < 14);
+  await a.avaliar("concRemarcar('t')");
+  assert.equal(J('(concIndiceFlow().get("t")||[]).length'), 14);
+  // quando não fecha com o banco, não remarca pela metade
+  novo([P('x1', 100, '2026-12-01'), P('x2', 60, '2026-12-01')], [{ id: 't', data: '2026-12-01', valor: -160, descricao: 'BOLETO', conc_tipo: 'liq', conc_ref: 'x1#0' }]);
+  await a.avaliar("concRemarcar('t')");
+  assert.equal(J('(concIndiceFlow().get("t")||[]).length'), 0);
+});
+
+test('desfazer transferência com a outra ponta fora do período: as duas voltam no banco', async () => {
+  novo([], [{ id: 'e', data: '2026-12-01', valor: 800, descricao: 'TRANSF RECEBIDA', conexao_id: 'c2', conc_tipo: 'ignorado', conc_ref: 'transf:c1:sForaDoPeriodo' }]);
+  await a.avaliar("concDesfazer('e')");
+  assert.deepEqual(J('__cham[0].ids'), ['e', 'sForaDoPeriodo']);
+});
+
+test('parcela paga com atraso: o candidato usa a data da baixa, que é quando o banco debitou', () => {
+  const l = P('p1', 250, '2026-11-20');
+  novo([l], [{ id: 't', data: '2026-12-01', valor: -250, descricao: 'PAGAMENTO DE BOLETO' }]);
+  assert.equal(sug('t'), null, 'em aberto, 11 dias do vencimento: sem sugestão');
+  a.avaliar("baixaAplicar([{ids:['p1'],idx:0}],'Boleto','2026-12-01');concRender();");
+  assert.equal(sug('t').ref, 'p1#0');
+  assert.deepEqual(J('[concState.cands[0].data,concState.cands[0].venc]'), ['2026-12-01', '2026-11-20']);
+});
+
+test('lançamento à vista já conciliado que ganha parcela depois não volta a ser candidato', () => {
+  novo([V('v', 80, '2026-12-01', { conc: { tx: 't1', data: '2026-12-01' }, liquidacoes: [{ data: '2026-12-31', valor: 80, pago: false }] })], [{ id: 't1', data: '2026-12-01', valor: -80, descricao: 'X', conc_tipo: 'lanc', conc_ref: 'v' }, { id: 't2', data: '2026-12-30', valor: -80, descricao: 'Y' }]);
+  assert.equal(J('concState.cands.length'), 0); assert.equal(sug('t2'), null);
+});
+
+test('desconto maior que a parcela não deixa a cobrança negativa; em grupo, o ajuste vai na maior', async () => {
+  novo([P('a', 30, '2026-12-01'), P('b', 200, '2026-12-01')], [{ id: 't', data: '2026-12-01', valor: -180, descricao: 'PIX ENVIADO' }]);
+  a.avaliar("var fs=concState.cands.filter(function(c){return c.tipo==='liq';});window.__g={tipo:'grupo',multi:true,itens:fs,ref:'a#0,b#0',data:'2026-12-01',valor:-230,nome:'2 lançamentos',rec:false};");
+  await a.avaliar("concAceitar('t',window.__g,{campo:'desconto',valor:50})");
+  assert.deepEqual(J('[DB.lancamentos[0].liquidacoes[0].desconto||0,DB.lancamentos[1].liquidacoes[0].desconto]'), [0, 50]);
+  assert.ok(J('DB.lancamentos.every(function(l){return liqCobr(l.liquidacoes[0])>0;})'));
 });
