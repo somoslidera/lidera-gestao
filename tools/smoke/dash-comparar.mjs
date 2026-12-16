@@ -128,8 +128,15 @@ async function computador() {
     const vB = parseFloat(tB.replace(",", "."));
     checa(isFinite(vB), `${L}: barra de CMV ${cmvA[1]} no período comparado sem valor (${base.cmvTxt.join(" | ")})`);
     if (isFinite(vB)) {
-      checa(cc.txt.includes(fmt1(Math.abs(vA - vB)) + " p.p."), `${L}: variação do CMV "${cc.txt}" ≠ ${fmt1(Math.abs(vA - vB))} p.p. (${vA} × ${vB})`);
-      if (Math.abs(vA - vB) >= 0.05) checa(cc.var.includes(vA < vB ? "bom" : "ruim"), `${L}: CMV ${vA < vB ? "caiu" : "subiu"} e a cor é ${cc.var} (CMV caindo é bom)`);
+      // o app faz a conta com os percentuais sem arredondar; aqui só dá para ler os dois já arredondados em 1 casa,
+      // então a diferença refeita pode ficar 0,1 p.p. longe da que o app mostra (30,84 − 26,56 = 4,28 → "4,3"; 30,8 − 26,6 = 4,2)
+      const ppM = cc.txt.match(/([\d.,]+) p\.p\./); const pp = ppM ? parseFloat(ppM[1].replace(/\./g, "").replace(",", ".")) : NaN;
+      checa(isFinite(pp) && Math.abs(pp - Math.abs(vA - vB)) <= 0.1001, `${L}: variação do CMV "${cc.txt}" ≠ ${fmt1(Math.abs(vA - vB))} p.p. com tolerância de 0,1 (${vA} × ${vB})`);
+      // direção e cor só se conferem quando a diferença passa da margem do arredondamento
+      if (Math.abs(vA - vB) > 0.1001) {
+        checa(cc.txt.includes(vA < vB ? "▼" : "▲"), `${L}: CMV ${vA < vB ? "caiu" : "subiu"} e a seta é outra ("${cc.txt}")`);
+        checa(cc.var.includes(vA < vB ? "bom" : "ruim"), `${L}: CMV ${vA < vB ? "caiu" : "subiu"} e a cor é ${cc.var} (CMV caindo é bom)`);
+      }
     }
   }
   checa(at.fantasmas >= 1, `${L}: sem a barra do período comparado atrás das barras de CMV`);
