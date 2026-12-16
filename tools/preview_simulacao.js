@@ -215,9 +215,10 @@
     if(!window.__fsimTopo&&typeof admTopoRender==='function'){window.__fsimTopo=admTopoRender;window.admTopoRender=function(){window.__fsimTopo();voltarAppBtn();};}
     if(!window.__fsimShowAdmin){window.__fsimShowAdmin=showAdmin;window.showAdmin=function(){return Promise.resolve(window.__fsimShowAdmin.apply(this,arguments)).then(function(r){voltarAppBtn();return r;});};}   // "← Voltar ao painel" redesenha o topo
     /* Certificados digitais (#420): validades fictícias para a faixa do Início e Configurações › Certificados digitais.
-       Os dois primeiros têm WhatsApp no cadastro (o botão abre a conversa); os outros abrem o WhatsApp para escolher o contato. */
+       Os dois primeiros têm WhatsApp no cadastro (o botão abre a conversa); os outros abrem o WhatsApp para escolher o contato.
+       &certs=0 tira os certificados (a faixa de aviso some do topo; o gestao-rolagem mede assim). */
     ORGS[0].dados._cadastro.whatsapp='(11) 90000-0001';ORGS[1].dados._cadastro.whatsapp='(11) 90000-0002';
-    try{var cd=function(i,uso,dias,ativo){var v=diasSoma(hojeISO(),dias);return {org_id:ORGS[i].id,org:ORGS[i].nome,uso:uso,cnpj:'',validade:v,ativo:ativo!==false,dias:dias};};
+    if(!/[?&]certs=0(&|$)/.test(location.search))try{var cd=function(i,uso,dias,ativo){var v=diasSoma(hojeISO(),dias);return {org_id:ORGS[i].id,org:ORGS[i].nome,uso:uso,cnpj:'',validade:v,ativo:ativo!==false,dias:dias};};
       ADMIN_CERTS=[cd(1,'Notas da Sefaz',-3),cd(0,'Notas da Sefaz',5),cd(0,'Banco Santander',5),cd(2,'Notas da Sefaz',28),cd(3,'Banco Bradesco',120,false),cd(4,'Notas da Sefaz',300)];}catch(e){}
     try{IS_SUPER=true;}catch(e){}
     try{if(!PERFIL||!PERFIL.nome)PERFIL=Object.assign({},PERFIL||{},{nome:'Sócio Demo',email:'socio.demo@exemplo.com',papel:'admin'});}catch(e){}   // saudação do Início com o primeiro nome
