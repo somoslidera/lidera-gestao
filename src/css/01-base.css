@@ -668,6 +668,8 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 .conc-soma span{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.3px}.conc-soma b{font-size:13.5px;overflow-wrap:anywhere}
 .conc-op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}.conc-op:first-child{border-top:0}
 .conc-lote-bloco{padding:10px 0;border-top:1px solid var(--line);font-size:13px}.conc-lote-bloco:first-child{border-top:0;padding-top:0}
+.conc-rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:12.5px}.conc-rg:first-child{border-top:0}.conc-rg-nome{font-weight:600;font-size:13px;overflow-wrap:anywhere}.conc-rg .gp-mini{overflow-wrap:anywhere}
+@media (max-width:640px){.conc-rg{grid-template-columns:minmax(0,1fr)}}
 .conc-lote-lin{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0}.conc-lote-lin span{min-width:0;overflow-wrap:anywhere}.conc-lote-lin b{white-space:nowrap}
 @media (max-width:900px){.conc-head,.conc-row{grid-template-columns:22px minmax(0,1fr)}.conc-head>span:nth-child(3){display:none}
   .conc-flow{grid-column:1/-1;border-left:0;border-top:1px dashed var(--line);padding:8px 0 0;margin-top:8px}
