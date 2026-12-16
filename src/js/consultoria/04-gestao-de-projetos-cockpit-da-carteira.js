@@ -120,7 +120,7 @@ function admTopoAjusta(){document.querySelectorAll('[data-adm-top] .adm-top-in')
   if(vaza())t.classList.add('compacta');if(vaza())t.classList.add('icones');
   nav.querySelectorAll('[data-adm-nav]').forEach(b=>{b.title=t.classList.contains('icones')?b.querySelector('.l-full').textContent:'';});});}
 window.addEventListener('resize',()=>{clearTimeout(window._admAjT);window._admAjT=setTimeout(admTopoAjusta,80);});
-function admTopoRender(){const h=admTopoHTML();document.querySelectorAll('[data-adm-top]').forEach(e=>{e.innerHTML=h;});admTopoAjusta();
+function admTopoRender(){const h=admTopoHTML();document.querySelectorAll('[data-adm-top]').forEach(e=>{e.innerHTML=h;});admTopoAjusta();painelSync();
   const a=document.querySelector('.adm-nav [aria-current="page"]');if(a&&a.scrollIntoView)try{a.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
 function admCabHTML(titulo,sub,acoes,secao){return `<div class="adm-cab" data-adm-cab><div class="adm-cab-txt">${secao?`<div class="adm-cab-secao">${secao}</div>`:''}<h1 class="adm-h1">${titulo}</h1>${sub?`<p class="adm-cab-sub">${sub}</p>`:''}</div>${acoes?`<div class="adm-cab-acoes">${acoes}</div>`:''}</div>`;}
 function admCabModo(){const novo=`<button type="button" class="btn btn-primary btn-sm" onclick="novoCliente()">${icoPlus} Novo cliente</button>`;
@@ -140,6 +140,7 @@ async function admIr(dest,semPilha){const atual=admTelaAtual();
   const scr=document.getElementById('adminScreen');
   if(scr&&document.getElementById('admin_main')){scr.style.display='block';scr.scrollTop=0;renderAdmin();}else await showAdmin();}
 async function admVoltar(){
+  if(painelVoltaHist()){history.back();return;}   // a entrada anterior do histórico é do painel (#417): o voltar do navegador e o da barra são o mesmo
   if(adminSel&&!admOv('formAdminScreen')&&!admOv('consScreen')){adminSel=null;renderAdmin();return;}
   const atual=admTelaAtual();let p=ADM_PILHA.pop();while(p&&p.t===atual&&!p.sel)p=ADM_PILHA.pop();
   const dest=p?p.t:(atual==='consultores'?'config':'inicio');
@@ -546,3 +547,55 @@ function gpRenderResultados(){const infos=gpCarteira();const list=gpFiltrar(info
   if(!list.length){el.innerHTML=vazio('Nenhum cliente com esses filtros',`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a> para ver a carteira inteira.`);return;}
   el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?`<div class="gp-rol" data-gp-rol>${gpAgendaHTML(list)}</div>`:GP.view==='tarefas'?gpTarefasHTML(list):gpTabelaHTML(list);
   gpRolAjusta();setTimeout(gpRolAjusta,350);setTimeout(gpRolAjusta,1200);}
+
+/* ---- Painel: endereço por tela (#417) ----
+   #/painel · #/painel/gestao[/lista|etapas|agenda|tarefas] · #/painel/clientes[/<id>[/<aba>]] · #/painel/uso · #/painel/configuracoes[/consultores] · #/painel/educacao.
+   Mesmo padrão do app do cliente (go/rotaLer/rotaHashDe): F5 reabre a mesma tela, voltar/avançar do navegador e link colado funcionam.
+   Filtros NÃO entram no endereço (ficam no localStorage flow_gp). Sem permissão ou id inexistente: cai no Início do painel. */
+const PNL_SLUG={inicio:'',gestao:'gestao',clientes:'clientes',uso:'uso',config:'configuracoes',consultores:'configuracoes/consultores',educacao:'educacao'};
+const PNL_TELA_DO_SLUG={inicio:'inicio',gestao:'gestao',clientes:'clientes',uso:'uso',configuracoes:'config',educacao:'educacao'};
+const PNL_VIEW={tabela:'lista',kanban:'etapas',agenda:'agenda',tarefas:'tarefas'};
+const PNL_VIEW_DO_SLUG={lista:'tabela',etapas:'kanban',agenda:'agenda',tarefas:'tarefas'};
+const PNL_ABAS=['dados','cadastro','projeto','tarefas','reunioes'];
+let PNL_PEND=null,PNL_APLIC=false;
+function painelLer(h){const m=/^#\/painel(?:\/([^/?#]+))?(?:\/([^/?#]+))?(?:\/([^/?#]+))?\/?$/i.exec(String(h||''));if(!m)return null;
+  const tela=PNL_TELA_DO_SLUG[(m[1]||'').toLowerCase()];if(!tela)return {tela:'inicio'};   // #/painel/qualquer-coisa: Início
+  if(tela==='gestao')return {tela,view:PNL_VIEW_DO_SLUG[(m[2]||'').toLowerCase()]||null};
+  if(tela==='clientes'){if(!m[2])return {tela};let id=m[2];try{id=decodeURIComponent(id);}catch(e){}
+    const aba=(m[3]||'').toLowerCase();return {tela,cli:id,aba:PNL_ABAS.includes(aba)?aba:null};}
+  if(tela==='config'&&(m[2]||'').toLowerCase()==='consultores')return {tela:'consultores'};
+  return {tela};}
+function painelHashDe(e){e=e||{};const tela=PNL_SLUG[e.tela]!=null?e.tela:'inicio';let h='#/painel';if(!PNL_SLUG[tela])return h;h+='/'+PNL_SLUG[tela];
+  if(tela==='gestao'&&PNL_VIEW[e.view])h+='/'+PNL_VIEW[e.view];
+  if(tela==='clientes'&&e.cli){h+='/'+encodeURIComponent(e.cli);if(PNL_ABAS.includes(e.aba))h+='/'+e.aba;}
+  return h;}
+function painelTelaVisivel(){return admOv('adminScreen')||admOv('formAdminScreen')||admOv('consScreen');}
+function painelEstado(){if(admOv('formAdminScreen'))return {tela:'educacao'};if(admOv('consScreen'))return {tela:'consultores'};
+  if(adminSel)return {tela:'clientes',cli:adminSel,aba:adminProjTab};
+  const m=adminModo||'inicio';return m==='gestao'?{tela:'gestao',view:GP.view}:{tela:m};}
+function painelPendDoHash(){PNL_PEND=painelLer(location.hash)||painelLer(PNL_HASH0);PNL_HASH0='';return PNL_PEND;}   // antes do showAdmin: o 1º desenho não pode sobrescrever o link colado
+function painelResolve(a){if(!a)return {tela:'inicio'};
+  if((a.tela==='educacao'||a.tela==='consultores')&&!IS_SUPER)return {tela:'inicio'};
+  if(a.cli){const o=(ADMIN_ORGS||[]).find(x=>String(x.id).toLowerCase()===String(a.cli).toLowerCase());if(!o)return {tela:'inicio'};return Object.assign({},a,{cli:o.id});}
+  return a;}
+function painelSync(soSubstitui){if(PNL_APLIC||PNL_PEND||!painelTelaVisivel())return;
+  try{const h=painelHashDe(painelEstado());if(location.hash===h)return;
+    const st=history.state,noPainel=/^#\/painel(\/|$)/.test(location.hash);
+    if(soSubstitui||!noPainel||!(st&&st.flow))history.replaceState(Object.assign(rotaSt(HIST_I,0),{pnl:1,pa:noPainel&&st&&st.pa?st.pa:''}),'',rotaUrl(h));   // pa = endereço da entrada anterior, se for do painel (o Voltar da barra usa)
+    else rotaPush(Object.assign(rotaSt(++HIST_I,0),{pnl:1,pa:location.hash}),'',rotaUrl(h));}catch(e){}}
+async function painelAplica(a){PNL_APLIC=true;
+  try{a=painelResolve(a);
+    if(a.tela==='educacao'){if(!admOv('formAdminScreen'))await admIr('educacao',true);}
+    else if(a.tela==='consultores'){if(!admOv('consScreen'))await admIr('consultores',true);}
+    else{if(a.tela==='gestao'&&a.view){GP.view=a.view;gpPersist();}
+      await admIr(a.cli?'clientes':a.tela,true);
+      if(a.cli){await adminSelOrg(a.cli);if(a.aba){adminProjTab=a.aba;renderAdminMain();}}}}
+  catch(e){}finally{PNL_APLIC=false;painelSync(true);}}
+async function painelBoot(){const a=PNL_PEND;PNL_PEND=null;if(a)await painelAplica(a);else painelSync(true);}
+function painelVoltaHist(){const st=history.state;return !!(st&&st.pnl&&st.pa&&painelTelaVisivel());}
+window.addEventListener('popstate',e=>{if(PNL_APLIC||!painelTelaVisivel())return;
+  try{const a=painelLer(location.hash);if(!a)return;
+    if(!e.state)history.replaceState(Object.assign(rotaSt(++HIST_I,0),{pnl:1,pa:''}),'',location.href);   // # digitado na barra de endereço
+    painelAplica(a);}catch(err){}});
+// o endereço acompanha as trocas que não passam pelo admIr: aba do cliente, visão da Gestão, filtros (sem efeito no endereço)
+['renderAdminMain','renderGestao'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=function(){const r=f.apply(this,arguments);painelSync();return r;};});

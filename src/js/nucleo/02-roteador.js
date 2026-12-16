@@ -51,6 +51,7 @@ const ROTA_DO_SLUG=rotaInv(ROTA_SLUG),ROTA_ABA_DO_SLUG={estoque:rotaInv(ROTA_ABA
 function rotaLer(h){const m=/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/?$/.exec(String(h||'').toLowerCase());if(!m)return null;
   const rota=ROTA_DO_SLUG[m[1]];if(!rota||!ROUTES[rota])return null;
   const aba=(m[2]&&ROTA_ABA_DO_SLUG[rota])?(ROTA_ABA_DO_SLUG[rota][m[2]]||null):null;const sub=(rota==='estoque'&&aba==='producao')?(PROD_ABA_DO_SLUG[m[3]]||'ordens'):null;return {rota,aba,sub};}
+let PNL_HASH0=location.hash;   // endereço de quando a página abriu (a 1ª tela do app o reescreve): link do Painel Lidera (#/painel/…, #417) é lido daqui
 let ROTA_PEND={alvo:rotaLer(location.hash)},ROTA_ON=false,ROTA_GO=false,HIST_I=(history.state&&history.state.flow)?(+history.state.i||0):0;
 function rotaAplicaAba(a){if(!a||!a.aba)return;
   if(a.rota==='estoque'&&a.aba!==estoqueTab){estoqueTab=a.aba;estReqSel=null;}
@@ -68,7 +69,7 @@ function rotaTelaVisivel(){if(RECOVERY)return false;   // login e painel Lidera/
 function rotaUrl(h){return location.pathname+location.search+h;}
 function rotaSt(i,m){return {flow:1,i,m,o:(typeof ORG!=='undefined'&&ORG&&ORG.id)||null};}   // o = organização: no painel Lidera, o voltar pula as telas de outro cliente aberto antes
 function rotaSairDoApp(descartar){try{ROTA_ON=false;if(!ROTA_PEND||descartar)ROTA_PEND={alvo:null};   // a próxima tela aberta ("Abrir app") ocupa esta entrada; no painel Lidera/consultor o endereço recarregado não vale para o 1º cliente aberto
-  if(!RECOVERY)history.replaceState(rotaSt(HIST_I,0),'',/^#\//.test(location.hash)?location.pathname+location.search:location.href);}catch(e){}}
+  if(!RECOVERY)history.replaceState(rotaSt(HIST_I,0),'',/^#\/(?!painel(\/|$))/.test(location.hash)?location.pathname+location.search:location.href);}catch(e){}}
 // setas ‹ › e caminho clicável no topo (Início › Estoque › Lista de Compras). As setas usam o histórico do navegador:
 // ‹ some de ativo na 1ª tela do Flow (não sai do app); › só fica ativo depois de voltar. HIST_MAX guarda até onde o avançar vai (por aba do navegador).
 let HIST_MAX=(()=>{try{return Math.max(HIST_I,+sessionStorage.getItem('flow_hmax')||0);}catch(e){return HIST_I;}})();

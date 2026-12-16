@@ -36,7 +36,7 @@ flowchart LR
   m_nucleo -->|13| m_cardapio_producao
   m_nucleo -->|33| m_financeiro
   m_nucleo -->|30| m_compras_estoque
-  m_nucleo -->|12| m_consultoria
+  m_nucleo -->|14| m_consultoria
   m_cardapio_producao -->|50| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
   m_financeiro -->|38| m_nucleo
@@ -63,7 +63,7 @@ flowchart LR
   m_addons -->|32| m_nucleo
   m_addons -->|70| m_financeiro
   m_addons -->|28| m_compras_estoque
-  m_consultoria -->|40| m_nucleo
+  m_consultoria -->|44| m_nucleo
 ```
 
 No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas funções ou constantes de um módulo o outro cita:
@@ -76,7 +76,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `equipe` | 6 |
 | `nucleo` | `compras-estoque` | 30 |
 | `nucleo` | `configuracoes` | 5 |
-| `nucleo` | `consultoria` | 12 |
+| `nucleo` | `consultoria` | 14 |
 | `cardapio-producao` | `nucleo` | 50 |
 | `cardapio-producao` | `financeiro` | 6 |
 | `cardapio-producao` | `inicio` | 2 |
@@ -132,7 +132,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `addons` | `relatorios` | 3 |
 | `addons` | `configuracoes` | 6 |
 | `addons` | `consultoria` | 2 |
-| `consultoria` | `nucleo` | 40 |
+| `consultoria` | `nucleo` | 44 |
 | `consultoria` | `cardapio-producao` | 2 |
 | `consultoria` | `financeiro` | 7 |
 | `consultoria` | `inicio` | 3 |
