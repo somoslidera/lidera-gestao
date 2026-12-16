@@ -204,8 +204,8 @@ async function afterAuth(){
   PERFIL=perfil||{papel:'cliente',org_id:null};
   if(PERFIL.papel==='admin'||PERFIL.papel==='consultor'){IS_SUPER=(PERFIL.papel==='admin');MY_UID=uid;MY_LIMITE=(PERFIL.limite_clientes!=null?PERFIL.limite_clientes:5);MEMBRO_PERMS=null;
     // recarregar a página com um cliente aberto volta para o mesmo cliente e a mesma tela (por aba do navegador), não para o painel
-    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);if(!voltaOrg)painelPendDoHash();await showAdmin();   // link do painel (#/painel/…): aplicado depois de carregar a carteira
-    if(voltaOrg){ROTA_PEND={alvo:voltaAlvo};await abrirCliente(voltaOrg);}else await painelBoot();}
+    const voltaOrg=admOrgAberta(),voltaAlvo=rotaLer(location.hash);await showAdmin();
+    if(voltaOrg){ROTA_PEND={alvo:voltaAlvo};await abrirCliente(voltaOrg);}}
   else{await entrarClienteRouter(uid,PERFIL.org_id,email);}
 }
 // Cliente-dono pode administrar VÁRIAS unidades (as que têm consultor_id = uid). Se tiver 2+, mostra o seletor de unidades.

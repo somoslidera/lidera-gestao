@@ -557,7 +557,7 @@ const PNL_TELA_DO_SLUG={inicio:'inicio',gestao:'gestao',clientes:'clientes',uso:
 const PNL_VIEW={tabela:'lista',kanban:'etapas',agenda:'agenda',tarefas:'tarefas'};
 const PNL_VIEW_DO_SLUG={lista:'tabela',etapas:'kanban',agenda:'agenda',tarefas:'tarefas'};
 const PNL_ABAS=['dados','cadastro','projeto','tarefas','reunioes'];
-let PNL_PEND=null,PNL_APLIC=false;
+let PNL_PEND=null,PNL_APLIC=false,PNL_BOOTED=false;
 function painelLer(h){const m=/^#\/painel(?:\/([^/?#]+))?(?:\/([^/?#]+))?(?:\/([^/?#]+))?\/?$/i.exec(String(h||''));if(!m)return null;
   const tela=PNL_TELA_DO_SLUG[(m[1]||'').toLowerCase()];if(!tela)return {tela:'inicio'};   // #/painel/qualquer-coisa: Início
   if(tela==='gestao')return {tela,view:PNL_VIEW_DO_SLUG[(m[2]||'').toLowerCase()]||null};
@@ -573,7 +573,7 @@ function painelTelaVisivel(){return admOv('adminScreen')||admOv('formAdminScreen
 function painelEstado(){if(admOv('formAdminScreen'))return {tela:'educacao'};if(admOv('consScreen'))return {tela:'consultores'};
   if(adminSel)return {tela:'clientes',cli:adminSel,aba:adminProjTab};
   const m=adminModo||'inicio';return m==='gestao'?{tela:'gestao',view:GP.view}:{tela:m};}
-function painelPendDoHash(){PNL_PEND=painelLer(location.hash)||painelLer(PNL_HASH0);PNL_HASH0='';return PNL_PEND;}   // antes do showAdmin: o 1º desenho não pode sobrescrever o link colado
+function painelPendDoHash(){const a=painelLer(location.hash)||painelLer(PNL_HASH0);if(a)PNL_PEND=a;return PNL_PEND;}   // antes do showAdmin: o 1º desenho não pode sobrescrever o link colado
 function painelResolve(a){if(!a)return {tela:'inicio'};
   if((a.tela==='educacao'||a.tela==='consultores')&&!IS_SUPER)return {tela:'inicio'};
   if(a.cli){const o=(ADMIN_ORGS||[]).find(x=>String(x.id).toLowerCase()===String(a.cli).toLowerCase());if(!o)return {tela:'inicio'};return Object.assign({},a,{cli:o.id});}
@@ -591,7 +591,7 @@ async function painelAplica(a){PNL_APLIC=true;
       await admIr(a.cli?'clientes':a.tela,true);
       if(a.cli){await adminSelOrg(a.cli);if(a.aba){adminProjTab=a.aba;renderAdminMain();}}}}
   catch(e){}finally{PNL_APLIC=false;painelSync(true);}}
-async function painelBoot(){const a=PNL_PEND;PNL_PEND=null;if(a)await painelAplica(a);else painelSync(true);}
+async function painelBoot(){const a=PNL_PEND;PNL_PEND=null;PNL_HASH0='';if(a)await painelAplica(a);else painelSync(true);}
 function painelVoltaHist(){const st=history.state;return !!(st&&st.pnl&&st.pa&&painelTelaVisivel());}
 window.addEventListener('popstate',e=>{if(PNL_APLIC||!painelTelaVisivel())return;
   try{const a=painelLer(location.hash);if(!a)return;

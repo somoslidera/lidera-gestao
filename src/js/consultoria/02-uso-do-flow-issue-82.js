@@ -200,7 +200,7 @@ function projAtrasadas(p){const h=hojeISO();return ((p&&p.tarefas)||[]).filter(x
 function projCur(){return ADMIN_ORGS.find(o=>o.id===adminSel);}
 async function projSaveOrg(o){if(!o)return;const proj=o.dados._projeto;try{await orgDadosAplicar(o.id,d=>{d._projeto=proj;},{chaves:['_projeto']});}catch(e){toast('Erro ao salvar projeto');}}
 
-async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
+async function showAdmin(){if(!PNL_BOOTED){PNL_BOOTED=true;painelPendDoHash();}marcaAplica('');applyTheme(temaPainel(),true);const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
   const cs=document.getElementById('consScreen');if(cs)cs.style.display='none';
   b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">
     <div id="admin_cab"></div>
@@ -214,6 +214,7 @@ async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b
   if(IS_SUPER){try{CONSULTORES=(await sb.from('perfis').select('*').eq('papel','consultor').order('nome',{ascending:true})).data||[];}catch(e){CONSULTORES=[];}}else{CONSULTORES=[];}
   await crmCarregar();
   renderAdmin();
+  await painelBoot();   // 1ª abertura da página: aplica o endereço do painel (#/painel/…, #417) depois de carregar a carteira
 }
 function consNome(id){if(!id)return 'Lidera';const c=CONSULTORES.find(x=>x.id===id);return c?(c.nome||c.email||'Consultor'):(IS_SUPER?'Lidera · grupo '+donoNome(id):'Lidera');}
 function renderAdmin(){
