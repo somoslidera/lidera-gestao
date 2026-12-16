@@ -313,7 +313,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
 function lmSemConvMsg(arr){return arr.length?' · custo NÃO atualizado em '+arr.join(', ')+': a nota veio em outra unidade. Defina o padrão de compra no produto.':'';}
 function delLancamento(id){const l0=(DB.lancamentos||[]).find(x=>x.id===id);if(!l0)return;
   uxConfirma({titulo:'Excluir este lançamento?',texto:bdHtml(l0.descricao||l0.sub||l0.grupo||'Lançamento')+' · '+fmtBRL(+l0.valor||0)+' · '+fmtDataBR(l0.data)+'<br>Ele sai do DRE e do Fluxo de Caixa'+(l0.insumoId?', e a entrada no estoque é desfeita':'')+'. Não dá para desfazer.',sim:'Excluir lançamento',perigo:true},
-    ()=>{estReverter('lanc',id,true);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();finRedesenhar();toast('Lançamento excluído');});}
+    ()=>{estReverter('lanc',id,true);if(typeof concAoExcluir==='function')concAoExcluir(l0);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();finRedesenhar();toast('Lançamento excluído');});}
 function formaSelect(val,onchange,lado){return `<select class="input" title="Forma de ${lado==='receber'?'recebimento':'pagamento'}" onchange="${onchange}">${formaOptsHTML(lado,val||'')}</select>`;}
 function formasEditRows(){const fs=DB.formasPagamento||[];
   if(!fs.length)return '<div style="color:var(--soft);font-size:12.5px;padding:6px 0">Nenhuma forma cadastrada. Adicione abaixo.</div>';

@@ -40,6 +40,7 @@ js/financeiro/06-financeiro.js
 js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js
 js/configuracoes/02-parametros-painel-de-configuracoes.js
 js/addons/02-bancos-santander-bradesco-ofx-e.js
+js/addons/04-conciliacao-bancaria.js
 js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js
 js/equipe/05-equipe.js
 js/consultoria/01-plano-de-guerra-cliente-so-leitura.js

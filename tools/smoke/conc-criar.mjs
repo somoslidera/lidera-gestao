@@ -89,10 +89,12 @@ async function rodar(largura) {
     checa(pos.sugConc === false, `${largura}: a sugestão anterior foi alterada (conciliada = ${pos.sugConc})`);
     checa(!pos.naLista, `${largura}: a linha continuou nos pendentes`);
 
-    // 3) Desfazer igual ao do "Lançar": a linha volta a pendente e o lançamento continua, sem conciliação
+    // 3) Desfazer mantendo o lançamento: a linha volta a pendente e o lançamento continua, sem conciliação
     await pag.locator(".pill-filter button", { hasText: /^Todas$/ }).click();
     await pag.waitForTimeout(200);
     await pag.locator("#conc_lista .conc-row").filter({ hasText: alvo.desc.slice(0, 20) }).first().locator("button", { hasText: /^Desfazer$/ }).click();
+    // fase 2: o Flow pergunta se o lançamento criado pela linha sai junto; aqui ele fica ("Manter no DRE")
+    await pag.locator("#uxConfirm button", { hasText: "Manter no DRE" }).click();
     await pag.waitForTimeout(400);
     const desf = await pag.evaluate((a) => { const t = concTx(a.id); const novo = (DB.lancamentos || []).find((l) => l.fromBanco === a.id); return { conc: t.conc_tipo, novo: !!novo, novoConc: !!(novo && novo.conc) }; }, alvo);
     checa(!desf.conc && desf.novo && !desf.novoConc, `${largura}: Desfazer diferente do Lançar (${JSON.stringify(desf)})`);
@@ -105,7 +107,7 @@ async function rodar(largura) {
   if (alvo2) {
     await pag.locator("#conc_lista .conc-row").filter({ hasText: alvo2.desc.slice(0, 20) }).first().locator("button", { hasText: /^(Outra|Escolher)$/ }).click();
     await pag.waitForSelector("#conc_ops", { timeout: 5000 }).catch(() => {});
-    await pag.fill('.modal input[placeholder="Filtrar por nome"]', alvo2.nome.split(" ")[0]);
+    await pag.fill('#conc_esc_q', alvo2.nome.split(" ")[0]);
     await pag.waitForTimeout(150);
     await pag.locator("#conc_ops button", { hasText: "Casar" }).first().click();
     await pag.waitForTimeout(400);
