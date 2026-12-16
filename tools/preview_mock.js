@@ -630,20 +630,24 @@
       return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
     try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
 
-  /* Conciliação bancária (Financeiro › Conciliação, #373 e #372): extrato fictício de uma conta, com entradas e saídas, linhas
-     pendentes com e sem sugestão, uma conciliada e uma ignorada. Responde às ações listar, conciliar e desconciliar da
-     Edge Function banco-sync; nada vai para o banco. Liga sozinho no restaurante fictício completo. */
+  /* Conciliação bancária (Financeiro › Conciliação, #373, #372 e fase 2): extrato fictício de DUAS contas, com entradas e saídas.
+     Tem de tudo o que a tela trata: pendentes com sugestão (nome conferindo e nome diferente) e sem sugestão, boleto pago com
+     juros, um boleto que quita 14 itens da mesma nota, PIX recebidos para lançar em lote, as duas pontas de uma transferência
+     entre as contas, uma conciliada, duas ignoradas e três linhas "a conferir". Responde às ações listar, conciliar e
+     desconciliar da Edge Function banco-sync, cortando conc_ref em 120 caracteres como o servidor de verdade; nada vai para o
+     banco. window.__concFalha=true faz a gravação falhar, para testar a rede caindo. Liga sozinho no restaurante fictício completo. */
   var tcc=0;(function ligarConc(){tcc++;
     var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof concCandidatos==='function'&&document.getElementById('topActions');
     if(!pronto){if(tcc<80)setTimeout(ligarConc,250);return;}
     window.__concPreview=true;
     var conta={id:'prev-conta-1',banco:'santander',apelido:'Conta movimento',conta:'12345-6',saldo:18432.57};
+    var conta2={id:'prev-conta-2',banco:'outro',apelido:'Conta delivery',conta:'98765-4',saldo:3120.4};
     var txs=null;
     function montarExtrato(){var h=hojeISO(),de=diasSoma(h,-28),out=[],n=0;
-      function tx(data,valor,descricao,extra){n++;out.push(Object.assign({id:'prev-tx-'+n,conexao_id:conta.id,data:data,valor:valor,descricao:descricao,complemento:'',documento:'',origem:'api',conc_tipo:null,conc_ref:null},extra||{}));}
-      // pendentes com sugestão: o mesmo valor de lançamentos do Flow (um pagamento e um recebimento)
+      function tx(data,valor,descricao,extra){n++;var t=Object.assign({id:'prev-tx-'+n,conexao_id:conta.id,data:data,valor:valor,descricao:descricao,complemento:'',documento:'',origem:'api',conc_tipo:null,conc_ref:null},extra||{});out.push(t);return t;}
+      // pendentes com sugestão: o mesmo valor de lançamentos do Flow (pagamentos e um recebimento)
       var cands=[];try{cands=concCandidatos().filter(function(c){return c.data>=de&&c.data<=h&&c.tipo!=='grupo';});}catch(e){}
-      var saida=cands.filter(function(c){return c.valor<0;}).slice(0,2),entrada=cands.filter(function(c){return c.valor>0;}).slice(0,1);
+      var pag=cands.filter(function(c){return c.valor<0;}),saida=pag.slice(0,2),entrada=cands.filter(function(c){return c.valor>0;}).slice(0,1);
       // a segunda saída cai 2 dias depois do vencimento, para o motivo da sugestão mostrar a diferença de datas (#372)
       saida.forEach(function(c,i){var d=i?diasSoma(c.data,2):c.data;if(d>h)d=diasSoma(c.data,-2);tx(d,+c.valor.toFixed(2),'PAGTO BOLETO '+String(c.nome||'').toUpperCase().slice(0,28));});
       entrada.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'CRED '+String(c.nome||'').toUpperCase().slice(0,28));});
@@ -652,17 +656,47 @@
       tx(diasSoma(h,-5),-212.35,'PAGTO CONTA ENERGIA ELETRICA');
       tx(diasSoma(h,-2),187.4,'PIX RECEBIDO CLIENTE EVENTO',{complemento:'Cliente 1'});
       tx(diasSoma(h,-9),640,'TED RECEBIDA ALUGUEL ESPACO');
-      // conciliada e ignorada
-      var lc=(DB.lancamentos||[]).find(function(l){return grupoTipo(l.grupo)!=='receita'&&!(l.liquidacoes&&l.liquidacoes.length)&&l.data>=de;});
-      tx(diasSoma(h,-12),-(lc?+lc.valor||98:98),'PAGTO FORNECEDOR',{conc_tipo:'lanc',conc_ref:lc?lc.id:'',conc_em:new Date().toISOString()});
-      tx(diasSoma(h,-7),-1500,'TRANSF ENTRE CONTAS MESMA TITULARIDADE',{conc_tipo:'ignorado',conc_ref:''});
+      // conciliada (o lançamento do Flow leva a marca, como na conciliação de verdade) e ignoradas
+      var vista=(DB.lancamentos||[]).filter(function(l){return grupoTipo(l.grupo)!=='receita'&&!(l.liquidacoes&&l.liquidacoes.length)&&l.data>=de&&!l.conc&&!l.autoTaxa&&!l.insumoId;});
+      var lc=vista[0];var tc=tx(diasSoma(h,-12),-(lc?+lc.valor||98:98),'PAGTO FORNECEDOR',{conc_tipo:'lanc',conc_ref:lc?lc.id:'',conc_em:new Date().toISOString()});
+      if(lc)lc.conc={tx:tc.id,data:tc.data};
+      tx(diasSoma(h,-7),-1500,'ESTORNO DE LANCAMENTO DUPLICADO',{conc_tipo:'ignorado',conc_ref:''});
       tx(diasSoma(h,-14),2350,'CRED ANTECIPACAO CARTOES',{conc_tipo:'ignorado',conc_ref:''});
+      // ---- fase 2 ----
+      // nome no banco diferente do fornecedor do Flow: mesmo valor de uma parcela, favorecido que não tem nada a ver
+      var comForn=pag.slice(2).filter(function(c){return c.tipo==='liq'&&String(c.lanc.fornecedor||'').trim()&&!c.pago;});
+      if(comForn[0])tx(comForn[0].data,+comForn[0].valor.toFixed(2),'PIX ENVIADO',{complemento:'ZULMIRA QUEXADA XAVIER'});
+      // boleto pago com juros: R$ 12,34 a mais que a parcela em aberto (não vira sugestão; casa por Escolher e ajusta a diferença)
+      if(comForn[1])tx(comForn[1].data,+(comForn[1].valor-12.34).toFixed(2),'PAGAMENTO DE BOLETO OUTROS BANCOS',{complemento:String(comForn[1].lanc.fornecedor).toUpperCase().slice(0,30),documento:'JUROS'});
+      // um boleto que quita 14 itens da mesma nota (o conc_ref passa dos 120 caracteres que o servidor guarda)
+      var dn=diasSoma(h,-6),soma=0,g=Object.keys(DB.categorias||{}).filter(function(k){return grupoTipo(k)!=='receita';})[0]||'CMV',sb0=(((DB.categorias||{})[g]||{}).subs||[])[0]||'';
+      var jaTem=(DB.lancamentos||[]).some(function(l){return l.id==='prevnf01';});   // o DB do preview fica guardado no aparelho: ao recarregar, não duplica a nota
+      for(var i=1;i<=14;i++){var val=+(18.5+i*7.25).toFixed(2);soma+=val;if(!jaTem)DB.lancamentos.push({id:'prevnf'+(i<10?'0':'')+i,data:diasSoma(dn,-20),grupo:g,sub:sb0,descricao:'ITEM '+i+' DA NOTA GRANDE',fornecedor:'ATACADO MODELO LTDA',nfe:'998877',valor:val,forma:'Boleto',liquidacoes:[{data:dn,valor:val,pago:false}]});}
+      tx(dn,-(+soma.toFixed(2)),'PAGAMENTO DE BOLETO',{complemento:'ATACADO MODELO LTDA',documento:'NF998877'});
+      // PIX recebidos sem favorecido (o banco manda só o documento): categoria já aprendida, vão em lote
+      DB.fin.concRegras=DB.fin.concRegras||{};var gr=Object.keys(DB.categorias||{}).filter(function(k){return grupoTipo(k)==='receita';})[0]||'Receita',sr=(((DB.categorias||{})[gr]||{}).subs||[])[0]||'';
+      if(!DB.fin.concRegras['pix recebido'])DB.fin.concRegras['pix recebido']={grupo:gr,sub:sr,forma:'PIX',fornecedor:'',descricao:'PIX RECEBIDO'};
+      [[-1,64.9],[-1,128],[-2,45.5],[-2,212.3],[-3,89],[-4,153.75]].forEach(function(x,k){tx(diasSoma(h,x[0]),x[1],'PIX RECEBIDO',{complemento:'0'+(1234567800010+k)});});
+      // PIX enviados: o Flow aprendeu a categoria de UM favorecido; o outro só tem a regra geral e fica de fora do lote
+      if(!DB.fin.concRegras['pix enviado'])DB.fin.concRegras['pix enviado']={grupo:g,sub:sb0,forma:'PIX',fornecedor:'',descricao:'PIX ENVIADO'};
+      DB.fin.concRegras['pix enviado | joaquim diarista souza']={grupo:g,sub:sb0,forma:'PIX',fornecedor:'Joaquim Diarista Souza',descricao:'Diária Joaquim'};
+      tx(diasSoma(h,-2),-180,'PIX ENVIADO',{complemento:'JOAQUIM DIARISTA SOUZA'});
+      tx(diasSoma(h,-2),-333.33,'PIX ENVIADO',{complemento:'BERENICE OUTRA PESSOA'});
+      // transferência entre as duas contas: a saída de uma e a entrada na outra
+      tx(diasSoma(h,-4),-800,'TRANSF ENVIADA MESMA TITULARIDADE',{complemento:'CONTA DELIVERY'});
+      tx(diasSoma(h,-4),800,'TRANSF RECEBIDA MESMA TITULARIDADE',{conexao_id:conta2.id,origem:'ofx'});
+      tx(diasSoma(h,-8),-47.9,'MANUTENCAO MENSAL CONTA DELIVERY',{conexao_id:conta2.id,origem:'ofx'});
+      // a conferir: lançamento excluído depois de conciliado, marca perdida no Flow e gravação que não chegou ao banco
+      tx(diasSoma(h,-15),-77.7,'PAGTO FORNECEDOR EXCLUIDO',{conc_tipo:'lanc',conc_ref:'nao-existe-mais',conc_em:new Date().toISOString()});
+      if(vista[1])tx(diasSoma(h,-13),-(+vista[1].valor||55),'PAGTO MARCA PERDIDA',{conc_tipo:'lanc',conc_ref:vista[1].id,conc_em:new Date().toISOString()});
+      if(vista[2]){var to=tx(diasSoma(h,-11),-(+vista[2].valor||66),'PAGTO GRAVACAO INCOMPLETA');vista[2].conc={tx:to.id,data:to.data};}
       return out;}
     var real=window.chamarFn;
     window.chamarFn=async function(nome,body){if(nome!=='banco-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
-      var a=(body&&body.acao)||'';if(!txs)txs=montarExtrato();
-      if(a==='listar'){var de=body.de||'',ate=body.ate||'9999';return {status:200,data:{ok:true,conexoes:[conta],transacoes:txs.filter(function(t){return t.data>=de&&t.data<=ate;})}};}
-      if(a==='conciliar'){(body.itens||[]).forEach(function(it){var t=txs.find(function(x){return x.id===it.id;});if(t){t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref;}});return {status:200,data:{ok:true}};}
+      var a=(body&&body.acao)||'';if(!txs)txs=montarExtrato();window.__concChamadas=(window.__concChamadas||[]).concat([{acao:a,n:((body.itens||body.ids||[]).length)}]);
+      if(a==='listar'){var de=body.de||'',ate=body.ate||'9999';return {status:200,data:{ok:true,conexoes:[conta,conta2],transacoes:txs.filter(function(t){return t.data>=de&&t.data<=ate;}).map(function(t){return Object.assign({},t);})}};}   // cópia: o que a tela muda só chega ao "servidor" pela ação conciliar
+      if(window.__concFalha&&(a==='conciliar'||a==='desconciliar'))return {status:500,data:{ok:false,erro:'rede caiu (simulado)'}};
+      if(a==='conciliar'){(body.itens||[]).forEach(function(it){var t=txs.find(function(x){return x.id===it.id;});if(t){t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref?String(it.conc_ref).slice(0,120):null;}});return {status:200,data:{ok:true}};}
       if(a==='desconciliar'){(body.ids||[]).forEach(function(id){var t=txs.find(function(x){return x.id===id;});if(t){t.conc_tipo=null;t.conc_ref=null;}});return {status:200,data:{ok:true}};}
       return {status:200,data:{ok:false,erro:'sem banco no preview'}};};
   })();

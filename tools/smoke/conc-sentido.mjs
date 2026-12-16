@@ -79,14 +79,14 @@ async function rodar(largura) {
   const esperaPend = todos.tx.filter((t) => t.v < 0 && !t.c).length;
   checa(pend.vals.length === esperaPend && pend.on === "Pagamentos", `${largura}: Pagamentos + Pendentes deveria listar ${esperaPend}, listou ${pend.vals.length} (alternância: ${pend.on})`);
   await pag.fill('#view input[placeholder^="descrição"]', "tarifa");
-  await pag.waitForTimeout(150);
+  await pag.waitForTimeout(350)   // a busca espera 160 ms depois da última tecla;
   const busca = await estado();
   checa(busca.vals.length === 1 && busca.vals[0].startsWith("−"), `${largura}: Pagamentos + Pendentes + "tarifa" deveria listar 1 (${busca.vals.length})`);
   await sentido("rec");
   const vazio = await estado();
   checa(/Nada nesse filtro\./.test(vazio.vazio), `${largura}: lista vazia sem "Nada nesse filtro." (${vazio.vazio.slice(0, 80)})`);
   await pag.fill('#view input[placeholder^="descrição"]', "");
-  await pag.waitForTimeout(150);
+  await pag.waitForTimeout(350)   // a busca espera 160 ms depois da última tecla;
 
   // conciliar uma linha com o filtro ligado mantém o filtro
   await sentido("pag");

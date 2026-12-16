@@ -132,7 +132,7 @@ function baixaDe(lancId,idx){const m=DB.baixas;if(!m||typeof m!=='object')return
 function baixaChave(l){return nfKey(l.nfe)?'nf|'+nfKey(l.nfe)+'|'+(l.fornecedor||'').trim().toLowerCase():'id|'+l.id;}
 function baixaApagar(ids,idx){const m=DB.baixas;if(!m||typeof m!=='object')return;const s=new Set(ids);
   Object.keys(m).forEach(k=>{const r=m[k];if(!r||(+r.idx||0)!==(+idx||0)||!(r.ids||[]).some(id=>s.has(id)))return;r.ids=r.ids.filter(id=>!s.has(id));if(!r.ids.length)delete m[k];});BAIXA_IX=null;}
-function baixaDesfazer(ids,idx){ids.forEach(id=>{const l=(DB.lancamentos||[]).find(x=>x.id===id);const q=l&&(l.liquidacoes||[])[idx];if(q){q.pago=false;q.pagoEm='';}});baixaApagar(ids,idx);}
+function baixaDesfazer(ids,idx){ids.forEach(id=>{const l=(DB.lancamentos||[]).find(x=>x.id===id);const q=l&&(l.liquidacoes||[])[idx];if(q){q.pago=false;q.pagoEm='';if(q.conc)delete q.conc.pg;}});baixaApagar(ids,idx);}   // parcela conciliada que é reaberta deixa de ser "paga pela conciliação": a tela de conciliação avisa em A conferir
 function baixaAplicar(alvos,forma,data){const m=baixaMapa();let n=0;
   alvos.forEach(a=>{const ls=a.ids.map(id=>(DB.lancamentos||[]).find(x=>x.id===id)).filter(l=>l&&(l.liquidacoes||[])[a.idx]);if(!ls.length)return;
     let mexeu=false;ls.forEach(l=>{const q=l.liquidacoes[a.idx];if(!q.pago){q.pago=true;q.pagoEm=data;mexeu=true;}});if(!mexeu)return;

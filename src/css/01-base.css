@@ -652,10 +652,28 @@ body.dark .bell,body.dark .bell-pop{background:#0E1626}body.dark .bell-pop .bi.n
 /* folha de pagamento: a coluna do funcionário fica fixa ao rolar de lado */
 /* conciliação bancária */
 .pt-ref{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--soft);margin-left:4px}.pt-ref .late{color:var(--red);font-weight:700}.pt-ref input.inp{width:118px;padding:2px 6px;font-size:12px;height:24px}
-.conc-head,.conc-row{display:grid;grid-template-columns:78px minmax(0,1.3fr) 104px minmax(150px,1fr) auto;gap:10px;align-items:center}
-.conc-head{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 10px 6px}
-.conc-row{padding:9px 10px;border-top:1px solid var(--line)}.conc-row.ok{background:var(--bg)}.conc-row .conc-valor{font-weight:700;white-space:nowrap}.conc-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-@media (max-width:1100px){.conc-head{display:none}.conc-row{grid-template-columns:1fr auto;row-gap:6px}.conc-row>.conc-data{grid-column:1/-1;font-size:12px;color:var(--soft);padding:0}.conc-row>:nth-child(4),.conc-row>.conc-acoes{grid-column:1/-1}.conc-row>.conc-acoes{justify-content:flex-start}}
+/* Conciliação: banco de um lado, Flow do outro (uma linha do extrato por faixa) */
+.conc-head,.conc-row{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1.15fr);gap:0 14px;align-items:start}
+.conc-head{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 10px 6px;align-items:center}
+.conc-head>span:nth-child(3){padding-left:16px}
+.conc-row{padding:10px;border-top:1px solid var(--line)}.conc-row.ok{background:var(--bg)}.conc-row.sel{background:var(--blue-bg)}
+.conc-chk{padding-top:1px}.conc-chk input,.conc-head input,.conc-op>input{width:16px;height:16px;cursor:pointer;margin:0}
+.conc-banco{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;min-width:0}
+.conc-data{font-size:11.5px;color:var(--soft)}.conc-desc{font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.conc-row .conc-valor{font-weight:700;white-space:nowrap;font-size:14px}
+.conc-flow{border-left:2px solid var(--line);padding-left:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.conc-sit{font-size:12.5px;min-width:0;overflow-wrap:anywhere}.conc-acoes{display:flex;gap:6px;flex-wrap:wrap}
+.conc-lote{position:sticky;top:var(--thf-top,0px);z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px;margin-bottom:8px;border:1px solid var(--navy);border-radius:10px;background:var(--card);font-size:13px}
+.conc-soma{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.conc-soma>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.conc-soma span{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.3px}.conc-soma b{font-size:13.5px;overflow-wrap:anywhere}
+.conc-op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}.conc-op:first-child{border-top:0}
+.conc-lote-bloco{padding:10px 0;border-top:1px solid var(--line);font-size:13px}.conc-lote-bloco:first-child{border-top:0;padding-top:0}
+.conc-lote-lin{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0}.conc-lote-lin span{min-width:0;overflow-wrap:anywhere}.conc-lote-lin b{white-space:nowrap}
+@media (max-width:900px){.conc-head,.conc-row{grid-template-columns:22px minmax(0,1fr)}.conc-head>span:nth-child(3){display:none}
+  .conc-flow{grid-column:1/-1;border-left:0;border-top:1px dashed var(--line);padding:8px 0 0;margin-top:8px}
+  .conc-flow::before{content:"No Flow";font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft)}
+  .conc-topo>.field{flex:1 1 130px;min-width:0}.conc-topo>.field .input{width:100%}.conc-acoes .btn{padding-left:9px;padding-right:9px}
+  .conc-op{grid-template-columns:auto minmax(0,1fr)}.conc-op>div:last-child{grid-column:1/-1;flex-direction:row!important;justify-content:space-between;align-items:center!important}}
 .folha-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .folha-scroll table th:first-child,.folha-scroll table td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
 .folha-scroll thead th:first-child{background:var(--bg);z-index:2}
