@@ -20,6 +20,10 @@ function sincronizarMeios(){const ms=meiosRec();if(!ms.length)return;
 function renomearMeio(m,novo){const velho=m.nome;novo=(''+novo).trim();if(!novo||novo===velho)return;
   const eq=(a,b)=>(''+(a||'')).toLowerCase()===(''+(b||'')).toLowerCase();
   m.nome=novo;
+  /* meio recém-criado ainda não tinha nome: não existe registro antigo para levar junto. Sem esta saída, o nome vazio
+     casava com todo lançamento sem forma de pagamento (e sem subcategoria), que passava a constar na bandeira nova. */
+  if(!(''+(velho||'')).trim()){const cheio=x=>(''+(x||'')).trim();DB.formasPagamento=(DB.formasPagamento||[]).filter(cheio);
+    const r0=DB.categorias&&DB.categorias['Receita'];if(r0&&Array.isArray(r0.subs))r0.subs=r0.subs.filter(cheio);sincronizarMeios();return;}
   DB.formasPagamento=(DB.formasPagamento||[]).map(x=>eq(x,velho)?novo:x);
   {const lv=formaLado(velho);formaLadoDel(velho);formaLadoSet(novo,lv);}
   const rec=DB.categorias&&DB.categorias['Receita'];

@@ -16,7 +16,7 @@ function lmQtdNaUnidade(r,ins){const q=+r.qtd||0;if(!(q>0)||!ins)return null;con
 function embDatalist(){return `<datalist id="emb_dl">${EMB_SUGESTOES.map(x=>`<option value="${x}"></option>`).join('')}</datalist>`;}
 /* ===================== PORCIONADOS NO ESTOQUE (cliente piloto, reunião de 23/11/2026) =====================
    Contar, pedir, produzir e comprar em porções; a necessidade de compra do bruto soma o que falta dos porcionados feitos dele. */
-function prepPorcaoNomeOk(n){n=((n==null?'':n)+'').trim();return /^[\d\s.,]*$/.test(n)?'':n;}   // "1" ou "600" no nome da porção virava "1s produzidas"
+function prepPorcaoNomeOk(n){n=((n==null?'':n)+'').replace(/[<>"]/g,'').trim();return /^[\d\s.,]*$/.test(n)?'':n;}   // "1" ou "600" no nome da porção virava "1s produzidas"
 function estEhPorc(ins){return !!(ins&&ins.tipo==='preparado'&&prepPorcao(ins));}
 function estNPorc(ins,q){const n=prepPorcoesDe(ins,q)||0;return Math.round(n*10)/10;}
 function estPorcRot(ins,n){const pz=prepPorcao(ins);return pz?prepPlural(pz.nome,n):'';}
