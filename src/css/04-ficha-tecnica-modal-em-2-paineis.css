@@ -325,9 +325,9 @@ thead th{letter-spacing:.7px}
 .gp-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;transition:.15s;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
 .gp-stat:hover{border-color:var(--soft);transform:translateY(-1px);box-shadow:var(--shadow)}
 .gp-stat.on{border-color:var(--navy);box-shadow:0 0 0 2px rgba(29,53,115,.18)}
-.gp-stat .l{font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-stat .l{font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;box-sizing:border-box}
 .gp-stat .v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;line-height:1.05;letter-spacing:-.5px}
-.gp-stat .s{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-stat .s{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gp-stat.on .l{padding-right:66px}
 .gp-stat.on::after{content:'✓ filtrando';position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;color:var(--navy)}
 .gp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -394,6 +394,7 @@ thead th{letter-spacing:.7px}
    rolando de lado só se não couber; a caixa de dados ganha a altura de volta */
 @media(min-width:901px){#adminScreen .gp-stats{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
   #adminScreen .gp-stat{padding:10px 12px}#adminScreen .gp-stat .v{font-size:24px}}
+@media(min-width:901px){#adminScreen .gp-stat.on::after{content:"\2713";top:9px;right:10px}#adminScreen .gp-stat.on .l{padding-right:20px}}   /* painel: cartões estreitos (~128 px), o "✓ filtrando" cobria o título */
 .gp-rol.on{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .gp-rol-card{display:flex;flex-direction:column;overflow:hidden}
 .gp-rol-card .gp-rol thead th{box-shadow:inset 0 -1px 0 var(--line);z-index:2}
