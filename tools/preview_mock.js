@@ -658,7 +658,9 @@
      juros, um boleto que quita 14 itens da mesma nota, PIX recebidos para lançar em lote, as duas pontas de uma transferência
      entre as contas, uma conciliada, duas ignoradas e três linhas "a conferir". Responde às ações listar, conciliar e
      desconciliar da Edge Function banco-sync, cortando conc_ref em 120 caracteres como o servidor de verdade; nada vai para o
-     banco. window.__concFalha=true faz a gravação falhar, para testar a rede caindo. Liga sozinho no restaurante fictício completo. */
+     banco. window.__concFalha=true faz a gravação falhar, para testar a rede caindo. Liga sozinho no restaurante fictício completo.
+     ?conc=pdv: o mesmo extrato num restaurante com PDV integrado (vendas "PDV Demo" dos últimos 6 dias): a entrada do banco casa
+     com a venda do PDV e o extrato não cria receita. */
   var tcc=0;(function ligarConc(){tcc++;
     var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof concCandidatos==='function'&&document.getElementById('topActions');
     if(!pronto){if(tcc<80)setTimeout(ligarConc,250);return;}
@@ -709,6 +711,18 @@
       tx(diasSoma(h,-4),-800,'TRANSF ENVIADA MESMA TITULARIDADE',{complemento:'CONTA DELIVERY'});
       tx(diasSoma(h,-4),800,'TRANSF RECEBIDA MESMA TITULARIDADE',{conexao_id:conta2.id,origem:'ofx'});
       tx(diasSoma(h,-8),-47.9,'MANUTENCAO MENSAL CONTA DELIVERY',{conexao_id:conta2.id,origem:'ofx'});
+      // ?conc=pdv: restaurante com PDV integrado há 6 dias. As vendas entram pelo PDV; a entrada do banco só casa com elas
+      // (o extrato não cria receita, para a venda não entrar duas vezes). Sem o parâmetro, as vendas fictícias do PDV saem.
+      DB.lancamentos=(DB.lancamentos||[]).filter(function(l){return !/^prev-pdv-/.test(String(l&&l.id));});
+      if(/[?&]conc=pdv(&|$)/.test(location.search)){DB.fin.pdvNome='PDV Demo';
+        var sPdv=((DB.categorias||{})[gr]||{}).subs||[],sDeb=sPdv.indexOf('Cartão de Débito')>=0?'Cartão de Débito':(sPdv[0]||''),sPix=sPdv.indexOf('PIX')>=0?'PIX':(sPdv[1]||sPdv[0]||'');
+        for(var dp=6;dp>=1;dp--){var dd=diasSoma(h,-dp);
+          DB.lancamentos.push({id:'prev-pdv-d'+dp,data:dd,grupo:gr,sub:sDeb,descricao:'Vendas PDV Demo · '+sDeb,valor:+(1234.5+dp*37).toFixed(2),forma:sDeb,fromPdvLegal:true,nPedidos:20+dp,liqAplicada:false});
+          DB.lancamentos.push({id:'prev-pdv-p'+dp,data:dd,grupo:gr,sub:sPix,descricao:'Vendas PDV Demo · '+sPix,valor:+(456.7+dp*13).toFixed(2),forma:sPix,fromPdvLegal:true,nPedidos:8+dp,liqAplicada:false});}
+        var cp=null;try{cp=concCandidatos().filter(function(c){return c.ref==='prev-pdv-d3';})[0];}catch(e){}
+        if(cp)tx(cp.data,+(+cp.valor).toFixed(2),'CRED CARTAO DEBITO MASTER');   // mesmo valor da venda do PDV: vira sugestão
+        tx(diasSoma(h,-1),987.65,'CRED CARTAO CREDITO VISA');                      // sem venda de mesmo valor: só dá para casar, não para lançar
+      }else if(DB.fin.pdvNome==='PDV Demo')delete DB.fin.pdvNome;
       // a conferir: lançamento excluído depois de conciliado, marca perdida no Flow e gravação que não chegou ao banco
       tx(diasSoma(h,-15),-77.7,'PAGTO FORNECEDOR EXCLUIDO',{conc_tipo:'lanc',conc_ref:'nao-existe-mais',conc_em:new Date().toISOString()});
       if(vista[1])tx(diasSoma(h,-13),-(+vista[1].valor||55),'PAGTO MARCA PERDIDA',{conc_tipo:'lanc',conc_ref:vista[1].id,conc_em:new Date().toISOString()});

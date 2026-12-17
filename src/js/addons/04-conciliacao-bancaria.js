@@ -104,6 +104,14 @@ function concSubVale(g,s){const subs=(((DB.categorias||{})[g])||{}).subs||[];ret
 function concRegra(desc){const rg=(DB.fin&&DB.fin.concRegras)||{};return rg[concRegraChave(desc)]||null;}
 /* categoria, forma e textos para lançar uma linha sem correspondência. certo = dá para lançar em lote sem perguntar.
    origem: 'regra' (aprendida para este favorecido), 'regra-geral' (aprendida só pela descrição), 'palavra' (palpite pelo texto), 'padrao'. */
+/* ----- receita com PDV integrado: a venda já entra pelo PDV, então a entrada do banco só pode ser CASADA com ela.
+   Lançar a mesma entrada pelo extrato duplicaria a receita. Vale a partir do dia da primeira venda que o PDV trouxe:
+   antes disso (ou com a integração marcada para começar depois) o extrato continua podendo lançar receita. ----- */
+const CONC_PDV_MARCAS=['fromSuitable','fromTakeat','fromCardapioWeb','fromMpi','fromDeeliv','fromInstadelivery','fromPdvLegal'];
+function concPdvDesde(){let d='';(DB.lancamentos||[]).forEach(l=>{if(l&&l.data&&CONC_PDV_MARCAS.some(k=>l[k])&&(!d||l.data<d))d=l.data;});return d;}
+function concPdvNome(){return String((DB.fin&&DB.fin.pdvNome)||'PDV');}
+function concPdvTrava(t,d){if(d===undefined)d=concPdvDesde();return !!d&&!!t&&+t.valor>0&&String(t.data||'')>=d;}
+function concPdvAviso(){return 'A receita deste restaurante entra pelo '+concPdvNome()+'. Lançar esta entrada pelo extrato duplicaria a venda: use Escolher para casar com as vendas do dia.';}
 function concLancPadrao(t){const v=+t.valor;const rec=v>0;const grupos=ordPt(Object.keys(DB.categorias||{}).filter(g=>(grupoTipo(g)==='receita')===rec));
   const rd=concRegraDe(t);const rg=(rd&&rd.r)||{};const nomeB=concNomeBanco(t);const dsc=lmNorm(t.descricao);
   const pal=[[/\b(tarifa|iof|anuidade|juros|cesta|pacote serv)/,/\b(tarif|banc|financ|juros)/],[/\b(energia|eletric|cemig|cpfl|celesc|enel|light)|\brge\b/,/\benergia/],[/\b(agua|saneamento|corsan|sabesp|copasa)\b/,/\bagua\b/],[/\b(gas|ultragaz|supergas|liquigas)\b/,/\bgas\b/],[/\b(telefon|internet)|\b(vivo|claro|tim|oi)\b/,/\b(telefon|internet)/],[/\b(aluguel|imobili)/,/\baluguel/],[/\b(contab|contador)/,/\bcontab/],[/\b(salario|folha|pagto func)/,/\bsalario/],[/\bfgts\b/,/\bfgts\b/],[/\b(inss|gps|dae)\b/,/\binss\b/],[/\bdas\b|\b(simples|darf|imposto|tribut)/,/\b(simples|darf|imposto)/],[/\bifood\b/,/\bifood\b/],[/\bpix receb/,/\bpix\b/]].concat(rec?[[/\b(cartao|cielo|stone|rede|getnet|pagseguro|mercadopago)\b/,/\bcart/]]:[]);   // cartão só é palpite para o que entra (repasse da maquininha): saída com 'cartão' é compra, não taxa
@@ -179,7 +187,7 @@ function concDistTxt(d){return d===0?'mesma data':d+(d===1?' dia':' dias')+' de 
 function concMotivo(c,t,n,nome){if(nome===undefined)nome=concNomeBate(t,c);
   return 'mesmo valor · '+concDistTxt(concDias(c.data,t.data))+(nome==='sim'?' · nome confere com o banco':nome==='nao'?' · o nome no banco é outro, confira':'')+(n>1?' · '+n+' opções com o mesmo valor':'');}
 function concTxBusca(t){return lmNorm([t.descricao,t.complemento,t.documento,fmtBRL(Math.abs(+t.valor)),String(Math.abs(+t.valor))].join(' '));}
-function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||!D)return;const todas=D.transacoes||[];
+function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||!D)return;concState.pdvDesde=concPdvDesde();const todas=D.transacoes||[];
   let txs=todas.filter(t=>!concState.conta||t.conexao_id===concState.conta);
   const cands=concCandidatos();const sug=concSugerir(todas,cands);const ix=concIndiceFlow();const prob=concConferir(todas,ix);   // sugestão e conferência olham todas as contas: o filtro de conta só muda o que aparece
   Object.keys(prob).forEach(id=>{delete sug[id];});   // linha com pendência de conferência não recebe outra sugestão
@@ -205,6 +213,7 @@ function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||
     +(txs.length>concState.lim?`<div style="text-align:center;padding:14px 0"><button class="btn btn-ghost btn-sm" id="conc_mais" onclick="concState.lim+=CONC_PAG;concRender()">Mostrar mais ${Math.min(CONC_PAG,txs.length-concState.lim)} (faltam ${txs.length-concState.lim})</button></div>`:'');}
 function concLinhaHTML(t){const v=+t.valor;const s=concState.sug[t.id];const pb=concState.prob[t.id];const par=concState.pares[t.id];const its=concState.ix.get(t.id)||[];
   const B=(cls,txt,fn,tit)=>`<button class="btn ${cls} btn-sm" onclick="${fn}"${tit?` title="${tit}"`:''}>${txt}</button>`;
+  const trv=concPdvTrava(t,concState.pdvDesde);   // entrada de restaurante com PDV integrado: casa com a venda do PDV, não cria receita
   let sit='',acoes='';
   if(pb){const nomes=pb.its.map(concItemNome);const quem=nomes.length?'<b>'+esc(nomes.length>2?nomes.length+' lançamentos':nomes.join(' + '))+'</b>':'';
     if(pb.tipo==='removido'){sit=`<span class="tag tag-amber" style="margin-right:4px">a conferir</span>O lançamento que estava casado com esta linha foi excluído do Flow.`;acoes=B('btn-primary','Voltar para pendentes',`concDesfazer('${t.id}')`);}
@@ -220,9 +229,11 @@ function concLinhaHTML(t){const v=+t.valor;const s=concState.sug[t.id];const pb=
     sit=`<span class="tag tag-green" style="margin-right:4px">✓ conciliada</span>${esc(nomes.length>2?nomes.length+(vendas?' vendas':' lançamentos'):nomes.join(' + '))}<div class="gp-mini">${[criado?'lançado a partir do extrato':'',its[0]&&its[0].lanc.fromLote?'em lote':'',aj?(aj.campo==='valor'?'valor corrigido pelo banco':aj.campo+' de '+fmtBRL(aj.valor)):'',!concIgual(tot,v)?'<b style="color:var(--amber)">Flow '+fmtBRL(tot)+' × banco '+fmtBRL(Math.abs(v))+'</b>':''].filter(Boolean).join(' · ')}</div>`;
     acoes=(its.length?B('btn-ghost','Editar',`concEditar('${its[0].lanc.id}')`,'Abrir o lançamento do Flow'):'')+B('btn-ghost','Desfazer',`concDesfazer('${t.id}')`);}
   else if(s){sit=`<div class="conc-sug" style="font-size:12.5px;min-width:0"><span class="tag tag-gold" style="margin-right:4px">sugestão</span>${esc(s.c.nome)} · <b class="num">${fmtBRL(Math.abs(s.c.valor))}</b><div class="gp-mini">${concDetalhe(s.c)}</div><div class="gp-mini conc-motivo"${s.nome==='nao'?' style="color:var(--amber)"':''}><b>Por quê:</b> ${esc(concMotivo(s.c,t,s.n,s.nome))}</div></div>`;
-    acoes=B('btn-primary','Conciliar',`concAceitar('${t.id}')`)+B('btn-ghost','Outra',`concEscolher('${t.id}')`,'Buscar outro lançamento, marcar vários ou criar um novo')+B('btn-ghost','Editar',`concEditar('${concFolhas(s.c)[0].lanc.id}')`,'Corrigir o lançamento sugerido sem sair da conciliação');}
+    acoes=B('btn-primary','Conciliar',`concAceitar('${t.id}')`)+B('btn-ghost','Outra',`concEscolher('${t.id}')`,trv?'Buscar outro lançamento ou marcar vários':'Buscar outro lançamento, marcar vários ou criar um novo')+B('btn-ghost','Editar',`concEditar('${concFolhas(s.c)[0].lanc.id}')`,'Corrigir o lançamento sugerido sem sair da conciliação');}
   else if(par&&concTx(par)){const p=concTx(par);sit=`<div class="conc-par" style="font-size:12.5px;min-width:0"><span class="tag tag-navy" style="margin-right:4px">possível transferência</span>${+p.valor>=0?'Entrada':'Saída'} de ${fmtBRL(Math.abs(+p.valor))} em ${fmtDataBR(p.data)} · ${esc(concContaNome(p.conexao_id)||'outra conta')}<div class="gp-mini conc-motivo"><b>Por quê:</b> mesmo valor, sentido contrário, em outra conta sua · ${esc(concDistTxt(concDias(p.data,t.data)))}</div></div>`;
-    acoes=B('btn-primary','Transferência',`concTransf('${t.id}')`)+B('btn-ghost','Escolher',`concEscolher('${t.id}')`)+B('btn-ghost','Lançar',`concLancar('${t.id}')`);}
+    acoes=B('btn-primary','Transferência',`concTransf('${t.id}')`)+B('btn-ghost','Escolher',`concEscolher('${t.id}')`)+(trv?'':B('btn-ghost','Lançar',`concLancar('${t.id}')`));}
+  else if(trv){sit=`<span class="gp-mini">sem correspondência no Flow</span><div class="gp-mini conc-pdv">A receita entra pelo <b>${esc(concPdvNome())}</b>: case esta entrada com as vendas do dia em <b>Escolher</b>. Lançar de novo duplicaria a venda.</div>`;
+    acoes=B('btn-primary','Escolher',`concEscolher('${t.id}')`,'Casar com as vendas que o PDV já lançou')+B('btn-ghost','Transferência',`concTransf('${t.id}')`,'Dinheiro que só mudou de conta: não entra no DRE')+B('btn-ghost','Ignorar',`concIgnorar('${t.id}')`,'Estorno, lançamento duplicado do banco…');}
   else{const p=concLancPadrao(t);sit=`<span class="gp-mini">sem correspondência no Flow${p.origem!=='padrao'&&p.sub?' · '+(p.certo?'já vi: ':'categoria provável: ')+'<b>'+esc(p.grupo+' › '+p.sub)+'</b>':''}</span>`;
     acoes=B('btn-primary','Lançar',`concLancar('${t.id}')`)+B('btn-ghost','Escolher',`concEscolher('${t.id}')`)+B('btn-ghost','Transferência',`concTransf('${t.id}')`,'Dinheiro que só mudou de conta: não entra no DRE')+B('btn-ghost','Ignorar',`concIgnorar('${t.id}')`,'Estorno, lançamento duplicado do banco…');}
   const podeSel=!t.conc_tipo&&!pb;
@@ -335,7 +346,7 @@ function concEscolher(id){const t=concTx(id);if(!t||t.conc_tipo||concPreso(id))r
     <div id="conc_ops" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px">${concEscolherRows(window._concOps,'',id)}</div>
     <div class="conc-soma" id="conc_soma" style="margin-top:10px">${concEscolherSoma()}</div>
     <div class="gp-mini" style="margin-top:8px">Sem busca, aparecem os itens do Flow de mesmo sentido até 45 dias de distância: primeiro os de mesmo valor, depois os que têm o nome informado pelo banco, depois o valor mais próximo; com busca, o Flow procura em todas as datas. Marque as caixas quando um pagamento do banco quita vários lançamentos. Não é receita nem despesa? <a href="#" onclick="closeModal();concTransf('${id}');return false">Marcar como transferência</a> ou <a href="#" onclick="closeModal();concIgnorar('${id}');return false">ignorar a linha</a>.</div>
-  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-ghost" id="conc_criar" onclick="closeModal();concLancar('${id}')">＋ Criar lançamento</button><button class="btn btn-primary" id="conc_varios" onclick="concEscolherVarios()" disabled>Conciliar marcados</button></div>`,true);}
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>${concPdvTrava(t)?'':`<button class="btn btn-ghost" id="conc_criar" onclick="closeModal();concLancar('${id}')">＋ Criar lançamento</button>`}<button class="btn btn-primary" id="conc_varios" onclick="concEscolherVarios()" disabled>Conciliar marcados</button></div>`,true);}
 function concEscolherOps(t,q){const v=+t.valor;const n=lmNorm(q);
   const txt=c=>{const l=c.lanc||(c.itens&&c.itens[0]&&c.itens[0].lanc)||{};return lmNorm([c.nome,c.cat,l.fornecedor,l.nfe,fmtBRL(Math.abs(c.valor)),String(Math.abs(c.valor))].join(' '));};
   return (concState.cands||[]).filter(c=>Math.sign(c.valor)===Math.sign(v)&&concCandLivre(c)&&(n?txt(c).includes(n):concDias(c.data,t.data)<=45))
@@ -343,6 +354,7 @@ function concEscolherOps(t,q){const v=+t.valor;const n=lmNorm(q);
     .sort((a,b)=>(a.dv<0.011?0:1)-(b.dv<0.011?0:1)||(a.nome==='sim'?0:1)-(b.nome==='sim'?0:1)||a.dv-b.dv||a.dd-b.dd).slice(0,n?80:40);}   // mesmo valor primeiro; depois quem tem o nome do banco; depois o valor mais perto
 function concEscolherRows(ops,q,txId){const sel=concState._escSel||{};
   return ops.length?ops.map((o,i)=>`<div class="conc-op"><input type="checkbox" aria-label="Marcar" ${sel[o.c.ref]?'checked':''} onchange="concEscolherSel(${i},this.checked)"><div style="min-width:0"><div style="font-weight:600">${esc(o.c.nome)}</div><div class="gp-mini">${concDetalhe(o.c)}</div><div class="gp-mini conc-dif">${o.dv<0.011?'mesmo valor':'<b style="color:var(--amber)">diferença de '+fmtBRL(o.dv)+(o.dif>0?' a mais':' a menos')+' que o banco</b>'} · ${concDistTxt(o.dd)}${o.nome==='sim'?' · nome confere com o banco':''}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div class="num" style="font-weight:600;white-space:nowrap;color:${o.dv<0.011?'var(--green)':'var(--amber)'}">${fmtBRL(Math.abs(o.c.valor))}</div><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="concEditar('${concFolhas(o.c)[0].lanc.id}')">Editar</button><button class="btn btn-primary btn-sm" onclick="concEscolherUm(${i})">Casar</button></div></div></div>`).join('')
+    :concPdvTrava(concTx(txId))?'<div style="padding:14px;color:var(--soft);font-size:13px" id="conc_ops_pdv">Nada parecido. A receita deste restaurante entra pelo <b>'+esc(concPdvNome())+'</b>: confira se as vendas do dia já foram sincronizadas, ou busque pelo valor. Daqui não se cria receita, para a venda não entrar duas vezes.</div>'
     :'<div style="padding:14px;color:var(--soft);font-size:13px">Nada parecido. Use <b>Criar lançamento</b>, abaixo, para lançar a partir da linha do banco.</div>';}
 function concEscolherFiltra(q){const t=concTx(concState._escId);if(!t)return;concState._escQ=q;window._concOps=concEscolherOps(t,q);const el=$('#conc_ops');if(el)el.innerHTML=concEscolherRows(window._concOps,q,t.id);}
 function concEscolherUm(i){const o=(window._concOps||[])[i];const id=concState._escId;if(!o)return;closeModal();concAceitar(id,o.c);}
@@ -357,7 +369,7 @@ function concEscolherVarios(){const t=concTx(concState._escId);const fs=concEsco
   closeModal();concAceitar(t.id,c);}
 
 /* ----- Lançar a partir do extrato ----- */
-function concLancar(id){const t=concTx(id);if(!t||t.conc_tipo||concPreso(id))return;const v=+t.valor;const p=concLancPadrao(t);const rec=p.rec;const subs=ordPt(((DB.categorias||{})[p.grupo]||{subs:[]}).subs);const kn=concRegraChaveNome(t);
+function concLancar(id){const t=concTx(id);if(!t||t.conc_tipo||concPreso(id))return;if(concPdvTrava(t))return toast(concPdvAviso(),7000);const v=+t.valor;const p=concLancPadrao(t);const rec=p.rec;const subs=ordPt(((DB.categorias||{})[p.grupo]||{subs:[]}).subs);const kn=concRegraChaveNome(t);
   window._concLanc=id;
   modal(`<div class="modal-head"><h3>Lançar a partir do extrato</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">
     <div class="gp-mini" style="margin-bottom:10px">Linha do banco: <b>${esc(t.descricao||'')}</b>${t.complemento?' · '+esc(t.complemento):''} · ${fmtDataBR(t.data)} · ${fmtBRL(Math.abs(v))}</div>
@@ -375,6 +387,7 @@ function concNovoLanc(t,o){const valor=+(+o.valor).toFixed(2);const novo={id:uid
   novo.conc={tx:t.id,data:t.data};return {novo,conc_tipo:'lanc',conc_ref:novo.id};}
 function concAprender(t,novo){DB.fin.concRegras=DB.fin.concRegras||{};DB.fin.concRegras[concRegraChaveNome(t)||concRegraChave(t.descricao)]={grupo:novo.grupo,sub:novo.sub,forma:novo.forma,fornecedor:novo.fornecedor,descricao:novo.descricao,sent:+t.valor>0?'rec':'pag'};}   // sent: a linha era entrada ou saída (a janela Favorecidos usa para oferecer só os grupos que servem)
 async function concLancarSalvar(){const id=window._concLanc;const t=concTx(id);if(!t||t.conc_tipo)return closeModal();if(!$('#cl_valor'))return;const valor=moneyVal('cl_valor');if(!(valor>0))return toast('Informe o valor');
+  if(concPdvTrava(t)&&grupoTipo($('#cl_grupo').value)==='receita'){closeModal();return toast(concPdvAviso(),7000);}   // a primeira venda do PDV chegou com a janela aberta
   const r=concNovoLanc(t,{data:$('#cl_data').value,valor,grupo:$('#cl_grupo').value,sub:$('#cl_sub').value,descricao:$('#cl_desc').value,fornecedor:$('#cl_forn').value,forma:$('#cl_forma').value});
   DB.lancamentos=DB.lancamentos||[];DB.lancamentos.push(r.novo);if($('#cl_aprender').checked)concAprender(t,r.novo);
   window._concLanc=null;t.conc_tipo=r.conc_tipo;t.conc_ref=r.conc_ref;t.conc_em=new Date().toISOString();delete concState.sel[id];save();closeModal();concRender();
@@ -482,12 +495,13 @@ function concLoteBarra(){const el=$('#conc_lote');if(!el)return;const ids=Object
   let ent=0,sai=0;ids.forEach(id=>{const t=concTx(id);if(!t)return;if(+t.valor>0)ent+=+t.valor;else sai+=-t.valor;});
   el.innerHTML=`<div class="conc-lote"><span><b>${ids.length}</b> ${ids.length>1?'linhas marcadas':'linha marcada'}${ent?' · entradas <b class="num">'+fmtBRL(ent)+'</b>':''}${sai?' · saídas <b class="num">'+fmtBRL(sai)+'</b>':''}</span><span style="flex:1"></span><button class="btn btn-primary btn-sm" id="conc_lote_ok" onclick="concLote()">Conciliar e lançar</button><button class="btn btn-ghost btn-sm" onclick="concLoteIgnorar()">Ignorar</button><button class="btn btn-ghost btn-sm" onclick="concSelLimpar()">Limpar</button></div>`;}
 /* plano do lote: sugestão do Flow vira conciliação; linha sem correspondência é lançada só quando a categoria é conhecida; o resto fica de fora */
-function concLotePlano(){const pl={conc:[],atencao:[],lancar:[],fora:[]};const usadas=new Set();
+function concLotePlano(){const pl={conc:[],atencao:[],lancar:[],fora:[]};const usadas=new Set();const pdvDesde=concPdvDesde();
   Object.keys(concState.sel).forEach(id=>{const t=concTx(id);if(!t||t.conc_tipo||concState.prob[id])return;
     const s0=concState.sug[id];const cv=s0&&concCandVivo(s0.c);const s=cv?Object.assign({},s0,{c:cv}):null;
     if(s0&&!s)return pl.fora.push({t,motivo:'o lançamento sugerido mudou'});
     if(s){if(!concCandLivre(s.c)||concFolhas(s.c).some(x=>usadas.has(x.ref)))return pl.fora.push({t,motivo:'a sugestão já foi usada'});if(!concIgual(s.c.valor,t.valor))return pl.fora.push({t,motivo:'o valor do lançamento sugerido mudou'});if(!concPodePagar(s.c))return pl.fora.push({t,motivo:'dar baixa pede a permissão "definir pagamentos"'});concFolhas(s.c).forEach(x=>usadas.add(x.ref));return (s.n>1||s.nome==='nao'?pl.atencao:pl.conc).push({t,s});}
     if(concState.pares[id])return pl.fora.push({t,motivo:'parece transferência entre contas'});
+    if(concPdvTrava(t,pdvDesde))return pl.fora.push({t,motivo:'a receita entra pelo '+concPdvNome()+': case com as vendas do dia'});
     const p=concLancPadrao(t);if(p.certo)pl.lancar.push({t,p});else pl.fora.push({t,motivo:p.origem==='palavra'?'categoria provável ('+p.sub+'): confirme uma vez pela linha':p.origem==='regra-geral'?'sem categoria conhecida para este favorecido':'sem categoria conhecida'});});
   return pl;}
 function concLote(){const pl=concLotePlano();window._concLote=pl;const soma=a=>a.reduce((s,x)=>s+concAbs(x.t.valor),0);
@@ -506,7 +520,7 @@ async function concLoteAplicar(comAtencao){const pl=window._concLote;if(!pl)retu
   conc.forEach(x=>{const t=concTx(x.t.id);const c=t&&!t.conc_tipo&&concCandVivo(x.s.c);if(!c||!concCandLivre(c)||!concIgual(c.valor,t.valor)||!concPodePagar(c))return;   // linha e lançamento resolvidos de novo: o resumo pode ter ficado aberto enquanto a nuvem trazia novidade
     const it=concAplicarLocal(t,c,null);t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref;t.conc_em=agora;itens.push({id:t.id,...it});feito.push({id:t.id,refs:concFolhas(c).map(f=>f.ref).sort().join(',')});});
   DB.lancamentos=DB.lancamentos||[];
-  pl.lancar.forEach(x=>{const t=concTx(x.t.id);const p=x.p;if(!t||t.conc_tipo)return;const r=concNovoLanc(t,{data:t.data,valor:concAbs(t.valor),grupo:p.grupo,sub:p.sub,descricao:p.descricao,fornecedor:p.fornecedor,forma:p.forma});r.novo.fromLote=loteId;DB.lancamentos.push(r.novo);t.conc_tipo=r.conc_tipo;t.conc_ref=r.conc_ref;t.conc_em=agora;itens.push({id:t.id,conc_tipo:r.conc_tipo,conc_ref:r.conc_ref});feito.push({id:t.id,lanc:r.novo.id});});
+  pl.lancar.forEach(x=>{const t=concTx(x.t.id);const p=x.p;if(!t||t.conc_tipo||concPdvTrava(t))return;const r=concNovoLanc(t,{data:t.data,valor:concAbs(t.valor),grupo:p.grupo,sub:p.sub,descricao:p.descricao,fornecedor:p.fornecedor,forma:p.forma});r.novo.fromLote=loteId;DB.lancamentos.push(r.novo);t.conc_tipo=r.conc_tipo;t.conc_ref=r.conc_ref;t.conc_em=agora;itens.push({id:t.id,conc_tipo:r.conc_tipo,conc_ref:r.conc_ref});feito.push({id:t.id,lanc:r.novo.id});});
   closeModal();if(!itens.length){concRender();return toast('Nada para conciliar: marque a caixa das sugestões que pedem conferência ou lance pela linha');}
   concState.sel={};concState.lote={id:loteId,ids:itens.map(i=>i.id),feito};save();concRender();   // uma gravação só para o lote inteiro
   if(await concGravar(itens))toast(itens.length+' linha(s) conciliadas de uma vez',5000);}
