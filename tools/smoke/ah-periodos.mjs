@@ -64,7 +64,7 @@ async function rodar(largura) {
       const achata = (d) => { const o = {}; ["receita", "despesa"].forEach((t) => Object.keys(d[t]).forEach((g) => Object.keys(d[t][g]).forEach((s) => { o[t + "|" + g + "|" + s] = r2(d[t][g][s]); }))); o.recTot = r2(d.recTot); o.despTot = r2(d.despTot); o.res = r2(d.resultado); o.taxas = r2(d.taxasRec.total); return o; };
       const somaMeses = (yms) => { const t = {}; yms.forEach((ym) => { const a = achata(dreLanc(ym)); Object.keys(a).forEach((k) => { t[k] = r2((t[k] || 0) + a[k]); }); }); return t; };
       const difs = [];
-      const cmp = (rot, a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); ks.forEach((k) => { if (Math.abs((a[k] || 0) - (b[k] || 0)) > 0.02) difs.push(`${rot} ${k}: ${a[k] || 0} ≠ ${b[k] || 0}`); }); };
+      const cmp = (rot, a, b, tolK = {}) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); ks.forEach((k) => { if (Math.abs((a[k] || 0) - (b[k] || 0)) > (tolK[k] || 0.02)) difs.push(`${rot} ${k}: ${a[k] || 0} ≠ ${b[k] || 0}`); }); };
       const periodos = []; // [rot, agr, iso]
       meses.forEach((m) => { ["tri", "sem", "ano"].forEach((a) => { const p = agrPeriodo(m + "-01", a); if (!periodos.some((x) => x.k === p.k)) periodos.push(p); }); });
       periodos.forEach((p) => {
@@ -78,7 +78,12 @@ async function rodar(largura) {
       const ult = meses[meses.length - 1], dias = [];
       for (let d = ult + "-01"; d.slice(0, 7) === ult; d = diasSoma(d, 1)) dias.push(d);
       const tD = {}; dias.forEach((d) => { const a = achata(dreDe(agrPeriodo(d, "dia"))); Object.keys(a).forEach((k) => { tD[k] = r2((tD[k] || 0) + a[k]); }); });
-      cmp("dias do mês " + ult, tD, achata(dreLanc(ult)));
+      // #439: a taxa de recebimento arredonda uma vez por mês (#348), então mês, trimestre, semestre e ano batem exatos (acima).
+      // O DRE de um dia arredonda a taxa daquele dia: a soma dos dias pode ficar até meio centavo por dia com taxa longe do mês.
+      // Essa folga vale só para a taxa e para o que a contém (despesa total e resultado); o resto segue com 0,02.
+      const diasTaxa = dias.filter((d) => (dreDe(agrPeriodo(d, "dia")).taxasRec.total || 0) > 0).length;
+      const folga = Math.max(0.02, 0.005 * diasTaxa + 0.001);
+      cmp("dias do mês " + ult, tD, achata(dreLanc(ult)), { taxas: folga, despTot: folga, res: folga });
       // o mês de sempre: dreDe(mes) é o próprio dreLanc; e o intervalo do mês dá o mesmo
       meses.forEach((m) => { cmp("mês " + m, achata(dreDe(agrPeriodo(m + "-01", "mes"))), achata(dreLanc(m))); cmp("intervalo do mês " + m, achata(dreLancIntervalo(m + "-01", m + "-31")), achata(dreLanc(m))); });
       return { meses: meses.length, periodos: periodos.length, difs: difs.slice(0, 8) };
