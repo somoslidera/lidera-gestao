@@ -1,5 +1,5 @@
 // Gestão de projetos: Gantt, indicadores e gráficos da cobrança (#432, PR 2), no Painel Lidera fictício (?painel=gestao&clientes=40).
-//  - Relógio congelado numa quarta (2026-12-16) e demo semeada de novo (flowSemearGestao): D+1, D+3, pauta, bloqueio, dependência e 8 semanas de histórico.
+//  - Relógio congelado numa quarta (2026-12-16) e demo semeada de novo (flowSemearGestao): D+1, D+3, pauta, bloqueio, dependência (sem histórico de conclusões: ranking e tendência abrem vazios).
 //  - A 5ª visão Gantt tem endereço (#/painel/gestao/gantt), indicadores (kpiSecHTML, clicar filtra) e os 3 gráficos (ranking, tendência semanal, idade dos bloqueios).
 //  - O Gantt tem uma linha por cliente, barras por quem (cliente/nossa), bloqueio em vermelho, marcos D+1/D+3, reunião, hoje e seta de dependência; rola de lado só dentro da caixa.
 //  - Concluir demanda e subtarefa grava a data de conclusão (feitoEm), que alimenta os indicadores.
@@ -81,8 +81,8 @@ async function rodar(largura) {
   checa(m.gantt && m.linhas >= 10, `${rot}: Gantt sem linhas de cliente (${m.linhas})`);
   checa(m.cli >= 5 && m.nos >= 3 && m.blq >= 2, `${rot}: faltam barras por quem/bloqueio (${JSON.stringify({ cli: m.cli, nos: m.nos, blq: m.blq })})`);
   checa(m.marcos >= 2 && m.reun >= 5 && m.hoje >= 10 && m.setas >= 1, `${rot}: faltam marcos, reuniões, linha de hoje ou seta de dependência (${JSON.stringify({ marcos: m.marcos, reun: m.reun, hoje: m.hoje, setas: m.setas })})`);
-  checa(m.kpis.length === 6 && m.kpis.every(([, v]) => v && v !== "–"), `${rot}: indicadores incompletos (${JSON.stringify(m.kpis)})`);
-  checa(m.rk >= 5 && m.pontos >= 6 && m.ids.length === 3 && m.ids.reduce((a, b) => a + b, 0) >= 2, `${rot}: gráficos vazios (${JSON.stringify({ rk: m.rk, pontos: m.pontos, ids: m.ids })})`);
+  checa(m.kpis.length === 6 && m.kpis.slice(0, 3).every(([, v]) => v && v !== "–"), `${rot}: indicadores incompletos (${JSON.stringify(m.kpis)})`);   // as 3 taxas ficam em "–" no preview, que não traz histórico de conclusões
+  checa(m.ids.length === 3 && m.ids.reduce((a, b) => a + b, 0) >= 2, `${rot}: gráfico de idade dos bloqueios vazio (${JSON.stringify({ ids: m.ids })})`);   // ranking e tendência aparecem vazios sem histórico
   checa(m.foco && m.tabela, `${rot}: barras sem foco de teclado ou sem a tabela alternativa`);
 
   const geo = await pag.evaluate(() => {
