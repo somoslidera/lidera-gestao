@@ -116,6 +116,7 @@ function insSubOptions(grupo,sel){let subs=ordPt(((DB.categorias[grupo]||{subs:[
 function insSubRefresh(){const g=$('#i_grupo')?$('#i_grupo').value:'';const s=$('#i_sub');if(s)s.innerHTML=insSubOptions(g,'');}
 function insSubMaybeNew(){const s=$('#i_sub');if(!s||s.value!=='__new__')return;const g=$('#i_grupo').value;const nome=(prompt('Nova subcategoria em "'+g+'":')||'').trim();if(!nome){s.value='';return;}DB.categorias[g]=DB.categorias[g]||{tipo:'despesa',subs:[]};if(!DB.categorias[g].subs.includes(nome))DB.categorias[g].subs.push(nome);save();s.innerHTML=insSubOptions(g,nome);}
 function editInsumo(id){
+  if(id&&!DB.insumos[id])return toast('Este produto não existe mais: foi excluído em outro aparelho.');
   nfeEnsureCats(); // garante DB.categorias + grupo CMV
   const i=id?DB.insumos[id]:{nome:'',cat:'',tipo:'pronto',uni:'g',preco:'',qtd:'',rendimento:'',comps:[],fornecedor:''};
   const gruSel=i.grupo||'CMV', subSel=i.sub||i.cat||'';const fr=id?fichaRevendaCandidata(id):null;const fd=id?fichaDoseCandidata(id):null;const doseMl0=+i.doseMl||(fd&&fd.comps&&fd.comps[0]?+fd.comps[0][1]:0)||50;

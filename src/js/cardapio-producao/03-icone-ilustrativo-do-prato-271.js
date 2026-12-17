@@ -100,7 +100,7 @@ function filtrarCards(input,sel){const q=lmNorm(input.value);document.querySelec
 function novoPreparado(){editPreparado();}
 function prepTab(t){$('#ptab_c').classList.toggle('on',t==='c');$('#ptab_o').classList.toggle('on',t==='o');$('#ptab_custos').style.display=t==='c'?'block':'none';$('#ptab_op').style.display=t==='o'?'block':'none';const lc=$('#fx_left_custos'),lo=$('#fx_left_op');if(lc)lc.style.display=t==='c'?'flex':'none';if(lo)lo.style.display=t==='o'?'block':'none';}
 function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#i_uni')||{}).value||'g';const ub=$('#pp_unpeso_box');if(ub)ub.style.display=uni==='un'?'':'none';let total=0;draftComps.forEach(c=>{const ins=DB.insumos[c[0]];if(ins)total+=custoInsumoBase(ins)*(c[1]||0);});const rend=parseFloat(($('#i_rend')||{}).value)||1;const pb=parseFloat(($('#pp_porcao')||{}).value)||0;const pu=$('#pp_porcao_u');if(pu)pu.textContent=bSym(uni);
-  let por='';if(pb>0){const nome=((($('#pp_porcao_nome')||{}).value||'')+'').trim()||'porção';const n=rend*(TO_BASE[uni]||1)/pb;const custoPor=total/(rend*(TO_BASE[uni]||1)||1)*pb;por=` · <b>${fmtN(n,1).replace(/,0$/,'')} ${prepPlural(nome,n)}</b> de ${estQ(pb,bSym(uni))}: <b style="color:var(--navy)">${fmtBRL(custoPor)}</b> cada`;}
+  let por='';if(pb>0){const nome=prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value)||'porção';const n=rend*(TO_BASE[uni]||1)/pb;const custoPor=total/(rend*(TO_BASE[uni]||1)||1)*pb;por=` · <b>${fmtN(n,1).replace(/,0$/,'')} ${esc(prepPlural(nome,n))}</b> de ${estQ(pb,bSym(uni))}: <b style="color:var(--navy)">${fmtBRL(custoPor)}</b> cada`;}
   el.innerHTML=`Custo da receita: <b>${fmtBRL(total)}</b> · Custo por ${uSym(uni)}: <b style="color:var(--navy)">${fmtBRLp(total/(rend||1))}</b>${por}`;
   const rs=[{k:'receita',l:'Custo da receita',v:fmtBRL(total)},{k:'uni',l:'Custo por '+uSym(uni),v:fmtBRLp(total/(rend||1))}];
   if(pb>0){const nome=((($('#pp_porcao_nome')||{}).value||'')+'').trim()||'porção';rs.push({k:'porcao',l:'Custo por '+nome,v:fmtBRL(total/(rend*(TO_BASE[uni]||1)||1)*pb)});}
@@ -109,6 +109,7 @@ function updPrepPreview(){const el=$('#i_preview');if(!el)return;const uni=($('#
 function fxResumo(itens){const el=$('#f_resumo');if(!el)return;
   el.innerHTML=itens.map(x=>`<div class="fx-rs" data-k="${esc(x.k)}" title="${esc(x.t||x.l)}"><div class="l">${esc(x.l)}</div><div class="v"${x.c?` style="color:${x.c}"`:''}>${esc(x.v)}</div></div>`).join('');}
 function editPreparado(id){
+  if(id&&!DB.insumos[id])return toast('Este preparado não existe mais: foi excluído em outro aparelho.');
   const p=id?DB.insumos[id]:{nome:'',cat:'',tipo:'preparado',uni:'g',rendimento:'',comps:[],fornecedor:'',tempoPreparo:'',utensilios:'',modoPreparo:[],foto:''};
   editingInsId=id||null; draftComps=JSON.parse(JSON.stringify(p.comps||[])); fichaEditIdx=-1;
   draftModo=JSON.parse(JSON.stringify(p.modoPreparo||[])); draftFoto=p.foto||'';draftRendForn=JSON.parse(JSON.stringify(Array.isArray(p.rendForn)?p.rendForn:[]));
@@ -359,6 +360,7 @@ function aplicarImportFichas(rows){rows=(rows||[]).filter(r=>r&&r.some(c=>(c||''
 let draftComps=[],draftModo=[];
 let draftFoto='', draftFichaId='';
 function editFicha(id){
+  if(id&&!DB.fichas[id])return toast('Esta ficha não existe mais: foi excluída em outro aparelho.');
   const f=id?DB.fichas[id]:{nome:'',cat:'',porcoes:1,rendGramas:'',tempoPreparo:'',custoEmbalagem:'',precoVenda:'',precoIfood:'',vendasMes:0,utensilios:'',modoPreparo:[],padraoFinalizacao:'',foto:'',comps:[]};
   draftComps=JSON.parse(JSON.stringify(f.comps||[])); draftModo=JSON.parse(JSON.stringify(f.modoPreparo||[]));
   draftFoto=f.foto||''; draftFichaId=id||''; fichaEditIdx=-1;
@@ -634,7 +636,7 @@ function imprimirFicha(){
 /* Ficha do preparado/porcionado para a cozinha: mesma folha da ficha técnica. Se o editor estiver aberto, imprime o que está na tela. */
 function imprimirPreparado(id){
   const aberto=!!$('#pp_nome');const base=(id&&DB.insumos[id])||null;
-  const f=aberto?{nome:($('#pp_nome').value||'').trim(),cat:($('#pp_cat').value||'').trim()||'Preparado',uni:($('#i_uni')||{}).value||(base&&base.uni)||'g',rendimento:parseFloat(($('#i_rend')||{}).value)||(base&&base.rendimento)||0,rendMin:parseFloat(($('#pp_rendmin')||{}).value)||0,toler:parseFloat(($('#pp_toler')||{}).value)||0,rendForn:(draftRendForn||[]).filter(r=>r.forn&&r.rend>0),comps:(draftComps||[]).filter(c=>c[0]&&c[1]>0),tempoPreparo:($('#pp_tempo')||{}).value||'',utensilios:(($('#pp_utens')||{}).value||'').trim(),modoPreparo:(draftModo||[]).filter(x=>(x||'').trim()),foto:draftFoto||'',estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:((($('#pp_porcao_nome')||{}).value||'')+'').trim()}
+  const f=aberto?{nome:($('#pp_nome').value||'').trim(),cat:($('#pp_cat').value||'').trim()||'Preparado',uni:($('#i_uni')||{}).value||(base&&base.uni)||'g',rendimento:parseFloat(($('#i_rend')||{}).value)||(base&&base.rendimento)||0,rendMin:parseFloat(($('#pp_rendmin')||{}).value)||0,toler:parseFloat(($('#pp_toler')||{}).value)||0,rendForn:(draftRendForn||[]).filter(r=>r.forn&&r.rend>0),comps:(draftComps||[]).filter(c=>c[0]&&c[1]>0),tempoPreparo:($('#pp_tempo')||{}).value||'',utensilios:(($('#pp_utens')||{}).value||'').trim(),modoPreparo:(draftModo||[]).filter(x=>(x||'').trim()),foto:draftFoto||'',estocavel:!!($('#pp_estocavel')&&$('#pp_estocavel').checked),porcaoBase:parseFloat(($('#pp_porcao')||{}).value)||0,porcaoNome:prepPorcaoNomeOk(($('#pp_porcao_nome')||{}).value)}
     :base;
   if(!f||!f.nome)return toast('Informe o nome do preparado antes de imprimir');
   const ings=(f.comps||[]).map(c=>{const cid=c[0],q=c[1];const ins=DB.insumos[cid];if(!ins)return compApagadoLinhaPrint(c);const fc=ins.fc||ins.fatorCorrecao||1;const u=bSym(ins.uni);
