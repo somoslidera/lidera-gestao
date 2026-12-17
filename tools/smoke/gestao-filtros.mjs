@@ -50,62 +50,52 @@ async function rodar(largura) {
   const cont = () => pag.evaluate(() => (document.getElementById("gp_cont") || {}).textContent || "");
   const escolhe = async (id, k) => { await pag.click(`#${id} .msel-btn`); await espera(250); await pag.click(k === "" ? `#${id} .msel-it.todos` : `#${id} .msel-it[data-k="${k}"]`); await espera(500); };
 
-  const chaves = await pag.evaluate(() => [...document.querySelectorAll("#gp_side .msel")].map((m) => m.id));
-  checa(chaves.length >= 5 && ["gpf_sit", "gpf_etapa", "gpf_reun", "gpf_seg", "gpf_resp"].every((i) => chaves.includes(i)), `${rot}: filtros esperados na barra lateral (${chaves})`);
-  checa(!(await pag.evaluate(() => !!document.querySelector("#gp_lay .gp-main .gp-bar .msel, #gp_lay .gp-main .gp-bar select.gp-fsel:not([title=\"Ordem da lista\"])"))), `${rot}: sobrou filtro na caixa do topo`);
+  // computador (#438): filtros em chips na barra do topo (#gp_frow), sem barra lateral; celular: folha de baixo (#gp_side)
+  const ondeFiltros = cel ? "#gp_side" : "#gp_frow";
+  const chaves = await pag.evaluate((s) => [...document.querySelectorAll(s + " .msel")].map((m) => m.id), ondeFiltros);
+  checa(chaves.length >= 5 && ["gpf_sit", "gpf_etapa", "gpf_reun", "gpf_seg", "gpf_resp"].every((i) => chaves.includes(i)), `${rot}: filtros esperados em ${ondeFiltros} (${chaves})`);
   checa((await pag.evaluate(() => document.querySelectorAll("#gp_lay .gp-main .gp-seg button").length)) === 5, `${rot}: as 5 visões deviam continuar no topo da lista`);
 
   if (!cel) {
-    // ---- computador: barra à esquerda, lista ao lado
-    if (largura < 1200) {   // tela estreita, sem escolha salva: a barra começa recolhida para a tabela caber; abre pelo botão Filtros
-      const s0 = await caixa("#gp_side"); checa(s0 === null || !s0.vis, `${rot}: abaixo de 1200 px a barra devia começar recolhida`);
-      await pag.click("#gp_fbtn"); await espera(600);
-    }
-    let s = await caixa("#gp_side"), m = await caixa("#gp_lay .gp-main");
-    if (largura >= 1200) checa(await pag.evaluate(() => { const bx = document.querySelector("#gp_res [data-gp-rol]"), bt = document.querySelector("#gp_res tbody tr td:last-child button"); if (!bx || !bt) return false; const a = bx.getBoundingClientRect(), b = bt.getBoundingClientRect(); return b.right <= a.right + 1 && bx.scrollWidth - bx.clientWidth <= 1; }), `${rot}: com a barra aberta a tabela passa da caixa e esconde os botões da linha`);
-    checa(s && s.vis && m && s.r <= m.l + 1, `${rot}: barra lateral não está à esquerda da lista (${JSON.stringify(s)} ${JSON.stringify(m)})`);
+    // ---- computador: uma caixa só no topo (visões, busca, ordem, exportar + fileira de filtros), lista com a largura toda
+    checa(!(await pag.evaluate(() => !!document.getElementById("gp_side"))), `${rot}: sobrou a barra lateral de filtros`);
+    checa(!(await pag.evaluate(() => { const b = document.getElementById("gp_fbtn"); return !!b && b.offsetParent !== null; })), `${rot}: o botão Filtros não devia aparecer no computador (os filtros estão à vista)`);
+    const tool = await caixa("#gp_lay .gp-tool"), m = await caixa("#gp_lay .gp-main"), fr = await caixa("#gp_frow");
+    checa(tool && m && Math.abs(tool.w - m.w) <= 2, `${rot}: a caixa do topo devia ocupar a largura da lista (${JSON.stringify(tool)} ${JSON.stringify(m)})`);
+    if (largura >= 1200) checa(fr && fr.h <= 46, `${rot}: os filtros deviam caber numa fileira (${fr && Math.round(fr.h)}px)`);
+    if (largura >= 1200) checa(await pag.evaluate(() => { const bx = document.querySelector("#gp_res [data-gp-rol]"), bt = document.querySelector("#gp_res tbody tr td:last-child button"); if (!bx || !bt) return false; const a = bx.getBoundingClientRect(), b = bt.getBoundingClientRect(); return b.right <= a.right + 1 && bx.scrollWidth - bx.clientWidth <= 1; }), `${rot}: a tabela passa da caixa e esconde os botões da linha`);
+    const topo = await pag.evaluate(() => Math.round(document.querySelector("#gp_res [data-gp-rol]").getBoundingClientRect().top));
+    if (largura >= 1200) checa(topo <= 420, `${rot}: a lista começa baixo demais (${topo}px do topo)`);
     let p = await pagina();
-    checa(p.rola <= 2 && p.sobra <= 1, `${rot}: com a barra aberta a página rola (${JSON.stringify(p)})`);
+    checa(p.rola <= 2 && p.sobra <= 1, `${rot}: a página rola (${JSON.stringify(p)})`);
     checa(await pag.evaluate(() => { const b = document.querySelector("#gp_res [data-gp-rol]"); return !!b && b.classList.contains("on"); }), `${rot}: a lista perdeu a caixa que rola`);
-    const largAberta = m.w;
-    await pag.screenshot({ path: join(PRINTS, `gestao-filtros-${largura}-aberta.png`) });
+    await pag.screenshot({ path: join(PRINTS, `gestao-filtros-${largura}-topo.png`) });
 
     // escolher um filtro filtra a lista e liga o contador
     await escolhe("gpf_seg", "Pizzaria");
-    const g = await pag.evaluate(() => ({ seg: GP.seg, q: (document.querySelector("#gp_side .gp-side-h .q") || {}).textContent, topo: (document.querySelector("#gp_fbtn .q") || {}).textContent }));
-    checa(g.seg === "Pizzaria" && g.q === "1" && g.topo === "1", `${rot}: filtro Segmento (${JSON.stringify(g)})`);
+    const g = await pag.evaluate(() => ({ seg: GP.seg, q: (document.querySelector("#gp_frow .gp-frow-t .q") || {}).textContent, limpar: !!document.querySelector("#gp_frow .gp-link") }));
+    checa(g.seg === "Pizzaria" && g.q === "1" && g.limpar, `${rot}: filtro Segmento (${JSON.stringify(g)})`);
     const c1 = await cont(); const n1 = +(/^(\d+) de (\d+)/.exec(c1) || [])[1], tot = +(/^(\d+) de (\d+)/.exec(c1) || [])[2];
     checa(n1 > 0 && n1 < tot, `${rot}: o filtro não reduziu a lista (${c1})`);
     await escolhe("gpf_sit", "critico"); await escolhe("gpf_sit", "");   // dois filtros e volta um
     checa(await pag.evaluate(() => GP.sit === "" && GP.seg === "Pizzaria"), `${rot}: "Todas" não limpou só a Situação`);
+    checa(/Segmento: ?Pizzaria/.test(await pag.evaluate(() => document.querySelector("#gpf_seg .msel-btn").textContent)), `${rot}: o chip não mostra o filtro escolhido`);
     await pag.screenshot({ path: join(PRINTS, `gestao-filtros-${largura}-filtrado.png`) });
 
-    // recolher: a lista ganha largura e a escolha fica no aparelho
-    await pag.click("#gp_side .gp-side-x"); await espera(500);
-    s = await caixa("#gp_side"); m = await caixa("#gp_lay .gp-main");
-    checa(s === null || !s.vis, `${rot}: a barra não recolheu`);
-    checa(m.w > largAberta + 150, `${rot}: a lista não ganhou largura ao recolher (${Math.round(largAberta)} -> ${Math.round(m.w)})`);
-    checa((await pag.evaluate(() => localStorage.getItem("flow_gp_side"))) === "0", `${rot}: recolhido não ficou guardado`);
-    checa((await pag.evaluate(() => (document.querySelector("#gp_fbtn .q") || {}).textContent)) === "1", `${rot}: contador sumiu com a barra recolhida`);
-    p = await pagina(); checa(p.rola <= 2 && p.sobra <= 1, `${rot}: recolhida, a página rola (${JSON.stringify(p)})`);
-    await pag.screenshot({ path: join(PRINTS, `gestao-filtros-${largura}-recolhida.png`) });
-    await pag.reload({ waitUntil: "load" }); await pag.waitForTimeout(2800);
-    s = await caixa("#gp_side"); checa(s === null || !s.vis, `${rot}: depois do F5 a barra voltou a abrir (era para ficar recolhida)`);
-    await pag.click("#gp_fbtn"); await espera(500);
-    s = await caixa("#gp_side"); checa(s && s.vis, `${rot}: o botão Filtros do topo não reabriu a barra`);
-    p = await pagina(); checa(p.rola <= 2, `${rot}: reaberta, a página rola (${JSON.stringify(p)})`);
-
-    // "Limpar" na barra
-    await pag.click("#gp_side .gp-side-h .gp-link"); await espera(500);
+    // "Limpar filtros" na fileira
+    await pag.click("#gp_frow .gp-link"); await espera(500);
     checa(await pag.evaluate(() => !GP.seg && !GP.sit && !GP.etapa), `${rot}: Limpar não tirou os filtros`);
     checa(/^40 de 40/.test(await cont()), `${rot}: depois de Limpar a lista não voltou aos 40 (${await cont()})`);
-    // a rolagem da Gestão segue valendo (caixa rola, cabeçalho preso) com a barra aberta
+    // a rolagem da Gestão segue valendo (caixa rola, cabeçalho preso)
     const th = await pag.evaluate(() => { const bx = document.querySelector("#gp_res [data-gp-rol]"); bx.scrollTop = 600; const b = bx.getBoundingClientRect(), t = document.querySelector("#gp_res .gp-tbl thead th").getBoundingClientRect(); return Math.round(t.top - b.top); });
     checa(Math.abs(th) <= 1, `${rot}: cabeçalho da tabela não ficou preso (${th}px)`);
-    // as outras visões também cabem ao lado da barra
-    for (const v of ["kanban", "agenda", "tarefas"]) {
+    // as outras visões também cabem; na Tarefas a fileira dela entra na caixa do topo (#gp_bar2), sem caixa própria
+    for (const v of ["kanban", "agenda", "tarefas", "gantt"]) {
       await pag.evaluate((x) => gpSet("view", x), v); await espera(500);
-      p = await pagina(); checa(p.rola <= 2 && p.sobra <= 1, `${rot}: visão ${v} com a barra (${JSON.stringify(p)})`);
+      p = await pagina(); checa(p.rola <= 2 && p.sobra <= 1, `${rot}: visão ${v} (${JSON.stringify(p)})`);
+      const b2 = await caixa("#gp_bar2");
+      if (v === "tarefas") { checa(b2 && b2.vis, `${rot}: a fileira da Tarefas devia estar na caixa do topo`); if (largura >= 1200) checa(b2.h <= 46, `${rot}: a fileira da Tarefas devia caber numa linha (${Math.round(b2.h)}px)`); checa(!(await pag.evaluate(() => !!document.querySelector("#gp_res > .card .gp-bar"))), `${rot}: a Tarefas ainda tem a caixa própria de controles`); }
+      else checa(!b2 || !b2.vis, `${rot}: visão ${v} mostrou a fileira da Tarefas`);
     }
     await pag.evaluate(() => gpSet("view", "tabela"));
   } else {

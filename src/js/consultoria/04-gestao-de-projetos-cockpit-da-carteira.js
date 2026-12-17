@@ -415,14 +415,15 @@ function gpTarefasHTML(list){const h=hojeISO(),em7=diasSoma(h,7);const q=GP.tq||
   else{const ordem=['Cobrar hoje','Na pauta','Atrasadas','Hoje','Esta semana','Mais adiante','Sem prazo'];itens.forEach(x=>{const p=gpOpPrazo(x.t);add(x.cob&&x.cob.hoje?'Cobrar hoje':x.cob&&x.cob.pauta?'Na pauta':!p?'Sem prazo':p<h?'Atrasadas':p===h?'Hoje':p<=em7?'Esta semana':'Mais adiante',x);});grupos.sort((a,b)=>ordem.indexOf(a.k)-ordem.indexOf(b.k));}
   const nOp=itens.filter(x=>x.tipo==='op').length,nAtr=itens.filter(x=>!x.t.feito&&gpOpPrazo(x.t)&&gpOpPrazo(x.t)<h).length;
   const seg=(k,opts)=>`<div class="gp-seg">${opts.map(([v,l])=>`<button class="${(GP[k]||'')===v?'on':''}" onclick="gpSet('${k}','${v}')">${l}</button>`).join('')}</div>`;
-  return `<div class="card" style="padding:10px 14px;margin-bottom:12px"><div class="gp-bar">
-      ${seg('tq',[['','Todas'],['lidera','Nossas'],['cliente','Do cliente']])}
+  const barra=`${seg('tq',[['','Todas'],['lidera','Nossas'],['cliente','Do cliente']])}
       ${seg('tst',[['abertas','Abertas'],['feitas','Concluídas'],['todas','Tudo']])}
       <select class="gp-fsel" onchange="gpSet('tgrp',this.value)" title="Agrupar por">${[['prazo','Agrupar por prazo'],['cliente','Agrupar por cliente']].map(([v,l])=>`<option value="${v}" ${grp===v?'selected':''}>${l}</option>`).join('')}</select>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:var(--muted)"><input type="checkbox" ${plano?'checked':''} onchange="gpSet('tplano',this.checked)" style="width:15px;height:15px" title="Incluir as tarefas do Plano de Guerra"> com Plano de Guerra</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:var(--muted)"><input type="checkbox" ${plano?'checked':''} onchange="gpSet('tplano',this.checked)" style="width:15px;height:15px" title="Incluir as tarefas do Plano de Guerra"> ${ehMobile()?'com ':''}Plano de Guerra</label>
       <span class="gp-mini" style="font-size:12.5px">${itens.length} tarefa${itens.length===1?'':'s'}${bloq.length?` · <span style="color:var(--red);font-weight:600">${bloq.length} em bloqueio</span>`:''}${nAtr?` · <span style="color:var(--red);font-weight:600">${nAtr} atrasada${nAtr>1?'s':''}</span>`:''}</span>
-      <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="gpOpModal('','','lidera')">${icoPlus} Nova demanda</button>
-    </div></div>
+      <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="gpOpModal('','','lidera')">${icoPlus} Nova demanda</button>`;
+  /* computador (#438): a fileira da Tarefas entra na caixa do topo (#gp_bar2), sem caixa própria; celular: caixa própria acima da lista */
+  const b2=ehMobile()?null:$('#gp_bar2');if(b2){b2.innerHTML=barra;b2.hidden=false;}
+  return `${b2?'':`<div class="card" style="padding:10px 14px;margin-bottom:12px"><div class="gp-bar">${barra}</div></div>`}
     <div class="gp-rol" data-gp-rol>${gpIndicadoresHTML(list)}${itens.length?grupos.map(g=>`<div class="card card-pad" style="padding:12px 16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><div style="font-weight:700;font-size:13.5px;${g.k==='Atrasadas'?'color:var(--red)':g.k==='Cobrar hoje'?'color:var(--gold)':''}">${esc(g.k)}</div><span class="gp-mini">${g.itens.length}</span></div>${g.itens.map(x=>x.tipo==='op'?gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente',cob:x.cob}):gpPlanoRowHTML(x.o,x.t,{cliente:grp!=='cliente'})).join('')}</div>`).join('')
     :bloq.length?'':`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${st==='feitas'?'Nenhuma demanda concluída com esses filtros':'Nenhuma demanda em aberto'}</div><div style="font-size:13px;margin-top:4px">As demandas nascem dos "próximos passos" das reuniões ou pelo botão "Nova demanda".</div></div>`}${bloq.length?`<details class="card card-pad gp-bloq" style="padding:12px 16px;margin-bottom:12px" ${GP.cob==='bloqueio'?'open':''}><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px;color:var(--red)"><span>Bloqueios não resolvidos</span><span class="gp-mini">${bloq.length}</span></summary><div class="gp-mini" style="margin:4px 0 2px">Passou a reunião seguinte ao envio da ata e o cliente não resolveu. Fora do fluxo do dia: leve para a conversa com o cliente.</div>${bloq.sort((x,y)=>(y.cob.idade-x.cob.idade)||(x.o.nome||'').localeCompare(y.o.nome||'')).map(x=>gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente',cob:x.cob})).join('')}</details>`:''}</div>`;}
 async function gpAcaoTarefa(orgId,rid,idx,quem){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;const r=gpCrm(o).reunioes.find(x=>x.id===rid);if(!r||!r.acoes||!r.acoes[idx])return;
@@ -525,7 +526,7 @@ function gpToggleFiltros(){const lay=$('#gp_lay');if(!lay)return;
   else{GP_SIDE=!GP_SIDE;try{localStorage.setItem('flow_gp_side',GP_SIDE?'1':'0');}catch(e){}lay.classList.toggle('side-off',!GP_SIDE);gpRolAjusta();setTimeout(gpRolAjusta,250);}
   const b=$('#gp_fbtn');if(b){const on=ehMobile()?_gpFiltrosAberto:GP_SIDE;b.setAttribute('aria-expanded',on?'true':'false');b.classList.toggle('on',on);}}
 function gpStatsHTML(infos){const h=hojeISO(),em7=diasSoma(h,7);const vivos=infos.filter(gpVivo);const n=f=>infos.filter(f).length;
-  const k=(rot,val,sub,cor,campo,valor)=>{const on=GP[campo]===valor;return `<button class="gp-stat ${on?'on':''}" onclick="gpAtalho('${campo}','${valor}')" title="${on?'Clique para tirar este filtro':'Clique para filtrar a lista'}"><span class="l">${rot}</span><span class="v" style="color:${cor}">${val}</span><span class="s">${sub}</span></button>`;};
+  const k=(rot,val,sub,cor,campo,valor)=>{const on=GP[campo]===valor;return `<button class="gp-stat ${on?'on':''}" onclick="gpAtalho('${campo}','${valor}')" title="${esc(sub)} · ${on?'Clique para tirar este filtro':'Clique para filtrar a lista'}"><span class="l">${rot}</span><span class="v" style="color:${cor}">${val}</span><span class="s">${sub}</span></button>`;};
   return `<div class="gp-stats">
     ${k('Críticos',n(i=>i.sit==='critico'),'precisam de ação agora','var(--red)','sit','critico')}
     ${k('Atenção',n(i=>i.sit==='atencao'),'algum ponto pendente','var(--amber)','sit','atencao')}
@@ -534,15 +535,18 @@ function gpStatsHTML(infos){const h=hojeISO(),em7=diasSoma(h,7);const vivos=info
     ${k('Sem contato',vivos.filter(i=>i.diasSem==null||i.diasSem>GP_DIAS_ATENCAO).length,'+'+GP_DIAS_ATENCAO+' dias sem reunião','var(--amber)','reun','sem15')}
     ${k('Tarefas atrasadas',infos.reduce((s,i)=>s+i.atr.length,0),n(i=>i.atr.length)+' cliente(s)','var(--red)','reun','atrasadas')}
     ${k('Travados',n(i=>i.travado),'avanço de etapa parado','var(--red)','reun','travados')}
-    ${(function(){const ab=infos.reduce((s,i)=>s+i.opAb,0),at=infos.reduce((s,i)=>s+i.opAtr,0);const on=GP.view==='tarefas';return `<button class="gp-stat ${on?'on':''}" onclick="GP.view='tarefas';GP.tst='abertas';gpPersist();renderGestao()" title="Abre a visão Tarefas com as demandas em aberto"><span class="l">Demandas abertas</span><span class="v" style="color:${at?'var(--red)':'var(--navy)'}">${ab}</span><span class="s">${at?at+' atrasada'+(at>1?'s':''):'nossas e do cliente'}</span></button>`;})()}
+    ${(function(){const ab=infos.reduce((s,i)=>s+i.opAb,0),at=infos.reduce((s,i)=>s+i.opAtr,0);const on=GP.view==='tarefas';return `<button class="gp-stat ${on?'on':''}" onclick="GP.view='tarefas';GP.tst='abertas';gpPersist();renderGestao()" title="${at?at+' atrasada'+(at>1?'s':''):'nossas e do cliente'} · Abre a visão Tarefas com as demandas em aberto"><span class="l">Demandas abertas</span><span class="v" style="color:${at?'var(--red)':'var(--navy)'}">${ab}</span><span class="s">${at?at+' atrasada'+(at>1?'s':''):'nossas e do cliente'}</span></button>`;})()}
   </div>`;}
+const GP_ROT_CURTO={reun:'Reuniões',cob:'Cobrança',resp:'Responsável'};   // rótulo do chip na barra do topo (#438); a lista do filtro mantém o nome inteiro
 function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCarteira();const mob=ehMobile();
   const uniq=a=>[...new Set(a.filter(Boolean))];
   const ordFases=PROJETO_FASES.map(f=>f.nome);const etapas=uniq(infos.map(i=>i.etapa)).sort((a,b)=>{const x=ordFases.indexOf(a),y=ordFases.indexOf(b);return (x<0?50:x)-(y<0?50:y)||a.localeCompare(b);});
   const segs=uniq(infos.map(i=>i.seg)).sort((a,b)=>a.localeCompare(b));
   const resps=uniq(infos.map(i=>((i.prox&&i.prox.resp)||'').trim())).sort((a,b)=>a.localeCompare(b));
   const sel=(k,rot,opts)=>{const os=opts.slice();if(GP[k]&&!os.some(([v])=>v===GP[k]))os.push([GP[k],GP[k]]);
-    return `<div class="gp-fl"><div class="gp-fl-t">${rot}</div>${mselHTML('gpf_'+k,{sel:GP[k]||'',ops:os.map(([v,l])=>({k:v,label:l})),todos:'Todas',cb:v=>gpSet(k,v),buscaPh:'Buscar em '+rot.toLowerCase()+'…',tituloLista:rot,sm:!mob})}</div>`;};   // mselHTML: busca, contagem e folha de baixo no celular
+    const cfg={sel:GP[k]||'',ops:os.map(([v,l])=>({k:v,label:l})),todos:'Todas',cb:v=>gpSet(k,v),buscaPh:'Buscar em '+rot.toLowerCase()+'…',tituloLista:rot,sm:!mob};
+    if(!mob)return mselHTML('gpf_'+k,Object.assign(cfg,{rot:GP_ROT_CURTO[k]||rot}));   // computador (#438): chip "Rótulo: valor" na barra de filtros do topo
+    return `<div class="gp-fl"><div class="gp-fl-t">${rot}</div>${mselHTML('gpf_'+k,cfg)}</div>`;};   // mselHTML: busca, contagem e folha de baixo no celular
   const chaves=['etapa','sit','reun','cob','seg','cons','resp','grupo'];const nFiltros=chaves.filter(k=>GP[k]).length;const ativo=nFiltros||GP.q;
   const donosIds=uniq(infos.map(i=>orgDonoId(i.o)));
   const semPlano=infos.filter(i=>!i.ts.length&&!orgDeConsultor(i.o));
@@ -555,9 +559,29 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
     +((IS_SUPER&&CONSULTORES.length)?sel('cons','Consultor',[['__lidera__','Lidera']].concat(CONSULTORES.map(c=>[c.id,c.nome||c.email||'Consultor']))):'')
     +(donosIds.length?sel('grupo','Grupo',donosIds.map(id=>[id,donoNome(id)+' ('+infos.filter(i=>orgDonoId(i.o)===id).length+' un.)'])):'')
     +sel('resp','Responsável da tarefa',resps.map(x=>[x,x]).concat([['__sem__','(sem responsável)']]));
+  const avisos=`${ADMIN_PEND.length?`<div class="alert alert-amber gp-aviso">${icoWarn}<div><b>${ADMIN_PEND.length}</b> novo(s) cadastro(s) aguardando vínculo. <a class="gp-link" onclick="adminSetModo('clientes')">Ver em Clientes</a></div></div>`:''}
+  ${semPlano.length?`<div class="alert alert-amber gp-aviso">${icoWarn}<div><b>${semPlano.length}</b> unidade(s) da carteira Lidera sem plano de projeto (${esc(semPlano.slice(0,4).map(i=>i.o.nome).join(', '))}${semPlano.length>4?'…':''}). <a class="gp-link" onclick="gpAplicarPlanoPadrao()">Aplicar o Onboarding</a></div></div>`:''}`;
+  const visoes=`<div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>`;
+  const busca=`<div class="gp-search">${icoGpSearch}<input class="input" id="gp_q" value="${esc(GP.q)}" placeholder="${mob?'Buscar cliente, sócio, tarefa…':'Buscar por cliente, sócio, segmento ou tarefa'}" oninput="gpSet('q',this.value)" style="padding-right:36px"><button class="clr" id="gp_qclr" style="display:${GP.q?'':'none'}" onclick="gpSet('q','');$('#gp_q').value='';$('#gp_q').focus()" title="Limpar busca">${icoX}</button></div>`;
+  const ordem=`<select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>`;
+  const exportar=`<button class="btn btn-ghost btn-sm" onclick="gpExportCSV()" title="Exportar a lista filtrada em planilha (CSV)">${icoGpDown}${mob?'':' Exportar'}</button>`;
+  /* Computador (#438): sem barra lateral. Uma caixa só no topo, no padrão de Financeiro › Lançamentos: visões, busca, ordem e exportar;
+     embaixo, os filtros em chips "Rótulo: valor" e, na visão Tarefas, a fileira dela (#gp_bar2, preenchida por gpTarefasHTML). A caixa de dados rola embaixo. */
+  if(!mob){el.innerHTML=`${avisos}
+  <div id="gp_kpis">${gpStatsHTML(infos)}</div>
+  <div class="gp-lay gp-topo" id="gp_lay">
+  <div class="gp-main">
+  <div class="card gp-tool">
+    <div class="gp-bar">${visoes}${busca}${ordem}${exportar}</div>
+    <div class="gp-bar gp-frow" id="gp_frow"><span class="gp-frow-t" title="Filtros">${icoGpFilter}${nFiltros?` <b class="q">${nFiltros}</b>`:''}</span>${filtros}${ativo?`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a>`:''}<span class="gp-frow-fim"><span id="gp_cont" class="gp-mini"></span>${sync}</span></div>
+    <div class="gp-bar gp-frow" id="gp_bar2" hidden></div>
+  </div>
+  <div id="gp_res" style="margin-top:10px"></div>
+  </div>
+  </div>`;
+    gpRenderResultados();return;}
   el.innerHTML=`
-  ${ADMIN_PEND.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${ADMIN_PEND.length}</b> novo(s) cadastro(s) aguardando vínculo. <a class="gp-link" onclick="adminSetModo('clientes')">Ver em Clientes</a></div></div>`:''}
-  ${semPlano.length?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${semPlano.length}</b> unidade(s) da carteira Lidera sem plano de projeto (${esc(semPlano.slice(0,4).map(i=>i.o.nome).join(', '))}${semPlano.length>4?'…':''}). <a class="gp-link" onclick="gpAplicarPlanoPadrao()">Aplicar o Onboarding</a></div></div>`:''}
+  ${avisos}
   <div id="gp_kpis">${gpStatsHTML(infos)}</div>
   <div class="gp-lay${GP_SIDE?'':' side-off'}${(mob&&_gpFiltrosAberto)?' sheet-on':''}" id="gp_lay">
   <div class="gp-sheet-bg" onclick="gpToggleFiltros()"></div>
@@ -590,6 +614,7 @@ function gpRenderResultados(){const infos=gpCarteira();const list=gpFiltrar(info
   const kp=$('#gp_kpis');if(kp)kp.innerHTML=gpStatsHTML(infos);
   const vr=$('#gp_ver');if(vr)vr.textContent='Ver '+list.length+(list.length===1?' cliente':' clientes');
   const c=$('#gp_cont');if(c)c.textContent=list.length+' de '+infos.length+' cliente'+(infos.length===1?'':'s')+' · '+infos.filter(gpVivo).length+' em andamento';
+  const b2=$('#gp_bar2');if(b2){b2.hidden=true;b2.innerHTML='';}   // só a visão Tarefas usa a 2ª fileira (#438)
   const el=$('#gp_res');if(!el)return;
   const vazio=(t,s)=>`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${t}</div><div style="font-size:13px;margin-top:4px">${s}</div></div>`;
   if(!infos.length){el.innerHTML=vazio('Nenhum cliente na carteira ainda','Cadastre o primeiro cliente em "Clientes" para o painel começar a acompanhar o projeto.');return;}

@@ -87,10 +87,10 @@ async function rodar(largura) {
   });
   checa(!fora.length, `${rot}: bloqueio misturado ao fluxo do dia (${fora[0]})`);
 
-  // Barra lateral aberta em >= 1200 px: nada cortado
+  // Computador (#438): os filtros ficam na fileira do topo (o filtro de cobrança incluído) e a fileira da Tarefas entra na mesma caixa
   if (!cel) {
-    const aberta = await pag.evaluate(() => !!document.getElementById("gp_side") && document.getElementById("gp_side").offsetParent !== null);
-    checa(aberta, `${rot}: a barra lateral devia estar aberta a partir de 1200 px`);
+    const topo = await pag.evaluate(() => ({ cob: !!document.querySelector("#gp_frow #gpf_cob"), bar2: !!document.querySelector("#gp_bar2:not([hidden]) .gp-seg") }));
+    checa(topo.cob && topo.bar2, `${rot}: filtro de cobrança ou fileira da Tarefas fora da caixa do topo (${JSON.stringify(topo)})`);
   }
   const sobra0 = await pag.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   checa(sobra0 <= 1, `${rot}: rolagem lateral na visão Tarefas (${sobra0}px)`);
