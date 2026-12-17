@@ -127,4 +127,4 @@ function prmEstoqueHTML(){const c=estCfg();const arms=estArmazens();const auto=[
       <div class="prm-exemplo">As vendas chegam por planilha (Estoque → Baixa por vendas), pela API do Flow ou pela integração com a Suitable abaixo. O Flow casa cada item com a ficha técnica pelo <b>código no PDV</b>; o que não casar você vincula uma vez.</div>
       ${prmOnde(['Estoque (baixa por vendas)','Fichas técnicas (código no PDV)','API do Flow'])}
     </div>
-    ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${deelivCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}
+    ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${deelivCardHTML()}${pdvlCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}

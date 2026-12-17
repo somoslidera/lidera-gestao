@@ -52,13 +52,13 @@ flowchart LR
   m_compras_estoque -->|61| m_nucleo
   m_compras_estoque -->|41| m_cardapio_producao
   m_compras_estoque -->|28| m_financeiro
-  m_compras_estoque -->|10| m_addons
+  m_compras_estoque -->|11| m_addons
   m_relatorios -->|10| m_nucleo
   m_relatorios -->|11| m_financeiro
   m_relatorios -->|10| m_configuracoes
   m_configuracoes -->|39| m_nucleo
   m_configuracoes -->|29| m_financeiro
-  m_configuracoes -->|16| m_addons
+  m_configuracoes -->|17| m_addons
   m_configuracoes -->|11| m_consultoria
   m_addons -->|32| m_nucleo
   m_addons -->|74| m_financeiro
@@ -108,7 +108,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `compras-estoque` | `inicio` | 2 |
 | `compras-estoque` | `equipe` | 3 |
 | `compras-estoque` | `configuracoes` | 3 |
-| `compras-estoque` | `addons` | 10 |
+| `compras-estoque` | `addons` | 11 |
 | `compras-estoque` | `consultoria` | 5 |
 | `relatorios` | `nucleo` | 10 |
 | `relatorios` | `cardapio-producao` | 4 |
@@ -123,7 +123,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `configuracoes` | `inicio` | 3 |
 | `configuracoes` | `compras-estoque` | 8 |
 | `configuracoes` | `relatorios` | 3 |
-| `configuracoes` | `addons` | 16 |
+| `configuracoes` | `addons` | 17 |
 | `configuracoes` | `consultoria` | 11 |
 | `addons` | `nucleo` | 32 |
 | `addons` | `cardapio-producao` | 2 |

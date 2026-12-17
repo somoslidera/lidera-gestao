@@ -629,6 +629,29 @@
         por_hora:{'11':9,'12':31,'13':27,'14':8,'18':6,'19':22,'20':29,'21':18,'22':7},tipos:{BAL:88,ENT:41,RET:22,CON:6},formas_7d:{'Cartão de débito':52,'Pix':41,'Dinheiro':23,'Cartão de crédito':31,'Não informada no PDV':10}}};
       return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
     try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
+  /* ?pdv=pdvlegal: cartão "PDV Legal · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
+     da Edge Function pdvlegal-sync (status, sincronizar, diagnóstico). Nada vai para a API nem para o banco. */
+  if(/[?&]pdv=pdvlegal(&|$)/.test(location.search)){var tl=0;(function abrirPdvLegal(){tl++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof prmIr==='function'&&typeof pdvlCardHTML==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tl<80)setTimeout(abrirPdvLegal,250);return;}
+    window.__pdvlPreview=true;DB.fin=DB.fin||{};
+    DB.fin.pdvlegalFormas=[{id:'1',nome:'Dinheiro',tipo:'Dinheiro',sub:'DINHEIRO'},{id:'501',nome:'Cartão de Crédito',tipo:'Crédito',sub:'CREDITO'},{id:'502',nome:'Cartão de Débito',tipo:'Débito',sub:'DEBITO'},{id:'503',nome:'PIX',tipo:'PIX',sub:'PIX'}];
+    var h=hojeISO(),d1=diasSoma(h,-1),d2=diasSoma(h,-2);
+    var cfg={tipo:'pdvlegal',ativo:true,desde:h.slice(0,8)+'01',dia_vira:0,loja:'Restaurante Demo',client_id:'12345',cursor_ate:h,ultimo_sync:new Date(Date.now()-6*60000).toISOString(),pendentes:0,ultimo_erro:null,
+      log:[{novos:17,recebido:1432.9,estornos:1,alterados:0,dias:[d2,d1,h]}]};
+    var real=window.chamarFn;
+    window.chamarFn=async function(nome,body){if(nome!=='pdvlegal-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
+      var a=(body&&body.acao)||'status';
+      if(a==='status')return {status:200,data:{ok:true,cfg:cfg,pedidos:348}};
+      if(a==='config')return {status:200,data:{ok:true,loja:'Restaurante Demo',filial:'12345',desde:body.desde,ativo:true}};
+      if(a==='sync')return {status:200,data:{ok:true,novos:4,recebido:231.7,estornos:0,restantes:0,aviso:''}};
+      if(a==='ligar'||a==='desligar'){cfg.ativo=a==='ligar';return {status:200,data:{ok:true}};}
+      if(a==='diagnostico'){var dias={};dias[d2]={pdv:3261.59,n:35,estornado:0,flow:3261.59,nFlow:35};dias[d1]={pdv:1678.17,n:21,estornado:36.22,flow:1678.17,nFlow:21};dias[h]={pdv:1897.51,n:28,estornado:0,flow:1665.81,nFlow:24};
+        return {status:200,data:{ok:true,loja:'Restaurante Demo',filial:'12345',desde:cfg.desde,dia_vira:0,de:diasSoma(h,-6),ate:h,dias:dias,
+          por_hora:{'11':6,'12':31,'13':27,'14':14,'15':6},tipos:{B:84},com_item_cancelado:9,
+          formas_7d:[{nome:'CREDITO',total:2903.22,n:31},{nome:'DEBITO',total:2187.66,n:29},{nome:'PIX',total:1262.98,n:17},{nome:'DINHEIRO',total:483.41,n:7}]}};}
+      return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
+    try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('pdvl_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão PDV Legal não abriu',e);}})();}
 
   /* Conciliação bancária (Financeiro › Conciliação, #373, #372 e fase 2): extrato fictício de DUAS contas, com entradas e saídas.
      Tem de tudo o que a tela trata: pendentes com sugestão (nome conferindo e nome diferente) e sem sugestão, boleto pago com
