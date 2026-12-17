@@ -210,6 +210,13 @@
         else if(i===7){var a=du(H,-2);reuniao(a,true);dem('lidera','Revisar o plano de metas',a,'');}
         else{var k=i-8;var a=du(H,-(k%11+1));reuniao(a,true);var seg=(k%4===0)?du(a,2+(k%3)):'';if(seg&&seg<H)reuniao(seg,true);var p=proxFut(2+(k%12));dem('cliente',['Enviar as notas do mês','Mandar o extrato do banco','Confirmar o inventário','Enviar o cardápio'][k%4],a,seg||p);
           if(k%3===0)dem('lidera','Preparar a análise do mês',a,p);}
+        /* histórico de 8 semanas (#432): uma demanda do cliente e uma nossa, concluídas, por semana, nos clientes 9 a 30. Do cliente: nas semanas recentes quase sempre até D+3,
+           nas antigas mais atrasadas (a tendência sobe); nossa: antes da reunião da semana seguinte na maioria das vezes. Dá corpo ao ranking, à tendência e ao tempo de resolução. */
+        if(i>=8&&i<30){for(var w=1;w<=8;w++){var bs=diasSoma(H,-7*w),ah=new Date(bs+'T12:00:00').getDay()%6===0?du(bs,1):bs;
+          reuniao(ah,true);
+          var x=w<=3?1+((i+w)%3):1+((i*3+w)%6);var tc=dem('cliente','Enviar o fechamento da semana '+w,ah,diasSoma(ah,7),null,{feito:true,feitoEm:(du(ah,x)>H?H:du(ah,x))});
+          var xn=2+((i+w)%5);var tn=dem('lidera','Devolver a análise da semana '+w,ah,diasSoma(ah,7),null,{feito:true,feitoEm:(du(ah,xn)>H?H:du(ah,xn))});
+          [tc,tn].forEach(function(t){t.subs.forEach(function(sb){sb.feito=true;sb.feitoEm=t.feitoEm;});});}}
         o.dados._crm=Object.assign(o.dados._crm||{},{reunioes:reu,tarefas:ts});
         if(typeof ADMIN_CRM!=='undefined'&&ADMIN_CRM)ADMIN_CRM[o.id]=o.dados._crm;
       });}
