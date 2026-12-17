@@ -64,20 +64,25 @@ async function autenticar(req: Request) {
 }
 
 // Grava as alterações no dados do restaurante com trava de versão (evita
-// sobrescrever quem edita no app ao mesmo tempo). Tenta de novo 1x em conflito.
-async function salvar(orgId: string, mutar: (d: any) => void, esperado: string | null) {
+// sobrescrever quem edita no app ao mesmo tempo). Tenta de novo em conflito.
+// Só grava em cima do que acabou de LER: leitura com erro ou sem o restaurante não
+// grava nada. Aplicar a mudança num objeto vazio e gravar apagaria o restaurante inteiro.
+async function salvar(orgId: string, mutar: (d: any) => void) {
   for (let i = 0; i < 3; i++) {
-    const { data: cur } = await admin
+    const { data: cur, error } = await admin
       .from("organizacoes").select("dados, atualizado_em").eq("id", orgId).maybeSingle();
-    const dados = cur?.dados || {};
+    if (error || !cur || !cur.dados || typeof cur.dados !== "object" || Array.isArray(cur.dados)) {
+      await new Promise((r) => setTimeout(r, 300));   // leitura falhou: espera e lê de novo
+      continue;
+    }
+    const dados = cur.dados;
     mutar(dados);
     const agora = new Date().toISOString();
     let q = admin.from("organizacoes").update({ dados, atualizado_em: agora }).eq("id", orgId);
-    q = q.eq("atualizado_em", cur?.atualizado_em ?? esperado);
+    q = cur.atualizado_em ? q.eq("atualizado_em", cur.atualizado_em) : q.is("atualizado_em", null);   // sempre com a trava
     const { data: ok } = await q.select("id").maybeSingle();
     if (ok) return true;              // gravou
-    esperado = null;                  // conflito: relê e tenta de novo
-  }
+  }                                   // conflito: relê e tenta de novo
   return false;
 }
 
@@ -110,7 +115,7 @@ Deno.serve(async (req) => {
         descricao: b.descricao || (b.tipo === "venda" ? "Venda (API)" : "Lançamento (API)"),
         valor, forma: b.forma || "", fornecedor: b.fornecedor || "",
       };
-      const ok = await salvar(org.id, (d: any) => { d.lancamentos = d.lancamentos || []; d.lancamentos.push(lanc); }, org.atualizado_em);
+      const ok = await salvar(org.id, (d: any) => { d.lancamentos = d.lancamentos || []; d.lancamentos.push(lanc); });
       if (!ok) return erro("Não foi possível gravar (tente de novo).", 409);
       return json({ ok: true, lancamento: lanc });
     }
@@ -165,7 +170,7 @@ Deno.serve(async (req) => {
           if (chave) l.apiChave = chave; if (Number(r.pedidos) > 0) l.nPedidos = Number(r.pedidos);
           d.lancamentos.push(l); nLanc++;
         }
-      }, org.atualizado_em);
+      });
       if (!ok) return erro("Não foi possível gravar (tente de novo).", 409);
       return json({ ok: true, lote: lote.id, loteStatus, itens: itens.length, receitas: nLanc, aviso: "As baixas de estoque acontecem quando o restaurante abre o Flow; itens sem ficha vinculada ficam aguardando na aba Baixa por vendas." });
     }
@@ -194,7 +199,7 @@ Deno.serve(async (req) => {
         const existente = Object.values(d.insumos).find((x: any) => x && x.tipo !== "preparado" && (x.nome || "").toLowerCase() === nome.toLowerCase()) as any;
         if (existente) { existente.preco = item.preco; existente.uni = item.uni; if (item.fornecedor) existente.fornecedor = item.fornecedor; if (sub) { existente.sub = sub; existente.cat = sub; existente.grupo = "CMV"; } item.id = existente.id; }
         else d.insumos[item.id] = item;
-      }, org.atualizado_em);
+      });
       if (!ok) return erro("Não foi possível gravar (tente de novo).", 409);
       return json({ ok: true, produto: item });
     }

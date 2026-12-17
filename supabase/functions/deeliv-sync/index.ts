@@ -242,13 +242,16 @@ async function usuarioAutorizado(req: Request, orgId: string) {
   if (email && (email === dono || membro)) return { email: user.email, cron: false };
   return null;
 }
+// Só grava em cima do que acabou de LER: leitura com erro ou sem o restaurante não grava nada.
+// Aplicar a mudança num objeto vazio e gravar apagaria o restaurante inteiro. A trava de versão vai sempre.
 async function salvar(orgId: string, mutar: (d: any) => void) {
   for (let i = 0; i < 4; i++) {
-    const { data: cur } = await admin.from("organizacoes").select("dados, atualizado_em").eq("id", orgId).maybeSingle();
-    const dados = cur?.dados || {};
+    const { data: cur, error } = await admin.from("organizacoes").select("dados, atualizado_em").eq("id", orgId).maybeSingle();
+    if (error || !cur || !cur.dados || typeof cur.dados !== "object" || Array.isArray(cur.dados)) { await sleep(300); continue; }
+    const dados = cur.dados;
     mutar(dados);
     let q = admin.from("organizacoes").update({ dados, atualizado_em: new Date().toISOString() }).eq("id", orgId);
-    if (cur?.atualizado_em) q = q.eq("atualizado_em", cur.atualizado_em);
+    q = cur.atualizado_em ? q.eq("atualizado_em", cur.atualizado_em) : q.is("atualizado_em", null);
     const { data: ok } = await q.select("id").maybeSingle();
     if (ok) return true;
     await sleep(300);
