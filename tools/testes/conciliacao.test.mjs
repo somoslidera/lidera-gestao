@@ -554,3 +554,91 @@ test('favorecidos: a janela lista e filtra, e nenhum texto guardado sai sem esca
   for (const cru of ['<b>nome', '<B>NOME', '<i>linha', '<u>grupo', '<s>sub', '<em>forma', '<p>forn']) assert.equal(h.indexOf(cru), -1, 'saiu sem escape: ' + cru);
   for (const esc of ['&lt;B&gt;NOME', '&lt;i&gt;linha', '&lt;u&gt;grupo', '&lt;s&gt;sub', '&lt;em&gt;forma', '&lt;p&gt;forn']) assert.ok(h.indexOf(esc) >= 0, 'faltou na lista: ' + esc);
 });
+
+// ----- PDV integrado: a entrada do banco casa com a venda do PDV; o extrato não cria receita (duplicaria a venda) -----
+a.avaliar("var __modal='',__toasts=[];modal=function(h){__modal=String(h);};toast=function(m){__toasts.push(String(m));};closeModal=function(){__modal='';};");
+const vendaPdv = (id, data, valor, marca = 'fromPdvLegal', extra = {}) => ({ id, data, grupo: J('R'), sub: J('RS'), descricao: 'Vendas PDV · ' + id, valor, forma: 'Cartão de Débito', [marca]: true, ...extra });
+const linhaHTML = (id) => J(`concLinhaHTML(concTx(${JSON.stringify(id)}))`);
+const TXP = [
+  { id: 'antes', data: '2027-01-01', valor: 300, descricao: 'PIX RECEBIDO', complemento: '0001' },
+  { id: 'dia', data: '2027-01-02', valor: 410, descricao: 'PIX RECEBIDO', complemento: '0002' },
+  { id: 'depois', data: '2027-01-05', valor: 520, descricao: 'CRED CARTAO DEBITO' },
+  { id: 'saida', data: '2027-01-05', valor: -80, descricao: 'TARIFA PACOTE SERVICOS' },
+];
+
+test('PDV integrado: sem venda do PDV ainda (integração marcada para depois), o extrato segue podendo lançar receita', () => {
+  novo([V('d1', 50, '2027-01-03')], TXP);
+  assert.equal(J('concPdvDesde()'), '');
+  assert.deepEqual(TXP.map((t) => J(`concPdvTrava(concTx('${t.id}'))`)), [false, false, false, false]);
+  assert.match(linhaHTML('depois'), /concLancar\('depois'\)/);
+});
+
+test('PDV integrado: a trava vale do dia da primeira venda do PDV em diante, só para entradas', () => {
+  novo([vendaPdv('p2', '2027-01-04', 900), vendaPdv('p1', '2027-01-02', 700), V('d1', 50, '2027-01-03')], TXP);
+  assert.equal(J('concPdvDesde()'), '2027-01-02');
+  assert.deepEqual(TXP.map((t) => J(`concPdvTrava(concTx('${t.id}'))`)), [false, true, true, false]);
+  assert.match(linhaHTML('antes'), /concLancar\('antes'\)/, 'entrada de antes da integração continua podendo ser lançada');
+  assert.match(linhaHTML('saida'), /concLancar\('saida'\)/, 'despesa nunca é travada');
+  for (const id of ['dia', 'depois']) {
+    const h = linhaHTML(id);
+    assert.doesNotMatch(h, /concLancar\(/, id + ': sem botão Lançar');
+    assert.match(h, new RegExp(`concEscolher\\('${id}'\\)`)); assert.match(h, /concTransf\(/); assert.match(h, /concIgnorar\(/);
+    assert.match(h, /A receita entra pelo/);
+  }
+});
+
+test('PDV integrado: toda integração conta (a marca que cada uma deixa no lançamento)', () => {
+  for (const marca of J('CONC_PDV_MARCAS')) {
+    novo([vendaPdv('p1', '2027-01-02', 700, marca)], TXP);
+    assert.equal(J("concPdvTrava(concTx('depois'))"), true, marca);
+  }
+  assert.equal(J('CONC_PDV_MARCAS.length'), 7);
+  novo([{ ...vendaPdv('p1', '2027-01-02', 700), fromPdvLegal: undefined, fromBanco: 'x' }], TXP);
+  assert.equal(J("concPdvTrava(concTx('depois'))"), false, 'receita lançada pelo banco ou à mão não liga a trava');
+});
+
+test('PDV integrado: Lançar é recusado com aviso e não abre a janela; nada é criado', () => {
+  novo([vendaPdv('p1', '2027-01-02', 700)], TXP);
+  a.avaliar("__modal='';__toasts=[];DB.fin.pdvNome='PDV Demo';concLancar('depois');");
+  assert.equal(J('__modal'), ''); assert.match(J('__toasts[0]'), /entra pelo PDV Demo/); assert.match(J('__toasts[0]'), /duplicaria/);
+  assert.equal(J('DB.lancamentos.length'), 1); assert.equal(J('__cham.length'), 0);
+  a.avaliar("__modal='';concLancar('saida');"); assert.match(J('__modal'), /Lançar a partir do extrato/, 'despesa abre a janela normalmente');
+  a.avaliar("__modal='';concLancar('antes');"); assert.match(J('__modal'), /Lançar a partir do extrato/, 'entrada de antes da integração também');
+  a.avaliar("delete DB.fin.pdvNome;__modal='';");
+});
+
+test('PDV integrado: a janela Escolher não oferece Criar lançamento, e a linha com sugestão não promete criar', () => {
+  novo([vendaPdv('p1', '2027-01-02', 410)], TXP);
+  assert.equal(sug('dia').ref, 'p1', 'a venda do PDV é a sugestão da entrada do banco');
+  assert.doesNotMatch(linhaHTML('dia'), /criar um novo/);
+  a.avaliar("__modal='';concEscolher('depois');");
+  assert.match(J('__modal'), /Casar com um lançamento do Flow/); assert.doesNotMatch(J('__modal'), /conc_criar/);
+  a.avaliar("__modal='';concEscolher('saida');"); assert.match(J('__modal'), /conc_criar/, 'despesa continua podendo criar');
+  a.avaliar("__modal='';concEscolher('antes');"); assert.match(J('__modal'), /conc_criar/);
+  assert.match(J("concEscolherRows([],'zzz','depois')"), /Daqui não se cria receita/);
+  assert.match(J("concEscolherRows([],'zzz','saida')"), /Criar lançamento/);
+  a.avaliar("__modal='';");
+});
+
+test('PDV integrado: casar a entrada do banco com a venda do PDV concilia sem criar lançamento', async () => {
+  novo([vendaPdv('p1', '2027-01-02', 410)], TXP);
+  await a.avaliar("concAceitar('dia')");
+  assert.equal(J('DB.lancamentos.length'), 1); assert.equal(J("DB.lancamentos[0].conc.tx"), 'dia'); assert.equal(J("concTx('dia').conc_tipo"), 'lanc');
+});
+
+test('PDV integrado: o lote não lança receita mesmo com categoria aprendida; despesa aprendida segue no lote', async () => {
+  novo([vendaPdv('p1', '2027-01-02', 700)], TXP);
+  a.avaliar("DB.fin.concRegras={'pix recebido':{grupo:R,sub:RS,forma:'PIX'},'cred cartao debito':{grupo:R,sub:RS,forma:'Cartão de Débito'},'tarifa pacote servicos':{grupo:G,sub:GS,forma:'Débito'}};concState.sel={antes:1,dia:1,depois:1,saida:1};");
+  const pl = J('(function(){var p=concLotePlano();return {lancar:p.lancar.map(function(x){return x.t.id;}).sort(),fora:p.fora.map(function(x){return [x.t.id,x.motivo];})};})()');
+  assert.deepEqual(pl.lancar, ['antes', 'saida']);
+  assert.deepEqual(pl.fora.map((x) => x[0]).sort(), ['depois', 'dia']); assert.match(pl.fora[0][1], /a receita entra pelo/);
+  // plano feito antes de a primeira venda do PDV chegar: na hora de aplicar, a receita já não é criada
+  novo([], TXP);
+  a.avaliar("DB.fin.concRegras={'cred cartao debito':{grupo:R,sub:RS,forma:'Cartão de Débito'},'tarifa pacote servicos':{grupo:G,sub:GS,forma:'Débito'}};concState.sel={depois:1,saida:1};window._concLote=concLotePlano();");
+  assert.equal(J('window._concLote.lancar.length'), 2);
+  a.ctx.__v = JSON.stringify(vendaPdv('p9', '2027-01-03', 123)); a.avaliar('DB.lancamentos.push(JSON.parse(__v));');
+  await a.avaliar('concLoteAplicar(false)');
+  assert.deepEqual(J('DB.lancamentos.filter(function(l){return l.fromBanco;}).map(function(l){return l.fromBanco;})'), ['saida']);
+  assert.equal(J("concTx('depois').conc_tipo"), null);
+  a.avaliar('DB.fin.concRegras={};');
+});
