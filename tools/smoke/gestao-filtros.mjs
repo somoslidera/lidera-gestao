@@ -53,7 +53,7 @@ async function rodar(largura) {
   const chaves = await pag.evaluate(() => [...document.querySelectorAll("#gp_side .msel")].map((m) => m.id));
   checa(chaves.length >= 5 && ["gpf_sit", "gpf_etapa", "gpf_reun", "gpf_seg", "gpf_resp"].every((i) => chaves.includes(i)), `${rot}: filtros esperados na barra lateral (${chaves})`);
   checa(!(await pag.evaluate(() => !!document.querySelector("#gp_lay .gp-main .gp-bar .msel, #gp_lay .gp-main .gp-bar select.gp-fsel:not([title=\"Ordem da lista\"])"))), `${rot}: sobrou filtro na caixa do topo`);
-  checa((await pag.evaluate(() => document.querySelectorAll("#gp_lay .gp-main .gp-seg button").length)) === 4, `${rot}: as 4 visões deviam continuar no topo da lista`);
+  checa((await pag.evaluate(() => document.querySelectorAll("#gp_lay .gp-main .gp-seg button").length)) === 5, `${rot}: as 5 visões deviam continuar no topo da lista`);
 
   if (!cel) {
     // ---- computador: barra à esquerda, lista ao lado

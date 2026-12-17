@@ -61,6 +61,7 @@ js/consultoria/02-uso-do-flow-issue-82.js
 js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js
 js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js
 js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js
+js/consultoria/06-gestao-de-projetos-gantt-indicadores.js
 js/configuracoes/04-dados-do-negocio-104.js
 js/nucleo/07-rascunho-no-aparelho-e-tela-estavel-29.js
 fim.html

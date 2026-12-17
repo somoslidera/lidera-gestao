@@ -14,6 +14,7 @@ test('as telas do painel viram endereço e voltam iguais', () => {
     [{ tela: 'gestao', view: 'kanban' }, '#/painel/gestao/etapas'],
     [{ tela: 'gestao', view: 'agenda' }, '#/painel/gestao/agenda'],
     [{ tela: 'gestao', view: 'tarefas' }, '#/painel/gestao/tarefas'],
+    [{ tela: 'gestao', view: 'gantt' }, '#/painel/gestao/gantt'],
     [{ tela: 'clientes' }, '#/painel/clientes'],
     [{ tela: 'clientes', cli: 'abc-123', aba: 'cadastro' }, '#/painel/clientes/abc-123/cadastro'],
     [{ tela: 'uso' }, '#/painel/uso'],

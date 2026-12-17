@@ -195,6 +195,7 @@ async function adminSaveKeys(o,keys){if(!o)return false;keys=(keys||[]).filter(B
 const gpI=(d,sw)=>`<svg class="gp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||2}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const icoGpList=gpI('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
  icoGpKanban=gpI('<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>'),
+ icoGpGantt=gpI('<path d="M3 5h9M7 12h11M5 19h8"/><path d="M3 3v18"/>'),
  icoGpCal=gpI('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
  icoGpClock=gpI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
  icoGpCheck=gpI('<path d="M20 6L9 17l-5-5"/>',2.5),
@@ -422,7 +423,7 @@ function gpTarefasHTML(list){const h=hojeISO(),em7=diasSoma(h,7);const q=GP.tq||
       <span class="gp-mini" style="font-size:12.5px">${itens.length} tarefa${itens.length===1?'':'s'}${bloq.length?` · <span style="color:var(--red);font-weight:600">${bloq.length} em bloqueio</span>`:''}${nAtr?` · <span style="color:var(--red);font-weight:600">${nAtr} atrasada${nAtr>1?'s':''}</span>`:''}</span>
       <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="gpOpModal('','','lidera')">${icoPlus} Nova demanda</button>
     </div></div>
-    <div class="gp-rol" data-gp-rol>${itens.length?grupos.map(g=>`<div class="card card-pad" style="padding:12px 16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><div style="font-weight:700;font-size:13.5px;${g.k==='Atrasadas'?'color:var(--red)':g.k==='Cobrar hoje'?'color:var(--gold)':''}">${esc(g.k)}</div><span class="gp-mini">${g.itens.length}</span></div>${g.itens.map(x=>x.tipo==='op'?gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente',cob:x.cob}):gpPlanoRowHTML(x.o,x.t,{cliente:grp!=='cliente'})).join('')}</div>`).join('')
+    <div class="gp-rol" data-gp-rol>${gpIndicadoresHTML(list)}${itens.length?grupos.map(g=>`<div class="card card-pad" style="padding:12px 16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><div style="font-weight:700;font-size:13.5px;${g.k==='Atrasadas'?'color:var(--red)':g.k==='Cobrar hoje'?'color:var(--gold)':''}">${esc(g.k)}</div><span class="gp-mini">${g.itens.length}</span></div>${g.itens.map(x=>x.tipo==='op'?gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente',cob:x.cob}):gpPlanoRowHTML(x.o,x.t,{cliente:grp!=='cliente'})).join('')}</div>`).join('')
     :bloq.length?'':`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${st==='feitas'?'Nenhuma demanda concluída com esses filtros':'Nenhuma demanda em aberto'}</div><div style="font-size:13px;margin-top:4px">As demandas nascem dos "próximos passos" das reuniões ou pelo botão "Nova demanda".</div></div>`}${bloq.length?`<details class="card card-pad gp-bloq" style="padding:12px 16px;margin-bottom:12px" ${GP.cob==='bloqueio'?'open':''}><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px;color:var(--red)"><span>Bloqueios não resolvidos</span><span class="gp-mini">${bloq.length}</span></summary><div class="gp-mini" style="margin:4px 0 2px">Passou a reunião seguinte ao envio da ata e o cliente não resolveu. Fora do fluxo do dia: leve para a conversa com o cliente.</div>${bloq.sort((x,y)=>(y.cob.idade-x.cob.idade)||(x.o.nome||'').localeCompare(y.o.nome||'')).map(x=>gpOpRowHTML(x.o,x.t,{cliente:grp!=='cliente',cob:x.cob})).join('')}</details>`:''}</div>`;}
 async function gpAcaoTarefa(orgId,rid,idx,quem){const o=ADMIN_ORGS.find(x=>x.id===orgId);if(!o)return;const r=gpCrm(o).reunioes.find(x=>x.id===rid);if(!r||!r.acoes||!r.acoes[idx])return;
   const bruto=r.acoes[idx];const m=bruto.match(/^([^:]{2,40}):\s*(.+)$/);const tit=(m?m[2]:bruto).trim();
@@ -574,7 +575,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
       <button type="button" class="btn btn-ghost btn-sm gp-fbtn${(mob?_gpFiltrosAberto:GP_SIDE)?' on':''}" id="gp_fbtn" aria-expanded="${(mob?_gpFiltrosAberto:GP_SIDE)?'true':'false'}" aria-controls="gp_side" onclick="gpToggleFiltros()">${icoGpFilter} Filtros${nFiltros?` <b class="q">${nFiltros}</b>`:''}</button>
     </div>
     <div class="gp-bar" style="margin-top:10px">
-      <div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>
+      <div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>
       <select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>
       <span id="gp_cont" class="gp-mini" style="font-size:12.5px"></span>
       ${ativo?`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a>`:''}
@@ -593,7 +594,7 @@ function gpRenderResultados(){const infos=gpCarteira();const list=gpFiltrar(info
   const vazio=(t,s)=>`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${t}</div><div style="font-size:13px;margin-top:4px">${s}</div></div>`;
   if(!infos.length){el.innerHTML=vazio('Nenhum cliente na carteira ainda','Cadastre o primeiro cliente em "Clientes" para o painel começar a acompanhar o projeto.');return;}
   if(!list.length){el.innerHTML=vazio('Nenhum cliente com esses filtros',`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a> para ver a carteira inteira.`);return;}
-  el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?`<div class="gp-rol" data-gp-rol>${gpAgendaHTML(list)}</div>`:GP.view==='tarefas'?gpTarefasHTML(list):gpTabelaHTML(list);
+  el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?`<div class="gp-rol" data-gp-rol>${gpAgendaHTML(list)}</div>`:GP.view==='tarefas'?gpTarefasHTML(list):GP.view==='gantt'?`<div class="gp-rol" data-gp-rol>${gpIndicadoresHTML(list)}${gpGraficosHTML(list)}${gpGanttHTML(list)}</div>`:gpTabelaHTML(list);
   gpRolAjusta();setTimeout(gpRolAjusta,350);setTimeout(gpRolAjusta,1200);}
 
 /* ---- Painel: endereço por tela (#417) ----
@@ -602,8 +603,8 @@ function gpRenderResultados(){const infos=gpCarteira();const list=gpFiltrar(info
    Filtros NÃO entram no endereço (ficam no localStorage flow_gp). Sem permissão ou id inexistente: cai no Início do painel. */
 const PNL_SLUG={inicio:'',gestao:'gestao',clientes:'clientes',uso:'uso',config:'configuracoes',consultores:'configuracoes/consultores',educacao:'educacao'};
 const PNL_TELA_DO_SLUG={inicio:'inicio',gestao:'gestao',clientes:'clientes',uso:'uso',configuracoes:'config',educacao:'educacao'};
-const PNL_VIEW={tabela:'lista',kanban:'etapas',agenda:'agenda',tarefas:'tarefas'};
-const PNL_VIEW_DO_SLUG={lista:'tabela',etapas:'kanban',agenda:'agenda',tarefas:'tarefas'};
+const PNL_VIEW={tabela:'lista',kanban:'etapas',agenda:'agenda',tarefas:'tarefas',gantt:'gantt'};
+const PNL_VIEW_DO_SLUG={lista:'tabela',etapas:'kanban',agenda:'agenda',tarefas:'tarefas',gantt:'gantt'};
 const PNL_ABAS=['dados','cadastro','projeto','tarefas','reunioes'];
 let PNL_PEND=null,PNL_APLIC=false,PNL_BOOTED=false;
 function painelLer(h){const m=/^#\/painel(?:\/([^/?#]+))?(?:\/([^/?#]+))?(?:\/([^/?#]+))?\/?$/i.exec(String(h||''));if(!m)return null;

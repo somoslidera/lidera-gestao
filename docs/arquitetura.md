@@ -136,7 +136,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `consultoria` | `cardapio-producao` | 2 |
 | `consultoria` | `financeiro` | 7 |
 | `consultoria` | `inicio` | 3 |
-| `consultoria` | `compras-estoque` | 6 |
+| `consultoria` | `compras-estoque` | 7 |
 | `consultoria` | `configuracoes` | 4 |
 | `consultoria` | `addons` | 2 |
 
