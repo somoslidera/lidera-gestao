@@ -630,3 +630,30 @@ body.dark .gp-kb-col,body.dark .gp-note-box{background:#121B30}
 @media(max-width:900px){.gp-grafs{grid-template-columns:1fr}}
 @media(max-width:640px){.gp-gt-hd,.gp-gt-l{grid-template-columns:104px minmax(0,1fr)}.gp-gt-in{min-width:640px}.gp-rk{grid-template-columns:minmax(0,1fr) 64px 56px}.gp-seg button svg{display:none}}
 @media(prefers-reduced-motion:no-preference){.gp-gt-b,.gp-id{transition:filter .15s,background .15s}}
+/* Gestão de projetos no computador (#438): sem barra lateral; uma caixa só no topo, como em Financeiro › Lançamentos.
+   1ª fileira: visões, busca, ordem e exportar. 2ª: filtros em chips "Rótulo: valor". 3ª (só Tarefas): a fileira da visão. Indicadores e avisos mais baixos. */
+.gp-lay.gp-topo{margin-top:10px}
+.gp-tool{padding:10px 12px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:6}   /* acima da caixa de dados: a lista do filtro abre por cima da tabela */
+.gp-tool .gp-search{flex:1 1 260px}
+.gp-frow{padding-top:8px;border-top:1px solid var(--line);row-gap:6px}
+.gp-frow[hidden]{display:none}
+.gp-frow-t{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.gp-frow-t svg{width:13px;height:13px}
+.gp-frow .q{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;letter-spacing:0}
+.gp-frow .msel.sm .msel-btn{height:32px}
+.gp-frow-fim{margin-left:auto;display:inline-flex;gap:10px;align-items:center;font-size:12.5px}
+.gp-aviso{padding:7px 12px;margin-bottom:8px;font-size:12.5px;align-items:center}
+.gp-aviso svg{width:15px;height:15px;flex:0 0 auto}
+@media(min-width:641px){
+  #gp_kpis .gp-stats{gap:8px}
+  #gp_kpis .gp-stat{flex-direction:row;align-items:center;gap:8px;padding:7px 12px}
+  #gp_kpis .gp-stat .v{order:-1;font-size:20px;flex:0 0 auto}
+  #gp_kpis .gp-stat .l{flex:1 1 auto;min-width:0;font-size:10.5px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #gp_kpis .gp-stat .s{display:none}
+  #gp_kpis .gp-stat.on .l{padding-right:14px}
+  #gp_kpis .gp-stat.on::after{content:'✓';top:50%;transform:translateY(-50%);right:9px}
+  #gp_bar2 .gp-mini{font-size:12px}
+  #gp_bar2 .gp-seg button{padding:5px 10px;font-size:12.5px}
+  #gp_bar2 .gp-fsel{padding-top:6px;padding-bottom:6px;font-size:12.5px}
+  #adminScreen .adm-cab{margin-bottom:10px}
+}
