@@ -610,16 +610,16 @@ async function donoModal(orgId){
   setTimeout(()=>{const el=$('#dono_email');if(el)el.focus();},60);
 }
 async function donoVincular(orgId){
-  const email=(($('#dono_email')&&$('#dono_email').value)||'').trim().toLowerCase();if(!email)return showErr('Informe o e-mail do dono.');
+  const email=(($('#dono_email')&&$('#dono_email').value)||'').trim().toLowerCase();if(!email)return toast('Informe o e-mail do dono.');
   let perfil=null;try{perfil=(await sb.from('perfis').select('id,email,nome,papel').ilike('email',email).maybeSingle()).data;}catch(e){}
-  if(!perfil)return showErr('Não encontrei um login com esse e-mail. O dono precisa criar a conta em "Criar conta" antes de ser vinculado.');
-  if(perfil.papel==='consultor'||perfil.papel==='admin')return showErr('Esse e-mail é de um consultor/admin. Use um login de cliente para dono de unidades.');
-  try{const r=await sb.from('organizacoes').update({consultor_id:perfil.id}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return showErr('Não foi possível vincular: '+((e&&e.message)||e));}
+  if(!perfil)return toast('Não encontrei um login com esse e-mail. O dono precisa criar a conta em "Criar conta" antes de ser vinculado.');
+  if(perfil.papel==='consultor'||perfil.papel==='admin')return toast('Esse e-mail é de um consultor/admin. Use um login de cliente para dono de unidades.');
+  try{const r=await sb.from('organizacoes').update({consultor_id:perfil.id}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return toast('Não foi possível vincular: '+((e&&e.message)||e));}
   toast('Unidade vinculada ao dono ✓');closeModal();await showAdmin();
 }
 async function donoDesvincular(orgId){
   if(!confirm('Desvincular esta unidade do dono? Ele deixa de ver esta unidade no seletor.'))return;
-  try{const r=await sb.from('organizacoes').update({consultor_id:null}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return showErr('Erro ao desvincular.');}
+  try{const r=await sb.from('organizacoes').update({consultor_id:null}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return toast('Erro ao desvincular.');}
   toast('Unidade desvinculada');closeModal();await showAdmin();
 }
 /* ---- FLOW API: gera/mostra/revoga o token de integração de cada restaurante ---- */
@@ -649,12 +649,12 @@ function apiCopiar(t){try{navigator.clipboard.writeText(t);toast('Copiado');}cat
 async function apiGerar(orgId){
   const bytes=crypto.getRandomValues(new Uint8Array(24));
   const token='flow_'+[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
-  try{const r=await sb.from('flow_api_keys').insert({org_id:orgId,token,nome:'Token de API'});if(r.error)throw r.error;}catch(e){return showErr('Não foi possível gerar o token: '+((e&&e.message)||e));}
+  try{const r=await sb.from('flow_api_keys').insert({org_id:orgId,token,nome:'Token de API'});if(r.error)throw r.error;}catch(e){return toast('Não foi possível gerar o token: '+((e&&e.message)||e));}
   toast('Token gerado ✓');apiModal(orgId);
 }
 async function apiRevogar(id,orgId){
   if(!confirm('Revogar este token? Quem estiver usando perde o acesso imediatamente.'))return;
-  try{const r=await sb.from('flow_api_keys').update({revogado:true}).eq('id',id);if(r.error)throw r.error;}catch(e){return showErr('Erro ao revogar.');}
+  try{const r=await sb.from('flow_api_keys').update({revogado:true}).eq('id',id);if(r.error)throw r.error;}catch(e){return toast('Erro ao revogar.');}
   toast('Token revogado');apiModal(orgId);
 }
 async function toggleStatus(orgId,status){const novo=status==='suspenso'?'ativo':'suspenso';await sb.from('organizacoes').update({status:novo}).eq('id',orgId);toast(novo==='ativo'?'Acesso reativado':'Acesso suspenso');showAdmin();}

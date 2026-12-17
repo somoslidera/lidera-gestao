@@ -94,8 +94,8 @@ function permutaLancar(nome,receita){lmEdit=null;lmObs='';lmNfe=null;lmPagtoModo
 function finPermutas(){const ps=permutaSaldos(),h=bdHtml;
   if(!ps.length)return `<div class="card card-pad" style="max-width:640px"><div class="ttl" style="font-size:15px;font-weight:600;margin-bottom:6px">Permutas com fornecedores</div><div style="font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:14px">Nenhum lançamento em permuta ainda. Lance a nota de compra com a forma <b>${h(permutaFormaNome())}</b> e o valor vira crédito do fornecedor em refeições. Depois, cada refeição dele é lançada como receita, na mesma forma e com o mesmo fornecedor, e vai dando baixa no saldo.</div><button class="btn btn-primary btn-sm" onclick="permutaLancar('',false)">${icoPlus} Lançar compra em permuta</button></div>`;
   const aComp=ps.filter(p=>p.saldo>0).reduce((s,p)=>s+p.saldo,0),aFavor=ps.filter(p=>p.saldo<0).reduce((s,p)=>s-p.saldo,0),compra=ps.reduce((s,p)=>s+p.compra,0),consumo=ps.reduce((s,p)=>s+p.consumo,0);
-  const sel=ps.find(p=>p.key===permSel),q=x=>(''+x).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
-  const bts=p=>`<button class="btn btn-ghost btn-sm" onclick="permSel=${p.key===permSel?'null':"'"+q(p.key)+"'"};viewFinanceiro()">${p.key===permSel?'Fechar':'Extrato'}</button>${p.key==='?'?'':` <button class="btn btn-primary btn-sm" onclick="permutaLancar('${q(p.nome)}',true)">Lançar consumo</button>`}`;
+  const sel=ps.find(p=>p.key===permSel),q=x=>esc(JSON.stringify(''+x));
+  const bts=p=>`<button class="btn btn-ghost btn-sm" onclick="permSel=${p.key===permSel?'null':q(p.key)};viewFinanceiro()">${p.key===permSel?'Fechar':'Extrato'}</button>${p.key==='?'?'':` <button class="btn btn-primary btn-sm" onclick="permutaLancar(${q(p.nome)},true)">Lançar consumo</button>`}`;
   let extrato='';
   if(sel){const G=[];const idx={};
     sel.movs.slice().sort((a,b)=>(a.data||'').localeCompare(b.data||'')).forEach(l=>{const rec=grupoTipo(l.grupo)==='receita',nk=nfKey(l.nfe);const k=(!rec&&nk)?l.data+'|'+nk:'#'+l.id;

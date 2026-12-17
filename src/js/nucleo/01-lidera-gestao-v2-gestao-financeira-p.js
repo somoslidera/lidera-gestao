@@ -134,6 +134,7 @@ function custoInsumoBase(ins,_seen){ // custo por 1 unidade-base (g/ml/un) do in
   if(ins.tipo==='preparado'){ // sub-receita: soma dos ingredientes ÷ rendimento
     _seen=_seen||new Set(); if(_seen.has(ins.id)) return 0; _seen.add(ins.id); // anti-ciclo
     let total=0;(ins.comps||[]).forEach(([cid,q])=>{const c=DB.insumos[cid];if(c)total+=custoInsumoBase(c,_seen)*(q||0);});
+    _seen.delete(ins.id); // a trava é do caminho (ciclo): a mesma base pode entrar por dois ingredientes e custa nas duas vezes
     const baseQty=(ins.rendimento||1)*(TO_BASE[ins.uni]||1);
     return baseQty? total/baseQty : 0;
   }
