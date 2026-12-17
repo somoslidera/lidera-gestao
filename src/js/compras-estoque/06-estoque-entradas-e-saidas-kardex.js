@@ -430,7 +430,7 @@ function estHistHTML(){const {de,ate}=estHistPeriodo();const rows=estHistLinhas(
   const kpis=sub==='semproduto'?'':hcKpisHTML({de,ate,total,nNotas:notas.length,forns,nProd:prods.length,nItens:rows.length,nAlta,nBaixa});
   return `${estTabsHTML()}${subHTML}${imp}${kpis}${tools}${corpo}`;}
 const EST_ABA_PERM={contagem:['posicao'],mov:['mov'],contar:['contagem'],producao:['producao'],requisicoes:['req_criar','req_separar'],vendas:['vendas'],vendaspdv:['vendas'],compras:['compras'],porcoes:['compras'],historico:['historico']};
-function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi'||DB.fin.pdvTipo==='deeliv')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
+function estAbasPermitidas(){return EST_ABAS.filter(([k])=>(k!=='vendaspdv'||(DB.fin&&(DB.fin.pdvTipo==='takeat'||DB.fin.pdvTipo==='suitable'||DB.fin.pdvTipo==='cardapioweb'||DB.fin.pdvTipo==='mpi'||DB.fin.pdvTipo==='deeliv'||DB.fin.pdvTipo==='pdvlegal')))&&(EST_ABA_PERM[k]||[]).some(p=>pode(p)));}
 /* #150: um componente para ABAS (trocam a tela: Estoque & Compras, Financeiro, Buffet) e outro para SUBABAS (trocam a visão dentro
    da tela, em controle segmentado, como Financeiro → Lançamentos e as sub-abas da Produção). Filtro continua em chip (.pill-filter).
    itens: [[chave, rótulo, {cls, pre, pos}]] (pre/pos: HTML antes/depois do rótulo, ex.: ícone ou contador);
