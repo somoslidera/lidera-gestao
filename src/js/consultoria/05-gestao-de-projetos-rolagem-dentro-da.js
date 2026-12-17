@@ -15,7 +15,7 @@ function gpRolAjusta(){document.querySelectorAll('#gp_res [data-gp-rol]').forEac
   const depois=res?Math.max(0,res.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom):0;
   const topo=el.getBoundingClientRect().top-rs.top+(scr.scrollTop||0);
   const faixa=(document.getElementById('flowPreviewFaixa')||{}).offsetHeight||0;
-  let h=Math.max(300,Math.floor(innerHeight-topo-depois-faixa-18));el.style[prop]=h+'px';el.classList.add('on');
+  let h=Math.max(220,Math.floor(innerHeight-topo-depois-faixa-18));el.style[prop]=h+'px';el.classList.add('on');
   // o que ainda sobra na página (respiro de baixo, faixa do preview…) sai da caixa, até o piso de 300 px
   const sobra=scr.scrollHeight-scr.clientHeight;if(sobra>0&&scr!==document.documentElement){h=Math.max(300,h-sobra);el.style[prop]=h+'px';}});}
 window.addEventListener('resize',()=>{clearTimeout(window._gpRolT);window._gpRolT=setTimeout(gpRolAjusta,80);});

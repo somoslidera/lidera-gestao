@@ -418,7 +418,7 @@ function gpTarefasHTML(list){const h=hojeISO(),em7=diasSoma(h,7);const q=GP.tq||
       ${seg('tq',[['','Todas'],['lidera','Nossas'],['cliente','Do cliente']])}
       ${seg('tst',[['abertas','Abertas'],['feitas','Concluídas'],['todas','Tudo']])}
       <select class="gp-fsel" onchange="gpSet('tgrp',this.value)" title="Agrupar por">${[['prazo','Agrupar por prazo'],['cliente','Agrupar por cliente']].map(([v,l])=>`<option value="${v}" ${grp===v?'selected':''}>${l}</option>`).join('')}</select>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:var(--muted)"><input type="checkbox" ${plano?'checked':''} onchange="gpSet('tplano',this.checked)" style="width:15px;height:15px"> incluir tarefas do Plano de Guerra</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;color:var(--muted)"><input type="checkbox" ${plano?'checked':''} onchange="gpSet('tplano',this.checked)" style="width:15px;height:15px" title="Incluir as tarefas do Plano de Guerra"> com Plano de Guerra</label>
       <span class="gp-mini" style="font-size:12.5px">${itens.length} tarefa${itens.length===1?'':'s'}${bloq.length?` · <span style="color:var(--red);font-weight:600">${bloq.length} em bloqueio</span>`:''}${nAtr?` · <span style="color:var(--red);font-weight:600">${nAtr} atrasada${nAtr>1?'s':''}</span>`:''}</span>
       <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="gpOpModal('','','lidera')">${icoPlus} Nova demanda</button>
     </div></div>
