@@ -381,6 +381,7 @@ thead th{letter-spacing:.7px}
 .gp-grupo{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--navy);background:var(--blue-bg);border-radius:6px;padding:1px 7px;margin:3px 0;cursor:pointer;white-space:nowrap}
 .gp-grupo svg{width:11px;height:11px}
 .gp-rlin{display:flex;gap:6px;align-items:baseline;font-size:13px;white-space:nowrap}
+.gp-tbl .gp-rlin{white-space:normal;flex-wrap:wrap;row-gap:0}   /* com próxima reunião marcada, hora e "em N dias" quebram a linha em vez de alargar a tabela além da caixa (#432) */
 .gp-rlin .k{flex:0 0 52px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--soft)}
 .gp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;cursor:pointer;box-shadow:var(--shadow);border-left-width:4px;transition:.15s}
 .gp-card:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
@@ -493,6 +494,8 @@ thead th{letter-spacing:.7px}
 .gp-op .b{flex:1;min-width:0;cursor:pointer}
 .gp-op .t{font-size:13px;line-height:1.35}
 .gp-op.done .t{text-decoration:line-through;color:var(--soft)}
+.gp-cob{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.gp-cob .tag{font-size:11px;padding:1px 7px;white-space:normal;line-height:1.35}
+.gp-bloq>summary{list-style:none}.gp-bloq>summary::-webkit-details-marker{display:none}
 .gp-check.ok{background:var(--green);border-color:var(--green);color:#fff}
 .gp-subs{margin-top:6px;border-left:2px solid var(--line);padding-left:8px}
 .gp-sub{display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-size:13px;line-height:1.35}

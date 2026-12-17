@@ -186,6 +186,35 @@
       var segs=['Restaurante à la carte','Buffet por quilo','Pizzaria','Hamburgueria','Cafeteria'];
       for(var k=ORGS.length;k<n;k++){var nn=('0'+(k+1)).slice(-2);ORGS.push({id:'00000000-0000-4000-8000-0000000001'+nn,nome:'Restaurante Demo '+nn,status:'ativo',consultor_id:null,responsavel:'Sócio '+(k+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
         dados:{conta:{restaurante:'Restaurante Demo '+nn,logo:'',tema:''},_cadastro:{segmento:segs[k%segs.length]}}});}})();
+    /* Demandas fictícias da Gestão (#432): uma de cada situação de cobrança nos primeiros clientes (cobrar hoje 1ª e lembrete, na pauta, bloqueio por reunião e por D+10,
+       dependência, nossa antes da reunião e sem reunião) e, nos demais, uma demanda do cliente em dias variados. Tudo relativo a "hoje" (dia útil mais recente);
+       window.flowSemearGestao(hoje) refaz com outro dia (os smokes congelam o relógio). */
+    function semearGestao(hojeRef){
+      var du=function(iso,n){return n>=0?diasUteisSoma(iso,n):diasUteisAntes(iso,-n);};
+      var H=hojeRef||hojeISO();if(new Date(H+'T12:00:00').getDay()%6===0)H=diasUteisAntes(H,1);   // fim de semana: usa a sexta
+      var n=0,sid=function(){return 's'+(++n);};
+      ORGS.forEach(function(o,i){
+        var reu=[],ts=[];
+        var reuniao=function(data,feita){var r={id:'r'+i+'-'+(++n),data:data,hora:'10:00',tipo:'Acompanhamento',resumo:feita?'Ponto de situação do mês.':'',realizada:!!feita};reu.push(r);return r;};
+        var dem=function(quem,titulo,ata,prox,subs,extra){var m=gpMarcos(ata,prox||'');var prazo=quem==='cliente'?m.d3:m.nossa;
+          var t=Object.assign({id:'d'+i+'-'+(++n),titulo:titulo,quem:quem,feito:false,feitoEm:'',prazo:prazo,criadoEm:ata,obs:'',deReuniao:'',reuniaoData:ata,ataEnvio:ata,
+            subs:(subs||[titulo]).map(function(x){return {id:sid(),t:x,feito:false,feitoEm:'',prazo:prazo};})},extra||{});ts.push(t);return t;};
+        var proxFut=function(d){reuniao(du(H,d),false);return du(H,d);};
+        if(i===0){var a=du(H,-1);reuniao(a,true);var p=proxFut(10);dem('cliente','Enviar as notas fiscais do mês',a,p,['Enviar as notas de compra','Enviar o extrato do banco']);dem('lidera','Atualizar as fichas técnicas',a,p);}
+        else if(i===1){var a=du(H,-3);reuniao(a,true);var p=proxFut(8);dem('cliente','Mandar o cardápio atualizado',a,p);}
+        else if(i===2){var a=du(H,-5);reuniao(a,true);var p=proxFut(7);dem('cliente','Contar o estoque do mês',a,p);}
+        else if(i===3){var a=du(H,-8);reuniao(a,true);var seg=du(H,-2);reuniao(seg,true);proxFut(9);dem('cliente','Assinar o contrato de fornecedor',a,seg);}
+        else if(i===4){var a=du(H,-12);reuniao(a,true);dem('cliente','Enviar a folha de pagamento',a,'');}
+        else if(i===5){var a=du(H,-2);reuniao(a,true);var p=proxFut(6);var A=dem('cliente','Enviar as notas fiscais',a,p);dem('lidera','Lançar as notas no Flow',a,p,null,{dependeDe:A.id});}
+        else if(i===6){var a=du(H,-2);reuniao(a,true);var p=proxFut(6);dem('lidera','Montar a ficha de custo dos pratos',a,p);}
+        else if(i===7){var a=du(H,-2);reuniao(a,true);dem('lidera','Revisar o plano de metas',a,'');}
+        else{var k=i-8;var a=du(H,-(k%11+1));reuniao(a,true);var seg=(k%4===0)?du(a,2+(k%3)):'';if(seg&&seg<H)reuniao(seg,true);var p=proxFut(2+(k%12));dem('cliente',['Enviar as notas do mês','Mandar o extrato do banco','Confirmar o inventário','Enviar o cardápio'][k%4],a,seg||p);
+          if(k%3===0)dem('lidera','Preparar a análise do mês',a,p);}
+        o.dados._crm=Object.assign(o.dados._crm||{},{reunioes:reu,tarefas:ts});
+        if(typeof ADMIN_CRM!=='undefined'&&ADMIN_CRM)ADMIN_CRM[o.id]=o.dados._crm;
+      });}
+    window.flowSemearGestao=function(h){semearGestao(h);if(typeof renderAdminMain==='function')renderAdminMain();};
+    semearGestao();
     /* o sb do app é const (null no preview): em vez de banco falso, as funções do painel que leem e gravam trabalham em memória */
     var acha=function(id){return ORGS.find(function(x){return x.id===id;});};
     var salvo=function(){var st=document.getElementById('cad_status');if(st){st.textContent='Salvo ✓ (só neste navegador)';st.style.color='var(--green)';}};
