@@ -579,10 +579,13 @@ body.dark .gp-kb-col,body.dark .gp-note-box{background:#121B30}
 /* ===== Gestão: Gantt, indicadores de cobrança e gráficos (#432) ===== */
 :root{--gp-serie:var(--navy);--gp-serie-ink:#fff}body.dark{--gp-serie:#7D98D6;--gp-serie-ink:#0E1730}
 .gp-kpi-cob{margin-bottom:12px}.gp-kpi-cob .gp-stats{margin:0}
+.gp-stats-cob .l,.gp-stats-cob .s{white-space:normal}
+@media(min-width:641px){.gp-stats-cob{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:641px) and (max-width:1100px){.gp-stats-cob{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .gp-grafs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .gp-graf{padding:12px 14px!important;min-width:0}
 .gp-graf-t{font-size:13px;font-weight:700;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
-.gp-rk{display:grid;grid-template-columns:minmax(0,1fr) 84px 62px;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}
+.gp-rk{display:grid;grid-template-columns:minmax(0,1fr) 52px 58px;gap:6px;align-items:center;padding:3px 0;font-size:12.5px}
 .gp-rk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .gp-rk .tr{height:8px;border-radius:4px;background:color-mix(in srgb,var(--gp-serie) 14%,transparent);overflow:hidden}
 .gp-rk .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--gp-serie)}
@@ -617,7 +620,7 @@ body.dark .gp-kb-col,body.dark .gp-note-box{background:#121B30}
 .gp-gt-b span{overflow:hidden;text-overflow:ellipsis}
 .gp-gt-b.cli{background:var(--gold);color:#1B2235}.gp-gt-b.nos{background:var(--gp-serie);color:var(--gp-serie-ink)}.gp-gt-b.blq{background:var(--red);color:#fff}
 .gp-gt-b.ok{opacity:.45}.gp-gt-b:hover{filter:brightness(1.08)}.gp-gt-b:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.gp-gt-m{position:absolute;width:8px;height:8px;margin-left:-4px;background:var(--ink);transform:rotate(45deg);z-index:3;box-shadow:0 0 0 2px var(--card)}
+.gp-gt-m{position:absolute;width:7px;height:7px;margin-left:-3.5px;background:var(--ink);transform:rotate(45deg);z-index:3;box-shadow:0 0 0 2px var(--card)}
 .gp-gt-r{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--soft);z-index:1}
 .gp-gt-h{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:1;opacity:.8}
 .gp-gt-sv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}.gp-gt-sv path{fill:none;stroke:var(--muted);stroke-width:1.5}

@@ -101,6 +101,10 @@ async function rodar(largura) {
     await pag.evaluate((t) => applyTheme(t, true), tema);
     await pag.waitForTimeout(300);
     await pag.screenshot({ path: join(PRINTS, `gp-gantt-${tema === "dark" ? "escuro" : "claro"}-${largura}.png`) });
+    await pag.evaluate(() => document.querySelector(".gp-gantt").scrollIntoView({ block: "start" }));
+    await pag.waitForTimeout(250);
+    await pag.screenshot({ path: join(PRINTS, `gp-gantt-barras-${tema === "dark" ? "escuro" : "claro"}-${largura}.png`) });
+    await pag.evaluate(() => { const r = document.querySelector("[data-gp-rol]"); r.scrollTop = 0; window.scrollTo(0, 0); });
   }
 
   // clicar num indicador filtra; clicar de novo tira o filtro
