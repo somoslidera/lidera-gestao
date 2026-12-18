@@ -137,13 +137,14 @@ async function rodar(largura) {
   await pag.waitForTimeout(350);
   const nPend = await pag.evaluate(() => pagtoPendentes().length);
   checa(nPend >= 2, `${L}: a demo precisa de notas aguardando definição de pagamento`);
-  checa(await pag.locator("#view .pend-linha").count() === 1, `${L}: Contas a Pagar sem a linha de aviso das notas pendentes`);
+  // 18/12/2026: o aviso das notas pendentes saiu do fluxo da tela e foi para a região de avisos (#toastRoot); tools/smoke/avisos.mjs confere o resto
+  checa(await pag.locator("#toastRoot .pend-linha").count() === 1 && await pag.locator("#view .pend-linha").count() === 0, `${L}: Contas a Pagar sem o aviso das notas pendentes na região de avisos`);
   checa(await pag.locator('#view button[onclick*="pagtoDefinirModal"]').count() === 0, `${L}: a fila de notas pendentes ainda está no Contas a Pagar`);
   const abas = await pag.locator("#view .pill-filter.tabs button").evaluateAll((bs) => bs.map((b) => [b.dataset.aba, b.textContent.trim()]));
   const iP = abas.findIndex((x) => x[0] === "pend");
   checa(iP > 0 && abas[iP - 1][0] === "lanc" && abas[iP + 1][0] === "pagar", `${L}: a aba Notas Pendentes deveria ficar entre Lançamentos e Contas a Pagar (${abas.map((x) => x[0]).join(",")})`);
   checa(iP > 0 && abas[iP][1] === `Notas Pendentes (${nPend})`, `${L}: rótulo da aba: "${iP > 0 && abas[iP][1]}"`);
-  await pag.locator("#view .pend-linha button").click(); await pag.waitForTimeout(450);
+  await pag.locator("#toastRoot .pend-linha .av-c").click(); await pag.waitForTimeout(350); await pag.locator("#toastRoot .pend-linha .av-b").click(); await pag.waitForTimeout(450);
   checa(await pag.evaluate(() => finTab) === "pend" && /notas-pendentes/.test(await pag.evaluate(() => location.hash)), `${L}: "Ver notas pendentes" não abriu a aba (${await pag.evaluate(() => finTab + " " + location.hash)})`);
   checa(await pag.locator('#pendCorpo button[onclick*="pagtoDefinirModal"]').count() === nPend, `${L}: a aba deveria listar as ${nPend} notas`);
   const kp = (await pag.locator("#pendCorpo .dash-pill").allInnerTexts()).map((s) => s.replace(/\s+/g, " ").trim());
@@ -178,7 +179,7 @@ async function rodar(largura) {
   await rolagem("lançamentos");
   await pag.screenshot({ path: join(PRINTS, `pagar-periodo-lancamentos-${largura}.png`) });
   await pag.evaluate(() => { finPerEscolhe("mes"); finTab = "receber"; viewFinanceiro(); }); await pag.waitForTimeout(400);
-  checa(await pag.locator(".fin-nav").count() === 1 && await pag.locator("#finBusca_contasReceber").count() === 1 && await pag.locator("#view .pend-linha").count() === 0, `${L}: Contas a Receber deveria ter navegador e pesquisa, sem aviso de notas pendentes`);
+  checa(await pag.locator(".fin-nav").count() === 1 && await pag.locator("#finBusca_contasReceber").count() === 1 && await pag.locator(".pend-linha").count() === 0, `${L}: Contas a Receber deveria ter navegador e pesquisa, sem aviso de notas pendentes`);
   await rolagem("contas a receber");
   await pag.evaluate(() => { finTab = "fluxo"; viewFinanceiro(); }); await pag.waitForTimeout(400);
   checa(await pag.locator(".fin-nav").count() === 0 && await pag.locator(".fin-per input[type=date]").count() === 2, `${L}: o Fluxo de Caixa deveria seguir com as datas dele`);

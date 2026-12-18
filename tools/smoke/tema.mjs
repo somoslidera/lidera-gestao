@@ -206,6 +206,9 @@ async function compararModo(largura, modo) {
     const difs = [];
     ra.linhas.forEach((l, k) => {
       const m = rb.linhas[k]; if (!m) return;
+      // Região de avisos (18/12/2026): o #toastRoot vazio mudou de propósito (pilha fixa, flex, com largura própria); enquanto a main
+      // de comparação tiver a caixa antiga ele fica fora da conta. Não é tema: tools/smoke/avisos.mjs confere a região.
+      if (/#toastRoot$/.test(l[0])) return;
       l.forEach((v, j) => {
         if (v === m[j]) return;
         if (ehNum.has(k) && LIVRES.includes(j - 1)) return;

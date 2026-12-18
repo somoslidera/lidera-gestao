@@ -225,14 +225,18 @@ function pagtoPendentes(){const map=new Map();(DB.lancamentos||[]).forEach(l=>{i
     g.valor=+(g.valor+(+l.valor||0)).toFixed(2);g.ids.push(l.id);g.itens.push(l);if(l.data&&l.data<g.data)g.data=l.data;g.cats.add(l.grupo||'');if(!g.obs&&l.obs)g.obs=l.obs;});
   return Array.from(map.values()).map(g=>{g.cat=[...g.cats].filter(Boolean).join(', ');g.dias=Math.max(0,Math.round((new Date(hojeISO()+'T12:00:00')-new Date(g.data+'T12:00:00'))/86400000)||0);return g;}).sort((a,b)=>(a.data||'').localeCompare(b.data||''));}
 function pagtoNavBadge(){navSubAtualiza();}   // o número fica no subitem Contas a Pagar do menu (navContadores, #135)
-/* aviso curto das notas aguardando definição de pagamento: cartão na Visão Geral (compacto=true) e uma linha em Contas a Pagar ('linha').
+/* aviso curto das notas aguardando definição de pagamento, na Visão Geral e em Contas a Pagar. Vai para a região de avisos
+   (não entra na tela, para não empurrar os indicadores nem a tabela) e "Ver notas pendentes" é a ação dele. Ignorar lembra
+   neste aparelho enquanto a fila for a mesma (mudou a quantidade ou o total, avisa de novo); o número continua na aba e no menu.
    A fila em si mora na aba Notas Pendentes (finPendentes), que só existe para quem separa fiscal e financeiro ou tem nota na fila */
-function pagtoPendHTML(compacto){const pend=pagtoPendentes();if(!pend.length)return '';const tot=pend.reduce((s,g)=>s+g.valor,0);const podeDef=podeFinPagto();const velhas=pend.filter(g=>g.dias>2).length;
-  const frase=`${pend.length} nota${pend.length>1?'s':''} aguardando definição de pagamento · ${fmtBRL(tot)}`;
-  if(compacto==='linha')return `<div class="alert alert-amber pend-linha" style="margin-bottom:12px;align-items:center">${icoWarn}<div style="flex:1 1 auto;min-width:0"><b>${frase}</b>${velhas?` <span style="color:var(--red);font-weight:600">${velhas} há mais de 2 dias.</span>`:''}</div><button class="btn btn-ghost btn-sm" style="flex:0 0 auto" onclick="finTab='pend';viewFinanceiro()">Ver notas pendentes</button></div>`;
-  return `<div class="card card-pad" style="border-color:var(--amber);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div><div style="font-weight:700">⏳ ${frase}</div><div class="gp-mini">${podeDef?'Defina forma, boletos e vencimentos para entrarem no fluxo de caixa.':'O financeiro ainda vai definir forma e vencimentos.'}${velhas?` <span style="color:var(--red);font-weight:600">${velhas} há mais de 2 dias.</span>`:''}</div></div>
-      <button class="btn btn-primary btn-sm" onclick="finTab='pend';viewFinanceiro()">Ver notas</button></div>`;}
+function pagtoPendAviso(){const pend=pagtoPendentes();if(!pend.length){avisoFechar('avPagtoPend');return '';}
+  const tot=pend.reduce((s,g)=>s+g.valor,0),velhas=pend.filter(g=>g.dias>2).length;
+  return avisoDaTela({id:'avPagtoPend',classe:'pend-linha',tipo:'atencao',fixo:true,
+    titulo:`${pend.length} nota${pend.length>1?'s':''} aguardando definição de pagamento · ${fmtBRL(tot)}`,
+    texto:(podeFinPagto()?'Defina forma, boletos e vencimentos para entrarem no fluxo de caixa.':'O financeiro ainda vai definir forma e vencimentos.')+(velhas?' '+velhas+' há mais de 2 dias.':''),
+    acoes:[{rotulo:'Ver notas pendentes',primaria:true,fn:()=>{finTab='pend';viewFinanceiro();}}],
+    ignorar:'aparelho',chave:'pagto:'+((typeof ORG!=='undefined'&&ORG&&ORG.id)||'local')+':'+pend.length+':'+tot.toFixed(2),
+    vale:()=>current==='financeiro'&&(finTab==='pagar'||finTab==='visao')&&pagtoPendentes().length>0});}
 /* ===== Aba Notas Pendentes (pedido de cliente, 17/12/2026) =====
    A fila "aguardando definição de pagamento" ocupava o topo do Contas a Pagar; agora tem aba própria, com contador.
    Nada muda nas regras: a nota pendente segue no DRE pela data dela e fora do Fluxo/Contas a Pagar até o financeiro definir
