@@ -256,8 +256,77 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
 .alert-green{background:var(--green-bg);color:#13633f}
 .alert b{font-weight:700}
 
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy-900);color:#fff;padding:13px 22px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:var(--shadow-lg);z-index:1200;display:flex;align-items:center;gap:9px;animation:pop .2s}
-.toast svg{width:17px;height:17px;color:var(--gold-soft)}
+/* ===== Avisos: região única por cima da tela (#toastRoot, 18/12/2026) =====
+   Fixa, fora do fluxo: abrir ou fechar um aviso não muda a posição de nada na página. A região não pega clique
+   (pointer-events:none); só os cartões pegam. --av-base (JS, avisoBase) sobe a pilha acima do que estiver no rodapé. */
+#toastRoot{position:fixed;z-index:1700;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(400px,calc(100vw - 40px));display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;transform:translateY(calc(-1*var(--av-base,0px)));transition:transform .32s cubic-bezier(.23,1,.32,1)}
+.av{pointer-events:auto;position:relative;box-sizing:border-box;max-width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:10px;padding:10px 6px 10px 14px;border-radius:14px;color:#fff;
+  background:rgba(16,32,63,.93);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 1px 2px rgba(8,14,30,.2),0 14px 34px rgba(8,14,30,.26);
+  font-size:14px;line-height:1.4;font-weight:500;letter-spacing:0;text-align:left;animation:none;
+  transition:opacity .2s ease,transform .32s cubic-bezier(.23,1,.32,1)}
+.av.av-rico{width:100%;align-items:start;padding:12px 6px 12px 14px}
+.av.av-pre{opacity:0;transform:translateY(10px) scale(.97)}
+.av.av-sai{opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition-duration:.16s}
+.av-ic{display:flex;width:18px;height:18px;color:var(--gold-soft)}.av-ic svg{width:18px;height:18px}
+.av-rico .av-ic{margin-top:1px}
+.av-info .av-ic{color:#A9BDF0}.av-atencao .av-ic{color:#F2B861}.av-erro .av-ic{color:#FF9A8F}
+.av-c{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.av-t{font-size:13.5px;font-weight:650;line-height:1.35;text-wrap:balance}
+.av-t+.av-m{font-size:13px;font-weight:400;color:rgba(255,255,255,.84);text-wrap:pretty}
+.av-m b{font-weight:700}.av-m a{color:#fff;text-decoration:underline;cursor:pointer}
+.av-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.av-b{min-height:34px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:600;color:#fff;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.34);transition:transform .12s ease-out,background-color .15s}
+.av-b.pri{background:#fff;color:var(--navy);box-shadow:none}
+.av-b:hover{background:rgba(255,255,255,.12)}.av-b.pri:hover{background:#EEF1F8}
+.av-b:active,.av-x:active{transform:scale(.96)}
+.av-n{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:12px;font-weight:650;line-height:1;padding:4px 7px;border-radius:999px;background:rgba(255,255,255,.16);transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.av-n[hidden]{display:none}.av-n::before{content:attr(data-n)}
+.av-n.av-pulso{animation:avPulso .28s cubic-bezier(.23,1,.32,1)}
+@keyframes avPulso{from{transform:scale(1.22)}to{transform:none}}
+.av-x{position:relative;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;color:rgba(255,255,255,.72);transition:transform .12s ease-out,background-color .15s,color .15s}
+.av-x::after{content:"";position:absolute;inset:-6px}   /* alvo de toque de 44 px sem crescer o desenho */
+.av-x svg{width:16px;height:16px}
+.av-x:hover{background:rgba(255,255,255,.12);color:#fff}
+.av-rico .av-x{margin-top:-4px}
+.av.toast{pointer-events:none}.av.toast .av-x{pointer-events:auto}   /* o aviso curto deixa o clique passar para a tela; só o X dele pega clique */
+.av.toast{order:0}.av.av-fixo{order:1}.av-mais{order:2}   /* de cima para baixo: os que somem sozinhos, os que pedem ação, a etiqueta */
+.av.av-oc,#toastRoot.av-menu>.av-fixo,#toastRoot.av-menu>.av-mais{display:none}   /* recolhido na etiqueta; com menu aberto, os de ação esperam o menu fechar */
+/* aviso com ação: compacto (título numa linha) até tocar; a seta diz que abre */
+.av-rico .av-c>:first-child{padding-right:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.7' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px top 2px/15px 15px;cursor:pointer;border-radius:4px}
+.av-rico:not(.av-min) .av-c>:first-child{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.7' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E")}
+.av-rico .av-c>:first-child:focus-visible{outline:2px solid var(--gold-soft);outline-offset:3px}
+.av.av-min{align-items:center;padding-top:6px;padding-bottom:6px;cursor:pointer}
+.av-min .av-c>:first-child{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;font-weight:650;color:#fff}
+.av-min .av-c>:first-child~*{display:none}
+.av-min .av-ic,.av-min .av-x{margin-top:0}
+/* etiqueta "+N avisos": o que passou do limite fica aqui; tocar abre a lista completa */
+.av-mais{pointer-events:auto;position:relative;align-self:flex-end;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 12px;border-radius:999px;color:#fff;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+  background:rgba(16,32,63,.93);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 1px 2px rgba(8,14,30,.2),0 10px 26px rgba(8,14,30,.24);
+  transition:opacity .2s ease,transform .32s cubic-bezier(.23,1,.32,1)}
+.av-mais::after{content:"";position:absolute;inset:-4px 0}
+.av-mais.av-pre{opacity:0;transform:translateY(8px) scale(.96)}
+.av-mais:active{transform:scale(.97)}.av-mais:hover{background:rgba(27,46,90,.96)}
+.av-mais:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+.av-mais svg{width:16px;height:16px;color:#A9BDF0}.av-mais.avd-atencao svg{color:#F2B861}.av-mais.avd-erro svg{color:#FF9A8F}
+.av-b:focus-visible,.av-x:focus-visible{outline:2px solid var(--gold-soft);outline-offset:2px}
+@media(max-width:640px){
+  #toastRoot{left:12px;right:12px;width:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px));align-items:stretch}
+  .av{padding:8px 2px 8px 14px}.av.av-rico{padding:12px 2px 12px 14px}
+  .av-b{min-height:44px;padding:0 14px;font-size:14px}
+  .av-x{width:44px;height:44px}.av-x::after{display:none}.av-rico .av-x{margin-top:-8px}
+  .av.av-min{padding-top:4px;padding-bottom:4px}.av-min .av-x{margin-top:0}.av-min .av-c>:first-child{font-size:14px}
+  .av-mais{min-height:44px;padding:0 16px 0 14px;font-size:14px}.av-mais::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #toastRoot{transition:none}
+  .av,.av-mais{transition:opacity .2s ease}.av.av-pre,.av.av-sai,.av-mais.av-pre,.av-mais:active{transform:none}
+  .av-n.av-pulso{animation:none}.av-b:active,.av-x:active{transform:none}
+}
+@media(prefers-reduced-transparency:reduce){.av,.av-mais{background:var(--navy-900);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-contrast:more){.av,.av-mais{background:var(--navy-900);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1.5px #fff}}
+body.dark .av,body.dark .av-mais{background:rgba(27,38,68,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.45)}
+@media print{#toastRoot{display:none!important}}
 .pill-filter{display:flex;gap:6px;flex-wrap:wrap}
 .cf{display:contents}.cf-l{display:none}
 .dd{position:relative;display:inline-block}
@@ -289,11 +358,7 @@ div[data-dica-alvo]:focus-visible{outline:2px solid var(--navy);outline-offset:3
 .rasc-bar .rasc-t{display:flex;flex-direction:column;gap:2px;min-width:0}.rasc-bar .rasc-t b{font-size:13.5px;color:var(--navy)}.rasc-bar .rasc-t span{font-size:12.5px;color:var(--muted)}
 .rasc-bar .rasc-b{display:flex;gap:8px;flex-shrink:0}
 .modal .rasc-bar{margin:12px 20px 0}
-.rasc-aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:480;display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;box-shadow:var(--shadow-lg);max-width:min(560px,calc(100vw - 24px))}
-.rasc-aviso>div{display:flex;flex-direction:column;gap:2px;min-width:0}.rasc-aviso b{font-size:13.5px}.rasc-aviso span{font-size:12px;opacity:.8}
-.rasc-aviso .btn-primary{background:var(--gold);border-color:var(--gold);color:#fff;flex-shrink:0}
-.rasc-aviso .rasc-x{background:none;border:0;color:#fff;opacity:.7;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
-@media(max-width:640px){.rasc-aviso{left:12px;right:12px;transform:none;bottom:12px;max-width:none}.modal .rasc-bar{margin:10px 14px 0}}
+@media(max-width:640px){.modal .rasc-bar{margin:10px 14px 0}}
 body.dark .rasc-bar{background:rgba(164,138,87,.14);border-color:rgba(164,138,87,.4)}
 @media(min-width:641px){.est-pos th:first-child,.est-pos td:first-child{min-width:300px}}
 @media(min-width:641px){.est-pos td.est-compra-td .est-compra{min-width:150px}}

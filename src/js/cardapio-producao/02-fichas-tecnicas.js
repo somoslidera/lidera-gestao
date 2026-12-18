@@ -33,9 +33,15 @@ function viewFichas(){
   if(fichaFiltro==='Todas'||fichaFiltro==='Modular')cards+=modulares.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>modularFichaCard(m)).join('');
   if(fichaFiltro==='Todas'||fichaFiltro==='Preparado')cards+=preparados.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>preparadoCard(p)).join('');
   if(fichaFiltro==='Com pendência')cards+=preparados.filter(p=>pendRec.has('prep:'+p.id)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>preparadoCard(p)).join('');
-  const avisoPend=pendRec.size?`<div class="alert alert-red" style="align-items:center;flex-wrap:wrap;margin-bottom:14px">${icoWarn}<div style="flex:1 1 240px;min-width:0">${nOrfRec?`<b>${nOrfRec} receita${nOrfRec>1?'s':''} com ingrediente apagado.</b> O produto saiu do cadastro e a linha parou de contar no custo. Confira se falta substituto ou se é só tirar a linha antiga.`:''}${nOrfRec&&nUniRec?' ':''}${nUniRec?`<b>${nUniRec} receita${nUniRec>1?'s':''}</b> com quantidade lançada em unidade diferente da do produto.`:''}</div><button class="btn btn-primary btn-sm" style="flex:0 0 auto" onclick="fichasPendModal()">Ver e corrigir</button></div>`:'';
+  // região de avisos (antes era uma faixa vermelha acima da lista, que empurrava as fichas): "Ver e corrigir" é a ação do aviso.
+  // Ignorar vale até abrir o Flow de novo, ou até a quantidade mudar; o filtro "Com pendência" continua na tela.
+  if(pendRec.size)avisoDaTela({id:'avFichasPend',tipo:'erro',fixo:true,
+    titulo:nOrfRec?nOrfRec+' receita'+(nOrfRec>1?'s':'')+' com ingrediente apagado.':nUniRec+' receita'+(nUniRec>1?'s':'')+' com quantidade lançada em unidade diferente da do produto.',
+    texto:nOrfRec?'O produto saiu do cadastro e a linha parou de contar no custo. Confira se falta substituto ou se é só tirar a linha antiga.'+(nUniRec?' '+nUniRec+' receita'+(nUniRec>1?'s':'')+' com quantidade lançada em unidade diferente da do produto.':''):'',
+    acoes:[{rotulo:'Ver e corrigir',primaria:true,fn:fichasPendModal}],ignorar:'sessao',chave:'fichasPend:'+nOrfRec+':'+nUniRec,vale:()=>current==='fichas'});
+  else avisoFechar('avFichasPend');
   const temAlgo=cards!=='';
-  $('#view').innerHTML=`${avisoPend}
+  $('#view').innerHTML=`
   <div class="section-head">${mselHTML('fichaCatDd',{rot:'Mostrar',todos:'Todas',sel:fichaFiltro==='Todas'?'':fichaFiltro,nTodos:fichas.length+preparados.length+modulares.length,cb:'fichaCatSet',buscaPh:'Buscar categoria…',
       ops:cats.filter(c=>c!=='Todas').map(c=>({k:c,n:c==='Preparado'?preparados.length:c==='Modular'?modulares.length:c==='Produtos finais'?fichas.filter(f=>fRev(f)).length:c==='Sem estoque de saída'?semArm:c==='Com pendência'?pendRec.size:fichas.filter(f=>f.cat===c).length,cor:(c==='Sem estoque de saída'||c==='Com pendência')?'var(--red)':''}))})}
     <input class="input" id="fichaBusca" value="${esc(buscaFicha)}" style="max-width:260px" placeholder="🔎 Buscar ficha por nome..." oninput="buscaFicha=this.value;filtrarCards(this,'#fgrid')"></div>

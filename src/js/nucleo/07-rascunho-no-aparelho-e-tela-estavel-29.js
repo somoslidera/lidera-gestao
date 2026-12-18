@@ -50,10 +50,10 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pagehide',rascTick);
 /* barra "Continuar / Descartar" dentro da tela que abriu */
 function rascBarHTML(t,r){return `<div class="rasc-bar no-print" id="rascBar_${t}"><div class="rasc-t"><b>${rascNaoTerminado(t)}</b><span>${rascQuando(r.ts)}${rascResumo(t,r.v)?' · '+rascResumo(t,r.v):''}</span></div><div class="rasc-b"><button class="btn btn-ghost btn-sm" onclick="rascLimpar('${t}')">Descartar</button><button class="btn btn-primary btn-sm" onclick="rascContinuar('${t}')">Continuar</button></div></div>`;}
-function rascOferecerModal(t){const ab=document.getElementById('rascAviso');if(ab)ab.remove();const r=rascLer(t);if(!r)return;const m=document.querySelector('#modalRoot .modal');if(!m||m.querySelector('[id="rascBar_'+t+'"]'))return;
+function rascOferecerModal(t){avisoFechar('rascAviso');const r=rascLer(t);if(!r)return;const m=document.querySelector('#modalRoot .modal');if(!m||m.querySelector('[id="rascBar_'+t+'"]'))return;
   const head=m.querySelector('.modal-head');const div=document.createElement('div');div.innerHTML=rascBarHTML(t,r);const el=div.firstElementChild;
   if(head&&head.nextSibling)head.parentNode.insertBefore(el,head.nextSibling);else m.prepend(el);}
-function rascContinuar(t){const r=rascLer(t);if(!r)return toast('O rascunho não está mais neste aparelho');const v=r.v;const ab=document.getElementById('rascAviso');if(ab)ab.remove();
+function rascContinuar(t){const r=rascLer(t);if(!r)return toast('O rascunho não está mais neste aparelho');const v=r.v;avisoFechar('rascAviso');
   if(t==='nota'){if(current!=='financeiro'){finTab='lanc';go('financeiro');}lancDraft=v.lancDraft||[lmBlank()];lmEdit=null;lmObs=v.lmObs||'';lmPagtoModo=v.lmPagtoModo||lmPagtoModo;lmTipoNota=v.lmTipoNota||'compra';lmNfe=v.lmNfe||null;
     if(typeof lmTrocaSaida!=='undefined')lmTrocaSaida=v.lmTrocaSaida!==false;if(typeof lmTipoDet!=='undefined')lmTipoDet=v.lmTipoDet||null;closeModal();lancarModal(true);}
   else if(t==='mov'){if(current!=='estoque')go('estoque');closeModal();estMovDraft=v;estMovModal(v.tipo||'saida','',true);}
@@ -80,9 +80,8 @@ let RASC_AVISADO=false;
 function rascAvisoInicial(){if(RASC_AVISADO)return;try{const local=/[?&]demo/.test(location.search)||(typeof CLOUD!=='undefined'&&!CLOUD);if(!local&&(typeof ORG==='undefined'||!ORG))return;if(!document.querySelector('#view')||!document.querySelector('#view').children.length)return;}catch(e){return;}
   RASC_AVISADO=true;
   const tem=Object.keys(RASC_NOMES).map(t=>({t,r:rascLer(t)})).filter(x=>x.r).sort((a,b)=>b.r.ts-a.r.ts);if(!tem.length)return;const x=tem[0];
-  const d=document.createElement('div');d.id='rascAviso';d.className='rasc-aviso no-print';
-  d.innerHTML=`<div><b>${rascNaoTerminado(x.t)}</b><span>${rascQuando(x.r.ts)}${rascResumo(x.t,x.r.v)?' · '+rascResumo(x.t,x.r.v):''}${tem.length>1?' · e mais '+(tem.length-1):''}</span></div><button class="btn btn-primary btn-sm" onclick="rascContinuar('${x.t}')">Continuar</button><button class="rasc-x" aria-label="Fechar" onclick="this.parentElement.remove()">×</button>`;
-  document.body.appendChild(d);setTimeout(()=>{const a=document.getElementById('rascAviso');if(a)a.remove();},20000);}
+  aviso({id:'rascAviso',tipo:'info',ms:20000,titulo:rascNaoTerminado(x.t),texto:rascQuando(x.r.ts)+(rascResumo(x.t,x.r.v)?' · '+rascResumo(x.t,x.r.v):'')+(tem.length>1?' · e mais '+(tem.length-1):''),
+    acoes:[{rotulo:'Continuar',primaria:true,fn:()=>rascContinuar(x.t)}]});}
 setInterval(rascAvisoInicial,1500);
 /* limpeza dos rascunhos vencidos */
 try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith(RASC_PREFIXO)){try{const r=JSON.parse(localStorage.getItem(k));if(!r||Date.now()-(+r.ts||0)>RASC_DIAS*864e5)localStorage.removeItem(k);}catch(e){localStorage.removeItem(k);}}}}catch(e){}
@@ -96,13 +95,12 @@ function telaEmAndamento(){try{
     if(estoqueTab==='contar'&&estContDraft&&Object.values(estContDraft.vals||{}).some(rascPreenchido))return true;
     if(estoqueTab==='vendas'&&estVendaDraft&&Object.values(estVendaDraft.itens||{}).some(rascPreenchido))return true;}
 }catch(e){}return false;}
-function telaRedesenhar(){const ab=document.getElementById('novAtualizar');if(ab)ab.remove();if(!ROUTES[current])return;
+function telaRedesenhar(){avisoFechar('novAtualizar');if(!ROUTES[current])return;
   const se=document.scrollingElement||document.documentElement;const ct=document.querySelector('.content');const y1=se?se.scrollTop:0,y2=ct?ct.scrollTop:0;
   ROUTES[current].render();
   try{if(se)se.scrollTop=y1;const c2=document.querySelector('.content');if(c2)c2.scrollTop=y2;}catch(e){}}
-function telaAvisoNovidades(){if(document.getElementById('novAtualizar'))return;const d=document.createElement('div');d.id='novAtualizar';d.className='rasc-aviso no-print';
-  d.innerHTML=`<div><b>Há novidades de outra pessoa da equipe</b><span>Termine o que está fazendo e atualize quando quiser.</span></div><button class="btn btn-primary btn-sm" onclick="telaRedesenhar()">Atualizar</button><button class="rasc-x" aria-label="Fechar" onclick="this.parentElement.remove()">×</button>`;
-  document.body.appendChild(d);}
+function telaAvisoNovidades(){if(document.getElementById('novAtualizar'))return;
+  aviso({id:'novAtualizar',tipo:'info',titulo:'Há novidades de outra pessoa da equipe',texto:'Termine o que está fazendo e atualize quando quiser.',acoes:[{rotulo:'Atualizar',primaria:true,fn:telaRedesenhar}]});}
 /* chamada pelo cloudPoll depois de trazer os dados novos */
 function telaDepoisDaNuvem(){if(!ROUTES[current]||!['estoque','dashboard'].includes(current))return;if(document.querySelector('#modalRoot .modal'))return;
   if(telaEmAndamento())telaAvisoNovidades();else telaRedesenhar();}

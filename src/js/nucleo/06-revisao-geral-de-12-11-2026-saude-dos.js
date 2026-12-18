@@ -43,8 +43,12 @@ function lmDatasConferir(){const ruins=(lancDraft||[]).filter(r=>r&&lmTotalLinha
   return confirm('Manter a data como está ('+ex+') e lançar mesmo assim?');}
 function datasAnoRuins(){return (DB.lancamentos||[]).filter(l=>l&&anoErrado(l.data));}
 function datasAnoNova(l){const ano=hojeISO().slice(0,4);const n=ano+String(l.data||'').slice(4);return (dataValida(n)&&n<=hojeISO())?n:'';}   // lançamento não nasce no futuro: se ficaria depois de hoje, o ano certo provavelmente é o anterior e alguém precisa olhar
-function datasAnoBannerHTML(){if(!podeFinNota())return '';const r=datasAnoRuins();if(!r.length)return '';const anos=[...new Set(r.map(l=>String(l.data||'').slice(0,4)||'sem data'))].sort().join(', ');
-  return `<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${r.length} lançamento${r.length>1?'s':''} com o ano errado</b> (${esc(anos)}), somando ${fmtBRL(r.reduce((s,l)=>s+(+l.valor||0),0))}. Não aparecem no DRE nem nas listas deste ano. <a onclick="datasAnoModal()" style="color:var(--navy);font-weight:700;cursor:pointer;white-space:nowrap">Ver e corrigir →</a></div></div>`;}
+function datasAnoAviso(){if(!podeFinNota())return '';const r=datasAnoRuins();if(!r.length){avisoFechar('avDatasAno');return '';}const anos=[...new Set(r.map(l=>String(l.data||'').slice(0,4)||'sem data'))].sort().join(', ');
+  // região de avisos, em Lançamentos: antes era uma faixa entre os totais e a tabela. Ignorar vale até abrir o Flow de novo.
+  return avisoDaTela({id:'avDatasAno',tipo:'atencao',fixo:true,titulo:`${r.length} lançamento${r.length>1?'s':''} com o ano errado (${anos})`,
+    texto:'Somam '+fmtBRL(r.reduce((s,l)=>s+(+l.valor||0),0))+'. Não aparecem no DRE nem nas listas deste ano.',
+    acoes:[{rotulo:'Ver e corrigir',primaria:true,fn:datasAnoModal}],ignorar:'sessao',chave:'datasAno:'+r.length,
+    vale:()=>current==='financeiro'&&finTab==='lanc'&&datasAnoRuins().length>0});}
 function datasAnoModal(){const r=datasAnoRuins().sort((a,b)=>String(a.data||'').localeCompare(String(b.data||'')));const ano=hojeISO().slice(0,4);const ok=r.filter(l=>datasAnoNova(l)).length;
   modal(`<div class="modal-head"><h3>Lançamentos com o ano errado</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -86,10 +90,8 @@ async function verAtualizar(){
   if(await salvarAntesDeSair())return verRecarregar();
   uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
     texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece sincronizar quando abrir de novo.'},verRecarregar);}
-function verAviso(){if(document.getElementById('verAviso'))return;const d=document.createElement('div');d.id='verAviso';
-  d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 24px)';
-  d.innerHTML='<span>Saiu uma versão nova do Flow.</span><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="verAtualizar()">Atualizar agora</button><button style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px" onclick="this.parentElement.remove()" aria-label="Depois" title="Depois">×</button>';
-  document.body.appendChild(d);}
+function verAviso(){if(document.getElementById('verAviso'))return;   // fica até a pessoa atualizar ou tocar em Depois; o verChecar avisa de novo em 10 min
+  aviso({id:'verAviso',tipo:'info',texto:'Saiu uma versão nova do Flow.',fixo:true,rotuloFechar:'Depois',acoes:[{rotulo:'Atualizar agora',primaria:true,manter:true,fn:verAtualizar}]});}
 setTimeout(verChecar,4000);setInterval(verChecar,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verChecar();});
 /* novidades: aviso curto do que mudou numa atualização maior. Aparece uma vez por pessoa em cada aparelho, só para quem usa aquela parte, e some sozinho depois da data "ate". */
 const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'Novidade: boletos por fornecedor',
@@ -106,11 +108,10 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
-function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);const el=document.getElementById('novAviso');if(el)el.remove();if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
+function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);avisoFechar('novAviso');if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
 function novChecar(){try{if(document.getElementById('novAviso')||document.getElementById('verAviso')||document.getElementById('bvPassos'))return;if(!(CLOUD&&ORG&&ORG.id&&PERFIL)||ADMIN_MODE)return;
   const hoje=hojeISO();const n=NOVIDADES.find(x=>hoje<=x.ate&&!novVista(x)&&x.pode());if(!n)return;
-  const d=document.createElement('div');d.id='novAviso';d.setAttribute('role','status');
-  d.style.cssText='position:fixed;left:50%;bottom:'+(ehMobile()?'calc(78px + env(safe-area-inset-bottom, 0px))':'18px')+';transform:translateX(-50%);z-index:1290;background:var(--navy);color:#fff;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.45;box-shadow:0 8px 28px rgba(0,0,0,.28);width:min(460px,calc(100vw - 24px))';
-  d.innerHTML='<div style="font-weight:700;font-size:14px;margin-bottom:4px">'+esc(n.titulo)+'</div><div style="opacity:.92">'+esc(n.texto)+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="novFechar(\''+n.id+'\',true)">'+esc(n.rotulo)+'</button><button class="btn btn-sm" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)" onclick="novFechar(\''+n.id+'\')">Entendi</button></div>';
-  document.body.appendChild(d);}catch(e){}}
+  // o X vale como "Entendi": marca como vista (uma vez por pessoa e aparelho, como antes)
+  aviso({id:'novAviso',tipo:'info',titulo:n.titulo,texto:n.texto,fixo:true,rotuloFechar:'Entendi',aoFechar:m=>{if(m==='usuario')novFechar(n.id);},
+    acoes:[{rotulo:n.rotulo,primaria:true,fn:()=>novFechar(n.id,true)},{rotulo:'Entendi',fn:()=>novFechar(n.id)}]});}catch(e){}}
 setTimeout(novChecar,7000);setInterval(novChecar,30000);

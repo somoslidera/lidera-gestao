@@ -174,9 +174,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
   .fin-nav-mes{order:9;flex:1 1 100%!important}
   .fin-nav-livre .input,.fin-nav-mes{flex:1 1 130px;max-width:none!important}
   .fin-busca{max-width:none}
-  .pend-linha{flex-wrap:wrap}
-  .pend-linha>div{flex:1 1 0!important}
-  .pend-linha .btn{flex:1 1 100%!important}
   /* Parâmetros: a faixa de resumo rolava a página inteira de lado */
   .prm-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
   .prm-chips::-webkit-scrollbar{display:none}
