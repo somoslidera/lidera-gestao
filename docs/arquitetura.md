@@ -34,12 +34,12 @@ flowchart LR
   m_dados["<b>dados</b><br/>textos fixos: cargos, POPs e ícones dos pratos"]
   m_css["<b>css</b><br/>aparência: estilos, celular, tema escuro e impressão (não chama funções)"]
   m_nucleo -->|13| m_cardapio_producao
-  m_nucleo -->|33| m_financeiro
+  m_nucleo -->|34| m_financeiro
   m_nucleo -->|30| m_compras_estoque
   m_nucleo -->|12| m_consultoria
   m_cardapio_producao -->|50| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
-  m_financeiro -->|38| m_nucleo
+  m_financeiro -->|39| m_nucleo
   m_financeiro -->|16| m_cardapio_producao
   m_financeiro -->|35| m_compras_estoque
   m_financeiro -->|11| m_addons
@@ -71,7 +71,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | Quem chama | Quem é chamado | Nomes |
 |---|---|---:|
 | `nucleo` | `cardapio-producao` | 13 |
-| `nucleo` | `financeiro` | 33 |
+| `nucleo` | `financeiro` | 34 |
 | `nucleo` | `inicio` | 5 |
 | `nucleo` | `equipe` | 6 |
 | `nucleo` | `compras-estoque` | 30 |
@@ -84,7 +84,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `cardapio-producao` | `configuracoes` | 3 |
 | `cardapio-producao` | `consultoria` | 2 |
 | `cardapio-producao` | `dados` | 1 |
-| `financeiro` | `nucleo` | 38 |
+| `financeiro` | `nucleo` | 39 |
 | `financeiro` | `cardapio-producao` | 16 |
 | `financeiro` | `inicio` | 4 |
 | `financeiro` | `compras-estoque` | 35 |

@@ -64,16 +64,78 @@ function finRangeAtivo(){return !!(finDe&&finAte&&finAte>=finDe);}
 function finRange(){if(finRangeAtivo())return {de:finDe,ate:finAte,label:fmtDataBR(finDe)+' a '+fmtDataBR(finAte)};const ym=curYM();const [y,m]=ym.split('-').map(Number);const ld=new Date(y,m,0).getDate();return {de:ym+'-01',ate:ym+'-'+String(ld).padStart(2,'0'),label:mesNomeYM(ym)};}
 function finSetDe(v){finDe=v||'';if(finDe&&finAte&&finAte<finDe)finAte=finDe;if(finDe&&!finAte)finAte=finDe;viewFinanceiro();}
 function finSetAte(v){finAte=v||'';if(finDe&&finAte&&finAte<finDe)finDe=finAte;if(finAte&&!finDe)finDe=finAte;viewFinanceiro();}
-function finLimparPeriodo(){finDe='';finAte='';viewFinanceiro();}
-function finAtalho(k){const h=hojeISO();if(k==='hoje'){finDe=h;finAte=h;}else if(k==='semana'){const d=new Date(h+'T12:00:00');const dow=(d.getDay()+6)%7;finDe=diasSoma(h,-dow);finAte=diasSoma(finDe,6);}else if(k==='7'){finDe=diasSoma(h,-6);finAte=h;}else if(k==='30'){finDe=diasSoma(h,-29);finAte=h;}viewFinanceiro();}
-let finPerAberto=false;
-function finPeriodoHTML(modo){const rng=finRangeAtivo();const ym=curYM();
+function finLimparPeriodo(){finDe='';finAte='';finPerK='';finPerAberto='';viewFinanceiro();}
+function finAtalho(k){const h=hojeISO();if(k==='hoje'){finDe=h;finAte=h;}else if(k==='semana'){const d=new Date(h+'T12:00:00');const dow=(d.getDay()+6)%7;finDe=diasSoma(h,-dow);finAte=diasSoma(finDe,6);}else if(k==='7'){finDe=diasSoma(h,-6);finAte=h;}else if(k==='30'){finDe=diasSoma(h,-29);finAte=h;}finPerK=k==='7'?'':k;finPerRef=finDe+'|'+finAte;viewFinanceiro();}
+let finPerAberto='';   // '' | 'mes' (campo "outro mês" à mostra)
+/* ===== Navegador de período (pedido de cliente, 17/12/2026): ‹ [Dezembro de 2026 ▾] › em Lançamentos e Contas a Pagar/Receber =====
+   As setas andam uma unidade do período em uso (mês, dia, semana, ano, 30 dias, 12 meses ou o tamanho do período personalizado).
+   Nada novo é gravado: o mês continua em lancYM e o período livre em finDe/finAte, como antes. finPerK guarda só QUAL atalho gerou
+   o período livre, e vale enquanto finDe/finAte forem os que ele pôs (finPerRef); mexeu nas datas por outro caminho, vira "personalizado".
+   Os outros filtros (categoria, fornecedor, NF, pesquisa…) não são tocados pela troca de período. */
+let finPerK='',finPerRef='';
+const FIN_PER_OPS=[['hoje','Hoje'],['semana','Esta semana'],['mes','Este mês'],['outro','Outro mês'],['ano','Este ano'],['30','Últimos 30 dias'],['12m','Últimos 12 meses'],['tudo','Todo o período'],['livre','Período personalizado']];
+function finPerTipo(){if(!finRangeAtivo())return 'mes';return (finPerK&&finPerRef===finDe+'|'+finAte)?finPerK:'livre';}
+function finPerPoe(k,de,ate){finDe=de;finAte=ate;finPerK=k;finPerRef=de+'|'+ate;}
+function ymSoma(ym,n){let y=+ym.slice(0,4),m=+ym.slice(5,7)-1+(+n||0);y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+String(m+1).padStart(2,'0');}
+function ymUltDia(ym){const y=+ym.slice(0,4),m=+ym.slice(5,7);return ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0');}
+function finDiasEntre(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);}
+/* nº de meses inteiros que o intervalo cobre (do dia 1 ao último dia de um mês); 0 quando não é de meses inteiros */
+function finPerMesesInteiros(de,ate){if(!de||!ate||de.slice(8)!=='01'||ate!==ymUltDia(ate.slice(0,7)))return 0;return (+ate.slice(0,4)-+de.slice(0,4))*12+(+ate.slice(5,7)-+de.slice(5,7))+1;}
+/* "Todo o período": da data mais antiga à mais nova que existe nos lançamentos, parcelas e contas (nunca termina antes de hoje).
+   Data fora de 2000 a hoje + 10 anos é erro de digitação e não estica o intervalo (o Fluxo de Caixa usa o mesmo período) */
+function finPerTudo(){const h=hojeISO(),teto=(+h.slice(0,4)+10)+h.slice(4);let a='',b='';const v=d=>{if(typeof d!=='string'||d.length!==10||d<'2000-01-01'||d>teto)return;if(!a||d<a)a=d;if(!b||d>b)b=d;};
+  (DB.lancamentos||[]).forEach(l=>{if(!l)return;v(l.data);(Array.isArray(l.liquidacoes)?l.liquidacoes:[]).forEach(x=>{if(x){v(x.data);v(x.pagoEm);}});});
+  ['contasPagar','contasReceber'].forEach(k=>((DB.fin||{})[k]||[]).forEach(c=>{if(c){v(c.vencimento);v(c.pagoEm);}}));
+  return {de:a&&a<h?a:h,ate:b&&b>h?b:h};}
+function finPerEscolhe(k){const h=hojeISO();finPerAberto='';
+  if(k==='mes'){finDe='';finAte='';finPerK='';lancYM=null;}
+  else if(k==='outro'){finDe='';finAte='';finPerK='';finPerAberto='mes';}
+  else if(k==='hoje')finPerPoe(k,h,h);
+  else if(k==='semana'){const de=diasSoma(h,-((new Date(h+'T12:00:00').getDay()+6)%7));finPerPoe(k,de,diasSoma(de,6));}
+  else if(k==='ano')finPerPoe(k,h.slice(0,4)+'-01-01',h.slice(0,4)+'-12-31');
+  else if(k==='30')finPerPoe(k,diasSoma(h,-29),h);
+  else if(k==='12m')finPerPoe(k,diasSoma(mesesSoma(h,-12),1),h);
+  else if(k==='tudo'){const t=finPerTudo();finPerPoe(k,t.de,t.ate);}
+  else if(k==='livre'){const r=finRange();finPerPoe('livre',r.de,r.ate);}   /* começa do que está na tela (o mês ou o período em uso) e a pessoa ajusta as duas datas */
+  else return;
+  if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro();}
+function finPerMover(n){n=n<0?-1:1;const t=finPerTipo();
+  if(t==='tudo')return;
+  if(t==='mes')lancYM=ymSoma(curYM(),n);
+  else{let de=finDe,ate=finAte;
+    if(t==='hoje')de=ate=diasSoma(de,n);
+    else if(t==='semana'){de=diasSoma(de,7*n);ate=diasSoma(de,6);}
+    else if(t==='ano'){const y=+de.slice(0,4)+n;de=y+'-01-01';ate=y+'-12-31';}
+    else if(t==='12m'){ate=mesesSoma(ate,12*n);de=diasSoma(mesesSoma(ate,-12),1);}
+    else{const mi=finPerMesesInteiros(de,ate);
+      if(mi){const a=ymSoma(de.slice(0,7),mi*n);de=a+'-01';ate=ymUltDia(ymSoma(a,mi-1));}
+      else{const dias=(finDiasEntre(de,ate)+1)*n;de=diasSoma(de,dias);ate=diasSoma(ate,dias);}}
+    finPerPoe(t,de,ate);}
+  if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro();}
+function finPerRotulo(){const t=finPerTipo(),h=hojeISO();const mesDe=ym=>(MESES_PT[+ym.slice(5,7)-1]||'')+' de '+ym.slice(0,4);
+  if(t==='mes')return mesDe(curYM());
+  const de=finDe,ate=finAte,curto=d=>d.slice(8,10)+'/'+d.slice(5,7);
+  const faixa=de===ate?fmtDataBR(de):(de.slice(0,4)===ate.slice(0,4)?curto(de):fmtDataBR(de))+' a '+fmtDataBR(ate);
+  if(t==='hoje')return (de===h?'Hoje, ':'')+fmtDataBR(de);
+  if(t==='semana')return (h>=de&&h<=ate?'Esta semana, ':'Semana de ')+faixa;
+  if(t==='ano')return 'Ano de '+de.slice(0,4);
+  if(t==='30'&&ate===h)return 'Últimos 30 dias';
+  if(t==='12m'&&ate===h)return 'Últimos 12 meses';
+  if(t==='tudo')return 'Todo o período';
+  return finPerMesesInteiros(de,ate)===1?mesDe(de.slice(0,7)):faixa;}
+function finPerNavHTML(){const t=finPerTipo(),ym=curYM(),trava=t==='tudo';
+  const sel=t==='mes'?(finPerAberto==='mes'?'outro':(ym===ymOf(hojeISO())?'mes':'')):t;
+  const seta=(n,dica)=>`<button type="button" class="icon-btn fin-nav-seta" ${trava?'disabled':''} onclick="finPerMover(${n})" title="${dica}" aria-label="${dica}">${n<0?'‹':'›'}</button>`;
+  const dd=mselHTML('finPerDd',{ops:FIN_PER_OPS.map(([k,l])=>({k,label:l})),sel,semTodos:true,semBusca:true,valor:finPerRotulo(),cb:'finPerEscolhe'});
+  const mes=(t==='mes'&&finPerAberto==='mes')?`<input type="month" class="input fin-nav-mes" value="${ym}" title="Ir para o mês" aria-label="Ir para o mês" onchange="if(this.value){lancYM=this.value;if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro();}">`:'';
+  const livre=t==='livre'?`<span class="fin-nav-livre"><input type="date" class="input" value="${finDe}" title="Data inicial" aria-label="Data inicial" onchange="finSetDe(this.value)"><span class="gp-mini">até</span><input type="date" class="input" value="${finAte}" title="Data final" aria-label="Data final" onchange="finSetAte(this.value)"></span>`:'';
+  return `<div class="fin-per fin-nav no-print" data-per="${t}">${seta(-1,'Período anterior')}${dd}${seta(1,'Próximo período')}${mes}${livre}</div>`;}
+function finPeriodoHTML(modo){if(modo!=='fluxo')return finPerNavHTML();   /* o Fluxo de Caixa segue com as datas e os atalhos dele */
+  const rng=finRangeAtivo();const ym=curYM();
   const mes=modo==='fluxo'?'':`<input type="month" class="input" style="max-width:150px" value="${ym}" ${rng?'disabled title="Período livre ativo; clique em voltar ao mês"':''} onchange="lancYM=this.value;if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro()">`;
   const livre=`<span class="gp-mini">${modo==='fluxo'?'ou período':'ou de'}</span><input type="date" class="input" style="max-width:148px" value="${finDe}" title="Início do período" onchange="finSetDe(this.value)"><span class="gp-mini">até</span><input type="date" class="input" style="max-width:148px" value="${finAte}" title="Fim do período" onchange="finSetAte(this.value)">`;
   const atalhos=rng?`<a class="gp-link" style="font-size:12px;white-space:nowrap" onclick="finLimparPeriodo()">✕ voltar ao mês</a>`:`<span style="display:flex;gap:4px;flex-wrap:wrap">${[['hoje','Hoje'],['semana','Esta semana'],['7','7 dias'],['30','30 dias']].map(([k,l])=>`<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;min-height:0;font-size:11.5px" onclick="finAtalho('${k}')">${l}</button>`).join('')}</span>`;
-  if(!ehMobile()||modo==='fluxo')return `<div class="fin-per">${mes}${livre}${atalhos}</div>`;
-  const aberto=finPerAberto||rng;   // celular: mês e um botão; datas e atalhos só quando a pessoa pede (ou já há período livre)
-  return `<div class="fin-per fin-per-m">${mes}<button type="button" class="btn btn-ghost btn-sm" onclick="finPerAberto=!finPerAberto;viewFinanceiro()">${aberto?'Fechar período':'Outro período'}</button>${aberto?`<div class="fin-per-x">${livre}${atalhos}</div>`:''}</div>`;}
+  return `<div class="fin-per">${mes}${livre}${atalhos}</div>`;}
 /* filtros de texto (os mesmos dos Lançamentos) aplicados a contas e ao fluxo */
 function finFiltroAtivo(){const fl=lancFiltro;return !!(fl.grupo||fl.sub||fl.desc||fl.fornecedor||fl.forma||nfKey(fl.nf));}
 function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo===fl.grupo)&&(!fl.sub||lmNorm(o.sub).includes(lmNorm(fl.sub)))&&(!fl.desc||lmNorm(o.descricao).includes(lmNorm(fl.desc)))&&(!fl.fornecedor||lmNorm(o.fornecedor).includes(lmNorm(fl.fornecedor)))&&(!fl.forma||(o.forma||'')===fl.forma)&&(!nfKey(fl.nf)||nfKey(o.nfe).includes(nfKey(fl.nf)));}
@@ -148,7 +210,8 @@ function finSoLanc(){return !!MEMBRO_PERMS&&!pode('fin_completo');}   // membro 
 function finTabsPermitidas(tabs){if(!finSoLanc())return tabs;const ok=['lanc'];if(MEMBRO_PERMS.includes('dre'))ok.push('dre');return tabs.filter(t=>ok.includes(t[0]));}
 /* abre o DRE de verdade: área DRE marcada, ou Financeiro com todas as abas (mesma regra de finTabsPermitidas) */
 function podeAbrirDre(){return podeArea('dre')||(podeArea('financeiro')&&!finSoLanc());}
-function finTabAjustar(){if(CUSTOS_FIXOS_ARQUIVADO&&finTab==='custosfixos')finTab='visao';   // endereço ou favorito antigo de Custos Fixos abre a Visão Geral
+function finTabAjustar(){if(CUSTOS_FIXOS_ARQUIVADO&&finTab==='custosfixos')finTab='visao';
+  if(finTab==='pend'&&!pendTabVisivel())finTab='pagar';   // sem fila e sem separar fiscal/financeiro a aba Notas Pendentes não existe   // endereço ou favorito antigo de Custos Fixos abre a Visão Geral
   if(!finSoLanc())return;const ok=finTabsPermitidas([['lanc'],['dre']]).map(t=>t[0]);if(!ok.includes(finTab))finTab='lanc';}
 function liqCobr(x){return +((+x.valor||0)+(+x.juros||0)+(+x.multa||0)-(+x.desconto||0)).toFixed(2);}
 function liqExtras(x){return !!(x&&((+x.juros||0)||(+x.multa||0)||(+x.desconto||0)));}
@@ -162,20 +225,56 @@ function pagtoPendentes(){const map=new Map();(DB.lancamentos||[]).forEach(l=>{i
     g.valor=+(g.valor+(+l.valor||0)).toFixed(2);g.ids.push(l.id);g.itens.push(l);if(l.data&&l.data<g.data)g.data=l.data;g.cats.add(l.grupo||'');if(!g.obs&&l.obs)g.obs=l.obs;});
   return Array.from(map.values()).map(g=>{g.cat=[...g.cats].filter(Boolean).join(', ');g.dias=Math.max(0,Math.round((new Date(hojeISO()+'T12:00:00')-new Date(g.data+'T12:00:00'))/86400000)||0);return g;}).sort((a,b)=>(a.data||'').localeCompare(b.data||''));}
 function pagtoNavBadge(){navSubAtualiza();}   // o número fica no subitem Contas a Pagar do menu (navContadores, #135)
-function pagtoPendHTML(compacto){const pend=pagtoPendentes();if(!pend.length)return '';const tot=pend.reduce((s,g)=>s+g.valor,0);const podeDef=podeFinPagto();
-  if(compacto)return `<div class="card card-pad" style="border-color:var(--amber);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div><div style="font-weight:700">⏳ ${pend.length} nota${pend.length>1?'s':''} aguardando definição de pagamento · ${fmtBRL(tot)}</div><div class="gp-mini">${podeDef?'Defina forma, boletos e vencimentos para entrarem no fluxo de caixa.':'O financeiro ainda vai definir forma e vencimentos.'}${pend.some(g=>g.dias>2)?` <span style="color:var(--red);font-weight:600">${pend.filter(g=>g.dias>2).length} há mais de 2 dias.</span>`:''}</div></div>
-      <button class="btn btn-primary btn-sm" onclick="finTab='pagar';viewFinanceiro()">Ver notas</button></div>`;
-  return `<div style="margin-bottom:18px">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px"><div style="font-size:13px;font-weight:700">Notas aguardando definição de pagamento</div><span class="tag tag-gold" style="font-size:9px;letter-spacing:.3px">${pend.length} · ${fmtBRL(tot)}</span></div>
-    <div style="font-size:11.5px;color:var(--muted);margin-bottom:9px">Lançadas pelo fiscal, já no DRE. Ficam fora do fluxo de caixa até ${podeDef?'você definir':'o financeiro definir'} forma, boletos e vencimentos.</div>
-    ${pend.map(g=>`<div class="comp-row" style="grid-template-columns:1.7fr 110px 118px 1fr 150px;align-items:center;${g.dias>2?'background:var(--red-bg)':''}">
-      <div style="min-width:0;font-size:12.5px" title="${esc(g.nome)}"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.nome)}</span><span class="gp-mini">${g.itens.length>1?g.itens.length+' itens · ':''}${esc(g.cat)}${g.obs?' · 📝 '+esc(g.obs):''}</span></div>
-      <div style="font-size:12.5px">${fmtDataBR(g.data)}<div class="gp-mini" style="${g.dias>2?'color:var(--red);font-weight:600':''}">${g.dias===0?'hoje':g.dias===1?'ontem':'há '+g.dias+' dias'}</div></div>
+/* aviso curto das notas aguardando definição de pagamento: cartão na Visão Geral (compacto=true) e uma linha em Contas a Pagar ('linha').
+   A fila em si mora na aba Notas Pendentes (finPendentes), que só existe para quem separa fiscal e financeiro ou tem nota na fila */
+function pagtoPendHTML(compacto){const pend=pagtoPendentes();if(!pend.length)return '';const tot=pend.reduce((s,g)=>s+g.valor,0);const podeDef=podeFinPagto();const velhas=pend.filter(g=>g.dias>2).length;
+  const frase=`${pend.length} nota${pend.length>1?'s':''} aguardando definição de pagamento · ${fmtBRL(tot)}`;
+  if(compacto==='linha')return `<div class="alert alert-amber pend-linha" style="margin-bottom:12px;align-items:center">${icoWarn}<div style="flex:1 1 auto;min-width:0"><b>${frase}</b>${velhas?` <span style="color:var(--red);font-weight:600">${velhas} há mais de 2 dias.</span>`:''}</div><button class="btn btn-ghost btn-sm" style="flex:0 0 auto" onclick="finTab='pend';viewFinanceiro()">Ver notas pendentes</button></div>`;
+  return `<div class="card card-pad" style="border-color:var(--amber);margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><div style="font-weight:700">⏳ ${frase}</div><div class="gp-mini">${podeDef?'Defina forma, boletos e vencimentos para entrarem no fluxo de caixa.':'O financeiro ainda vai definir forma e vencimentos.'}${velhas?` <span style="color:var(--red);font-weight:600">${velhas} há mais de 2 dias.</span>`:''}</div></div>
+      <button class="btn btn-primary btn-sm" onclick="finTab='pend';viewFinanceiro()">Ver notas</button></div>`;}
+/* ===== Aba Notas Pendentes (pedido de cliente, 17/12/2026) =====
+   A fila "aguardando definição de pagamento" ocupava o topo do Contas a Pagar; agora tem aba própria, com contador.
+   Nada muda nas regras: a nota pendente segue no DRE pela data dela e fora do Fluxo/Contas a Pagar até o financeiro definir
+   forma e vencimentos (pagtoDefinirModal → pagtoSalvar); definido a prazo, as parcelas aparecem em Contas a Pagar. */
+function pendTabVisivel(){return !!((DB.fin||{}).sepFiscalFin)||(DB.lancamentos||[]).some(l=>l&&l.pagtoPendente&&!l.autoTaxa);}
+/* observação longa vem recolhida, com o texto inteiro a um clique */
+function obsRecolhidaHTML(t,lim){t=(''+(t==null?'':t)).trim();lim=lim||90;if(!t)return '';
+  if(t.length<=lim)return `<span class="obs-rec">📝 ${esc(t)}</span>`;
+  const c=t.slice(0,lim).replace(/\s+\S*$/,'')||t.slice(0,lim);
+  return `<span class="obs-rec"><span class="obs-c">📝 ${esc(c)}… <a class="gp-link" onclick="obsAlterna(this,true)">ver tudo</a></span><span class="obs-f" hidden>📝 ${esc(t)} <a class="gp-link" onclick="obsAlterna(this,false)">recolher</a></span></span>`;}
+function obsAlterna(a,abre){const r=a&&a.closest?a.closest('.obs-rec'):null;if(!r)return;const c=r.querySelector('.obs-c'),f=r.querySelector('.obs-f');if(c)c.hidden=!!abre;if(f)f.hidden=!abre;}
+function pendFiltradas(){const q=(finBuscaQ.pend||'').trim();const todas=pagtoPendentes();return {todas,pend:q?todas.filter(g=>buscaOk(buscaAlvoPend(g),q)):todas,q};}
+function pendCorpoHTML(){const {todas,pend,q}=pendFiltradas();const tot=pend.reduce((s,g)=>s+g.valor,0),velhas=pend.filter(g=>g.dias>2).length;const podeDef=podeFinPagto(),mob=ehMobile();
+  const kpis=`<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <div class="dash-pill"><span>Notas pendentes${q?' (pesquisa)':''}</span><b>${pend.length}${q?` <small style="font-weight:500;color:var(--soft)">de ${todas.length}</small>`:''}</b></div>
+      <div class="dash-pill"><span>Valor total</span><b>${fmtBRL(tot)}</b></div>
+      <div class="dash-pill"><span>Há mais de 2 dias</span><b style="color:${velhas?'var(--red)':'var(--green)'}">${velhas}</b></div>
+    </div>`;
+  if(!todas.length)return `${kpis}<div class="pend-vazio">Nenhuma nota aguardando definição de pagamento. Quando o fiscal lançar uma nota e deixar o pagamento para o financeiro, ela aparece aqui.</div>`;
+  const idade=g=>g.dias===0?'hoje':g.dias===1?'ontem':'há '+g.dias+' dias';
+  const acao=g=>podeDef?`<button class="btn btn-primary btn-sm" onclick="pagtoDefinirModal('${g.ids.join(',')}')">Definir pagamento</button>`:`<span class="tag tag-gray">aguardando o financeiro</span>`;
+  const linha=g=>{const obs=obsRecolhidaHTML(g.obs,mob?70:90),mini=(g.itens.length>1?g.itens.length+' itens · ':'')+esc(g.cat);
+    if(mob)return `<div class="pend-linha-m" style="padding:11px 0;border-bottom:1px solid var(--line);${g.dias>2?'background:var(--red-bg);margin:0 -8px;padding-left:8px;padding-right:8px':''}">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><div style="min-width:0;font-size:13.5px;font-weight:600;color:var(--navy);overflow-wrap:anywhere">${esc(g.nome)}</div><div style="font-size:14px;font-weight:700;white-space:nowrap">${fmtBRL(g.valor)}</div></div>
+        <div class="gp-mini" style="margin-top:4px;line-height:1.6">${fmtDataBR(g.data)} · <span style="${g.dias>2?'color:var(--red);font-weight:600':''}">${idade(g)}</span>${mini?' · '+mini:''}</div>
+        ${obs?`<div class="gp-mini" style="margin-top:4px;line-height:1.5;overflow-wrap:anywhere">${obs}</div>`:''}
+        <div style="margin-top:8px">${acao(g)}</div></div>`;
+    return `<div class="comp-row" style="grid-template-columns:1.6fr 104px 118px 1.3fr 150px;align-items:center;${g.dias>2?'background:var(--red-bg)':''}">
+      <div style="min-width:0;font-size:12.5px" title="${esc(g.nome)}"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--navy);font-weight:600">${esc(g.nome)}</span><span class="gp-mini" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${mini}</span></div>
+      <div style="font-size:12.5px">${fmtDataBR(g.data)}<div class="gp-mini" style="${g.dias>2?'color:var(--red);font-weight:600':''}">${idade(g)}</div></div>
       <div style="font-size:12.5px;font-weight:600">${fmtBRL(g.valor)}</div>
-      <div class="gp-mini">${g.itens[0].fornecedor?esc(g.itens[0].fornecedor):''}</div>
-      <div>${podeDef?`<button class="btn btn-primary btn-sm" onclick="pagtoDefinirModal('${g.ids.join(',')}')">Definir pagamento</button>`:`<span class="tag tag-gray">aguardando o financeiro</span>`}</div>
-    </div>`).join('')}</div>`;}
+      <div class="gp-mini" style="min-width:0;line-height:1.5;overflow-wrap:anywhere">${obs}</div>
+      <div>${acao(g)}</div>
+    </div>`;};
+  const cab=mob?'':`<div class="comp-row pend-cab" style="grid-template-columns:1.6fr 104px 118px 1.3fr 150px;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);font-weight:700"><div>Nota</div><div>Data da nota</div><div>Valor</div><div>Observação</div><div></div></div>`;
+  return `${kpis}${finBuscaInfoHTML('pend',pend.length,'')}${pend.length?cab+pend.map(linha).join(''):''}`;}
+function finPendentes(){const podeDef=podeFinPagto();
+  return `<div class="card card-pad" style="max-width:1220px">
+    <div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">Notas Pendentes</div><div class="desc">Notas já lançadas (estão no DRE pela data da nota) que aguardam ${podeDef?'você definir':'o financeiro definir'} forma, boletos e vencimentos. Só depois disso entram no Fluxo de Caixa e, quando são a prazo, em Contas a Pagar.</div></div></div>
+    ${finBuscaHTML('pend',ehMobile()?'Pesquisar nota, valor, data…':'Pesquisar por fornecedor, nota, valor, data, categoria…')}
+    <div id="pendCorpo">${pendCorpoHTML()}</div>
+  </div>`;}
 let lmParcPagto=null;   // {ids} quando o modal de parcelas está definindo o pagamento de uma nota já lançada
 function pagtoDefinirModal(ids){if(!podeFinPagto())return toast('Só quem tem a permissão "definir pagamentos" pode fazer isso');
   const itens=(''+ids).split(',').map(id=>(DB.lancamentos||[]).find(x=>x.id===id)).filter(Boolean);if(!itens.length)return;
@@ -189,7 +288,7 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
   lancDraft=itens.map(l=>Object.assign(lmBlank(),{_id:l.id,vun:+l.valor||0,qtd:1}));lmNotaAplicarParcelas(lista);
   itens.forEach((l,k)=>{const row=lancDraft[k];l.forma=r.forma||'';if((r.obsPagto||'').trim())l.obsPagto=r.obsPagto.trim();else delete l.obsPagto;delete l.pagtoPendente;l.pagtoDefinidoEm=hojeISO();l.pagtoPor=quemSou();
     if(row.parcelasLista&&row.parcelasLista.length)l.liquidacoes=row.parcelasLista.map(x=>Object.assign({data:x.data,valor:+x.valor||0,pago:false},liqExtrasDe(x)));else delete l.liquidacoes;});
-  lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();viewFinanceiro();pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x':'à vista'));}
+  lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();viewFinanceiro();pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x. As parcelas já estão em Contas a Pagar':'à vista'));}
 /* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
 let lmParcSnap=null;
 function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}

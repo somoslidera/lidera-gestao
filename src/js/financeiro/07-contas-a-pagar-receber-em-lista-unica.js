@@ -2,10 +2,10 @@
    Antes eram dois blocos: "Parcelas de lançamentos" (vêm de nota, já no DRE) e "Contas avulsas" (custo fixo recorrente ou digitada,
    só entram no DRE ao dar baixa). Agora é uma lista só, por vencimento, com a origem em etiqueta: NOTA, CUSTO FIXO ou MANUAL.
    A conta (custo fixo/manual) é editada no modal contaModal, com os mesmos gravadores de antes (contaResync, contaSetGrupo, cpVenc). */
-function cpListaHTML(key,parc,all,noPer){const isPagar=key==='contasPagar',cf=isPagar?'pago':'recebido',fLabel=isPagar?'Pago':'Recebido',hoje=hojeISO(),PR=finRange(),rng=finRangeAtivo(),mob=ehMobile();
+function cpListaHTML(key,parc,all,noPer,okB){okB=okB||(()=>true);const isPagar=key==='contasPagar',cf=isPagar?'pago':'recebido',fLabel=isPagar?'Pago':'Recebido',hoje=hojeISO(),PR=finRange(),rng=finRangeAtivo(),mob=ehMobile();
   const grupos=window._liqG=liqAgrupar(parc);const itens=[];
   grupos.forEach((g,gi)=>itens.push({t:'nota',data:g.data||'',g,gi}));
-  all.forEach((row,i)=>{if(!row)return;if(((row.vencimento&&!noPer(row))||!finFiltroOk(row))&&!cpMostrar.has(row.id))return;itens.push({t:row.fromRec?'fixo':'manual',data:row.vencimento||'',row,i});});
+  all.forEach((row,i)=>{if(!row)return;if(((row.vencimento&&!noPer(row))||!finFiltroOk(row)||!okB(row))&&!cpMostrar.has(row.id))return;itens.push({t:row.fromRec?'fixo':'manual',data:row.vencimento||'',row,i});});
   itens.sort((a,b)=>(a.data||'9999-99-99').localeCompare(b.data||'9999-99-99')||((a.t==='nota'?0:1)-(b.t==='nota'?0:1)));
   const gU='92px 1.8fr 112px 124px 1.1fr 112px 34px';
   const ET={nota:['NOTA','tag-gray','Veio de uma nota já lançada. O valor já está no DRE na data da nota: dar baixa move só o Fluxo de Caixa.'],vendas:['VENDAS','tag-gray','Vendas já lançadas. Dar baixa registra a entrada do dinheiro no Fluxo de Caixa.'],
@@ -86,30 +86,88 @@ function bolColher(){if(!Array.isArray(DB.lancamentos))return 0;let n=0;
     r.k=k;r.ids=[...new Set([...(r.ids||[]),...ids])];if(d.linha){r.linha=d.linha;r.cod=d.cod;r.em=d.em||hojeISO();r.por=d.por||quemSou();}
     r.anexos=(r.anexos||[]).concat((d.anexos||[]).filter(a=>a&&a.path&&!(r.anexos||[]).some(b=>b.path===a.path)));n++;});});
   return n;}
-function finContas(key){
-  const isPagar=key==='contasPagar';const cf=isPagar?'pago':'recebido';const fLabel=isPagar?'Pago':'Recebido';
-  const ym=curYM();
-  if(isPagar&&gerarRecorrentesMes(ym))save();
-  const all=DB.fin[key]||[];const grupos=ordPt(Object.keys(DB.categorias));
-  const PR=finRange(),rng=finRangeAtivo();const noPer=c=>!c.vencimento||(rng?(c.vencimento>=PR.de&&c.vencimento<=PR.ate):ymOf(c.vencimento)===ym);
-  const noMes=all.filter(c=>noPer(c)&&finFiltroOk(c));
+/* ===== Pesquisa única (pedido de cliente, 17/12/2026) =====
+   Um campo só, que procura em tudo o que a conta mostra DENTRO do período escolhido: fornecedor, descrição, nº da nota, valor,
+   datas, parcela, categoria, forma, observações e linha do boleto. Aceita pedaço de palavra, sem diferenciar maiúscula nem acento;
+   com mais de uma palavra, todas têm de aparecer. Soma-se aos outros filtros e tem o seu próprio "limpar" (não mexe neles).
+   A pesquisa fica só na tela (não é gravada) e redesenha só os números e a lista, para o teclado do celular não fechar.
+   Ela mora na MESMA caixa dos filtros (.cp-barra), logo acima da lista: é essa caixa que fica presa no topo ao rolar (thfBarras).
+   Separada dos filtros por outro bloco, a barra presa quebra (smoke thead-fixo). */
+const finBuscaQ={contasPagar:'',contasReceber:'',pend:''};
+function buscaNorm(s){return (''+(s==null?'':s)).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();}
+/* o mesmo valor do jeito que a pessoa pode digitar: 1.716,72 · 1716,72 · 1716.72 · R$ 1.716,72 */
+function buscaValores(v,txt){v=Math.abs(+v||0);if(!v)return;const [i,d]=v.toFixed(2).split('.');const mil=i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');txt.push('r$ '+mil+','+d,i+','+d,i+'.'+d);}
+/* nº da nota como está escrito, só os dígitos e com ponto de milhar (977199 · 977.199) */
+function buscaNF(nf,txt){const s=(''+(nf==null?'':nf)).trim();if(!s)return;const dg=s.replace(/\D/g,'').replace(/^0+/,'');txt.push('nf '+s);if(dg)txt.push(dg,dg.replace(/\B(?=(\d{3})+(?!\d))/g,'.'));}
+function buscaFecha(txt,datas,parc){datas=[...new Set(datas.filter(d=>typeof d==='string'&&d.length===10))];return {txt:[...new Set(txt.map(buscaNorm).filter(Boolean))],datas,datasTxt:datas.map(fmtDataBR),parc};}
+/* uma linha do Contas a Pagar/Receber que veio de nota (grupo de parcelas de liqAgrupar) */
+function buscaAlvoG(g){const txt=[g.nome,g.cat,g.obs,g.vendas?'vendas':'nota'],datas=[g.semData?'':g.data],parc=[];if(g.n>1)parc.push((g.idx+1)+'/'+g.n);
+  buscaValores(g.valor,txt);buscaValores(g.base,txt);let tot=0;
+  g.itens.forEach(x=>{const l=x.lanc||{},q=x.liq||{};tot+=+l.valor||0;txt.push(l.fornecedor,l.descricao,l.grupo,l.sub,l.forma,l.obs,l.obsPagto,q.obs);buscaNF(l.nfe,txt);datas.push(l.data,q.data,q.pagoEm);});
+  if(!g.vendas)buscaValores(tot,txt);   /* total dos itens da nota (a linha mostra "nota de … · total") */
+  try{const b=bolDeG(g);if(b)txt.push(b.linha,b.cod);}catch(e){}
+  return buscaFecha(txt,datas,parc);}
+/* conta de custo fixo ou digitada à mão */
+function buscaAlvoConta(key,row){const txt=[row.descricao,row.grupo,row.sub,row.forma,row.pagoForma,row.obs,row.fornecedor,row.fromRec?'custo fixo':'manual'],parc=[];
+  buscaValores(row.valor,txt);const m=/(\d{1,3})\/(\d{1,3})\s*$/.exec(row.descricao||'');if(m)parc.push((+m[1])+'/'+(+m[2]));
+  try{const b=bolDeConta(row.id);if(b)txt.push(b.linha,b.cod);}catch(e){}
+  return buscaFecha(txt,[row.vencimento,row.pagoEm],parc);}
+/* nota aguardando definição de pagamento (grupo de pagtoPendentes) */
+function buscaAlvoPend(g){const txt=[g.nome,g.cat,g.obs],datas=[g.data];buscaValores(g.valor,txt);
+  g.itens.forEach(l=>{txt.push(l.fornecedor,l.descricao,l.grupo,l.sub,l.obs);buscaNF(l.nfe,txt);buscaValores(l.valor,txt);datas.push(l.data);});
+  return buscaFecha(txt,datas,[]);}
+/* um termo: "2/2" é parcela (ou dia/mês); "17/12/2026" é data; o resto procura pedaço de texto, de valor e de data */
+function buscaTermoOk(a,t){const md=/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t),mp=/^(\d{1,3})\/(\d{1,3})$/.exec(t);
+  if(md){if(a.datas.includes((md[3].length===2?'20'+md[3]:md[3])+'-'+pad2(md[2])+'-'+pad2(md[1])))return true;}
+  else if(mp){if(a.parc.includes((+mp[1])+'/'+(+mp[2])))return true;const dm='-'+pad2(mp[2])+'-'+pad2(mp[1]);if(a.datas.some(d=>d.endsWith(dm)))return true;}
+  else if(a.datasTxt.some(d=>d.includes(t)))return true;
+  return a.txt.some(x=>x.includes(t));}
+function buscaOk(alvo,q){const ts=buscaNorm(q).split(' ').filter(Boolean);return !ts.length||ts.every(t=>buscaTermoOk(alvo,t));}
+function finBuscaHTML(k,ph){const q=finBuscaQ[k]||'';
+  return `<div class="fin-busca no-print"><input class="input ux-busca" id="finBusca_${k}" data-ff="busca" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(q)}" autocomplete="off" enterkeyhint="search" oninput="finBuscaDigita('${k}',this.value)"><button type="button" class="fin-busca-x" id="finBuscaX_${k}" ${q?'':'hidden'} onclick="finBuscaLimpa('${k}')" title="Limpar só a pesquisa (os outros filtros ficam)" aria-label="Limpar a pesquisa">✕</button></div>`;}
+function finBuscaDigita(k,v){clearTimeout(window._fbT);window._fbT=setTimeout(()=>finBuscaSet(k,v),250);}
+function finBuscaSet(k,v){finBuscaQ[k]=(v||'').slice(0,120);finBuscaAplica(k);}
+function finBuscaLimpa(k){clearTimeout(window._fbT);finBuscaQ[k]='';const i=document.getElementById('finBusca_'+k);if(i){i.value='';try{i.focus();}catch(e){}}finBuscaAplica(k);}
+/* redesenha só o que depende da pesquisa; se a tela na frente já é outra, não faz nada (o texto fica guardado para quando voltar) */
+function finBuscaAplica(k){const x=document.getElementById('finBuscaX_'+k);if(x)x.hidden=!finBuscaQ[k];
+  if(k==='pend'){const el=document.getElementById('pendCorpo');if(el)el.innerHTML=pendCorpoHTML();return;}
+  const a=document.getElementById('cpKpis'),b=document.getElementById('cpLista'),c=document.getElementById('cpInfo');if(!a||!b||a.dataset.k!==k)return;
+  const d=cpDados(k);a.innerHTML=cpKpisHTML(k,d);b.innerHTML=cpListaHTML(k,d.parc,d.all,d.noPer,d.okB);if(c)c.innerHTML=cpBuscaInfoHTML(k,d);}
+/* "N resultados para …" com o limpar da pesquisa; sem nada no período, oferece procurar em todo o período */
+function finBuscaInfoHTML(k,n,onde){const q=(finBuscaQ[k]||'').trim();if(!q)return '';
+  return `<div class="fin-busca-info">${n?`<b>${n}</b> resultado${n>1?'s':''}`:'Nada encontrado'} para “${esc(q)}”${onde?' em '+esc(onde):''}. <a class="gp-link" onclick="finBuscaLimpa('${k}')">Limpar a pesquisa ✕</a>${!n&&onde&&finPerTipo()!=='tudo'?` <a class="gp-link" onclick="finPerEscolhe('tudo')">Procurar em todo o período</a>`:''}</div>`;}
+/* números e listas do Contas a Pagar/Receber no período, já com os filtros e a pesquisa */
+function cpDados(key){const isPagar=key==='contasPagar',cf=isPagar?'pago':'recebido';const ym=curYM();
+  const all=DB.fin[key]||[];const PR=finRange(),rng=finRangeAtivo();const noPer=c=>!c.vencimento||(rng?(c.vencimento>=PR.de&&c.vencimento<=PR.ate):ymOf(c.vencimento)===ym);
+  const q=(finBuscaQ[key]||'').trim();const okB=q?(c=>buscaOk(buscaAlvoConta(key,c),q)):(()=>true);
+  const noMes=all.filter(c=>c&&noPer(c)&&finFiltroOk(c)&&okB(c));
   const total=noMes.reduce((s,c)=>s+(c.valor||0),0);
   const aberto=noMes.filter(c=>!c[cf]).reduce((s,c)=>s+(c.valor||0),0);
   const feito=noMes.filter(c=>c[cf]).reduce((s,c)=>s+(c.valor||0),0);
-  const parc=liqDoPeriodo(isPagar?'pagar':'receber',PR.de,PR.ate,true).filter(x=>finFiltroOk(x.lanc));
+  let parc=liqDoPeriodo(isPagar?'pagar':'receber',PR.de,PR.ate,true).filter(x=>finFiltroOk(x.lanc));let n=0;
+  if(q){const fica=new Set();liqAgrupar(parc).forEach(g=>{if(buscaOk(buscaAlvoG(g),q)){n++;g.itens.forEach(x=>fica.add(x));}});parc=parc.filter(x=>fica.has(x));n+=noMes.length;}   /* a pesquisa olha a LINHA (a nota agrupada), como a pessoa vê */
   const pAberto=parc.filter(x=>!x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
   const pFeito=parc.filter(x=>x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
+  return {isPagar,all,noPer,okB,parc,q,n,rng,total:+(total+pAberto+pFeito).toFixed(2),aberto:+(aberto+pAberto).toFixed(2),feito:+(feito+pFeito).toFixed(2)};}
+function cpKpisHTML(key,d){const isPagar=d.isPagar;
+  return `<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <div class="dash-pill"><span>Total ${d.q?'da pesquisa':d.rng?'do período':'do mês'}</span><b>${fmtBRL(d.total)}</b></div>
+      <div class="dash-pill"><span>${isPagar?'A pagar (em aberto)':'A receber (em aberto)'}</span><b style="color:${isPagar?'var(--red)':'var(--amber)'}">${fmtBRL(d.aberto)}</b></div>
+      <div class="dash-pill"><span>${isPagar?'Pago':'Recebido'}</span><b style="color:var(--green)">${fmtBRL(d.feito)}</b></div>
+    </div>`;}
+function cpBuscaInfoHTML(key,d){return finBuscaInfoHTML(key,d.n,finPerRotulo());}
+function finContas(key){
+  const isPagar=key==='contasPagar';
+  if(isPagar&&gerarRecorrentesMes(curYM()))save();
+  const d=cpDados(key);
   return `<div class="card card-pad" style="max-width:1220px">
     <div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">${isPagar?'Contas a Pagar':'Contas a Receber'}</div><div class="desc">Previsão do que ainda ${isPagar?'sai':'entra'}. Dar baixa registra o dinheiro no Fluxo de Caixa, sem lançar de novo no DRE.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${isPagar&&bolPode()?`<button class="btn btn-ghost btn-sm" onclick="bolBuscarModal()" title="Leia o boleto com o leitor de código de barras, com a câmera ou cole a linha digitável: o Flow acha de qual parcela ele é">▥ Ler boleto</button>`:''}<button class="btn btn-ghost btn-sm" onclick="cpImprimirModal('${isPagar?'pagar':'receber'}')" title="Lista de um dia ou período para imprimir ou salvar em PDF">🖨️ ${isPagar?'Imprimir pagamentos':'Imprimir recebimentos'}</button>${finPeriodoHTML()}</div></div>
-    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-      <div class="dash-pill"><span>Total ${rng?'do período':'do mês'}</span><b>${fmtBRL(total+pAberto+pFeito)}</b></div>
-      <div class="dash-pill"><span>${isPagar?'A pagar (em aberto)':'A receber (em aberto)'}</span><b style="color:${isPagar?'var(--red)':'var(--amber)'}">${fmtBRL(aberto+pAberto)}</b></div>
-      <div class="dash-pill"><span>${fLabel}</span><b style="color:var(--green)">${fmtBRL(feito+pFeito)}</b></div>
-    </div>
-    ${finFiltroBarHTML()}
-    ${isPagar?pagtoPendHTML(false):''}
-    ${cpListaHTML(key,parc,all,noPer)}
+    ${isPagar?pagtoPendHTML('linha'):''}
+    <div id="cpKpis" data-k="${key}">${cpKpisHTML(key,d)}</div>
+    <div class="cp-barra">${finBuscaHTML(key,ehMobile()?'Pesquisar nota, valor, data…':isPagar?'Pesquisar por fornecedor, nota, valor, data, parcela, categoria…':'Pesquisar por cliente, descrição, valor, data, parcela, categoria…')}${finFiltroBarHTML()}</div>
+    <div id="cpInfo">${cpBuscaInfoHTML(key,d)}</div>
+    <div id="cpLista">${cpListaHTML(key,d.parc,d.all,d.noPer,d.okB)}</div>
   </div>`;
 }
 function pad2(n){return String(n).padStart(2,'0');}
