@@ -30,7 +30,33 @@ async function adminCertsCarregar(){if(ADMIN_CERTS||window._adminCertBusca||type
 function adminCertsHTML(){if(!ADMIN_CERTS){setTimeout(adminCertsCarregar,300);return '';}
   const vis=new Set(),it=[];ADMIN_CERTS.filter(c=>c.dias<=CERT_ADMIN_DIAS).forEach(c=>{const k=c.org_id+'|'+c.validade;if(vis.has(k)){const j=it.find(x=>x.k===k);if(j&&!j.usos.includes(c.uso))j.usos.push(c.uso);return;}vis.add(k);it.push({k,org:c.org,dias:c.dias,validade:c.validade,usos:[c.uso]});});
   if(!it.length)return '';const crit=it.some(c=>c.dias<=CERT_CRITICO_DIAS);
-  return `<div class="alert ${crit?'alert-red':'alert-amber'}" style="flex:1 1 100%;margin:0">${icoWarn}<div><b>Certificado digital perto de vencer.</b> ${it.map(c=>`${esc(c.org)}: ${certQuando(c.dias,fmtDataBR(c.validade))} · ${esc(c.usos.join(' e '))}`).join('; ')}. Peça o e-CNPJ novo ao cliente antes da data: sem ele a integração para.</div></div>`;}
+  return `<div class="alert ${crit?'alert-red':'alert-amber'}" style="flex:1 1 100%;margin:0">${icoWarn}<div><b>Certificado digital perto de vencer.</b> ${it.map(c=>`${esc(c.org)}: ${certQuando(c.dias,fmtDataBR(c.validade))} · ${esc(c.usos.join(' e '))}`).join('; ')}. Peça o e-CNPJ novo ao cliente antes da data: sem ele a integração para. <a class="gp-link" href="#" data-cert-ver onclick="adminCertsModal();return false">Ver todos e avisar o cliente</a></div></div>`;}
+/* Lista de certificados de todos os clientes (#420): Painel › Configurações › Certificados digitais (e o link da faixa).
+   Uma linha por cliente e validade (Sefaz e banco com o mesmo arquivo viram uma linha só), do que vence primeiro ao último.
+   "Avisar no WhatsApp" abre o wa.me com a mensagem pronta para o WhatsApp do cadastro do cliente; sem número no cadastro,
+   abre o WhatsApp para escolher o contato. Nada é enviado sozinho: quem clica revisa e manda. */
+function certsAgrupar(lista){const vis=new Map(),it=[];(lista||[]).forEach(c=>{const k=c.org_id+'|'+c.validade;const j=vis.get(k);
+    if(j){if(!j.usos.includes(c.uso))j.usos.push(c.uso);j.ativo=j.ativo||c.ativo;return;}
+    const x={k,org_id:c.org_id,org:c.org,dias:c.dias,validade:c.validade,ativo:!!c.ativo,usos:[c.uso]};vis.set(k,x);it.push(x);});
+  return it.sort((a,b)=>a.dias-b.dias||String(a.org).localeCompare(String(b.org),'pt',{sensitivity:'base'}));}
+function certZapTexto(c){const dt=fmtDataBR(c.validade);const usos=c.usos.map(u=>u.replace(/^Notas da Sefaz/,'as notas da Sefaz').replace(/^Banco /,'o extrato do banco ')).join(' e ');
+  return `Olá! Aqui é da Lidera. O certificado digital (e-CNPJ A1)${c.org?' do '+c.org:''} ${c.dias<0?'venceu em '+dt:c.dias===0?'vence hoje ('+dt+')':'vence em '+dt}. ${c.dias<0?'Sem ele, '+usos+' pararam de chegar no Flow.':'Depois dessa data, '+usos+' param de chegar no Flow.'} Pode renovar com a certificadora e nos enviar o arquivo novo (.pfx) e a senha? Obrigado!`;}
+function certZapLink(c){const o=(typeof ADMIN_ORGS!=='undefined'&&ADMIN_ORGS||[]).find(x=>x.id===c.org_id);const w=o&&typeof cadDe==='function'?String(cadDe(o).whatsapp||''):'';
+  const base=(w.replace(/\D/g,'')&&typeof cadLink==='function')?cadLink('whatsapp',w):'https://wa.me/';return {url:base+'?text='+encodeURIComponent(certZapTexto(c)),temNumero:base!=='https://wa.me/'};}
+function certSituacao(d){return d<0?{cls:'tag-red',t:'vencido'}:d<=CERT_CRITICO_DIAS?{cls:'tag-red',t:d===0?'vence hoje':d+(d===1?' dia':' dias')}:d<=CERT_ADMIN_DIAS?{cls:'tag-amber',t:d+' dias'}:{cls:'tag-gray',t:d+' dias'};}
+function adminCertsModal(){
+  if(!ADMIN_CERTS){modal(`<div class="modal-head"><h3>Certificados digitais</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">Carregando…</div>`,true);
+    adminCertsCarregar().then(()=>{if(ADMIN_CERTS&&document.querySelector('#modalRoot .modal-overlay'))adminCertsModal();});return;}
+  const it=certsAgrupar(ADMIN_CERTS);const perto=it.filter(c=>c.dias<=CERT_ADMIN_DIAS).length;
+  modal(`<div class="modal-head"><h3>Certificados digitais · todos os clientes</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body" data-certs>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">E-CNPJ A1 cadastrado nas notas da Sefaz e nos bancos. Sem ele, a integração para no dia do vencimento. ${perto?'<b>'+perto+'</b> vence'+(perto>1?'m':'')+' em '+CERT_ADMIN_DIAS+' dias ou menos.':'Nenhum vence nos próximos '+CERT_ADMIN_DIAS+' dias.'} O botão abre o WhatsApp com a mensagem pronta; você revisa e envia.</p>
+    ${it.length?it.map(c=>{const s=certSituacao(c.dias),z=certZapLink(c);return `<div class="cert-lin" data-cert-org="${esc(c.org_id)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--line)">
+      <div style="flex:1 1 220px;min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${esc(c.org||'Cliente sem nome')}${c.ativo?'':' <span class="tag tag-gray" title="A integração deste certificado está desligada">desligada</span>'}</div><div class="gp-mini">${esc(c.usos.join(' · '))}</div></div>
+      <div style="flex:0 0 auto;text-align:right"><div style="font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600">${fmtDataBR(c.validade)}</div><span class="tag ${s.cls}">${s.t}</span></div>
+      <a class="btn btn-ghost btn-sm" style="flex:0 0 auto;text-decoration:none" data-cert-zap href="${esc(z.url)}" target="_blank" rel="noopener" title="${z.temNumero?'Abrir a conversa com o WhatsApp do cadastro do cliente':'Sem WhatsApp no cadastro do cliente: escolha o contato no WhatsApp'}">💬 Avisar no WhatsApp${z.temNumero?'':' *'}</a></div>`;}).join('')
+      +(it.some(c=>!certZapLink(c).temNumero)?`<div class="gp-mini" style="margin-top:8px">* Sem WhatsApp no cadastro do cliente (Clientes › Cadastro): o WhatsApp abre para você escolher o contato.</div>`:'')
+    :'<div class="gp-mini">Nenhum certificado digital cadastrado nos clientes.</div>'}
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
 function nfeAtivo(){return !!(DB.fin&&DB.fin.nfeSefaz&&nfeNuvem()&&podeFinNota());}
 /* Mais de um CNPJ por restaurante (#320): cada CNPJ tem a sua integração e cada nota diz de qual CNPJ é (cnpjDest).
    No preview não há banco: tools/preview_mock.js põe em window.__MOCK_NFE uma nfe-sync de mentira (?nfe=1 ou ?nfe=2). */

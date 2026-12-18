@@ -408,6 +408,32 @@ thead th{letter-spacing:.7px}
 .gp-pag-nav .icon-btn{width:32px;height:32px;font-size:18px;line-height:1}
 .gp-pag-nav .icon-btn:disabled{opacity:.35;cursor:default}
 @media(max-width:640px){.gp-pag{padding:10px 12px}.gp-pag-nav{margin-left:0}.gp-pag-nav .icon-btn{width:44px;height:44px}}
+/* Gestão › visão Números (#52): tabela ordenável dos números do mês; no celular, cartões com as 5 medidas em 2 colunas */
+.gp-num th.num,.gp-num td.num{text-align:right}
+.gp-num tbody td{vertical-align:middle}
+.gp-num-th{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;white-space:nowrap;padding:2px 0}
+.gp-num-th:hover,.gp-num-th.on{color:var(--ink)}
+.gp-num-v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+.gp-num-var{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:700;white-space:nowrap}
+.gp-num-var.bom{color:var(--green)}.gp-num-var.ruim{color:var(--red)}
+.gp-num-tipo{font-size:10px;padding:1px 6px;vertical-align:1px}
+.gp-num-med{display:block;position:relative;height:5px;border-radius:3px;background:var(--line);width:110px;margin:5px 0 3px auto}
+.gp-num-med i{display:block;height:100%;border-radius:3px;background:var(--amber)}
+.gp-num-med.ok i{background:var(--green)}
+.gp-num-med s{position:absolute;top:-3px;width:2px;height:11px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.gp-num-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.gp-num-grid .k{font-size:11px;font-weight:600;color:var(--soft);margin-bottom:2px}
+.gp-num-grid>div{min-width:0}
+.gp-num-card .gp-num-med{width:100%;margin-left:0}
+.gp-num-card .h .btn{flex:0 0 auto}
+.gp-num-ordm{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.gp-num-ordm .gp-fsel{flex:1 1 0;min-width:0}
+/* "Abrir app" em cada linha da lista lateral de Clientes (#52) */
+.adm-abrir{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--navy);white-space:nowrap;cursor:pointer}
+.adm-abrir:hover{border-color:var(--navy)}
+.adm-abrir.sel{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+body.dark .adm-abrir{color:var(--ink)}
+@media(max-width:640px){.adm-abrir{min-height:38px;padding:6px 12px;font-size:12px}}
 .gp-kb-col{flex:0 0 268px;width:268px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px}
 .gp-kb-col .hd{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 2px 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--gold)}
 .gp-kb-col .hd span{color:var(--soft);font-weight:600;text-transform:none;letter-spacing:0;white-space:nowrap}

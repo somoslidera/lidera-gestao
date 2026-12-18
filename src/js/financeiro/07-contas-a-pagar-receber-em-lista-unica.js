@@ -88,7 +88,7 @@ function bolColher(){if(!Array.isArray(DB.lancamentos))return 0;let n=0;
   return n;}
 /* ===== Pesquisa única (pedido de cliente, 17/12/2026) =====
    Um campo só, que procura em tudo o que a conta mostra DENTRO do período escolhido: fornecedor, descrição, nº da nota, valor,
-   datas, parcela, categoria, forma, observações e linha do boleto. Aceita pedaço de palavra, sem diferenciar maiúscula nem acento;
+   datas, parcela, categoria, forma, observações, linha do boleto, CNPJ/CPF do beneficiário e o valor de cada item da nota. Aceita pedaço de palavra, sem diferenciar maiúscula nem acento;
    com mais de uma palavra, todas têm de aparecer. Soma-se aos outros filtros e tem o seu próprio "limpar" (não mexe neles).
    A pesquisa fica só na tela (não é gravada) e redesenha só os números e a lista, para o teclado do celular não fechar.
    Ela mora na MESMA caixa dos filtros (.cp-barra), logo acima da lista: é essa caixa que fica presa no topo ao rolar (thfBarras).
@@ -99,22 +99,28 @@ function buscaNorm(s){return (''+(s==null?'':s)).toLowerCase().normalize('NFD').
 function buscaValores(v,txt){v=Math.abs(+v||0);if(!v)return;const [i,d]=v.toFixed(2).split('.');const mil=i.replace(/\B(?=(\d{3})+(?!\d))/g,'.');txt.push('r$ '+mil+','+d,i+','+d,i+'.'+d);}
 /* nº da nota como está escrito, só os dígitos e com ponto de milhar (977199 · 977.199) */
 function buscaNF(nf,txt){const s=(''+(nf==null?'':nf)).trim();if(!s)return;const dg=s.replace(/\D/g,'').replace(/^0+/,'');txt.push('nf '+s);if(dg)txt.push(dg,dg.replace(/\B(?=(\d{3})+(?!\d))/g,'.'));}
+/* CNPJ/CPF do beneficiário (cadastro do fornecedor ou o emitente das notas), cru e com pontuação: 12345678000190 · 12.345.678/0001-90.
+   O mapa das notas varre todos os lançamentos: fica guardado enquanto a lista de lançamentos não muda (uma rodada da pesquisa). */
+let _buscaDocC=null;
+function buscaDocMapa(){const L=DB.lancamentos||[];if(_buscaDocC&&_buscaDocC.ref===L&&_buscaDocC.n===L.length&&Date.now()-_buscaDocC.t<5000)return _buscaDocC.m;
+  const m=fornDocsDasNotas();_buscaDocC={ref:L,n:L.length,t:Date.now(),m};return m;}
+function buscaDoc(nome,txt){try{if(!(nome||'').trim())return;const d=fornDoc(nome,buscaDocMapa()).doc;if(d)txt.push(d,docFmt(d));}catch(e){}}
 function buscaFecha(txt,datas,parc){datas=[...new Set(datas.filter(d=>typeof d==='string'&&d.length===10))];return {txt:[...new Set(txt.map(buscaNorm).filter(Boolean))],datas,datasTxt:datas.map(fmtDataBR),parc};}
 /* uma linha do Contas a Pagar/Receber que veio de nota (grupo de parcelas de liqAgrupar) */
 function buscaAlvoG(g){const txt=[g.nome,g.cat,g.obs,g.vendas?'vendas':'nota'],datas=[g.semData?'':g.data],parc=[];if(g.n>1)parc.push((g.idx+1)+'/'+g.n);
   buscaValores(g.valor,txt);buscaValores(g.base,txt);let tot=0;
-  g.itens.forEach(x=>{const l=x.lanc||{},q=x.liq||{};tot+=+l.valor||0;txt.push(l.fornecedor,l.descricao,l.grupo,l.sub,l.forma,l.obs,l.obsPagto,q.obs);buscaNF(l.nfe,txt);datas.push(l.data,q.data,q.pagoEm);});
+  g.itens.forEach(x=>{const l=x.lanc||{},q=x.liq||{};tot+=+l.valor||0;txt.push(l.fornecedor,l.descricao,l.grupo,l.sub,l.forma,l.obs,l.obsPagto,q.obs);buscaNF(l.nfe,txt);if(!g.vendas){buscaValores(l.valor,txt);buscaDoc(l.fornecedor,txt);}datas.push(l.data,q.data,q.pagoEm);});
   if(!g.vendas)buscaValores(tot,txt);   /* total dos itens da nota (a linha mostra "nota de … · total") */
   try{const b=bolDeG(g);if(b)txt.push(b.linha,b.cod);}catch(e){}
   return buscaFecha(txt,datas,parc);}
 /* conta de custo fixo ou digitada à mão */
 function buscaAlvoConta(key,row){const txt=[row.descricao,row.grupo,row.sub,row.forma,row.pagoForma,row.obs,row.fornecedor,row.fromRec?'custo fixo':'manual'],parc=[];
-  buscaValores(row.valor,txt);const m=/(\d{1,3})\/(\d{1,3})\s*$/.exec(row.descricao||'');if(m)parc.push((+m[1])+'/'+(+m[2]));
+  buscaValores(row.valor,txt);buscaDoc(row.fornecedor,txt);const m=/(\d{1,3})\/(\d{1,3})\s*$/.exec(row.descricao||'');if(m)parc.push((+m[1])+'/'+(+m[2]));
   try{const b=bolDeConta(row.id);if(b)txt.push(b.linha,b.cod);}catch(e){}
   return buscaFecha(txt,[row.vencimento,row.pagoEm],parc);}
 /* nota aguardando definição de pagamento (grupo de pagtoPendentes) */
 function buscaAlvoPend(g){const txt=[g.nome,g.cat,g.obs],datas=[g.data];buscaValores(g.valor,txt);
-  g.itens.forEach(l=>{txt.push(l.fornecedor,l.descricao,l.grupo,l.sub,l.obs);buscaNF(l.nfe,txt);buscaValores(l.valor,txt);datas.push(l.data);});
+  g.itens.forEach(l=>{txt.push(l.fornecedor,l.descricao,l.grupo,l.sub,l.obs);buscaNF(l.nfe,txt);buscaValores(l.valor,txt);buscaDoc(l.fornecedor,txt);datas.push(l.data);});
   return buscaFecha(txt,datas,[]);}
 /* um termo: "2/2" é parcela (ou dia/mês); "17/12/2026" é data; o resto procura pedaço de texto, de valor e de data */
 function buscaTermoOk(a,t){const md=/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t),mp=/^(\d{1,3})\/(\d{1,3})$/.exec(t);

@@ -41,7 +41,7 @@ async function rodar(largura) {
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/?painel=gestao&clientes=40", { waitUntil: "load" });   // demo: mock + Painel Lidera fictício com 40 clientes, na Gestão
+  await pag.goto(BASE + "/?painel=gestao&clientes=40&certs=0", { waitUntil: "load" });   // demo: mock + Painel Lidera fictício com 40 clientes, na Gestão, sem os certificados fictícios (#420: a faixa de aviso tomaria a altura)
   await pag.waitForTimeout(2800);
   const estado = () => pag.evaluate(() => {
     const scr = document.getElementById("adminScreen"), box = document.querySelector("#gp_res [data-gp-rol]");

@@ -131,14 +131,14 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `addons` | `compras-estoque` | 28 |
 | `addons` | `relatorios` | 3 |
 | `addons` | `configuracoes` | 6 |
-| `addons` | `consultoria` | 2 |
+| `addons` | `consultoria` | 4 |
 | `consultoria` | `nucleo` | 45 |
-| `consultoria` | `cardapio-producao` | 2 |
+| `consultoria` | `cardapio-producao` | 3 |
 | `consultoria` | `financeiro` | 7 |
-| `consultoria` | `inicio` | 3 |
-| `consultoria` | `compras-estoque` | 7 |
-| `consultoria` | `configuracoes` | 4 |
-| `consultoria` | `addons` | 2 |
+| `consultoria` | `inicio` | 4 |
+| `consultoria` | `compras-estoque` | 8 |
+| `consultoria` | `configuracoes` | 7 |
+| `consultoria` | `addons` | 5 |
 
 Sem ligação com outro módulo: `css`.
 <!-- arquitetura.py: fim do bloco gerado -->
