@@ -642,3 +642,268 @@ test('PDV integrado: o lote não lança receita mesmo com categoria aprendida; d
   assert.equal(J("concTx('depois').conc_tipo"), null);
   a.avaliar('DB.fin.concRegras={};');
 });
+
+// ----- várias linhas do banco para UMA venda (o PDV lança um total por dia e forma; o banco credita em várias linhas) -----
+// l.concPartes=[{tx,data,valor}] na receita à vista; a venda segue aparecendo pelo que resta; l.concFim = fechada com diferença.
+const vendaDia = (id, valor, extra = {}) => ({ id, data: '2027-01-04', grupo: J('R'), sub: J('RS'), descricao: 'Vendas PDV · PIX', valor, forma: 'PIX', meioId: 'mrPix', fromPdvLegal: true, ...extra });
+const pix = (id, valor, extra = {}) => ({ id, data: '2027-01-04', valor, descricao: 'PIX RECEBIDO', complemento: id, ...extra });
+const partes = (id) => J(`(function(){var l=DB.lancamentos.find(function(x){return x.id===${JSON.stringify(id)};});return l&&l.concPartes?l.concPartes.map(function(p){return [p.tx,p.valor];}):null;})()`);
+const lanc = (id, campo) => J(`(function(){var l=DB.lancamentos.find(function(x){return x.id===${JSON.stringify(id)};});return l?l[${JSON.stringify(campo)}]:'sumiu';})()`);
+const marcar = (...ids) => a.avaliar(`concState.sel=${JSON.stringify(Object.fromEntries(ids.map((i) => [i, true])))};concRender();`);
+const casarVarias = async (venda, fechar = false) => { a.avaliar("__modal='';__toasts=[];concVarias();"); const i = J(`(window._concVOps||[]).findIndex(function(o){return o.c.ref===${JSON.stringify(venda)};})`); assert.ok(i >= 0, 'a venda ' + venda + ' aparece na janela'); await a.avaliar(`concVariasAplicar(${i},${fechar})`); await espera(); };
+const cand = (id) => J(`(function(){var c=concCandidatos().find(function(x){return x.ref===${JSON.stringify(id)};});return c?{valor:c.valor,parcial:!!c.parcial,nome:c.nome,tipo:c.tipo}:null;})()`);
+const opcoesAjuste = () => [...J('__modal').matchAll(/name="conc_aj" value="([^"]*)"/g)].map((m) => m[1]);
+const escolherAjuste = async (campo) => { await a.avaliar(`concAjusteOk(${JSON.stringify(campo)})`); await espera(); };   // o DOM dos testes não guarda a opção marcada: a escolha vai direto
+
+test('várias linhas: três créditos que fecham a venda ficam ligados a ela, sem mexer no valor nem criar lançamento', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300), pix('d', 55)]);
+  marcar('a', 'b', 'c');
+  assert.equal(J('concVariasPode()'), true);
+  a.avaliar("__modal='';concVarias();");
+  assert.match(J('__modal'), /Casar várias linhas com uma venda/); assert.match(J('__modal'), /as linhas marcadas fecham a venda/); assert.match(J('__modal'), /R\$\s?600,00/);
+  a.avaliar('__cham=[];__saves=0;__toasts=[];'); await a.avaliar('concVariasAplicar(0,false)'); await espera();
+  assert.deepEqual(partes('v'), [['a', 100], ['b', 200], ['c', 300]]);
+  assert.equal(lanc('v', 'conc'), null); assert.equal(lanc('v', 'valor'), 600); assert.equal(lanc('v', 'concFim'), null); assert.equal(J('DB.lancamentos.length'), 1);
+  for (const id of ['a', 'b', 'c']) { assert.equal(J(`concTx('${id}').conc_tipo`), 'lanc'); assert.equal(J(`concTx('${id}').conc_ref`), 'v'); assert.deepEqual(J(`__srv['${id}']`), { conc_tipo: 'lanc', conc_ref: 'v' }); }
+  assert.equal(J("concTx('d').conc_tipo"), null);
+  const grav = J("__cham.filter(function(c){return c.acao==='conciliar';})"); assert.equal(grav.length, 1, 'uma gravação só'); assert.equal(grav[0].itens.length, 3);
+  assert.equal(J('__saves'), 1);
+  assert.equal(cand('v'), null, 'venda fechada não aparece mais para casar');
+  assert.deepEqual(J('Object.keys(concState.prob)'), [], 'nada a conferir');
+  const h = linhaHTML('b'); assert.match(h, /parte de Vendas PDV · PIX/); assert.match(h, /3 linhas do banco nesta venda/); assert.match(h, /venda fechada/); assert.match(h, /concDesfazer\('b'\)/);
+  assert.equal(J('concState.lote.ids.length'), 3);
+  assert.match(J('__toasts[0]'), /3 linha\(s\) casadas com Vendas PDV · PIX · venda fechada/);
+});
+
+test('várias linhas: casada em parte, a venda segue aparecendo só pelo que resta e a linha que completa recebe sugestão', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300), pix('d', 55)]);
+  marcar('a', 'b'); a.avaliar("__modal='';concVarias();"); assert.match(J('__modal'), /ainda ficam faltando R\$\s?300,00/); assert.match(J('__modal'), /Casar em parte/); assert.match(J('__modal'), /Casar e fechar/);
+  await casarVarias('v');
+  assert.deepEqual(partes('v'), [['a', 100], ['b', 200]]); assert.equal(lanc('v', 'concFim'), null);
+  const c = cand('v'); assert.equal(c.parcial, true); assert.equal(c.valor, 300); assert.match(c.nome, /o que resta de R\$\s?600,00/);
+  assert.match(linhaHTML('c'), /fecha o que resta da venda, já casada com 2 linha\(s\) do banco/);
+  assert.match(linhaHTML('a'), /resta R\$\s?300,00/);
+  assert.deepEqual(sug('c'), { ref: 'v', n: 1, nome: sug('c').nome, tipo: 'lanc' }); assert.equal(sug('d'), null);
+  // sugestão que completa uma venda casada em parte nunca entra sozinha no "conciliar tudo": pede a caixa marcada
+  a.avaliar("__toasts=[];concAuto();"); assert.match(J('__toasts[0]'), /Nenhuma sugestão segura/);
+  a.avaliar("concState.sel={c:true};"); const pl = J('(function(){var p=concLotePlano();return {conc:p.conc.length,at:p.atencao.map(function(x){return x.t.id;})};})()'); assert.deepEqual(pl, { conc: 0, at: ['c'] });
+  a.avaliar('concState.sel={};__cham=[];'); await a.avaliar("concAceitar('c')"); await espera();
+  assert.deepEqual(partes('v'), [['a', 100], ['b', 200], ['c', 300]]); assert.equal(lanc('v', 'conc'), null); assert.equal(cand('v'), null);
+  assert.deepEqual(J("__srv['c']"), { conc_tipo: 'lanc', conc_ref: 'v' }); assert.match(J('__toasts[__toasts.length-1]'), /Casada como parte de .* venda fechada/);
+});
+
+test('várias linhas: o lote aplica como parte a sugestão marcada e não usa a mesma venda duas vezes', async () => {
+  novo([vendaDia('v', 600, { concPartes: [{ tx: 'a', data: '2027-01-04', valor: 300 }] })], [pix('a', 300, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('b', 300), pix('c', 300, { data: '2027-01-05' })]);
+  assert.equal(cand('v').valor, 300);
+  a.avaliar("concState.sel={b:true,c:true};window._concLote=concLotePlano();");
+  assert.equal(J('window._concLote.atencao.length'), 1, 'a venda é sugerida a uma linha só');
+  await a.avaliar('concLoteAplicar(true)'); await espera();
+  assert.equal(partes('v').length, 2); assert.equal(J('concPartesSoma(DB.lancamentos[0])'), 600);
+  assert.equal(J("[concTx('b').conc_tipo,concTx('c').conc_tipo].filter(Boolean).length"), 1);
+});
+
+test('várias linhas: casar e fechar guarda que a diferença não passa pelo banco; desfazer uma linha solta só ela e reabre a venda', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300)]);
+  marcar('a', 'b'); await casarVarias('v', true);
+  assert.equal(lanc('v', 'concFim'), true); assert.equal(cand('v'), null, 'fechada com diferença não aparece para casar');
+  assert.match(linhaHTML('a'), /fechada com diferença de R\$\s?300,00/); assert.equal(sug('c'), null);
+  a.avaliar('__cham=[];'); await a.avaliar("concDesfazer('a')"); await espera();
+  assert.deepEqual(partes('v'), [['b', 200]]); assert.equal(lanc('v', 'concFim'), null); assert.equal(lanc('v', 'valor'), 600);
+  assert.equal(J("concTx('a').conc_tipo"), null); assert.equal(J("concTx('b').conc_tipo"), 'lanc');
+  assert.deepEqual(J("__cham.filter(function(c){return c.acao==='desconciliar';}).map(function(c){return c.ids;})"), [['a']]);
+  assert.equal(cand('v').valor, 400); assert.equal(J('DB.lancamentos.length'), 1, 'desfazer nunca exclui a venda do PDV');
+  // desfazer a última parte: a venda volta inteira, como se nunca tivesse sido casada
+  await a.avaliar("concDesfazer('b')"); await espera();
+  assert.equal(partes('v'), null); const c = cand('v'); assert.equal(c.parcial, false); assert.equal(c.valor, 600); assert.doesNotMatch(c.nome, /resta/);
+});
+
+test('várias linhas: fechar com a soma exata não marca diferença; fechar só vale quando falta', async () => {
+  novo([vendaDia('v', 300)], [pix('a', 100), pix('b', 200)]);
+  marcar('a', 'b'); await casarVarias('v', true);
+  assert.equal(lanc('v', 'concFim'), null); assert.match(linhaHTML('a'), /venda fechada/);
+});
+
+test('várias linhas: Desfazer o lote solta todas as linhas da venda de uma vez', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300)]);
+  marcar('a', 'b', 'c'); await casarVarias('v');
+  a.avaliar('uxConfirma=function(o,ok){return ok();};__cham=[];'); await a.avaliar('concLoteDesfazer()'); await espera();
+  assert.equal(partes('v'), null); assert.equal(lanc('v', 'valor'), 600); assert.equal(J('DB.lancamentos.length'), 1);
+  assert.deepEqual(J("['a','b','c'].map(function(i){return concTx(i).conc_tipo;})"), [null, null, null]);
+  assert.deepEqual(J("__cham.filter(function(c){return c.acao==='desconciliar';})[0].ids.slice().sort()"), ['a', 'b', 'c']);
+  // linha desfeita e refeita à mão depois do lote não é mais do lote
+  marcar('a', 'b'); await casarVarias('v'); await a.avaliar("concDesfazer('a')"); await espera(); await a.avaliar("concIgnorar('a')"); await espera();
+  await a.avaliar('concLoteDesfazer()'); await espera();
+  assert.equal(J("concTx('a').conc_tipo"), 'ignorado'); assert.equal(J("concTx('b').conc_tipo"), null); assert.equal(partes('v'), null);
+});
+
+test('várias linhas: uma linha menor que a venda do PDV oferece "é parte desta venda" e não deixa corrigir o valor da venda', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300)]);
+  a.avaliar("__modal='';concEscolher('a');"); const i = J("window._concOps.findIndex(function(o){return o.c.ref==='v';})"); assert.ok(i >= 0);
+  await a.avaliar(`concEscolherUm(${i})`);
+  assert.match(J('__modal'), /O valor do banco é diferente/); assert.deepEqual(opcoesAjuste(), ['parte', '']);
+  assert.match(J('__modal'), /ficam faltando R\$\s?500,00/);
+  await escolherAjuste('parte');
+  assert.deepEqual(partes('v'), [['a', 100]]); assert.equal(lanc('v', 'conc'), null); assert.equal(lanc('v', 'valor'), 600); assert.deepEqual(J("__srv['a']"), { conc_tipo: 'lanc', conc_ref: 'v' });
+  // segunda linha: a janela fala do que resta e oferece fechar; não há mais "conciliar sem ajustar" (que marcaria a venda inteira)
+  a.avaliar("__modal='';concEscolher('b');"); await a.avaliar("concEscolherUm(window._concOps.findIndex(function(o){return o.c.ref==='v';}))");
+  assert.match(J('__modal'), /Resta no Flow/); assert.match(J('__modal'), /Já casada com 1 linha\(s\) do banco/); assert.deepEqual(opcoesAjuste(), ['parte', 'parteFim']);
+  await escolherAjuste('parteFim');
+  assert.deepEqual(partes('v'), [['a', 100], ['b', 200]]); assert.equal(lanc('v', 'concFim'), true); assert.equal(cand('v'), null);
+});
+
+test('várias linhas: linha maior que o que resta fecha a venda com o banco a mais, sem mudar o valor', async () => {
+  novo([vendaDia('v', 600, { concPartes: [{ tx: 'a', data: '2027-01-04', valor: 500 }] })], [pix('a', 500, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('b', 130)]);
+  a.avaliar("__modal='';concEscolher('b');"); await a.avaliar("concEscolherUm(window._concOps.findIndex(function(o){return o.c.ref==='v';}))");
+  assert.deepEqual(opcoesAjuste(), ['']); assert.match(J('__modal'), /R\$\s?30,00 a mais no banco/);
+  await escolherAjuste('');
+  assert.deepEqual(partes('v'), [['a', 500], ['b', 130]]); assert.equal(lanc('v', 'conc'), null); assert.equal(lanc('v', 'valor'), 600);
+  assert.match(linhaHTML('b'), /as linhas passam R\$\s?30,00 do que a venda vale/); assert.equal(cand('v'), null);
+});
+
+test('várias linhas: receita à vista lançada à mão também pode receber em partes; despesa e parcela não', async () => {
+  novo([{ ...vendaDia('m', 600), fromPdvLegal: undefined, meioId: undefined, forma: 'Outro', descricao: 'Venda do evento' }, V('d', 600, '2027-01-04'), P('p', 600, '2027-01-04', { grupo: J('R'), sub: J('RS') })], [pix('a', 100), pix('s', -100)]);
+  a.avaliar("__modal='';concEscolher('a');"); await a.avaliar("concEscolherUm(window._concOps.findIndex(function(o){return o.c.ref==='m';}))");
+  assert.deepEqual(opcoesAjuste(), ['valor', 'parte', ''], 'venda à mão: corrigir o valor vem primeiro');
+  a.avaliar("__modal='';concEscolher('a');"); await a.avaliar("concEscolherUm(window._concOps.findIndex(function(o){return o.c.ref==='p#0';}))");
+  assert.deepEqual(opcoesAjuste(), ['desconto', ''], 'parcela: nada de partes');
+  a.avaliar("__modal='';concEscolher('s');"); await a.avaliar("concEscolherUm(window._concOps.findIndex(function(o){return o.c.ref==='d';}))");
+  assert.deepEqual(opcoesAjuste(), ['valor', ''], 'despesa: nada de partes');
+  // e a janela de várias linhas só lista receita à vista
+  a.avaliar("__modal='';concState.sel={a:true};concRender();"); a.avaliar("concState.dados.transacoes.push({id:'a2',conexao_id:'c1',data:'2027-01-04',valor:50,descricao:'PIX RECEBIDO',complemento:'',documento:'',conc_tipo:null,conc_ref:null});concState.sel={a:true,a2:true};concRender();");
+  assert.deepEqual(J("concVariasOps('').map(function(o){return o.c.ref;})"), ['m']);
+});
+
+test('várias linhas: a janela só abre com duas entradas ou mais; saída marcada esconde o botão e é recusada', () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('s', -40), pix('i', 10, { conc_tipo: 'ignorado', conc_ref: '' })]);
+  const pode = () => J('concVariasPode()');   // é o que decide se o botão "Casar com uma venda" aparece na barra
+  marcar('a'); assert.equal(pode(), false); a.avaliar("__modal='';__toasts=[];concVarias();"); assert.equal(J('__modal'), ''); assert.match(J('__toasts[0]'), /ao menos duas entradas/);
+  marcar('a', 'b', 's'); assert.equal(pode(), false); a.avaliar("__modal='';__toasts=[];concVarias();"); assert.equal(J('__modal'), ''); assert.match(J('__toasts[0]'), /Desmarque as saídas/);
+  marcar('a', 'i'); assert.deepEqual(J('concVariasIds()'), ['a'], 'linha já resolvida não conta'); assert.equal(pode(), false);
+  marcar('a', 'b'); assert.equal(pode(), true);
+});
+
+test('várias linhas: a venda em meio com taxa é comparada pelo líquido que cai na conta', async () => {
+  const antes = J('DB.fin.receitaBruta'); a.avaliar("DB.fin.receitaBruta=true;DB.fin.meios=[{id:'mrDeb',nome:'Cartão de Débito',taxa:1.99,prazo:1}];");
+  novo([vendaDia('v', 1000, { forma: 'Cartão de Débito', meioId: 'mrDeb', descricao: 'Vendas PDV · Débito' })], [pix('a', 480.1, { descricao: 'CRED DEBITO MASTER' }), pix('b', 500, { descricao: 'CRED DEBITO VISA' })]);
+  assert.equal(J('concEsperado(DB.lancamentos[0])'), 980.1);
+  marcar('a', 'b'); a.avaliar("__modal='';concVarias();"); assert.match(J('__modal'), /as linhas marcadas fecham a venda/); assert.match(J('__modal'), /R\$\s?980,10/);
+  await a.avaliar('concVariasAplicar(0,false)'); await espera();
+  assert.equal(lanc('v', 'valor'), 1000, 'o valor bruto da venda (DRE) não muda'); assert.equal(lanc('v', 'concFim'), null); assert.equal(cand('v'), null); assert.match(linhaHTML('a'), /venda fechada/);
+  a.avaliar(`DB.fin.meios=[];DB.fin.receitaBruta=${JSON.stringify(antes)};if(DB.fin.receitaBruta===null)delete DB.fin.receitaBruta;`);
+});
+
+test('várias linhas: o PDV muda o valor da venda depois (venda nova no dia, estorno): o que resta é sempre recalculado', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300), pix('e', 80)]);
+  marcar('a', 'b', 'c'); await casarVarias('v'); assert.equal(cand('v'), null);
+  a.avaliar('DB.lancamentos[0].valor=680;delete DB.lancamentos[0].liquidacoes;DB.lancamentos[0].liqAplicada=false;concRender();');   // o que a sincronização do PDV faz ao somar uma venda atrasada
+  assert.deepEqual(partes('v'), [['a', 100], ['b', 200], ['c', 300]], 'as partes sobrevivem à atualização do PDV');
+  assert.equal(cand('v').valor, 80); assert.match(linhaHTML('a'), /resta R\$\s?80,00/); assert.equal(sug('e').ref, 'v');
+  a.avaliar('DB.lancamentos[0].valor=550;concRender();');   // estorno
+  assert.equal(cand('v'), null); assert.match(linhaHTML('a'), /as linhas passam R\$\s?50,00 do que a venda vale/); assert.deepEqual(J('Object.keys(concState.prob)'), []);
+  // fechada com diferença continua fechada mesmo se o valor subir
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]); marcar('a', 'b'); await casarVarias('v', true);
+  a.avaliar('DB.lancamentos[0].valor=700;concRender();'); assert.equal(cand('v'), null); assert.match(linhaHTML('a'), /fechada com diferença de R\$\s?400,00/);
+});
+
+test('várias linhas: venda excluída no Flow devolve todas as linhas; venda removida pelo PDV aparece em A conferir', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]);
+  marcar('a', 'b'); await casarVarias('v');
+  a.avaliar("__cham=[];window.__concPreview=true;var __l=DB.lancamentos[0];DB.lancamentos=[];concAoExcluir(__l);window.__concPreview=false;"); await espera();
+  assert.deepEqual(J("['a','b'].map(function(i){return concTx(i).conc_tipo;})"), [null, null]);
+  assert.deepEqual(J("__cham.filter(function(c){return c.acao==='desconciliar';})[0].ids.slice().sort()"), ['a', 'b']);
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]); marcar('a', 'b'); await casarVarias('v');
+  a.avaliar('DB.lancamentos=[];concRender();');   // estorno total: a sincronização do PDV tira o lançamento
+  assert.deepEqual(J("['a','b'].map(function(i){return concState.prob[i].tipo;})"), ['removido', 'removido']); assert.match(linhaHTML('a'), /Voltar para pendentes/);
+  await a.avaliar("concDesfazer('a')"); await espera(); assert.equal(J("concTx('a').conc_tipo"), null);
+});
+
+test('várias linhas: marca de uma parte perdida (dois aparelhos casando a mesma venda) volta como parte em "Marcar de novo"', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 300)]);
+  marcar('a', 'b', 'c'); await casarVarias('v');
+  a.avaliar("DB.lancamentos[0].concPartes=DB.lancamentos[0].concPartes.filter(function(p){return p.tx!=='b';});concRender();");   // a mescla ficou com a lista do outro aparelho
+  assert.deepEqual(J('Object.keys(concState.prob)'), ['b']); assert.equal(J('concState.prob.b.tipo'), 'semMarca'); assert.equal(cand('v').valor, 200);
+  assert.equal(sug('b'), null, 'linha a conferir não recebe outra sugestão');
+  await a.avaliar("concRemarcar('b')"); await espera();
+  assert.deepEqual(partes('v').map((p) => p[0]).sort(), ['a', 'b', 'c']); assert.equal(lanc('v', 'conc'), null); assert.deepEqual(J('Object.keys(concState.prob)'), []); assert.equal(cand('v'), null);
+  // perdeu todas as partes: a primeira linha (menor que a venda) volta como parte, não como a venda inteira
+  a.avaliar('delete DB.lancamentos[0].concPartes;concRender();'); assert.equal(J('Object.keys(concState.prob).length'), 3);
+  await a.avaliar("concRemarcar('a')"); await espera(); assert.deepEqual(partes('v'), [['a', 100]]); assert.equal(lanc('v', 'conc'), null);
+  // "Voltar para pendentes" numa linha sem marca não mexe nas partes que ficaram
+  await a.avaliar("concDesfazer('c')"); await espera(); assert.deepEqual(partes('v'), [['a', 100]]); assert.equal(J("concTx('c').conc_tipo"), null);
+});
+
+test('várias linhas: gravação que não chegou ao banco deixa as linhas em A conferir; confirmar grava, soltar tira só a parte', async () => {
+  for (const modo of ['true', "'rede'"]) {
+    novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]);
+    marcar('a', 'b'); a.avaliar('__falha=' + modo); await casarVarias('v'); a.avaliar('__falha=false;concRender();');
+    assert.deepEqual(partes('v'), [['a', 100], ['b', 200]]); assert.deepEqual(J("['a','b'].map(function(i){return [concTx(i).conc_tipo,concState.prob[i]&&concState.prob[i].tipo];})"), [[null, 'orfa'], [null, 'orfa']], modo);
+    assert.equal(cand('v').valor, 300, 'a venda não fica livre inteira enquanto há marca dela');
+    await a.avaliar("concRemarcar('a')"); await espera(); assert.equal(J("concTx('a').conc_tipo"), 'lanc'); assert.deepEqual(J("__srv['a']"), { conc_tipo: 'lanc', conc_ref: 'v' });
+    await a.avaliar("concSoltarOrfa('b')"); await espera(); assert.deepEqual(partes('v'), [['a', 100]]); assert.equal(J("concTx('b').conc_tipo"), null); assert.deepEqual(J('Object.keys(concState.prob)'), []);
+  }
+});
+
+test('várias linhas: a tela aberta com dado velho não grava por cima (a nuvem trocou o DB, outra pessoa já conciliou)', async () => {
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]);
+  marcar('a', 'b'); a.avaliar("__modal='';__toasts=[];concVarias();");
+  a.avaliar("DB.lancamentos=[Object.assign(JSON.parse(JSON.stringify(DB.lancamentos[0])),{conc:{tx:'zz',data:'2027-01-04'}})];__cham=[];");   // outro aparelho casou a venda inteira
+  await a.avaliar('concVariasAplicar(0,false)'); await espera();
+  assert.equal(partes('v'), null); assert.match(J('__toasts[0]'), /mudou ou já foi conciliada/); assert.equal(J("__cham.filter(function(c){return c.acao==='conciliar';}).length"), 0); assert.equal(J("concTx('a').conc_tipo"), null);
+  // a venda sumiu
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]); marcar('a', 'b'); a.avaliar("__modal='';__toasts=[];concVarias();DB.lancamentos=[];");
+  await a.avaliar('concVariasAplicar(0,false)'); await espera(); assert.match(J('__toasts[0]'), /mudou ou já foi conciliada/); assert.equal(J("concTx('a').conc_tipo"), null);
+  // uma das linhas foi resolvida por outra pessoa enquanto a janela estava aberta: entra só a que continua pendente
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]); marcar('a', 'b'); a.avaliar("__modal='';concVarias();concTx('a').conc_tipo='ignorado';");
+  await a.avaliar('concVariasAplicar(0,false)'); await espera(); assert.deepEqual(partes('v'), [['b', 200]]); assert.equal(J("concTx('a').conc_tipo"), 'ignorado');
+  // a DB trocada por cópia: a parte vai para o lançamento de agora, não para o objeto velho que a janela guardava
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200)]); marcar('a', 'b'); a.avaliar("__modal='';concVarias();DB.lancamentos=JSON.parse(JSON.stringify(DB.lancamentos));");
+  await a.avaliar('concVariasAplicar(0,false)'); await espera(); assert.equal(partes('v').length, 2);
+});
+
+test('várias linhas: venda casada em parte não entra em grupo com outros lançamentos (cada conta ficaria errada)', async () => {
+  novo([vendaDia('v', 600, { concPartes: [{ tx: 'a', data: '2027-01-04', valor: 100 }] }), vendaDia('w', 250, { descricao: 'Vendas PDV · outra' })], [pix('a', 100, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('g', 750)]);
+  a.avaliar("__modal='';__toasts=[];concEscolher('g');");
+  a.avaliar("window._concOps.forEach(function(o,i){concEscolherSel(i,true);});concEscolherVarios();"); await espera();
+  assert.match(J('__toasts[0]'), /Uma das marcadas já está casada em parte/); assert.equal(J('__toasts.length'), 1); assert.equal(J("concTx('g').conc_tipo"), null); assert.equal(partes('v').length, 1); assert.equal(lanc('w', 'conc'), null);
+  // direto pela função (sugestão velha guardada na tela)
+  a.avaliar("__toasts=[];"); await a.avaliar("(function(){var cs=concCandidatos();return concAceitar('g',{tipo:'grupo',multi:true,itens:cs,ref:'v,w',data:'2027-01-04',valor:750,nome:'2 lançamentos',cat:'',rec:true},null);})()"); await espera();
+  assert.match(J('__toasts[0]'), /Uma dessas vendas já está casada em parte/); assert.equal(J("concTx('g').conc_tipo"), null);
+});
+
+test('várias linhas: só receita à vista que passa pelo caixa recebe em partes', async () => {
+  const cabe = (o) => { a.ctx.__o = JSON.stringify(o); return J('concParteCabe(JSON.parse(__o))'); };
+  assert.equal(cabe(vendaDia('v', 600)), true);
+  assert.equal(cabe({ ...vendaDia('v', 600), fromPdvLegal: undefined }), true, 'venda lançada à mão também');
+  assert.equal(cabe(V('d', 600, '2027-01-04')), false, 'despesa');
+  assert.equal(cabe(vendaDia('v', 600, { liquidacoes: [{ data: '2027-02-04', valor: 600, pago: false }] })), false, 'venda com vencimento (parcela)');
+  assert.equal(cabe(vendaDia('v', 600, { conc: { tx: 'z', data: '2027-01-04' } })), false, 'já conciliada inteira com uma linha');
+  assert.equal(cabe(vendaDia('v', 600, { forma: 'Permuta' })), false, 'permuta não passa pelo banco');
+  assert.equal(cabe(vendaDia('v', 600, { pagtoPendente: true })), false); assert.equal(cabe(vendaDia('v', 600, { autoTaxa: true })), false); assert.equal(J('concParteCabe(null)'), false);
+  // "Marcar de novo" numa linha cujo lançamento virou parcelado (ou é despesa) não inventa partes
+  novo([vendaDia('v', 600, { liquidacoes: [{ data: '2027-02-04', valor: 600, pago: false }] }), V('d', 600, '2027-01-04')], [pix('a', 100, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('b', 100, { conc_tipo: 'lanc', conc_ref: 'd' })]);
+  assert.equal(J('concState.prob.a.tipo'), 'semMarca'); a.avaliar('__toasts=[];');
+  await a.avaliar("concRemarcar('a')"); await espera(); assert.equal(partes('v'), null); assert.match(J('__toasts[0]'), /Não deu para remontar/);
+  await a.avaliar("concRemarcar('b')"); await espera(); assert.equal(partes('d'), null); assert.equal(lanc('d', 'conc'), null);
+});
+
+test('várias linhas: sugestão ou escolha guardada na tela de uma venda que já fechou é recusada', async () => {
+  novo([vendaDia('v', 600, { concPartes: [{ tx: 'a', data: '2027-01-04', valor: 300 }] })], [pix('a', 300, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('b', 300), pix('c', 300, { data: '2027-01-05' })]);
+  a.avaliar("window.__velho=concCandidatos().find(function(c){return c.ref==='v';});");
+  await a.avaliar("concAceitar('b',window.__velho)"); await espera(); assert.equal(partes('v').length, 2); assert.equal(cand('v'), null);
+  a.avaliar("__toasts=[];__cham=[];"); await a.avaliar("concAceitar('c',window.__velho)"); await espera();
+  assert.match(J('__toasts[0]'), /já está conciliado com outra linha/); assert.equal(partes('v').length, 2); assert.equal(J("concTx('c').conc_tipo"), null); assert.equal(J('__cham.length'), 0);
+  // na janela de várias linhas também: a venda fechou enquanto a janela estava aberta
+  novo([vendaDia('v', 600)], [pix('a', 100), pix('b', 200), pix('c', 600)]); marcar('a', 'b'); a.avaliar("__modal='';__toasts=[];concVarias();");
+  a.avaliar("DB.lancamentos[0].concPartes=[{tx:'c',data:'2027-01-04',valor:600}];__cham=[];");
+  await a.avaliar('concVariasAplicar(0,false)'); await espera(); assert.match(J('__toasts[0]'), /mudou ou já foi conciliada/); assert.deepEqual(partes('v'), [['c', 600]]); assert.equal(J('__cham.length'), 0);
+});
+
+test('várias linhas: estados fora do esperado não quebram a tela (marca inteira e partes juntas, venda que virou parcelada)', () => {
+  novo([vendaDia('v', 600, { conc: { tx: 'a', data: '2027-01-04' }, concPartes: [{ tx: 'b', data: '2027-01-04', valor: 200 }] }), vendaDia('w', 400, { descricao: 'Vendas PDV · parcelada', concPartes: [{ tx: 'c', data: '2027-01-04', valor: 100 }, null, { tx: '', valor: 5 }, { tx: 'x', valor: 0 }], liquidacoes: [{ data: '2027-02-04', valor: 200, pago: false }, { data: '2027-03-04', valor: 200, pago: false }] })],
+    [pix('a', 600, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('b', 200, { conc_tipo: 'lanc', conc_ref: 'v' }), pix('c', 100, { conc_tipo: 'lanc', conc_ref: 'w' }), pix('d', 300)]);
+  assert.deepEqual(J('concCandidatos().map(function(c){return c.ref;})'), [], 'nenhuma das duas volta a ser candidata');
+  for (const id of ['a', 'b', 'c', 'd']) assert.equal(typeof linhaHTML(id), 'string');
+  assert.equal(J('concPartesDe(DB.lancamentos[1]).length'), 1, 'parte malformada é ignorada'); assert.equal(J('concEsperado(DB.lancamentos[1])'), 400);
+  assert.match(linhaHTML('c'), /parte de Vendas PDV · parcelada/);
+  marcar('d'); assert.deepEqual(J("concVariasOps('').map(function(o){return o.c.ref;})"), []);
+});

@@ -660,7 +660,8 @@
      desconciliar da Edge Function banco-sync, cortando conc_ref em 120 caracteres como o servidor de verdade; nada vai para o
      banco. window.__concFalha=true faz a gravação falhar, para testar a rede caindo. Liga sozinho no restaurante fictício completo.
      ?conc=pdv: o mesmo extrato num restaurante com PDV integrado (vendas "PDV Demo" dos últimos 6 dias): a entrada do banco casa
-     com a venda do PDV e o extrato não cria receita. */
+     com a venda do PDV e o extrato não cria receita. Traz também uma venda que chega em vários créditos (três PIX que fecham
+     a venda do dia; débito em três linhas, por bandeira), para casar várias linhas do banco com uma venda só. */
   var tcc=0;(function ligarConc(){tcc++;
     var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof concCandidatos==='function'&&document.getElementById('topActions');
     if(!pronto){if(tcc<80)setTimeout(ligarConc,250);return;}
@@ -722,6 +723,12 @@
         var cp=null;try{cp=concCandidatos().filter(function(c){return c.ref==='prev-pdv-d3';})[0];}catch(e){}
         if(cp)tx(cp.data,+(+cp.valor).toFixed(2),'CRED CARTAO DEBITO MASTER');   // mesmo valor da venda do PDV: vira sugestão
         tx(diasSoma(h,-1),987.65,'CRED CARTAO CREDITO VISA');                      // sem venda de mesmo valor: só dá para casar, não para lançar
+        // várias linhas do banco para UMA venda: o PIX do dia chega em três créditos que fecham a venda; o débito chega por bandeira
+        // (duas linhas num dia, o resto no dia seguinte), para casar em parte e completar depois
+        var cx=null,cd=null;try{var cs=concCandidatos();cx=cs.filter(function(c){return c.ref==='prev-pdv-p5';})[0];cd=cs.filter(function(c){return c.ref==='prev-pdv-d4';})[0];}catch(e){}
+        if(cx){var px=+(+cx.valor).toFixed(2),p1=150,p2=+(px*0.4).toFixed(2),p3=+(px-p1-p2).toFixed(2);[p1,p2,p3].forEach(function(v,k){tx(cx.data,v,'PIX RECEBIDO',{complemento:'PDVPIX-'+(k+1)});});}
+        if(cd){var dx=+(+cd.valor).toFixed(2),d1=+(dx*0.45).toFixed(2),d2=+(dx*0.35).toFixed(2),d3=+(dx-d1-d2).toFixed(2);
+          tx(diasSoma(cd.data,1),d1,'CRED CARTAO DEBITO VISA',{complemento:'PDVDEB-1'});tx(diasSoma(cd.data,1),d2,'CRED CARTAO DEBITO MASTER',{complemento:'PDVDEB-2'});tx(diasSoma(cd.data,2),d3,'CRED CARTAO DEBITO ELO',{complemento:'PDVDEB-3'});}
       }else if(DB.fin.pdvNome==='PDV Demo')delete DB.fin.pdvNome;
       // a conferir: lançamento excluído depois de conciliado, marca perdida no Flow e gravação que não chegou ao banco
       tx(diasSoma(h,-15),-77.7,'PAGTO FORNECEDOR EXCLUIDO',{conc_tipo:'lanc',conc_ref:'nao-existe-mais',conc_em:new Date().toISOString()});
