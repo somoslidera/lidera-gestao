@@ -540,7 +540,7 @@
     setTimeout(notaTroca,300);})();}
 
   /* ?bkp=1: o aviso "Alterações que não chegaram à nuvem" (#255) com uma cópia fictícia (1 lançamento e 1 movimentação).
-     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Juntar" no preview só avisa
+     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Sincronizar alterações" no preview só avisa
      que está sem conexão (não há banco); "Descartar" apaga a cópia. */
   if(/[?&]bkp=1(&|$)/.test(location.search)){var tb=0;(async function abrirBkp(){tb++;
     var pronto=typeof DB!=='undefined'&&DB&&typeof checarBackupPendente==='function'&&typeof bkpGravar==='function'&&document.getElementById('topActions');
@@ -556,7 +556,7 @@
     finally{CLOUD=false;ORG=null;}})();}
 
   /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
-     No preview não há banco: "Tentar juntar de novo" só fecha o aviso; "Descartar" recarrega. */
+     No preview não há banco: "Sincronizar novamente" só fecha o aviso; "Descartar" recarrega. */
   if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
     var pronto=typeof DB!=='undefined'&&DB&&typeof avisarConflito==='function'&&document.getElementById('topActions');
     if(!pronto){if(tc<80)setTimeout(abrirConflito,250);return;}

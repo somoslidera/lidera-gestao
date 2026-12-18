@@ -176,12 +176,12 @@ function scheduleRetry(){
 function avisarConflito(){ // #307: nunca oferece sobrescrever a nuvem; só juntar de novo (merge3) ou descartar as minhas
   modal(`<div class="modal-head"><h3>Alterações ainda não salvas</h3></div>
   <div class="modal-body">
-    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>juntar as duas versões</b> agora.</div></div>
-    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente juntar de novo em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece juntar o que ficou aqui.</div>
+    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>sincronizar as duas versões</b> agora.</div></div>
+    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente sincronizar novamente em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece sincronizar o que ficou aqui.</div>
   </div>
   <div class="modal-foot">
     <button class="btn btn-ghost" onclick="conflitoRecarregar()">Descartar as minhas e recarregar</button>
-    <button class="btn btn-primary" onclick="conflitoJuntar()">Tentar juntar de novo</button>
+    <button class="btn btn-primary" onclick="conflitoJuntar()">Sincronizar novamente</button>
   </div>`,true);
 }
 function conflitoRecarregar(){bkpLimpar();location.reload();}
@@ -349,12 +349,12 @@ async function checarBackupPendente(){
   <div class="modal-body">
     <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>${qTxt?'Em <b>'+qTxt+'</b>, este':'Este'} aparelho guardou alterações que <b>não foram salvas na nuvem</b> (a gravação falhou: sem internet, ou o app fechou antes de terminar). Ficou só aqui:${lista}</div></div>
     <div style="font-size:13px;color:var(--muted)">${juntar
-      ?'<b>Juntar com a nuvem</b> traz essas alterações sem apagar nada do que foi salvo depois, por você ou por outra pessoa. Se o mesmo item mudou nos dois lugares, fica a versão deste aparelho.'
-      :'A nuvem mudou depois disso, e esta cópia não guarda a versão de onde partiu. Juntar agora poderia desfazer o que foi salvo depois, por isso o Flow não junta. Confira na tela o que está salvo e refaça o que faltar.'}</div>
+      ?'<b>Sincronizar alterações</b> envia essas alterações para a nuvem sem apagar nada do que foi salvo depois, por você ou por outra pessoa. Se o mesmo item mudou nos dois lugares, fica a versão deste aparelho.'
+      :'A nuvem mudou depois disso, e esta cópia não guarda a versão de onde partiu. Sincronizar agora poderia desfazer o que foi salvo depois, por isso o Flow não sincroniza esta cópia. Confira na tela o que está salvo e refaça o que faltar.'}</div>
   </div>
   <div class="modal-foot">
     ${juntar?`<button class="btn btn-ghost" onclick="descartarBackup()">Descartar</button>
-    <button class="btn btn-primary" onclick="restaurarBackup()">Juntar com a nuvem</button>`
+    <button class="btn btn-primary" onclick="restaurarBackup()">Sincronizar alterações</button>`
     :`<button class="btn btn-ghost" onclick="closeModal()">Agora não</button>
     <button class="btn btn-primary" onclick="descartarBackup()">Descartar a cópia</button>`}
   </div>`,true);
@@ -368,14 +368,14 @@ async function restaurarBackupUma(){
   const bkp=await bkpLer();if(!bkp)return;
   setSaveStatus('saving');
   let cur=null;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){}
-  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para juntar.');return;}
+  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para sincronizar.');return;}
   const nuvem=cur.data.dados||{};const j=bkpJuntar(bkp,nuvem,cur.data.atualizado_em);
   if(j.modo!=='juntar'){setSaveStatus('saved');if(j.modo==='vazio')bkpLimpar();return checarBackupPendente();}
   DB=j.dados;CLOUD_TS=cur.data.atualizado_em;CLOUD_BASE=_cloneDB(nuvem);CLOUD_CONFLICT=false;
   if(typeof normData==='function')normData();
   renderFoot();go('dashboard');
   await cloudFlush();   // grava com a trava de sempre; se alguém salvou no meio, mescla de novo
-  toast('Alterações do aparelho juntadas com a nuvem');
+  toast('Alterações do aparelho sincronizadas');
 }
 function aplicarAcessoMembro(){
   document.querySelectorAll('#nav a[data-route]').forEach(a=>{a.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes(a.dataset.route))?'':'none';});

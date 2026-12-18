@@ -116,7 +116,7 @@ try {
     const botoes = m ? [...m.querySelectorAll("button")].map((b) => b.innerText.trim()) : [];
     return { txt, botoes };
   });
-  checa(/Juntar com a nuvem/.test(tela.txt) && tela.botoes.includes("Juntar com a nuvem"), `o aviso não oferece juntar: ${tela.botoes.join(", ")}`);
+  checa(/Sincronizar alterações/.test(tela.txt) && tela.botoes.includes("Sincronizar alterações"), `o aviso não oferece sincronizar: ${tela.botoes.join(", ")}`);
   checa(/1 lançamento/.test(tela.txt), `o aviso não mostra o que ficou só no aparelho: ${tela.txt.slice(0, 300)}`);
   checa(!/substituir/i.test(tela.txt), "o aviso ainda fala em substituir a nuvem");
   const sw = await pag.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);

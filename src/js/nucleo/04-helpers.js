@@ -395,7 +395,7 @@ async function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base 
 /* Gravações em dúvida (#391): enviadas, mas a resposta não voltou (erro de rede). Podem ter chegado ao servidor.
    Na memória fica o que foi enviado (as 3 últimas), para o cloudCommit reconhecer a própria gravação ao reler a nuvem;
    no aparelho fica só uma marca de cada (hash do JSON com as chaves em ordem, porque o Postgres devolve o jsonb
-   reordenado), para o "Juntar com a nuvem" reconhecer depois de recarregar. Só existe depois de uma falha: sem falha,
+   reordenado), para o "Sincronizar alterações" reconhecer depois de recarregar. Só existe depois de uma falha: sem falha,
    nada disso é calculado nem gravado. */
 const TALVEZ_MAX=3;
 function localBackupTalvezKey(){return 'flow_bkp_talvez_'+((ORG&&ORG.id)||'x');}

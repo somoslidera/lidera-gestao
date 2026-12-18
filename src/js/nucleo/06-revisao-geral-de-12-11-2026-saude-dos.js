@@ -85,7 +85,7 @@ async function verAtualizar(){
   if(typeof CLOUD!=='undefined'&&CLOUD&&SAVE_STATE!=='saved'&&SAVE_STATE!=='idle')toast('Salvando antes de atualizar…');
   if(await salvarAntesDeSair())return verRecarregar();
   uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
-    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece juntar quando abrir de novo.'},verRecarregar);}
+    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece sincronizar quando abrir de novo.'},verRecarregar);}
 function verAviso(){if(document.getElementById('verAviso'))return;const d=document.createElement('div');d.id='verAviso';
   d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 24px)';
   d.innerHTML='<span>Saiu uma versão nova do Flow.</span><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="verAtualizar()">Atualizar agora</button><button style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px" onclick="this.parentElement.remove()" aria-label="Depois" title="Depois">×</button>';

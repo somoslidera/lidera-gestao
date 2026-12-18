@@ -78,7 +78,7 @@ checa(ctx.__flush === 0, "aba voltando a ficar visível não devia gravar");
 // 4b) voltar com gravação que falhou e está na fila de nova tentativa: grava na hora (18/12/2026)
 zera("error"); ctx.__set("_SALVAR_REPETIR", true); mostrar();
 checa(ctx.__flush === 1, `voltar com 'error' e nova tentativa na fila devia gravar 1 vez, gravou ${ctx.__flush}`);
-// 'error' sem nada na fila (o "Juntar com a nuvem" sem rede): não grava, senão a cópia ainda não juntada seria limpa
+// 'error' sem nada na fila (o "Sincronizar alterações" sem rede): não grava, senão a cópia ainda não juntada seria limpa
 zera("error"); ctx.__set("_SALVAR_REPETIR", false); mostrar();
 checa(ctx.__flush === 0, `'error' sem gravação na fila não devia gravar ao voltar, gravou ${ctx.__flush}`);
 
