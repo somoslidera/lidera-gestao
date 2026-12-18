@@ -377,3 +377,40 @@ test('notas pendentes: definir o pagamento a prazo tira da fila, leva a Contas a
   });
   zera();
 });
+
+/* Pedido do cliente pede "fornecedor, beneficiário…": o CNPJ/CPF do beneficiário (cadastro do fornecedor ou emitente das notas)
+   e o valor de cada item de uma nota de vários itens também são achados (18/12/2026). */
+test('pesquisa: acha pelo CNPJ do beneficiário, com e sem pontuação, do cadastro ou da chave da nota', () => {
+  const CNPJ = '11222333000181', CHAVE = '43' + '2612' + CNPJ + '55' + '001' + '000977199' + '1' + '00000000' + '0';
+  assert.equal(CHAVE.length, 44);
+  const db = dbDaDemo(a);
+  db.fin = db.fin || {}; db.fin.fornecedores = (db.fin.fornecedores || []).filter((f) => (f.nome || '').toLowerCase() !== 'padaria são josé');
+  comDB(a, db, () => {
+    a.avaliar('_buscaDocC=null');
+    assert.equal(acha('11.222.333'), false, 'sem cadastro nem nota, não há CNPJ');
+  });
+  db.fin.fornecedores.push({ nome: 'Padaria São José', cnpj: '11.222.333/0001-81' });
+  comDB(a, db, () => {
+    a.avaliar('_buscaDocC=null');
+    for (const q of ['11.222.333/0001-81', '11222333000181', '11.222.333', '0001-81', '11222333']) assert.equal(acha(q), true, 'cadastro: ' + q);
+    for (const q of ['11.222.334', '99222333000181']) assert.equal(acha(q), false, q);
+    assert.equal(J(`buscaOk(buscaAlvoConta('contasPagar',{id:'c1',descricao:'Pão',fornecedor:'Padaria São José',grupo:'CMV',sub:'Padaria',valor:90,vencimento:'2026-12-10'}),'11.222.333/0001-81')`), true, 'conta manual');
+    assert.equal(J(`buscaOk(buscaAlvoPend({nome:'Padaria São José',cat:'CMV',obs:'',valor:90,data:'2026-12-10',itens:[{fornecedor:'Padaria São José',descricao:'Pão',valor:90,data:'2026-12-10'}]}),'11222333000181')`), true, 'nota pendente');
+  });
+  db.fin.fornecedores = db.fin.fornecedores.filter((f) => f.nome !== 'Padaria São José');
+  db.lancamentos.push({ id: 'nf-benef', data: '2026-11-17', fornecedor: 'Padaria São José', descricao: 'Farinha', grupo: 'CMV', sub: 'Mercearia', valor: 10, nfeChave: CHAVE });
+  comDB(a, db, () => {
+    a.avaliar('_buscaDocC=null');
+    assert.equal(acha('11.222.333/0001-81'), true, 'emitente da nota');
+  });
+  a.avaliar('_buscaDocC=null');
+});
+
+test('pesquisa: valor de cada item de uma nota de vários itens', () => {
+  const dois = G.replace("obs:'entrega pela manhã'},liq:{data:'2026-12-17',valor:1716.72,pago:false}}]",
+    "obs:'entrega pela manhã'},liq:{data:'2026-12-17',valor:1716.72,pago:false}},{lanc:{id:'x2',fornecedor:'Padaria São José',descricao:'Fermento',grupo:'CMV',sub:'Mercearia',nfe:'977.199',data:'2026-11-17',valor:245.9},liq:{data:'2026-12-17',valor:0,pago:false}}]");
+  assert.notEqual(dois, G);
+  for (const q of ['245,90', '245.90', 'R$ 245,90', '3.679,34']) assert.equal(acha(q, dois), true, q);
+  assert.equal(acha('245,91', dois), false);
+  assert.equal(acha('245,90'), false, 'nota de um item só não inventa valor');
+});

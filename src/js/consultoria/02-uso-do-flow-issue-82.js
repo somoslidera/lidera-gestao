@@ -162,19 +162,38 @@ function adminErrosModal(){const nome=id=>{const o=(ADMIN_ORGS||[]).find(x=>x.id
     ${(ADMIN_ERROS||[]).map(e=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px"><div style="font-weight:600;overflow-wrap:anywhere">${esc(e.msg||'')}</div><div class="gp-mini">${fmtDataBR(String(e.criado_em).slice(0,10))} ${esc(String(e.criado_em).slice(11,16))} · ${esc(nome(e.org_id)||'sem cliente')}${e.usuario?' · '+esc(e.usuario):''}${e.tela?' · tela '+esc(e.tela):''}${e.origem?' · '+esc(e.origem):''}</div></div>`).join('')}
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
 function kpisResumo(){try{const k=kpisDe(DB);k.em=new Date().toISOString();try{k.saude=saudeDados();}catch(e){}return k;}catch(e){return null;}}   // gravado na coluna organizacoes.kpis a cada save; o admin lê daqui em vez de baixar o JSON inteiro
-let _adminKpiBusca=new Set(),_adminKpiT=null;
+let _adminKpiBusca=new Set(),_adminKpiT=null,_adminKpiFila=Promise.resolve();
+const KPIS_V=2;   // versão do resumo (#52): a v2 traz vendas, ticket, meta do mês, estoque, alvo de CMV, o mês e o mês anterior (ant)
+function kpisAtual(k){return !!(k&&typeof k==='object'&&+k.v>=KPIS_V);}
 function adminKpis(o){if(!o)return {fat:0,cmv:0,real:null,lucro:0,nf:0,ni:0};
-  if(o.kpis&&typeof o.kpis==='object')return o.kpis;
+  if(kpisAtual(o.kpis))return o.kpis;
   if(o.dados&&o.dados.insumos&&!o.dados._leve)return kpisDe(o.dados);
-  adminKpisBuscar(o);const n=(o.dados&&o.dados._n)||{};return {fat:0,cmv:0,real:null,lucro:0,nf:+n.fichas||0,ni:+n.insumos||0,pendente:true};}
-async function adminKpisBuscar(o){if(!o||_adminKpiBusca.has(o.id)||!(typeof sb!=='undefined'&&sb))return;_adminKpiBusca.add(o.id);   // org sem kpis gravados: baixa o JSON dela UMA vez, calcula e grava a coluna
+  adminKpisBuscar(o);   // sem resumo, ou resumo anterior à v2: recalcula uma vez pelo mesmo kpisDe do app e grava a coluna
+  if(o.kpis&&typeof o.kpis==='object'&&o.kpis.fat!=null)return Object.assign({},o.kpis,{pendente:true});   // enquanto isso, os números que o resumo antigo já tinha continuam na tela
+  const n=(o.dados&&o.dados._n)||{};return {fat:0,cmv:0,real:null,lucro:0,nf:+n.fichas||0,ni:+n.insumos||0,pendente:true};}
+function adminKpisBuscar(o){if(!o||_adminKpiBusca.has(o.id)||!(typeof sb!=='undefined'&&sb))return;_adminKpiBusca.add(o.id);   // uma org por vez (fila): o JSON inteiro é pesado e o banco é pequeno
+  _adminKpiFila=_adminKpiFila.then(()=>adminKpisRecalc(o)).catch(()=>{});}
+async function adminKpisRecalc(o){   // baixa o JSON dela UMA vez por sessão, calcula e grava a coluna
   try{const r=await sb.from('organizacoes').select('dados').eq('id',o.id).maybeSingle();const d=r.data&&r.data.dados;if(!d)return;const k=kpisDe(d);k.em=new Date().toISOString();try{k.saude=withDB(d,saudeDados);}catch(e){}o.kpis=k;
     try{await sb.from('organizacoes').update({kpis:k}).eq('id',o.id);}catch(e){}
-    clearTimeout(_adminKpiT);_adminKpiT=setTimeout(()=>{try{if(document.getElementById('admin_main'))renderAdminMain();if(document.getElementById('admin_listc'))renderAdminList();}catch(e){}},400);}catch(e){}}
+    clearTimeout(_adminKpiT);_adminKpiT=setTimeout(()=>{try{if(!adminSel&&document.getElementById('gp_res'))gpRenderResultados();   // Gestão na tela: só os resultados (a busca não perde o foco)
+      else if(document.getElementById('admin_main'))renderAdminMain();if(document.getElementById('admin_listc'))renderAdminList();}catch(e){}},400);}catch(e){}}
 async function adminCarregarOrgs(){   // lista leve (view organizacoes_admin: só as chaves que o admin usa + kpis); cai para a tabela inteira se a view não existir
   try{const r=await sb.from('organizacoes_admin').select('*').order('nome',{ascending:true});if(!r.error&&Array.isArray(r.data))return r.data;}catch(e){}
   try{return (await sb.from('organizacoes').select('*').order('nome',{ascending:true})).data||[];}catch(e){return [];}}
-function kpisDe(dados){return withDB((dados&&dados.insumos)?dados:emptyDB(),()=>{const t=totaisGerais();const regs=cmvRegsFechadas().sort((a,b)=>(b.data||'').localeCompare(a.data||''));return {fat:t.faturamento,cmv:t.cmv,real:regs.length?regs[0].pct:null,lucro:t.lucro,nf:Object.keys(DB.fichas).length,ni:Object.keys(DB.insumos).length};});}
+/* Resumo do restaurante (organizacoes.kpis). v2 (#52, visão Números da Gestão): além do que já havia (fat, cmv teórico, real da última
+   contagem fechada, lucro, nf, ni), leva vendas e ticket (totaisGerais), a Meta de Referência do mês, o valor do estoque, o alvo de CMV do
+   cliente, o mês (AAAA-MM) e o bloco ant: faturamento do mês anterior inteiro (fat) e até o mesmo dia do mês (fatAte, a comparação justa
+   com um mês em andamento), CMV teórico e o real da contagem fechada anterior. Tudo sai das funções que o app já usa; nada é estimado. */
+function kpisDe(dados){return withDB((dados&&dados.insumos)?dados:emptyDB(),()=>{const t=totaisGerais();const regs=cmvRegsFechadas().sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  const k={fat:t.faturamento,cmv:t.cmv,real:regs.length?regs[0].pct:null,lucro:t.lucro,nf:Object.keys(DB.fichas).length,ni:Object.keys(DB.insumos).length,
+    v:KPIS_V,mes:hojeISO().slice(0,7),vendas:t.vendas,ticket:t.ticket,meta:null,est:null,alvo:null,ant:null};
+  try{const m=metaMesCru(k.mes);k.meta=(m&&+m.realista>0)?+m.realista:null;}catch(e){}
+  try{k.est=+estoqueValorTotal().toFixed(2);}catch(e){}
+  try{k.alvo=cmvAlvoRef();}catch(e){}
+  try{const R=periodoRange('mesAnterior'),a=totaisGerais(R);const dia=hojeISO().slice(8,10);const ate=R.de.slice(0,8)+dia<R.ate?R.de.slice(0,8)+dia:R.ate;
+    k.ant={fat:a.faturamento,fatAte:ate===R.ate?a.faturamento:totaisGerais({de:R.de,ate,nm:1}).faturamento,ate,cmv:a.cmv,real:regs.length>1?regs[1].pct:null};}catch(e){}
+  return k;});}
 /* ---- ADMIN · estado e projetos ---- */
 let adminSel=null, adminBusca='', adminProjTab='dados';
 let ADMIN_ORGS=[], ADMIN_PEND=[];
@@ -252,7 +271,7 @@ function renderAdminList(){const el=$('#admin_listc');if(!el)return;
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px">
         <span style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${sel?'color:#cdd6ea':'color:var(--soft)'}">${ehGrupo(o)?'👥 grupo · '+grupoUnidades(o).length+' unidade'+(grupoUnidades(o).length===1?'':'s'):IS_SUPER?esc(consNome(o.consultor_id)):(susp?'suspenso':esc(o.responsavel||'')||'—')}${cadDe(o).segmento?' · '+esc(cadDe(o).segmento):''}</span>
-        <span style="font-size:11px;${sel?'color:#cdd6ea':'color:var(--soft)'}">${p?pct+'%':'—'}</span>
+        <span style="display:flex;align-items:center;gap:8px;flex:0 0 auto"><span style="font-size:11px;${sel?'color:#cdd6ea':'color:var(--soft)'}">${p?pct+'%':'—'}</span>${ehGrupo(o)?'':`<button type="button" class="adm-abrir${sel?' sel':''}" data-adm-abrir onclick="event.stopPropagation();abrirCliente('${o.id}')" title="Abrir o app deste cliente">Abrir app</button>`}</span>
       </div>
       ${p?`<div style="height:4px;border-radius:3px;background:${sel?'rgba(255,255,255,.25)':'var(--line)'};margin-top:5px"><div style="height:4px;border-radius:3px;width:${pct}%;background:${pct>=100?'var(--green)':'var(--gold)'}"></div></div>`:''}
     </div>`;}).join(''):`<div style="color:var(--muted);padding:12px;font-size:13px">${q?'Nada encontrado.':'Nenhum cliente.'}</div>`;

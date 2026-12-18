@@ -70,6 +70,65 @@ function gpTabelaHTML(todos){const h=hojeISO();const pp=GP.pp||25,np=Math.max(1,
       <td>${gpReunioesCelHTML(i)}</td>
       <td><div class="row-actions"><button class="icon-btn" title="Registrar reunião" onclick="event.stopPropagation();gpReuniaoModal('${i.id}')">${icoGpCal}</button><button class="icon-btn" title="Histórico de reuniões" onclick="event.stopPropagation();gpAbrir('${i.id}','reunioes')">${icoGpClock}</button></div></td></tr>`).join('')}
   </tbody></table></div>${pag}</div>`;}
+/* ---- Gestão de projetos › visão Números (#52): os números do mês de cada cliente da carteira, lado a lado.
+   Fonte: o resumo organizacoes.kpis (v2), que o app de cada restaurante grava a cada save (kpisDe); o painel não baixa o JSON de ninguém
+   para montar a tabela. Reaproveita a busca, os filtros e a paginação da Lista. Cliente-grupo soma as unidades. Resumo de outro mês
+   (ninguém salvou neste) aparece com o mês ao lado e sem comparação. Sem resumo v2: "—" (com banco, o painel recalcula uma vez). */
+const GP_NUM_COLS=[['nome','Cliente'],['fat','Faturamento do mês'],['ticket','Ticket médio'],['cmv','CMV'],['meta','Meta do mês'],['est','Estoque']];
+function gpNumRitmo(){const h=hojeISO();return +h.slice(8,10)/new Date(+h.slice(0,4),+h.slice(5,7),0).getDate()*100;}   // quanto do mês já passou, pelo calendário
+function gpNumDe(i){const ym=hojeISO().slice(0,7);const grp=ehGrupo(i.o);const us=grp?grupoUnidades(i.o):[i.o];
+  const todos=us.map(o=>adminKpis(o));const ks=todos.filter(kpisAtual);
+  const r={grp,nUn:us.length,tem:ks.length>0,pend:!!(typeof sb!=='undefined'&&sb)&&todos.some(k=>k&&k.pendente),mes:'',velho:false,em:'',fat:null,fatAnt:null,fatAnte:'',fatMesAnt:null,ticket:null,cmv:null,cmvTipo:'',cmvAnt:null,alvo:null,meta:null,pctMeta:null,est:null};
+  if(!r.tem)return r;
+  const doMes=ks.filter(k=>k.mes===ym);const base=doMes.length?doMes:ks;   // resumo de outro mês só entra quando não há nenhum deste
+  r.mes=base.map(k=>k.mes||'').sort().pop();r.velho=!doMes.length;r.em=base.map(k=>String(k.em||'').slice(0,10)).sort()[0]||'';
+  const soma=f=>base.reduce((s,k)=>s+(+f(k)||0),0);
+  r.fat=soma(k=>k.fat);const vendas=soma(k=>k.vendas);r.ticket=vendas>0&&r.fat>0?r.fat/vendas:null;
+  if(!r.velho&&base.every(k=>k.ant&&k.ant.fatAte!=null)){r.fatAnt=soma(k=>k.ant.fatAte);r.fatMesAnt=soma(k=>k.ant.fat);r.fatAnte=base.map(k=>k.ant.ate||'').sort()[0];}
+  if(base.some(k=>k.est!=null))r.est=soma(k=>k.est);
+  if(base.some(k=>+k.meta>0)){r.meta=soma(k=>k.meta);r.pctMeta=r.meta>0?r.fat/r.meta*100:null;}
+  if(!grp){const k=base[0];r.alvo=+k.alvo>0?+k.alvo:null;
+    if(k.real!=null){r.cmv=+k.real;r.cmvTipo='real';r.cmvAnt=k.ant&&k.ant.real!=null?+k.ant.real:null;}
+    else if(+k.cmv>0){r.cmv=+k.cmv;r.cmvTipo='teórico';r.cmvAnt=k.ant&&+k.ant.cmv>0?+k.ant.cmv:null;}}
+  else{const com=base.filter(k=>k.real!=null||+k.cmv>0);const peso=com.reduce((s,k)=>s+(+k.fat||0),0);   // grupo: média pelo faturamento de cada unidade
+    if(com.length&&peso>0){r.cmv=com.reduce((s,k)=>s+(k.real!=null?+k.real:+k.cmv)*(+k.fat||0),0)/peso;r.cmvTipo='médio';}
+    const alvos=[...new Set(base.map(k=>+k.alvo||0).filter(Boolean))];r.alvo=alvos.length===1?alvos[0]:null;}
+  return r;}
+function gpNumVal(i,n,col){return col==='nome'?(i.o.nome||''):col==='fat'?n.fat:col==='ticket'?n.ticket:col==='cmv'?n.cmv:col==='meta'?n.pctMeta:col==='est'?n.est:null;}
+function gpNumOrdenar(list){const col=GP_NUM_COLS.some(c=>c[0]===GP.nord)?GP.nord:'fat',dir=GP.ndir==='asc'?1:-1;
+  const linhas=list.map(i=>({i,n:gpNumDe(i)}));const nome=(a,b)=>(a.i.o.nome||'').localeCompare(b.i.o.nome||'','pt',{sensitivity:'base'});
+  if(col==='nome')return linhas.sort((a,b)=>dir*nome(a,b));
+  return linhas.sort((a,b)=>{const x=gpNumVal(a.i,a.n,col),y=gpNumVal(b.i,b.n,col);if(x==null&&y==null)return nome(a,b);if(x==null)return 1;if(y==null)return -1;return dir*(x-y)||nome(a,b);});}   // sem número fica sempre no fim
+function gpNumOrd(col){if(GP.nord===col)GP.ndir=GP.ndir==='asc'?'desc':'asc';else{GP.nord=col;GP.ndir=col==='nome'?'asc':'desc';}GP_PAG=0;gpPersist();gpRenderResultados();}
+function gpNumVar(at,ant,o){o=o||{};if(at==null||ant==null)return '';const d=o.pp?at-ant:(ant>0?(at-ant)/ant*100:null);if(d==null||Math.abs(d)<0.05)return '';
+  const sobe=d>0,bom=o.menorMelhor?!sobe:sobe;return `<span class="gp-num-var ${bom?'bom':'ruim'}" data-gp-num-var title="${esc(o.tit||'')}">${sobe?'▲':'▼'} ${fmtN(Math.abs(d),1)}${o.pp?' p.p.':'%'}</span>`;}
+function gpNumCel(i,n,col){const tr='<span class="gp-num-v">—</span>';const ddmm=iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'';
+  if(!n.tem)return col==='fat'?`${tr}<div class="gp-mini">${n.pend?'calculando o resumo…':'sem resumo ainda'}</div>`:tr;
+  if(col==='fat')return `<span class="gp-num-v">${fmtBRL(n.fat)}</span> ${gpNumVar(n.fat,n.fatAnt,{tit:n.fatAnt!=null?`Contra ${fmtBRL(n.fatAnt)} até ${ddmm(n.fatAnte)} (os mesmos dias do mês anterior). O mês anterior inteiro fechou em ${fmtBRL(n.fatMesAnt)}.`:''})}${n.velho?`<div class="gp-mini" style="color:var(--amber)" title="Ninguém salvou no Flow deste restaurante neste mês: o resumo é de ${ymCurto(n.mes)}.">resumo de ${ymCurto(n.mes)}</div>`:''}`;
+  if(col==='ticket')return n.ticket!=null?`<span class="gp-num-v">${fmtBRL(n.ticket)}</span>`:tr;
+  if(col==='est')return n.est!=null?`<span class="gp-num-v">${fmtBRL(n.est)}</span>`:tr;
+  if(col==='cmv'){if(n.cmv==null)return `${tr}<div class="gp-mini">sem CMV</div>`;
+    const cor=n.alvo==null?'var(--ink)':n.cmv<=n.alvo?'var(--green)':n.cmv<=n.alvo+5?'var(--amber)':'var(--red)';
+    const tit=n.cmvTipo==='real'?'CMV real: o da última contagem fechada (Controle de CMV).':n.cmvTipo==='teórico'?'CMV teórico: o das fichas técnicas. Este restaurante ainda não tem contagem fechada.':`Média das ${n.nUn} unidades, pelo faturamento de cada uma (real onde há contagem fechada, teórico nas outras).`;
+    return `<span class="gp-num-v" style="color:${cor}">${fmtN(n.cmv,1)}%</span> <span class="tag tag-gray gp-num-tipo" data-gp-num-tipo title="${esc(tit)}">${n.cmvTipo}</span> ${gpNumVar(n.cmv,n.cmvAnt,{pp:true,menorMelhor:true,tit:n.cmvAnt!=null?(n.cmvTipo==='real'?'Contra a contagem fechada anterior':'Contra o mês anterior')+` (${fmtN(n.cmvAnt,1)}%).`:''})}<div class="gp-mini">${n.alvo!=null?'alvo '+fmtN(n.alvo,0)+'%':'alvo diferente em cada unidade'}</div>`;}
+  if(col==='meta'){if(n.pctMeta==null)return `${tr}<div class="gp-mini">sem meta no mês</div>`;
+    const rit=n.velho?100:gpNumRitmo();const ok=n.pctMeta>=rit;
+    return `<span class="gp-num-v" style="color:${ok?'var(--green)':'var(--amber)'}">${fmtN(n.pctMeta,0)}%</span><span class="gp-num-med ${ok?'ok':''}" aria-hidden="true"><i style="width:${Math.min(100,n.pctMeta)}%"></i><s style="left:${Math.min(100,rit)}%"></s></span><div class="gp-mini" title="${fmtBRL(n.fat)} de ${fmtBRL(n.meta)} (Meta de Referência). O esperado é a parte do mês que já passou, pelo calendário.">${n.velho?'mês fechado':'esperado hoje '+fmtN(rit,0)+'%'}</div>`;}
+  return '';}
+function gpNumCliHTML(i,n){const dono=i.socios||'';   // dono/sócio = o campo Sócios do Cadastro do cliente (preenchido pela Lidera)
+  return `<div class="nm">${esc(i.o.nome||'')}</div><div class="gp-mini" data-gp-num-dono>${n.grp?`👥 grupo · ${n.nUn} unidade${n.nUn===1?'':'s'}${dono?' · ':''}`:''}${dono?esc(dono):(n.grp?'':'<span style="color:var(--amber)">sem dono no cadastro</span>')}</div>${i.seg?`<div class="gp-mini">${esc(i.seg)}</div>`:''}`;}
+function gpNumAbrirHTML(i,n){return n.grp?`<button type="button" class="btn btn-ghost btn-sm" data-gp-num-abrir onclick="event.stopPropagation();gpAbrir('${i.id}','dados')" title="Cliente-grupo: o app abre por uma das unidades">Ver unidades</button>`
+  :`<button type="button" class="btn btn-primary btn-sm" data-gp-num-abrir onclick="event.stopPropagation();abrirCliente('${i.id}')" title="Abrir o app deste cliente">Abrir app</button>`;}
+function gpNumerosHTML(todos){const linhas=gpNumOrdenar(todos);const pp=GP.pp||25,np=Math.max(1,Math.ceil(linhas.length/pp));if(GP_PAG>np-1)GP_PAG=np-1;
+  const ini=GP_PAG*pp,fim=Math.min(linhas.length,ini+pp),pag=gpPagHTML(linhas.length,ini,fim),vis=linhas.slice(ini,fim);
+  const col=GP_NUM_COLS.some(c=>c[0]===GP.nord)?GP.nord:'fat',asc=GP.ndir==='asc';
+  if(ehMobile())return `<div class="gp-num-ordm"><label for="gp_num_ord" class="gp-mini">Ordenar por</label><select class="gp-fsel" id="gp_num_ord" onchange="GP.nord=this.value;GP.ndir=this.value==='nome'?'asc':'desc';GP_PAG=0;gpPersist();gpRenderResultados()">${GP_NUM_COLS.map(([k,l])=>`<option value="${k}" ${col===k?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="icon-btn" data-gp-num-dir onclick="gpNumOrd('${col}')" title="Inverter a ordem" aria-label="Inverter a ordem">${asc?'↑':'↓'}</button></div>
+    <div data-gp-num style="display:flex;flex-direction:column;gap:10px">${vis.map(({i,n})=>`<div class="gp-card gp-num-card" data-gp-num-lin="${i.id}" onclick="gpAbrir('${i.id}','dados')">
+      <div class="h"><div style="min-width:0">${gpNumCliHTML(i,n)}</div>${gpNumAbrirHTML(i,n)}</div>
+      <div class="gp-num-grid">${GP_NUM_COLS.slice(1).map(([k,l])=>`<div data-gp-num-col="${k}"><div class="k">${l}</div>${gpNumCel(i,n,k)}</div>`).join('')}</div></div>`).join('')}</div><div class="card" style="margin-top:10px">${pag}</div>`;
+  return `<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl gp-num" data-gp-num style="min-width:900px"><thead><tr>${GP_NUM_COLS.map(([k,l])=>`<th data-gp-num-col="${k}" aria-sort="${col===k?(asc?'ascending':'descending'):'none'}" class="${k==='nome'?'':'num'}"><button type="button" class="gp-num-th${col===k?' on':''}" onclick="gpNumOrd('${k}')" title="Ordenar por ${l.toLowerCase()}">${l}<span aria-hidden="true">${col===k?(asc?' ▲':' ▼'):''}</span></button></th>`).join('')}<th></th></tr></thead><tbody>
+    ${vis.map(({i,n})=>`<tr data-gp-num-lin="${i.id}" onclick="gpAbrir('${i.id}','dados')"><td>${gpNumCliHTML(i,n)}</td>${GP_NUM_COLS.slice(1).map(([k])=>`<td class="num">${gpNumCel(i,n,k)}</td>`).join('')}<td style="text-align:right;white-space:nowrap">${gpNumAbrirHTML(i,n)}</td></tr>`).join('')}
+  </tbody></table></div>${pag}</div>`;}
 function gpKanbanHTML(list){const padrao=PROJETO_FASES.map(f=>f.nome);const extras=[...new Set(list.map(i=>i.etapa))].filter(e=>e&&!padrao.includes(e)&&e!=='Concluído'&&e!=='Sem plano');
   const cols=padrao.concat(extras,['Concluído','Sem plano']);const vis=cols.filter(c=>list.some(i=>i.etapa===c));const vazias=cols.filter(c=>!vis.includes(c)&&c!=='Sem plano'&&c!=='Onboarding');
   return `<div class="gp-rol gp-rol-kb" data-gp-rol><div class="gp-kb">
