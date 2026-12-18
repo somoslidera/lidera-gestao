@@ -7,7 +7,7 @@ function gpFaseParaTarefa(i){return (i.etapa&&i.etapa!=='Sem plano'&&i.etapa!=='
 const GP_TIPOS_REUNIAO=['Acompanhamento','Onboarding','Diagnóstico','Apresentação do Plano de Guerra','Entrega de etapa','Treinamento','Extra'];
 /* o painel abre no Início; só com um cliente aberto (F5) volta à última tela. Decidido aqui, fora do afterAuth (fluxo de autenticação intocado) */
 let adminModo=(function(){try{if(!sessionStorage.getItem('flow_adm_org'))return 'inicio';return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'inicio';}})();
-const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',cob:'',tq:'',tst:'abertas',tgrp:'prazo',tplano:false,pp:25};
+const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',nord:'fat',ndir:'desc',cob:'',tq:'',tst:'abertas',tgrp:'prazo',tplano:false,pp:25};
 let GP=Object.assign({},GP_DEF,(function(){try{return JSON.parse(localStorage.getItem('flow_gp')||'{}');}catch(e){return {};}})());
 function gpPersist(){try{localStorage.setItem('flow_gp',JSON.stringify(GP));}catch(e){}}
 /* ===== Painel Lidera → Início (03/12/2026): a tela de entrada depois do login de admin/consultor.
@@ -196,6 +196,7 @@ const gpI=(d,sw)=>`<svg class="gp-ico" viewBox="0 0 24 24" fill="none" stroke="c
 const icoGpList=gpI('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
  icoGpKanban=gpI('<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>'),
  icoGpGantt=gpI('<path d="M3 5h9M7 12h11M5 19h8"/><path d="M3 3v18"/>'),
+ icoGpNum=gpI('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
  icoGpCal=gpI('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
  icoGpClock=gpI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
  icoGpCheck=gpI('<path d="M20 6L9 17l-5-5"/>',2.5),
@@ -561,7 +562,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
     +sel('resp','Responsável da tarefa',resps.map(x=>[x,x]).concat([['__sem__','(sem responsável)']]));
   const avisos=`${ADMIN_PEND.length?`<div class="alert alert-amber gp-aviso">${icoWarn}<div><b>${ADMIN_PEND.length}</b> novo(s) cadastro(s) aguardando vínculo. <a class="gp-link" onclick="adminSetModo('clientes')">Ver em Clientes</a></div></div>`:''}
   ${semPlano.length?`<div class="alert alert-amber gp-aviso">${icoWarn}<div><b>${semPlano.length}</b> unidade(s) da carteira Lidera sem plano de projeto (${esc(semPlano.slice(0,4).map(i=>i.o.nome).join(', '))}${semPlano.length>4?'…':''}). <a class="gp-link" onclick="gpAplicarPlanoPadrao()">Aplicar o Onboarding</a></div></div>`:''}`;
-  const visoes=`<div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>`;
+  const visoes=`<div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt'],['numeros',icoGpNum,'Números']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>`;
   const busca=`<div class="gp-search">${icoGpSearch}<input class="input" id="gp_q" value="${esc(GP.q)}" placeholder="${mob?'Buscar cliente, sócio, tarefa…':'Buscar cliente, sócio ou tarefa'}" oninput="gpSet('q',this.value)" style="padding-right:36px"><button class="clr" id="gp_qclr" style="display:${GP.q?'':'none'}" onclick="gpSet('q','');$('#gp_q').value='';$('#gp_q').focus()" title="Limpar busca">${icoX}</button></div>`;
   const ordem=`<select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>`;
   const exportar=`<button class="btn btn-ghost btn-sm" onclick="gpExportCSV()" title="Exportar a lista filtrada em planilha (CSV)">${icoGpDown}${mob?'':' Exportar'}</button>`;
@@ -599,7 +600,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
       <button type="button" class="btn btn-ghost btn-sm gp-fbtn${(mob?_gpFiltrosAberto:GP_SIDE)?' on':''}" id="gp_fbtn" aria-expanded="${(mob?_gpFiltrosAberto:GP_SIDE)?'true':'false'}" aria-controls="gp_side" onclick="gpToggleFiltros()">${icoGpFilter} Filtros${nFiltros?` <b class="q">${nFiltros}</b>`:''}</button>
     </div>
     <div class="gp-bar" style="margin-top:10px">
-      <div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>
+      <div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt'],['numeros',icoGpNum,'Números']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>
       <select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>
       <span id="gp_cont" class="gp-mini" style="font-size:12.5px"></span>
       ${ativo?`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a>`:''}
@@ -619,17 +620,17 @@ function gpRenderResultados(){const infos=gpCarteira();const list=gpFiltrar(info
   const vazio=(t,s)=>`<div class="card card-pad" style="text-align:center;color:var(--muted);padding:34px 20px"><div style="font-size:15px;font-weight:600;color:var(--ink)">${t}</div><div style="font-size:13px;margin-top:4px">${s}</div></div>`;
   if(!infos.length){el.innerHTML=vazio('Nenhum cliente na carteira ainda','Cadastre o primeiro cliente em "Clientes" para o painel começar a acompanhar o projeto.');return;}
   if(!list.length){el.innerHTML=vazio('Nenhum cliente com esses filtros',`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a> para ver a carteira inteira.`);return;}
-  el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?`<div class="gp-rol" data-gp-rol>${gpAgendaHTML(list)}</div>`:GP.view==='tarefas'?gpTarefasHTML(list):GP.view==='gantt'?`<div class="gp-rol" data-gp-rol>${gpIndicadoresHTML(list)}${gpGraficosHTML(list)}${gpGanttHTML(list)}</div>`:gpTabelaHTML(list);
+  el.innerHTML=GP.view==='kanban'?gpKanbanHTML(list):GP.view==='agenda'?`<div class="gp-rol" data-gp-rol>${gpAgendaHTML(list)}</div>`:GP.view==='tarefas'?gpTarefasHTML(list):GP.view==='gantt'?`<div class="gp-rol" data-gp-rol>${gpIndicadoresHTML(list)}${gpGraficosHTML(list)}${gpGanttHTML(list)}</div>`:GP.view==='numeros'?gpNumerosHTML(list):gpTabelaHTML(list);
   gpRolAjusta();setTimeout(gpRolAjusta,350);setTimeout(gpRolAjusta,1200);}
 
 /* ---- Painel: endereço por tela (#417) ----
-   #/painel · #/painel/gestao[/lista|etapas|agenda|tarefas] · #/painel/clientes[/<id>[/<aba>]] · #/painel/uso · #/painel/configuracoes[/consultores] · #/painel/educacao.
+   #/painel · #/painel/gestao[/lista|etapas|agenda|tarefas|gantt|numeros] · #/painel/clientes[/<id>[/<aba>]] · #/painel/uso · #/painel/configuracoes[/consultores] · #/painel/educacao.
    Mesmo padrão do app do cliente (go/rotaLer/rotaHashDe): F5 reabre a mesma tela, voltar/avançar do navegador e link colado funcionam.
    Filtros NÃO entram no endereço (ficam no localStorage flow_gp). Sem permissão ou id inexistente: cai no Início do painel. */
 const PNL_SLUG={inicio:'',gestao:'gestao',clientes:'clientes',uso:'uso',config:'configuracoes',consultores:'configuracoes/consultores',educacao:'educacao'};
 const PNL_TELA_DO_SLUG={inicio:'inicio',gestao:'gestao',clientes:'clientes',uso:'uso',configuracoes:'config',educacao:'educacao'};
-const PNL_VIEW={tabela:'lista',kanban:'etapas',agenda:'agenda',tarefas:'tarefas',gantt:'gantt'};
-const PNL_VIEW_DO_SLUG={lista:'tabela',etapas:'kanban',agenda:'agenda',tarefas:'tarefas',gantt:'gantt'};
+const PNL_VIEW={tabela:'lista',kanban:'etapas',agenda:'agenda',tarefas:'tarefas',gantt:'gantt',numeros:'numeros'};
+const PNL_VIEW_DO_SLUG={lista:'tabela',etapas:'kanban',agenda:'agenda',tarefas:'tarefas',gantt:'gantt',numeros:'numeros'};
 const PNL_ABAS=['dados','cadastro','projeto','tarefas','reunioes'];
 let PNL_PEND=null,PNL_APLIC=false,PNL_BOOTED=false;
 function painelLer(h){const m=/^#\/painel(?:\/([^/?#]+))?(?:\/([^/?#]+))?(?:\/([^/?#]+))?\/?$/i.exec(String(h||''));if(!m)return null;

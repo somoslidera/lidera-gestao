@@ -186,6 +186,22 @@
       var segs=['Restaurante à la carte','Buffet por quilo','Pizzaria','Hamburgueria','Cafeteria'];
       for(var k=ORGS.length;k<n;k++){var nn=('0'+(k+1)).slice(-2);ORGS.push({id:'00000000-0000-4000-8000-0000000001'+nn,nome:'Restaurante Demo '+nn,status:'ativo',consultor_id:null,responsavel:'Sócio '+(k+1),criado_em:'2026-08-01',atualizado_em:hoje,kpis:{},
         dados:{conta:{restaurante:'Restaurante Demo '+nn,logo:'',tema:''},_cadastro:{segmento:segs[k%segs.length]}}});}})();
+    /* Números do mês fictícios (#52): o resumo organizacoes.kpis na v2, para a visão Números da Gestão abrir preenchida. Semente fixa e
+       datas relativas a hoje. De propósito: um restaurante com resumo antigo (sem v:2, fica "—"), um com o resumo do mês passado,
+       um sem meta, uns com CMV real (contagem fechada) e outros só com o teórico, e donos preenchidos em parte dos cadastros. */
+    (function(){var h=new Date(),p2=function(n){return ('0'+n).slice(-2);},ym=h.getFullYear()+'-'+p2(h.getMonth()+1);
+      var dm=new Date(h.getFullYear(),h.getMonth()+1,0).getDate(),fr=h.getDate()/dm;
+      var pa=new Date(h.getFullYear(),h.getMonth(),0),ymA=pa.getFullYear()+'-'+p2(pa.getMonth()+1),ateA=ymA+'-'+p2(Math.min(h.getDate(),pa.getDate()));
+      var r=function(i,n){var x=Math.sin((i+1)*97.13+n*13.7)*10000;return x-Math.floor(x);};
+      ORGS.forEach(function(o,i){var cheio=60000+r(i,1)*330000,fat=Math.round(cheio*fr/100)*100,cmv=+(26+r(i,2)*12).toFixed(1),vendas=Math.max(1,Math.round(fat/(38+r(i,3)*60)));
+        var antCheio=Math.round(cheio*(.82+r(i,4)*.36)/100)*100,real=r(i,6)>.4?+(cmv+(r(i,7)-.4)*6).toFixed(1):null;
+        o.kpis={fat:fat,cmv:cmv,real:real,lucro:Math.round(fat*(.04+r(i,8)*.14)),nf:20+Math.round(r(i,9)*60),ni:60+Math.round(r(i,10)*200),
+          v:2,mes:ym,vendas:vendas,ticket:+(fat/vendas).toFixed(2),meta:r(i,5)>.15?Math.round(cheio*(.85+r(i,12)*.35)/1000)*1000:null,est:Math.round(6000+r(i,11)*52000),alvo:i%5===3?32:30,
+          ant:{fat:antCheio,fatAte:Math.round(antCheio*fr/100)*100,ate:ateA,cmv:cmv,real:real!=null&&r(i,13)>.3?+(real+(r(i,14)-.5)*4).toFixed(1):null},em:h.toISOString()};
+        if(i%3!==2)o.dados._cadastro.socios='Sócio '+(i+1)+(i%4===0?'\nSócia '+(i+1):'');});
+      if(ORGS[4]){var k4=ORGS[4].kpis;ORGS[4].kpis={fat:k4.fat,cmv:k4.cmv,real:k4.real,lucro:k4.lucro,nf:k4.nf,ni:k4.ni,em:k4.em};}   // resumo antigo, de antes da v2
+      if(ORGS[5]){ORGS[5].kpis.mes=ymA;ORGS[5].kpis.fat=ORGS[5].kpis.ant.fat;ORGS[5].kpis.em=new Date(pa.getFullYear(),pa.getMonth(),pa.getDate(),18).toISOString();}   // ninguém salvou neste mês
+    })();
     /* Demandas fictícias da Gestão (#432): uma de cada situação de cobrança nos primeiros clientes (cobrar hoje 1ª e lembrete, na pauta, bloqueio por reunião e por D+10,
        dependência, nossa antes da reunião e sem reunião) e, nos demais, uma demanda do cliente em dias variados. Tudo relativo a "hoje" (dia útil mais recente);
        window.flowSemearGestao(hoje) refaz com outro dia (os smokes congelam o relógio). */
