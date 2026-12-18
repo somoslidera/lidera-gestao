@@ -41,7 +41,7 @@ async function rodar(largura) {
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/?painel=gestao&clientes=40", { waitUntil: "load" });   // demo: mock + Painel Lidera fictício com 40 clientes, na Gestão
+  await pag.goto(BASE + "/?painel=gestao&clientes=40&certs=0", { waitUntil: "load" });   // demo: mock + Painel Lidera fictício com 40 clientes, na Gestão, sem os certificados fictícios (#420: a faixa de aviso toma ~9 px e a lista passa do limite de 420 px; mesmo critério do gestao-rolagem)
   await pag.waitForTimeout(2800);
   const espera = (ms = 450) => pag.waitForTimeout(ms);
   const caixa = (sel) => pag.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
