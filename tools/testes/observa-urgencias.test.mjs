@@ -118,3 +118,20 @@ test('cliente em destaque sem uso sai uma vez por dia, não a cada 2 h', () => {
   // no dia útil seguinte: sai de novo (chave do dia é outra)
   assert.deepEqual(tipos(vigiar(base({ usoHoje: [], agora: AGORA + 86400000, recentes: [{ chave, criado_em: MIN(0) }] }))), ['destaque_sem_uso']);
 });
+
+test('gravação interrompida em segundo plano (salvar-fundo) não dispara alerta nem conta como erro do dia', () => {
+  const msg = 'Gravação interrompida com o app em segundo plano; salvou ao voltar (5 vezes)';
+  const muitos = Array.from({ length: 6 }, (_, i) => erro('o-b', 'u' + i, msg, 10, 'salvar-fundo'));
+  assert.deepEqual(tipos(vigiar(base({ erros: muitos }))), [], 'nem erro_usuarios, nem erro_volume, nem salvar_falha');
+  const ontem = '2026-12-07T15:00:00Z';
+  const r = reportDiario({ agora: AGORA, orgs: ORGS, uso: [{ org_id: 'o-b', user_id: 'u', acao: 'abrir', criado_em: ontem }],
+    erros: [{ org_id: 'o-b', usuario: 'a', msg: 'Falhou X', origem: 'tela', criado_em: ontem },
+            { org_id: 'o-b', usuario: 'a', msg, origem: 'salvar-fundo', criado_em: ontem },
+            { org_id: 'o-piloto', usuario: 'b', msg: 'Gravação interrompida com o app em segundo plano; salvou ao voltar', origem: 'salvar-fundo', criado_em: ontem }] });
+  assert.match(r.texto, /⚠️ 1 erro \(1 tipo\)\. Top: 1\) "Falhou X" ×1/);
+  assert.match(r.texto, /🌙 6 gravações interrompidas com o app em segundo plano, todas salvas ao voltar \(2 restaurantes\)/);
+  assert.equal(r.numeros.erros, 1);
+  assert.equal(r.numeros.gravacoes_fundo, 6);
+  // sem nenhuma, a linha não aparece
+  assert.doesNotMatch(reportDiario({ agora: AGORA, orgs: ORGS, uso: [], erros: [], ia: [] }).texto, /🌙/);
+});

@@ -104,6 +104,37 @@ try {
   checa(guardada() && /Failed to fetch/.test(guardada().msg), `exceção de rede não foi guardada: ${JSON.stringify(guardada())}`);
   loja.clear(); inserts.length = 0;
 
+  // 3b) gravação cortada com o app em segundo plano (18/12/2026): sem HTTP, aba escondida → origem 'salvar-fundo'
+  ctx.document.visibilityState = "hidden";
+  roteiro.push({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  roteiro.push({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  await api.cloudCommit(); await api.cloudCommit();
+  ctx.document.visibilityState = "visible";
+  roteiro.push({ data: { atualizado_em: "t3" }, error: null, status: 200 });
+  await api.cloudCommit();
+  let lf = inserts.filter((i) => i.tabela === "app_erros");
+  checa(lf.length === 1 && lf[0].row.origem === "salvar-fundo" && /segundo plano/.test(lf[0].row.msg) && /\(2 vezes\)/.test(lf[0].row.msg), `corte em segundo plano devia ir como salvar-fundo: ${JSON.stringify(lf.map((l) => [l.row.origem, l.row.msg]))}`);
+  checa(lf.length === 1 && /Failed to fetch/.test(lf[0].row.pilha), "o registro salvar-fundo perdeu a mensagem original");
+  inserts.length = 0;
+  // aba visível e resposta rápida: é falha de rede de verdade, continua 'salvar'
+  roteiro.push({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  await api.cloudCommit();
+  roteiro.push({ data: { atualizado_em: "t4" }, error: null, status: 200 });
+  await api.cloudCommit();
+  lf = inserts.filter((i) => i.tabela === "app_erros");
+  checa(lf.length === 1 && lf[0].row.origem === "salvar", `falha com a aba visível devia continuar salvar: ${JSON.stringify(lf.map((l) => l.row.origem))}`);
+  inserts.length = 0;
+  // aba escondida mas o servidor respondeu (HTTP 500): falha de verdade, continua 'salvar'
+  ctx.document.visibilityState = "hidden";
+  roteiro.push({ data: null, error: { message: "erro interno" }, status: 500 });
+  await api.cloudCommit();
+  ctx.document.visibilityState = "visible";
+  roteiro.push({ data: { atualizado_em: "t5" }, error: null, status: 200 });
+  await api.cloudCommit();
+  lf = inserts.filter((i) => i.tabela === "app_erros");
+  checa(lf.length === 1 && lf[0].row.origem === "salvar", `HTTP 500 com a aba escondida devia continuar salvar: ${JSON.stringify(lf.map((l) => l.row.origem))}`);
+  loja.clear(); inserts.length = 0;
+
   // 4) "Atualizar agora" com gravação pendente: salva e só então recarrega
   api.set("SAVE_STATE", "pending"); ctx.__recarregou = null; ctx.__pergunta = null;
   roteiro.push({ data: { atualizado_em: "t2" }, error: null, status: 200 });

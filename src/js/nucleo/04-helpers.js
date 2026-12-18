@@ -329,27 +329,73 @@ function bkpSemEspaco(kb,baseDescartada){ // #377: a cópia não coube nem sem a
   _bkpFalha={kb,baseDescartada:!!(baseDescartada||(_bkpFalha&&_bkpFalha.baseDescartada)),quando:new Date().toISOString()};
   if(!_bkpAvisou){_bkpAvisou=true;try{toast(BKP_MSG_SEM_ESPACO);}catch(_){}}
 }
+/* Cópia compactada (18/12/2026): o localStorage guarda ~5 milhões de caracteres por site, somadas todas as chaves, e
+   restaurante com um ano de livro de estoque já passa disso. Enquanto a cópia normal cabe, ela continua gravada NA
+   HORA (síncrona: está no aparelho quando o save() volta, mesmo se a aba congelar em seguida); só a base que não coube
+   vai compactada depois. Quando a cópia normal não cabe, a cópia e a base passam a ir compactadas em gzip
+   (CompressionStream, nativo do navegador; o JSON cai para ~1/10), como {v:3,z:'<base64>'}, a cópia primeiro. A
+   compactação é assíncrona: as chaves e a organização são fixadas antes de compactar (trocar de restaurante no meio
+   descarta a escrita), _bkpSeq descarta a escrita que um bkpLimpar (gravação boa) deixou sem sentido e _bkpZVoo junta
+   as chamadas seguidas numa só. Navegador sem CompressionStream continua no aviso "sem espaço" de antes. */
+let _bkpSeq=0,_bkpZ=false,_bkpZVoo=false,_bkpZDeNovo=false;
+function _bkpZPode(){return typeof CompressionStream==='function'&&typeof DecompressionStream==='function'&&typeof Blob==='function'&&typeof Response==='function';}
+async function _bkpGz(s){const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b);}
+async function _bkpGunz(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+async function _bkpAbrir(txt){ // texto da chave → objeto, compactado ou não; null se não der para ler
+  if(!txt)return null;let o=null;try{o=JSON.parse(txt);}catch(e){return null;}
+  if(o&&o.v===3&&typeof o.z==='string'){try{o=JSON.parse(await _bkpGunz(o.z));}catch(e){return null;}}
+  return o;}
+function bkpGravarZ(){ // compacta (a cópia, no modo _bkpZ, e) a base do DB atual; chamadas seguidas viram uma volta a mais
+  if(_bkpZVoo){_bkpZDeNovo=true;return;}
+  _bkpZVoo=true;
+  (async()=>{try{do{_bkpZDeNovo=false;await _bkpZUma();}while(_bkpZDeNovo);}catch(e){}finally{_bkpZVoo=false;}})();}
+async function _bkpZUma(){
+  if(!ORG)return;
+  const seq=_bkpSeq,org=ORG.id,kC=localBackupKey(),kB=localBackupBaseKey(),baseTs=CLOUD_TS||null;
+  const vale=()=>seq===_bkpSeq&&ORG&&ORG.id===org;   // nem bkpLimpar, nem troca de restaurante no meio
+  if(_bkpZ){
+    const copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
+    let z;try{z=await _bkpGz(copia);}catch(e){if(vale()){bkpSemEspaco(Math.round(copia.length/1024),false);setSaveStatus(SAVE_STATE);}return;}
+    if(!vale())return;
+    try{localStorage.setItem(kC,JSON.stringify({v:3,z}));if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+    catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(kB)!=null;localStorage.removeItem(kB);}catch(_){}
+      _bkpBaseTs='sem-espaco:'+baseTs;
+      try{localStorage.setItem(kC,JSON.stringify({v:3,z}));if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+      catch(_){bkpSemEspaco(Math.round(z.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);}return;}}
+  // a base: só quando mudou (com a cópia já no aparelho)
+  if(!CLOUD_BASE||_bkpBaseTs===baseTs||_bkpBaseTs==='sem-espaco-z:'+baseTs)return;
+  let zb;try{zb=await _bkpGz(JSON.stringify({baseTs,base:CLOUD_BASE}));}catch(e){return;}
+  if(!vale()||(CLOUD_TS||null)!==baseTs)return;   // a base andou enquanto compactava: a próxima volta grava a nova
+  try{localStorage.setItem(kB,JSON.stringify({v:3,z:zb}));_bkpBaseTs=baseTs;}
+  catch(e){try{localStorage.removeItem(kB);}catch(_){}_bkpBaseTs='sem-espaco-z:'+baseTs;}}
 function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o lugar a ela
+  if(_bkpZ){bkpGravarZ();return;}
   const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
   try{localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
-  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
-    catch(_){bkpSemEspaco(Math.round(copia.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);}return;}
-  if(CLOUD_BASE&&_bkpBaseTs!==baseTs&&_bkpBaseTs!=='sem-espaco:'+baseTs){
+  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs=null;localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+    catch(_){if(_bkpZPode()){_bkpZ=true;bkpGravarZ();return;}   // nem sem a base coube: daqui em diante vai compactada
+      bkpSemEspaco(Math.round(copia.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);return;}
+    if(_bkpZPode()){bkpGravarZ();return;}                     // a cópia coube sem a base: a base vai compactada
+    _bkpBaseTs='sem-espaco:'+baseTs;return;}
+  if(CLOUD_BASE&&_bkpBaseTs!==baseTs&&_bkpBaseTs!=='sem-espaco:'+baseTs&&_bkpBaseTs!=='sem-espaco-z:'+baseTs){
     try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({baseTs,base:CLOUD_BASE}));_bkpBaseTs=baseTs;}
-    catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}
+    catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}
+      if(_bkpZPode())bkpGravarZ();else _bkpBaseTs='sem-espaco:'+baseTs;}}
 }
-function bkpLimpar(){try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());localStorage.removeItem(localBackupTalvezKey());}catch(e){}_bkpBaseTs=null;}
-function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
-  let bkp=null,b=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
+function bkpLimpar(){_bkpSeq++;_bkpZDeNovo=false;try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());localStorage.removeItem(localBackupTalvezKey());}catch(e){}_bkpBaseTs=null;}
+async function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
+  let bkp=null,b=null;try{bkp=await _bkpAbrir(localStorage.getItem(localBackupKey()));}catch(e){}
   if(!bkp||!bkp.dados)return null;
-  try{b=JSON.parse(localStorage.getItem(localBackupBaseKey()));}catch(e){}
+  try{b=await _bkpAbrir(localStorage.getItem(localBackupBaseKey()));}catch(e){}
   if(b&&b.base&&bkp.baseTs&&b.baseTs===bkp.baseTs)bkp.base=b.base;
   const tv=talvezMarcas();if(tv.length)bkp.talvez=tv;
   return bkp;}
 /* Gravações em dúvida (#391): enviadas, mas a resposta não voltou (erro de rede). Podem ter chegado ao servidor.
    Na memória fica o que foi enviado (as 3 últimas), para o cloudCommit reconhecer a própria gravação ao reler a nuvem;
    no aparelho fica só uma marca de cada (hash do JSON com as chaves em ordem, porque o Postgres devolve o jsonb
-   reordenado), para o "Juntar com a nuvem" reconhecer depois de recarregar. Só existe depois de uma falha: sem falha,
+   reordenado), para o "Sincronizar alterações" reconhecer depois de recarregar. Só existe depois de uma falha: sem falha,
    nada disso é calculado nem gravado. */
 const TALVEZ_MAX=3;
 function localBackupTalvezKey(){return 'flow_bkp_talvez_'+((ORG&&ORG.id)||'x');}

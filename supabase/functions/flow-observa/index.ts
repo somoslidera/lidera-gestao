@@ -86,7 +86,7 @@ async function montar(agora: number) {
   const orgs = await carteira();
   const [uso, erros, ia] = await Promise.all([
     todas((q) => q.gte("criado_em", desde).lt("criado_em", ateIso), "app_uso", "id, org_id, user_id, acao, criado_em"),
-    todas((q) => q.gte("criado_em", iniIso).lt("criado_em", ateIso), "app_erros", "id, org_id, usuario, msg, criado_em"),
+    todas((q) => q.gte("criado_em", iniIso).lt("criado_em", ateIso), "app_erros", "id, org_id, usuario, msg, origem, criado_em"),
     todas((q) => q.gte("criado_em", iniIso).lt("criado_em", ateIso), "ia_uso", "id, org_id, chamadas, ok, criado_em"),
   ]);
   return reportDiario({ agora, orgs, uso, erros, ia, destaque: DESTAQUE, link: LINK });

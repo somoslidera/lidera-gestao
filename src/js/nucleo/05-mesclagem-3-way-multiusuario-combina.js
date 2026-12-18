@@ -90,14 +90,31 @@ function salvarFalhaReg(etapa,err,ms,att,status){try{
   let kb=null;try{kb=Math.round(JSON.stringify(DB).length/1024);}catch(_){}
   const c=navigator.connection||{};
   const det={kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
+  const fundo=salvarFalhaDeFundo(e,status,det);
   let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));}catch(_){}
-  if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;}else f={msg,n:1,primeira:det,ultima:det};
+  if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;f.fundo=!!(f.fundo&&fundo);}else f={msg,n:1,primeira:det,ultima:det,fundo};
   localStorage.setItem(salvarFalhaChave(),JSON.stringify(f));}catch(_){}}
+/* Gravação cortada pelo celular, não pela rede nem pelo servidor (18/12/2026). O app vai para segundo plano ou a tela
+   apaga no meio do envio (o JSON do restaurante tem MB), o sistema congela a aba e o envio cai com "Failed to fetch"
+   ("Load failed" no iPhone): sem resposta HTTP, com a aba escondida ou depois de mais de SALVAR_FUNDO_MS parado (o
+   aparelho dormiu com o envio em voo). A cópia no aparelho segura o que foi digitado e a gravação sai ao voltar
+   (salvarAoVoltar). Vai para app_erros com origem 'salvar-fundo', separada das falhas de gravação de verdade: o
+   Flow Observa conta à parte e não dispara alerta por ela. Se UMA das falhas da série não foi assim, a série inteira
+   continua 'salvar'. */
+const SALVAR_FUNDO_MS=120000;
+function salvarFalhaDeFundo(e,status,det){
+  if(status)return false;                                          // o servidor respondeu: falha de verdade
+  // corte de rede: o fetch lançou, ou o supabase-js devolveu {error:{message:'TypeError: Failed to fetch'},status:0}
+  if(!/failed to fetch|load failed|networkerror|network connection was lost/i.test(String((e&&(e.message||e.msg))||e||'')))return false;
+  return det.visivel==='hidden'||det.ms>=SALVAR_FUNDO_MS;}
 function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
   try{const cf=_bkpFalha;_bkpFalha=null;
     if(cf)errRegistrar('Cópia local não coube no navegador','copia-local',JSON.stringify({kb:cf.kb,baseDescartada:cf.baseDescartada,quando:cf.quando}));}catch(_){}
   let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));localStorage.removeItem(salvarFalhaChave());}catch(_){}
-  if(f&&f.msg)errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
+  if(!f||!f.msg)return;
+  const pilha=JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString(),erro:f.msg});
+  if(f.fundo)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(f.n>1?' ('+f.n+' vezes)':''),'salvar-fundo',pilha);
+  else errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
     // envia uma CÓPIA: o DB continua mudando enquanto a gravação está em voo, e a base nova tem de ser o que foi de fato
@@ -133,7 +150,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
 async function cloudFlush(){
   if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT)return;
   if(_CLOUD_VOO){_CLOUD_DE_NOVO=true;return;}   // já há uma gravação em voo: ela grava de novo quando voltar
-  _CLOUD_VOO=true;let houveMerge=false;
+  _CLOUD_VOO=true;_SALVAR_REPETIR=false;let houveMerge=false;
   try{
     for(let volta=0;volta<5;volta++){
       _CLOUD_DE_NOVO=false;const ver=_DB_VER;
@@ -152,19 +169,19 @@ async function cloudFlush(){
   finally{_CLOUD_VOO=false;}
 }
 function scheduleRetry(){
-  SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
+  SAVE_RETRY=Math.min(SAVE_RETRY+1,6);_SALVAR_REPETIR=true;   // há gravação de verdade esperando (salvarAoVoltar)
   const delay=Math.min(30000,1000*Math.pow(2,SAVE_RETRY));
   clearTimeout(window._cloudRetry);window._cloudRetry=setTimeout(cloudFlush,delay);
 }
 function avisarConflito(){ // #307: nunca oferece sobrescrever a nuvem; só juntar de novo (merge3) ou descartar as minhas
   modal(`<div class="modal-head"><h3>Alterações ainda não salvas</h3></div>
   <div class="modal-body">
-    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>juntar as duas versões</b> agora.</div></div>
-    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente juntar de novo em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece juntar o que ficou aqui.</div>
+    <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>sincronizar as duas versões</b> agora.</div></div>
+    <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente sincronizar novamente em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece sincronizar o que ficou aqui.</div>
   </div>
   <div class="modal-foot">
     <button class="btn btn-ghost" onclick="conflitoRecarregar()">Descartar as minhas e recarregar</button>
-    <button class="btn btn-primary" onclick="conflitoJuntar()">Tentar juntar de novo</button>
+    <button class="btn btn-primary" onclick="conflitoJuntar()">Sincronizar novamente</button>
   </div>`,true);
 }
 function conflitoRecarregar(){bkpLimpar();location.reload();}
@@ -184,7 +201,14 @@ function reRenderVista(){ // re-renderiza a tela atual após uma mesclagem, se f
 function salvarAoEsconder(){try{
   if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='pending')return;
   clearTimeout(window._cloudT);cloudFlush();}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAoEsconder();});
+/* Voltar para o app com gravação que falhou (18/12/2026): sai na hora, em vez de esperar o próximo giro do
+   scheduleRetry (até 30 s). A falha quase sempre foi o próprio segundo plano cortando o envio. */
+let _SALVAR_REPETIR=false; // só o scheduleRetry liga: o 'error' do "Juntar" sem rede (restaurarBackup) não tem o que gravar,
+                           // e gravar ali limparia a cópia que ainda não foi juntada
+function salvarAoVoltar(){try{
+  if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='error'||!_SALVAR_REPETIR)return;
+  clearTimeout(window._cloudRetry);cloudFlush();}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAoEsconder();else if(document.visibilityState==='visible')salvarAoVoltar();});
 window.addEventListener('pagehide',salvarAoEsconder);
 async function chamarFn(nome,body){const s=(await sb.auth.getSession()).data.session;const r=await fetch(SUPA_URL+'/functions/v1/'+nome,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+(s?s.access_token:'')},body:JSON.stringify(body||{})});let j={};try{j=await r.json();}catch(e){}return {status:r.status,data:j};}
 
@@ -312,9 +336,9 @@ function bkpJuntar(bkp,nuvem,nuvemTs){ // → {ok,dados}: a nuvem atual com as m
   const av=bkpAvaliar(bkp,nuvem,nuvemTs);
   if(av.modo!=='juntar')return {ok:av.modo==='vazio',dados:nuvem,modo:av.modo};
   return {ok:true,dados:merge3(_cloneDB(av.base),_cloneDB(bkp.dados),_cloneDB(nuvem)),modo:'juntar'};}
-function checarBackupPendente(){
+async function checarBackupPendente(){
   if(!CLOUD||!ORG)return;
-  const bkp=bkpLer();if(!bkp)return;
+  const org=ORG.id,bkp=await bkpLer();if(!bkp||!ORG||ORG.id!==org)return;   // bkpLer é assíncrono (cópia compactada): trocou de restaurante no meio → não mostra
   const av=bkpAvaliar(bkp,CLOUD_BASE,CLOUD_TS);
   if(av.modo==='vazio'){bkpLimpar();return;}
   const quando=bkp.ts?new Date(bkp.ts):null;
@@ -325,29 +349,33 @@ function checarBackupPendente(){
   <div class="modal-body">
     <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>${qTxt?'Em <b>'+qTxt+'</b>, este':'Este'} aparelho guardou alterações que <b>não foram salvas na nuvem</b> (a gravação falhou: sem internet, ou o app fechou antes de terminar). Ficou só aqui:${lista}</div></div>
     <div style="font-size:13px;color:var(--muted)">${juntar
-      ?'<b>Juntar com a nuvem</b> traz essas alterações sem apagar nada do que foi salvo depois, por você ou por outra pessoa. Se o mesmo item mudou nos dois lugares, fica a versão deste aparelho.'
-      :'A nuvem mudou depois disso, e esta cópia não guarda a versão de onde partiu. Juntar agora poderia desfazer o que foi salvo depois, por isso o Flow não junta. Confira na tela o que está salvo e refaça o que faltar.'}</div>
+      ?'<b>Sincronizar alterações</b> envia essas alterações para a nuvem sem apagar nada do que foi salvo depois, por você ou por outra pessoa. Se o mesmo item mudou nos dois lugares, fica a versão deste aparelho.'
+      :'A nuvem mudou depois disso, e esta cópia não guarda a versão de onde partiu. Sincronizar agora poderia desfazer o que foi salvo depois, por isso o Flow não sincroniza esta cópia. Confira na tela o que está salvo e refaça o que faltar.'}</div>
   </div>
   <div class="modal-foot">
     ${juntar?`<button class="btn btn-ghost" onclick="descartarBackup()">Descartar</button>
-    <button class="btn btn-primary" onclick="restaurarBackup()">Juntar com a nuvem</button>`
+    <button class="btn btn-primary" onclick="restaurarBackup()">Sincronizar alterações</button>`
     :`<button class="btn btn-ghost" onclick="closeModal()">Agora não</button>
     <button class="btn btn-primary" onclick="descartarBackup()">Descartar a cópia</button>`}
   </div>`,true);
 }
 function descartarBackup(){bkpLimpar();closeModal();}
+let _restaurando=false;
 async function restaurarBackup(){
-  const bkp=bkpLer();closeModal();if(!bkp)return;
+  if(_restaurando)return;_restaurando=true;closeModal();   // dois toques em "Juntar": um só (dois somariam o saldo duas vezes)
+  try{await restaurarBackupUma();}finally{_restaurando=false;}}
+async function restaurarBackupUma(){
+  const bkp=await bkpLer();if(!bkp)return;
   setSaveStatus('saving');
   let cur=null;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){}
-  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para juntar.');return;}
+  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para sincronizar.');return;}
   const nuvem=cur.data.dados||{};const j=bkpJuntar(bkp,nuvem,cur.data.atualizado_em);
   if(j.modo!=='juntar'){setSaveStatus('saved');if(j.modo==='vazio')bkpLimpar();return checarBackupPendente();}
   DB=j.dados;CLOUD_TS=cur.data.atualizado_em;CLOUD_BASE=_cloneDB(nuvem);CLOUD_CONFLICT=false;
   if(typeof normData==='function')normData();
   renderFoot();go('dashboard');
   await cloudFlush();   // grava com a trava de sempre; se alguém salvou no meio, mescla de novo
-  toast('Alterações do aparelho juntadas com a nuvem');
+  toast('Alterações do aparelho sincronizadas');
 }
 function aplicarAcessoMembro(){
   document.querySelectorAll('#nav a[data-route]').forEach(a=>{a.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes(a.dataset.route))?'':'none';});

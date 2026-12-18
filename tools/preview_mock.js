@@ -540,9 +540,9 @@
     setTimeout(notaTroca,300);})();}
 
   /* ?bkp=1: o aviso "Alterações que não chegaram à nuvem" (#255) com uma cópia fictícia (1 lançamento e 1 movimentação).
-     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Juntar" no preview só avisa
+     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Sincronizar alterações" no preview só avisa
      que está sem conexão (não há banco); "Descartar" apaga a cópia. */
-  if(/[?&]bkp=1(&|$)/.test(location.search)){var tb=0;(function abrirBkp(){tb++;
+  if(/[?&]bkp=1(&|$)/.test(location.search)){var tb=0;(async function abrirBkp(){tb++;
     var pronto=typeof DB!=='undefined'&&DB&&typeof checarBackupPendente==='function'&&typeof bkpGravar==='function'&&document.getElementById('topActions');
     if(!pronto){if(tb<80)setTimeout(abrirBkp,250);return;}
     try{var cl=function(o){return JSON.parse(JSON.stringify(o));};
@@ -551,12 +551,12 @@
       DB.lancamentos=(DB.lancamentos||[]).concat([{id:'prev-bkp-l',data:hojeISO(),valor:35,descricao:'Compra lançada sem internet'}]);
       DB.estoqueMov=(DB.estoqueMov||[]).concat([{id:'prev-bkp-m',tipo:'saida',q:-1,data:hojeISO(),origem:'manual'}]);
       bkpGravar();DB=real;
-      checarBackupPendente();
+      await checarBackupPendente();   // assíncrono desde a cópia compactada: CLOUD/ORG só desligam depois do aviso
     }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
     finally{CLOUD=false;ORG=null;}})();}
 
   /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
-     No preview não há banco: "Tentar juntar de novo" só fecha o aviso; "Descartar" recarrega. */
+     No preview não há banco: "Sincronizar novamente" só fecha o aviso; "Descartar" recarrega. */
   if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
     var pronto=typeof DB!=='undefined'&&DB&&typeof avisarConflito==='function'&&document.getElementById('topActions');
     if(!pronto){if(tc<80)setTimeout(abrirConflito,250);return;}
