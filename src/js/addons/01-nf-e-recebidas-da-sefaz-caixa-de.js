@@ -2,21 +2,28 @@
 let NFE_CACHE=null;
 /* ===== Aviso de vencimento do certificado digital (12/11/2026) =====
    O e-CNPJ A1 vale 1 ano. Sem ele as notas da Sefaz (e o banco, quando usa o mesmo arquivo) param no dia do vencimento.
-   Cliente: faixa no topo do Financeiro a partir de 30 dias (vermelha a 7 dias ou vencido). Lidera: faixa no painel do
+   Cliente: aviso na região de avisos, com o Financeiro aberto, a partir de 30 dias (crítico a 7 dias ou vencido). Lidera: faixa no painel do
    administrador com todos os clientes a 45 dias ou menos (ação 'certs' da nfe-sync, só para admin). */
 let NFE_CERT=null, ADMIN_CERTS=null;
 const CERT_AVISO_DIAS=30, CERT_CRITICO_DIAS=7, CERT_ADMIN_DIAS=45;
 function certDias(v){return v?Math.round((Date.parse(String(v).slice(0,10)+'T12:00:00')-Date.parse(hojeISO()+'T12:00:00'))/86400000):null;}
 function certQuando(d,dt){return d<0?'venceu em '+dt:d===0?'vence hoje ('+dt+')':d===1?'vence amanhã ('+dt+')':'vence em '+d+' dias ('+dt+')';}
-function certAvisoHTML(){if(!NFE_CERT||!nfeAtivo()||NFE_CERT.org!==nfeOrg())return '';const d=certDias(NFE_CERT.validade);if(d===null||d>CERT_AVISO_DIAS)return '';
-  const dt=fmtDataBR(String(NFE_CERT.validade).slice(0,10)),crit=d<=CERT_CRITICO_DIAS;
-  return `<div class="alert ${crit?'alert-red':'alert-amber'}" style="margin-bottom:14px">${icoWarn}<div><b>O certificado digital${NFE_CERT.rotulo?' do '+esc(NFE_CERT.rotulo):''} ${certQuando(d,dt)}.</b> ${d<0?'As notas da Sefaz pararam de chegar no Flow.':'Depois dessa data as notas da Sefaz param de chegar no Flow.'} Renove o e-CNPJ com a certificadora e envie o arquivo novo para a Lidera.</div></div>`;}
+function certAvisoDados(){if(!NFE_CERT||!nfeAtivo()||NFE_CERT.org!==nfeOrg())return null;const d=certDias(NFE_CERT.validade);if(d===null||d>CERT_AVISO_DIAS)return null;
+  return {d,dt:fmtDataBR(String(NFE_CERT.validade).slice(0,10)),crit:d<=CERT_CRITICO_DIAS};}
+/* o aviso vai para a região de avisos (antes era uma faixa acima das abas, que chegava depois e empurrava o Financeiro inteiro).
+   Ignorar lembra neste aparelho; a 7 dias ou menos (e vencido) volta a avisar uma vez por dia. */
+function certAviso(){const c=certAvisoDados();if(!c){avisoFechar('avCert');return '';}
+  return avisoDaTela({id:'avCert',tipo:c.crit?'erro':'atencao',fixo:true,
+    titulo:'O certificado digital'+(NFE_CERT.rotulo?' do '+NFE_CERT.rotulo:'')+' '+certQuando(c.d,c.dt)+'.',
+    texto:(c.d<0?'As notas da Sefaz pararam de chegar no Flow.':'Depois dessa data as notas da Sefaz param de chegar no Flow.')+' Renove o e-CNPJ com a certificadora e envie o arquivo novo para a Lidera.',
+    ignorar:'aparelho',chave:'cert:'+NFE_CERT.org+':'+NFE_CERT.validade+':'+(c.crit?hojeISO():'aviso'),
+    vale:()=>current==='financeiro'&&!!certAvisoDados()});}
 async function certChecar(){const org=nfeOrg();if(!nfeAtivo()||window._certBusca===org||(NFE_CERT&&NFE_CERT.org===org))return;window._certBusca=org;
   try{const r=await nfeFn({acao:'status',orgId:org});if(nfeOrg()!==org)return;nfeGuardarCfgs(r.data);
     // com mais de um CNPJ (#320) vale o certificado ligado que vence primeiro, e o aviso diz de qual CNPJ é
     const lig=(NFE_CFGS||[]).filter(c=>c.ativo!==false&&c.cert_validade).sort((a,b)=>String(a.cert_validade).localeCompare(String(b.cert_validade)));const c0=lig[0];
     NFE_CERT={org,validade:c0?String(c0.cert_validade).slice(0,10):'',rotulo:c0&&NFE_CFGS.length>1?nfeRotulo(c0.cnpj):''};
-    if(certAvisoHTML()&&typeof current!=='undefined'&&current==='financeiro'&&!document.querySelector('#modalRoot .modal-overlay')){const ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))viewFinanceiro();}}
+    if(typeof current!=='undefined'&&current==='financeiro')certAviso();}   // sem redesenhar a tela: o aviso aparece por cima
   catch(e){window._certBusca=null;}}
 async function adminCertsCarregar(){if(ADMIN_CERTS||window._adminCertBusca||typeof sb==='undefined'||!sb)return;window._adminCertBusca=1;
   try{const r=await nfeFn({acao:'certs'});ADMIN_CERTS=(r.data&&r.data.ok)?(r.data.certs||[]):[];if(ADMIN_CERTS.some(c=>c.dias<=CERT_ADMIN_DIAS)&&typeof renderAdmin==='function'&&document.getElementById('admin_modo'))renderAdmin();}catch(e){ADMIN_CERTS=[];}window._adminCertBusca=0;}
@@ -484,7 +491,7 @@ function finLancFeitos(){
       <div class="dash-pill"><span>Despesas</span><b style="color:var(--red)">${fmtBRL(d.despTot)}</b></div>
       <div class="dash-pill"><span>Resultado</span><b style="color:${d.resultado>=0?'var(--green)':'var(--red)'}">${fmtBRL(d.resultado)}</b></div>
     </div>
-    ${datasAnoBannerHTML()}
+    ${datasAnoAviso()}
     <div id="lancInfo" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">${lancInfoHTML(ls,ativo)}</div>
     ${ehMobile()?lancMobileHTML(ls,ativo,filtTot,fl,grupos):''}
     <div class="scroll-x mob-hide"><table><thead>

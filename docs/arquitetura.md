@@ -37,33 +37,33 @@ flowchart LR
   m_nucleo -->|34| m_financeiro
   m_nucleo -->|30| m_compras_estoque
   m_nucleo -->|12| m_consultoria
-  m_cardapio_producao -->|50| m_nucleo
+  m_cardapio_producao -->|51| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
-  m_financeiro -->|39| m_nucleo
+  m_financeiro -->|42| m_nucleo
   m_financeiro -->|16| m_cardapio_producao
   m_financeiro -->|35| m_compras_estoque
   m_financeiro -->|11| m_addons
-  m_inicio -->|17| m_nucleo
+  m_inicio -->|19| m_nucleo
   m_inicio -->|15| m_cardapio_producao
   m_inicio -->|10| m_financeiro
   m_inicio -->|13| m_configuracoes
-  m_equipe -->|13| m_nucleo
+  m_equipe -->|14| m_nucleo
   m_equipe -->|11| m_compras_estoque
-  m_compras_estoque -->|61| m_nucleo
+  m_compras_estoque -->|62| m_nucleo
   m_compras_estoque -->|41| m_cardapio_producao
   m_compras_estoque -->|28| m_financeiro
   m_compras_estoque -->|11| m_addons
   m_relatorios -->|10| m_nucleo
   m_relatorios -->|11| m_financeiro
   m_relatorios -->|10| m_configuracoes
-  m_configuracoes -->|39| m_nucleo
+  m_configuracoes -->|40| m_nucleo
   m_configuracoes -->|29| m_financeiro
   m_configuracoes -->|17| m_addons
   m_configuracoes -->|11| m_consultoria
-  m_addons -->|32| m_nucleo
+  m_addons -->|35| m_nucleo
   m_addons -->|74| m_financeiro
   m_addons -->|28| m_compras_estoque
-  m_consultoria -->|44| m_nucleo
+  m_consultoria -->|45| m_nucleo
 ```
 
 No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas funções ou constantes de um módulo o outro cita:
@@ -77,14 +77,14 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `compras-estoque` | 30 |
 | `nucleo` | `configuracoes` | 5 |
 | `nucleo` | `consultoria` | 12 |
-| `cardapio-producao` | `nucleo` | 50 |
+| `cardapio-producao` | `nucleo` | 51 |
 | `cardapio-producao` | `financeiro` | 6 |
 | `cardapio-producao` | `inicio` | 2 |
 | `cardapio-producao` | `compras-estoque` | 87 |
 | `cardapio-producao` | `configuracoes` | 3 |
 | `cardapio-producao` | `consultoria` | 2 |
 | `cardapio-producao` | `dados` | 1 |
-| `financeiro` | `nucleo` | 39 |
+| `financeiro` | `nucleo` | 42 |
 | `financeiro` | `cardapio-producao` | 16 |
 | `financeiro` | `inicio` | 4 |
 | `financeiro` | `compras-estoque` | 35 |
@@ -92,17 +92,17 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `financeiro` | `configuracoes` | 3 |
 | `financeiro` | `addons` | 11 |
 | `financeiro` | `consultoria` | 1 |
-| `inicio` | `nucleo` | 17 |
+| `inicio` | `nucleo` | 19 |
 | `inicio` | `cardapio-producao` | 15 |
 | `inicio` | `financeiro` | 10 |
 | `inicio` | `compras-estoque` | 9 |
 | `inicio` | `configuracoes` | 13 |
-| `equipe` | `nucleo` | 13 |
+| `equipe` | `nucleo` | 14 |
 | `equipe` | `financeiro` | 1 |
 | `equipe` | `compras-estoque` | 11 |
 | `equipe` | `configuracoes` | 1 |
 | `equipe` | `dados` | 2 |
-| `compras-estoque` | `nucleo` | 61 |
+| `compras-estoque` | `nucleo` | 62 |
 | `compras-estoque` | `cardapio-producao` | 41 |
 | `compras-estoque` | `financeiro` | 28 |
 | `compras-estoque` | `inicio` | 2 |
@@ -117,7 +117,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `relatorios` | `compras-estoque` | 2 |
 | `relatorios` | `configuracoes` | 10 |
 | `relatorios` | `addons` | 2 |
-| `configuracoes` | `nucleo` | 39 |
+| `configuracoes` | `nucleo` | 40 |
 | `configuracoes` | `cardapio-producao` | 9 |
 | `configuracoes` | `financeiro` | 29 |
 | `configuracoes` | `inicio` | 3 |
@@ -125,14 +125,14 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `configuracoes` | `relatorios` | 3 |
 | `configuracoes` | `addons` | 17 |
 | `configuracoes` | `consultoria` | 11 |
-| `addons` | `nucleo` | 32 |
+| `addons` | `nucleo` | 35 |
 | `addons` | `cardapio-producao` | 2 |
 | `addons` | `financeiro` | 74 |
 | `addons` | `compras-estoque` | 28 |
 | `addons` | `relatorios` | 3 |
 | `addons` | `configuracoes` | 6 |
 | `addons` | `consultoria` | 2 |
-| `consultoria` | `nucleo` | 44 |
+| `consultoria` | `nucleo` | 45 |
 | `consultoria` | `cardapio-producao` | 2 |
 | `consultoria` | `financeiro` | 7 |
 | `consultoria` | `inicio` | 3 |

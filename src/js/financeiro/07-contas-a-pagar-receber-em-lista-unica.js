@@ -163,7 +163,7 @@ function finContas(key){
   return `<div class="card card-pad" style="max-width:1220px">
     <div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">${isPagar?'Contas a Pagar':'Contas a Receber'}</div><div class="desc">Previsão do que ainda ${isPagar?'sai':'entra'}. Dar baixa registra o dinheiro no Fluxo de Caixa, sem lançar de novo no DRE.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${isPagar&&bolPode()?`<button class="btn btn-ghost btn-sm" onclick="bolBuscarModal()" title="Leia o boleto com o leitor de código de barras, com a câmera ou cole a linha digitável: o Flow acha de qual parcela ele é">▥ Ler boleto</button>`:''}<button class="btn btn-ghost btn-sm" onclick="cpImprimirModal('${isPagar?'pagar':'receber'}')" title="Lista de um dia ou período para imprimir ou salvar em PDF">🖨️ ${isPagar?'Imprimir pagamentos':'Imprimir recebimentos'}</button>${finPeriodoHTML()}</div></div>
-    ${isPagar?pagtoPendHTML('linha'):''}
+    ${isPagar?pagtoPendAviso():''}
     <div id="cpKpis" data-k="${key}">${cpKpisHTML(key,d)}</div>
     <div class="cp-barra">${finBuscaHTML(key,ehMobile()?'Pesquisar nota, valor, data…':isPagar?'Pesquisar por fornecedor, nota, valor, data, parcela, categoria…':'Pesquisar por cliente, descrição, valor, data, parcela, categoria…')}${finFiltroBarHTML()}</div>
     <div id="cpInfo">${cpBuscaInfoHTML(key,d)}</div>
@@ -347,7 +347,7 @@ function finVisao(t){
   const recLiq=t.faturamento-t.impostoRS-t.comissaoRS-t.taxaCartaoRS;
   const venc=[...(DB.fin.contasPagar||[]).filter(x=>!x.pago&&noPer(x.vencimento))].sort((a,b)=>(a.vencimento||'').localeCompare(b.vencimento||''));
   const fmtData=d=>{if(!d)return '—';const p=d.split('-');return p.length===3?`${p[2]}/${p[1]}`:d;};
-  return `${pagtoPendHTML(true)}
+  return `${pagtoPendAviso()}
   <section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid">
     <div class="kpi"><div class="k-lbl">Saldo em conta</div><div class="k-val">${fmtBRL(saldoConta)}</div><div class="k-sub" style="color:var(--soft)">${(DB.fin.contasBancarias||[]).length} conta(s)</div></div>
     <div class="kpi"><div class="k-lbl">A pagar (em aberto)</div><div class="k-val" style="color:var(--red)">${fmtBRL(aPagar)}</div><div class="k-sub trend-down" style="text-transform:capitalize">${pagarAbertos.length} no período · ${R.label}</div></div>

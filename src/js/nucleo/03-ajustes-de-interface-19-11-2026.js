@@ -192,6 +192,7 @@ function uxConfirma(o,ok,naoCb){const a=document.getElementById('uxConfirm');if(
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
   if(document.getElementById('catpick'))return;   // o seletor de categoria trata o próprio Esc
   if(document.getElementById('estSug')){estSugFechar();return;}   // lista de produtos aberta: o Esc só fecha a lista
+  if(!document.getElementById('uxConfirm')&&!document.querySelector('#modalRoot .modal')&&avisoFecharTopo())return;   // nada por cima: o Esc ignora o aviso mais recente
   fecharTopo();});
 /* ação principal do Financeiro sempre na barra do topo, no mesmo lugar das outras telas */
 function uxFinTop(){const el=document.getElementById('topActions');if(!el)return;let h='';

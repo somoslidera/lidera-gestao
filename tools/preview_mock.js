@@ -555,6 +555,22 @@
     }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
     finally{CLOUD=false;ORG=null;}})();}
 
+  /* ?avisos=1: a região única de avisos com um de cada (os mesmos textos e ações do app). Abre em Financeiro › Contas a Pagar,
+     onde o aviso das notas pendentes já aparece sozinho, e soma: três avisos iguais (viram ×3), um de erro, a versão nova,
+     o certificado perto de vencer, a novidade de outra pessoa e uma novidade do Flow. window.flowAvisosDemo() repete a qualquer hora. */
+  window.flowAvisosDemo=function(){
+    try{finTab='pagar';go('financeiro');}catch(e){}
+    try{toast('Lançamento salvo');toast('Lançamento salvo');toast('Lançamento salvo');toast('Sem conexão com a nuvem agora. Tente de novo em instantes.',6000);}catch(e){}
+    try{verAviso();}catch(e){}
+    try{telaAvisoNovidades();}catch(e){}
+    try{aviso({id:'avCert',tipo:'erro',fixo:true,titulo:'O certificado digital vence em 5 dias ('+fmtDataBR(diasSoma(hojeISO(),5))+').',texto:'Depois dessa data as notas da Sefaz param de chegar no Flow. Renove o e-CNPJ com a certificadora e envie o arquivo novo para a Lidera.'});}catch(e){}
+    try{var nv=NOVIDADES[NOVIDADES.length-1];aviso({id:'novAviso',tipo:'info',fixo:true,rotuloFechar:'Entendi',titulo:nv.titulo,texto:nv.texto,acoes:[{rotulo:nv.rotulo,primaria:true,fn:function(){try{nv.ir();}catch(e){}}},{rotulo:'Entendi',fn:function(){}}]});}catch(e){}};
+  if(/[?&]avisos=1(&|$)/.test(location.search)){var ta=0;(function abrirAvisos(){ta++;
+    var pronto=typeof DB!=='undefined'&&DB&&typeof aviso==='function'&&document.getElementById('topActions')&&document.getElementById('view')&&document.getElementById('view').children.length;
+    if(!pronto){if(ta<80)setTimeout(abrirAvisos,250);return;}
+    try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('flow_aviso_ign:')===0)localStorage.removeItem(k);}}catch(e){}   // quem homologa vê tudo de novo a cada visita
+    setTimeout(window.flowAvisosDemo,300);})();}
+
   /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
      No preview não há banco: "Sincronizar novamente" só fecha o aviso; "Descartar" recarrega. */
   if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;

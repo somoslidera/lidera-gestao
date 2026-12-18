@@ -338,8 +338,97 @@ function temaCardHtml(){const at=temaAtual();Object.keys(TEMAS).forEach(temaFont
     <div class="tm-grid">${op('','Atual','O visual de sempre do Flow.')}${Object.entries(TEMAS).map(([k,t])=>op(k,t.nome,t.ideia)).join('')}</div>
     <div class="tm-nota">Protótipo para escolher a direção: por enquanto só o Dashboard e o Estoque (Posição e Contagem física) foram desenhados nos temas novos. As outras telas podem ficar com partes fora do tom.</div></div>`;}
 
+/* Avisos: UM lugar só, por cima da tela (pedido de cliente, 18/12/2026). Tudo o que avisa cai na região #toastRoot:
+   uma pilha fixa no canto de baixo (no celular, na largura da tela, acima da área segura e dos botões do rodapé).
+   A região nunca entra no fluxo da página (não empurra nada), não pega clique fora dos cartões e não tira o foco de onde ele está.
+     toast(msg,ms)        aviso curto, some sozinho (texto puro; toastHtml para marcação nossa). Repetido vira ×N.
+     aviso({…})           id, tipo ('ok'|'info'|'atencao'|'erro'), titulo, texto, html, acoes:[{rotulo,fn,primaria,manter}],
+                          ms (some sozinho), fixo (fica até ignorar; é o padrão de quem tem ação), classe, rotuloFechar,
+                          ignorar:'sessao'|'aparelho' + chave (o X lembra, por aviso; 'aparelho' guarda no localStorage),
+                          vale:()=>bool (aviso de uma tela: some quando deixa de valer), aoFechar(motivo).
+     avisoDaTela({…})     para usar dentro do HTML de uma tela: devolve '' e mostra o aviso depois do desenho.
+     avisoFechar(id)      fecha sem marcar como ignorado.
+   Todo aviso tem botão de fechar (alvo de 44 px no celular) e o Esc fecha o mais recente quando não há janela aberta.
+   tools/smoke/avisos.mjs confere; no preview, ?avisos=1 mostra um de cada. */
+const AV_SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const AV_ICO={ok:AV_SVG('<path d="M20 6L9 17l-5-5"/>'),info:AV_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.4v.2"/>'),
+  atencao:AV_SVG('<path d="M12 3.6 2.6 20h18.8L12 3.6z"/><path d="M12 10v4.4M12 17.1v.2"/>'),erro:AV_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.6M12 16.4v.2"/>')};
+const AV_X=AV_SVG('<path d="M6 6l12 12M18 6L6 18"/>');
+const AV_FUNDO='#flowPreviewFaixa,#modalRoot .modal-foot,.lc-selbar,.fx-fim,.gp-side-ft';   // o que mora no rodapé da tela: a pilha sobe para não cobrir
+const AV_IGN=new Set();let AV_PRONTO=false,AV_RAF=0;
+function avisoRaiz(){return document.getElementById('toastRoot');}
+function avisoChave(o){return String(o.chave||o.id||'');}
+function avisoIgnorado(o){if(!o.ignorar)return false;const k=avisoChave(o);if(!k)return false;if(AV_IGN.has(k))return true;
+  if(o.ignorar==='aparelho'){try{return localStorage.getItem('flow_aviso_ign:'+k)==='1';}catch(e){}}return false;}
+function avisoLembrar(o){const k=avisoChave(o);if(!o.ignorar||!k)return;AV_IGN.add(k);if(o.ignorar==='aparelho'){try{localStorage.setItem('flow_aviso_ign:'+k,'1');}catch(e){}}}
+function avisoAchar(alvo){if(!alvo)return null;if(typeof alvo!=='string')return alvo;const r=avisoRaiz();if(!r)return null;
+  return [...r.children].find(e=>e.dataset&&e.dataset.av===alvo&&!e.classList.contains('av-sai'))||null;}
+function avisoSemMovimento(){try{return document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return true;}}
+/* a pilha muda de tamanho: os outros cartões deslizam até o lugar novo em vez de pular (só transform, dentro da região) */
+function avisoDesliza(raiz,mexer){const irm=[...raiz.children],antes=avisoSemMovimento()?null:irm.map(e=>e.getBoundingClientRect().top);mexer();if(!antes)return;
+  irm.forEach((e,i)=>{if(!e.isConnected||e.classList.contains('av-sai')||e.classList.contains('av-pre'))return;const d=antes[i]-e.getBoundingClientRect().top;if(!d)return;
+    e.style.transition='none';e.style.transform='translateY('+d+'px)';void e.offsetWidth;e.style.transition='';e.style.transform='';});}
+/* sobe a pilha acima do que estiver preso no rodapé (botões da janela no celular, barra de seleção, faixa do preview) */
+function avisoBase(){const raiz=avisoRaiz();if(!raiz||!raiz.children.length)return;let b=0;
+  try{const H=innerHeight,rr=raiz.getBoundingClientRect();document.querySelectorAll(AV_FUNDO).forEach(e=>{const r=e.getBoundingClientRect();
+    if(r.width&&r.height&&r.bottom>=H-24&&r.top>H*.55&&r.right>rr.left&&r.left<rr.right)b=Math.max(b,H-r.top);});}catch(e){}
+  raiz.style.setProperty('--av-base',Math.round(b)+'px');}
+function avisoBaseDepois(){const r=avisoRaiz();if(AV_RAF||!r||!r.children.length)return;const f=()=>{AV_RAF=0;avisoBase();avisosConferem();};AV_RAF=typeof requestAnimationFrame==='function'?requestAnimationFrame(f):setTimeout(f,16);}
+/* aviso de uma tela some quando deixa de valer (trocou de tela ou de aba, a pendência acabou) */
+function avisosConferem(){const r=avisoRaiz();if(!r)return;[...r.children].forEach(e=>{const o=e._o;if(!o||typeof o.vale!=='function'||e.classList.contains('av-sai'))return;let ok=false;try{ok=!!o.vale();}catch(err){}if(!ok)avisoFechar(e,'tela');});}
+function avisoLiga(){if(AV_PRONTO)return;AV_PRONTO=true;try{
+  const mo=new MutationObserver(avisoBaseDepois);['modalRoot','view'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true});});mo.observe(document.body,{childList:true});
+  addEventListener('resize',avisoBaseDepois);document.addEventListener('scroll',avisoBaseDepois,{capture:true,passive:true});}catch(e){}}
+/* pilha alta demais (mais da metade da tela): os avisos mais antigos encolhem para o título; tocar num deles abre de novo */
+function avisoAperta(){const raiz=avisoRaiz();if(!raiz)return;try{const vivos=[...raiz.children].filter(e=>!e.classList.contains('av-sai'));vivos.forEach(e=>e.classList.remove('av-min'));
+  const teto=innerHeight*.56;for(let i=0;i<vivos.length-1&&raiz.offsetHeight>teto;i++){const e=vivos[i];if(e._aberto||!e.classList.contains('av-rico'))continue;e.classList.add('av-min');}}catch(e){}}
+function avisoTempo(el,ms){clearTimeout(el._t);el._resta=ms||0;if(!ms)return;el._ini=Date.now();el._t=setTimeout(()=>avisoFechar(el,'tempo'),ms);}
+function avisoPausa(el,parar){if(!el._resta)return;if(parar){clearTimeout(el._t);el._resta=Math.max(1500,el._resta-(Date.now()-el._ini));el._parado=true;}else if(el._parado){el._parado=false;avisoTempo(el,el._resta);}}
+function avisoMiolo(o,tipo,fixo){const ac=(o.acoes||[]).map((a,i)=>`<button type="button" class="av-b${a.primaria?' pri':''}" data-av-a="${i}">${esc(a.rotulo)}</button>`).join('');
+  const rf=o.rotuloFechar||(fixo?'Ignorar':'Fechar');
+  return `<span class="av-ic">${AV_ICO[tipo]}</span><div class="av-c">${o.titulo?`<b class="av-t">${esc(o.titulo)}</b>`:''}${o.texto?`<span class="av-m">${o.html?o.texto:esc(o.texto)}</span>`:''}${ac?`<div class="av-a">${ac}</div>`:''}</div><span class="av-n" hidden></span><button type="button" class="av-x" data-av-x aria-label="${esc(rf)} este aviso" title="${esc(rf)}">${AV_X}</button>`;}
+function aviso(o){try{if(typeof o==='string')o={texto:o};o=o||{};const raiz=avisoRaiz();if(!raiz)return null;
+  if(avisoIgnorado(o))return null;
+  const tipo=AV_ICO[o.tipo]?o.tipo:'ok',acoes=o.acoes||[];
+  const fixo=o.ms?false:(o.fixo!=null?!!o.fixo:acoes.length>0);
+  const txt=String(o.texto||'')+String(o.titulo||'');
+  const ms=fixo?0:(o.ms||Math.min(7000,Math.max(2200,1400+(o.html?txt.replace(/<[^>]*>/g,''):txt).length*45)));
+  const chave=o.id||(tipo+'|'+(o.titulo||'')+'|'+(o.texto||''));
+  avisoLiga();
+  let el=avisoAchar(chave);
+  if(el){ // já está na tela: o que tem id só atualiza o texto; o resto conta as repetições (×N) em vez de empilhar
+    if(o.id){el._o=o;el.className=el.className.replace(/\bav-(ok|info|atencao|erro)\b/,'av-'+tipo);el.innerHTML=avisoMiolo(o,tipo,fixo);}
+    else{el._n=(el._n||1)+1;const n=el.querySelector('.av-n');if(n){n.hidden=false;n.dataset.n='×'+el._n;n.setAttribute('aria-label','repetido '+el._n+' vezes');n.classList.remove('av-pulso');void n.offsetWidth;n.classList.add('av-pulso');}}
+    avisoTempo(el,ms);return el;}
+  el=document.createElement('div');el._o=o;el._n=1;el.dataset.av=chave;if(o.id)el.id=o.id;
+  el.className=(o._toast?'toast ':'')+'av av-'+tipo+(acoes.length||o.titulo?' av-rico':'')+(o.classe?' '+o.classe:'')+' no-print av-pre';
+  el.setAttribute('role',tipo==='erro'?'alert':'status');
+  el.innerHTML=avisoMiolo(o,tipo,fixo);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-av-a],[data-av-x]');if(!b){if(el.classList.contains('av-min')){el._aberto=true;avisoAperta();avisoBase();}return;}const oo=el._o||o;
+    if(b.hasAttribute('data-av-x')){avisoFechar(el,'usuario');return;}
+    const a=(oo.acoes||[])[+b.dataset.avA];if(!a)return;if(!a.manter)avisoFechar(el,'acao');try{a.fn&&a.fn();}catch(err){console.error(err);}});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();avisoFechar(el,'usuario');}});
+  el.addEventListener('pointerenter',()=>avisoPausa(el,true));el.addEventListener('pointerleave',()=>avisoPausa(el,false));
+  el.addEventListener('focusin',()=>avisoPausa(el,true));el.addEventListener('focusout',()=>avisoPausa(el,false));
+  avisoDesliza(raiz,()=>raiz.appendChild(el));
+  void el.offsetWidth;el.classList.remove('av-pre');   // entra a partir do estado inicial; se fechar no meio, a saída parte de onde estiver
+  // muitos de uma vez: os que somem sozinhos cedem o lugar (os que pedem ação ficam)
+  const max=(typeof innerWidth!=='undefined'&&innerWidth<=640)?3:4,soltos=[...raiz.children].filter(e=>e._resta&&!e.classList.contains('av-sai'));
+  soltos.slice(0,Math.max(0,soltos.length-max)).forEach(e=>avisoFechar(e,'tempo'));
+  avisoAperta();avisoTempo(el,ms);avisoBase();return el;}catch(e){try{console.error(e);}catch(_){}return null;}}
+function avisoFechar(alvo,motivo){const el=avisoAchar(alvo);if(!el||el._saindo)return false;el._saindo=true;clearTimeout(el._t);const o=el._o||{};
+  if(motivo==='usuario')avisoLembrar(o);
+  try{o.aoFechar&&o.aoFechar(motivo||'');}catch(e){console.error(e);}
+  const tirar=()=>{const r=el.parentNode;if(!r)return;if(r.id==='toastRoot')avisoDesliza(r,()=>{el.remove();avisoAperta();});else el.remove();};
+  if(!el.isConnected)return true;
+  if(el.contains(document.activeElement)){try{document.activeElement.blur();}catch(e){}}
+  el.classList.add('av-sai');if(avisoSemMovimento())tirar();else setTimeout(tirar,180);return true;}
+/* Esc sem janela aberta: fecha o aviso mais recente (chamado pelo ouvinte geral do Esc) */
+function avisoFecharTopo(){const r=avisoRaiz();if(!r)return false;const v=[...r.children].filter(e=>!e.classList.contains('av-sai'));return v.length?avisoFechar(v[v.length-1],'usuario'):false;}
+function avisoDaTela(o){setTimeout(()=>{try{if(typeof o.vale!=='function'||o.vale())aviso(o);}catch(e){}},0);return '';}
+const TOAST_ATENCAO=/\b(erro|falh|não foi possível|não deu|não consegui|sem conexão|sem internet|inválid|sem espaço)/i;
 function toastHtml(msg,ms){toast(msg,ms,true);}   // só para mensagem com marcação nossa; o texto digitado dentro dela tem de vir com esc()
-function toast(msg,ms,html){const el=document.createElement('div');el.className='toast';el.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>${html?msg:esc(msg)}`;$('#toastRoot').appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='.3s';setTimeout(()=>el.remove(),300);},ms||2200);}
+function toast(msg,ms,html){aviso({texto:String(msg==null?'':msg),html:!!html,ms:ms||0,_toast:true,tipo:TOAST_ATENCAO.test(String(msg))?'atencao':'ok'});}
 function modal(html,wide,noBg){if(typeof estSugFechar==='function')estSugFechar();$('#modalRoot').innerHTML=`<div class="modal-overlay"${noBg?'':' onclick="if(event.target===this)closeModal()"'}><div class="modal ${wide?'wide':''}">${html}</div></div>`;}
 function closeModal(){if(typeof estSugFechar==='function')estSugFechar();const r=$('#modalRoot');
   /* #96: o campo focado que some ao fechar dispara onchange/onblur no Chrome, depois que o rascunho já foi zerado */

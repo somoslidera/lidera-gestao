@@ -39,7 +39,7 @@ function boasVindasAuto(pessoa){try{
   if(document.querySelector('#modalRoot .modal')||document.getElementById('uxConfirm'))return false;
   bvMarcar(pessoa);boasVindasAbrir();return true;}catch(e){return false;}}
 function boasVindasAbrir(){BV_ETAPAS=bvEtapas();if(!BV_ETAPAS.length)return;BV_I=0;bvRender();
-  const n=document.getElementById('novAviso');if(n)n.remove();}
+  avisoFechar('novAviso');}
 function bvRender(){const N=BV_ETAPAS.length,i=Math.max(0,Math.min(BV_I,N-1)),e=BV_ETAPAS[i],ult=i===N-1;
   const dots=BV_ETAPAS.map((x,k)=>`<span class="bv-dot${k===i?' on':''}${k<i?' ok':''}"></span>`).join('');
   modal(`<div class="modal-head"><h3>Boas-vindas ao Flow</h3><button class="x" onclick="bvFechar()" aria-label="Fechar">${icoX}</button></div>
