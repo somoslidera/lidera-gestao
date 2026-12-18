@@ -212,6 +212,21 @@ table.tc tfoot td.cmv-tot,table.tc tfoot tr.cmv-tot td{font-weight:700;backgroun
 .dsh-pe-chip{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;margin-top:4px}
 .dsh-pe-txt{font-size:13px;color:var(--muted);line-height:1.45;max-width:320px}
 .fin-per{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.fin-per .input{padding:6px 8px;font-size:13px}
+/* navegador de período (‹ Dezembro de 2026 ▾ ›), pesquisa única e aba Notas Pendentes (17/12/2026) */
+.fin-nav .msel-btn{min-width:178px;justify-content:space-between}
+.fin-nav-seta{width:36px;height:40px;font-size:20px;line-height:1;flex:0 0 auto}
+.fin-nav-seta:disabled{opacity:.35;cursor:default}
+.fin-nav-livre{display:inline-flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.fin-nav-livre .input,.fin-nav-mes{max-width:150px}
+.fin-busca{position:relative;margin-bottom:14px;max-width:560px}
+.cp-barra .fin-busca{margin-bottom:8px}
+.fin-busca .input{width:100%;padding-right:38px}
+.fin-busca-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--soft);font-size:14px;cursor:pointer}
+.fin-busca-x:hover{background:var(--bg);color:var(--ink)}
+.fin-busca-x[hidden],.obs-rec [hidden]{display:none!important}
+.fin-busca-info{font-size:12.5px;color:var(--muted);margin:-2px 0 12px}
+.obs-f{white-space:pre-wrap}
+.pend-vazio{font-size:13px;color:var(--soft);padding:10px 0 4px}
 /* Parâmetros › Metas de faturamento: calendário da casa em 2 colunas alinhadas pelo topo */
 .mf-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.mf-intro{flex:1 1 280px;max-width:72ch;font-size:13px;color:var(--muted);line-height:1.5}
 .mf-cal{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px 28px;align-items:start;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}

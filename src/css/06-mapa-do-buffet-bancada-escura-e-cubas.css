@@ -163,11 +163,20 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
   table.tc td[data-l=""]{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
   table.tc td.tc-full{grid-column:1/-1}
   #view .scroll-x table.tc td.tc-vazio,table.tc td.tc-vazio{display:none}
-  /* período em uma linha; o intervalo livre abre só quando pedido */
-  .fin-per-m{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .fin-per-m>input[type=month]{flex:1 1 150px;max-width:none!important}
-  .fin-per-x{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .fin-per-x .input{flex:1 1 130px;max-width:none!important}
+  /* navegador de período ocupa a linha: setas nas pontas, o período no meio; datas do personalizado na linha de baixo */
+  .fin-nav{width:100%}
+  .fin-nav{flex-wrap:nowrap}
+  .fin-nav .msel{flex:1 1 0;min-width:0}
+  .fin-nav .msel-btn{width:100%;max-width:none;min-width:0}
+  .fin-nav-seta{width:44px;height:44px}
+  .fin-nav:has(.fin-nav-livre,.fin-nav-mes){flex-wrap:wrap}
+  .fin-nav-livre{flex:1 1 100%;order:9;flex-wrap:wrap}
+  .fin-nav-mes{order:9;flex:1 1 100%!important}
+  .fin-nav-livre .input,.fin-nav-mes{flex:1 1 130px;max-width:none!important}
+  .fin-busca{max-width:none}
+  .pend-linha{flex-wrap:wrap}
+  .pend-linha>div{flex:1 1 0!important}
+  .pend-linha .btn{flex:1 1 100%!important}
   /* Parâmetros: a faixa de resumo rolava a página inteira de lado */
   .prm-chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
   .prm-chips::-webkit-scrollbar{display:none}

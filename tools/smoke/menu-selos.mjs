@@ -1,6 +1,6 @@
 // Teste dos contadores do Financeiro no menu lateral (#135). Antes: duas bolinhas douradas com números coladas ao lado de
 // "Financeiro", sem dizer o que eram. Agora: cada número fica no subitem a que pertence, com a explicação no title:
-//   - notas aguardando definição de pagamento → Contas a Pagar (onde fica a fila);
+//   - notas aguardando definição de pagamento → Notas Pendentes (onde fica a fila desde 17/12/2026; antes era Contas a Pagar);
 //   - notas da Sefaz para revisar → Lançamentos (onde fica a caixa da Sefaz).
 // O item de 1º nível mostra no máximo UM ponto, sem número, e só quando algum número não está à vista (grupo recolhido ou
 // subitem oculto), com as duas explicações no title. Cor pela cor do próprio menu (nada de dourado), no claro, no escuro e
@@ -51,8 +51,8 @@ const estado = (pag) => pag.evaluate(() => {
     pontoCor: p ? getComputedStyle(p).backgroundColor : "",
     itemCor: getComputedStyle(a).color,
     pontoDentro: p ? (() => { const r = p.getBoundingClientRect(); return r.width > 0 && r.right <= box.right + 0.5 && r.left >= box.left; })() : true,
-    pagar: cont("pagar"), lanc: cont("lanc"),
-    esperadoPagar: pagtoPendentes().length,
+    pend: cont("pend"), lanc: cont("lanc"),
+    esperadoPend: pagtoPendentes().length,
     esperadoLanc: (NFE_CACHE || []).filter((x) => x.status === "nova").length,
   };
 });
@@ -89,16 +89,16 @@ for (const largura of [1280, 390]) {
   await pag.evaluate(() => navSubAlterna("financeiro", true));
   await pag.waitForTimeout(250);
   let e = await estado(pag);
-  checa(e.esperadoPagar >= 1, `${rot}: o preview precisa de nota aguardando definição de pagamento (preview_mock.js)`);
+  checa(e.esperadoPend >= 1, `${rot}: o preview precisa de nota aguardando definição de pagamento (preview_mock.js)`);
   checa(e.esperadoLanc >= 1, `${rot}: o preview precisa de nota da Sefaz para revisar (preview_mock.js)`);
   checa(e.selosAntigos === 0, `${rot}: ainda há ${e.selosAntigos} selo(s) com número colado(s) em "Financeiro"`);
   checa(e.numerosNoItem === 0, `${rot}: o item "Financeiro" mostra número`);
   checa(e.pontos === 0, `${rot}: com o grupo aberto e os números à vista, o item não deveria ter ponto`);
-  checa(e.pagar && e.pagar.n === String(e.esperadoPagar) && e.pagar.visivel, `${rot}: Contas a Pagar deveria mostrar ${e.esperadoPagar} (veio ${e.pagar && e.pagar.n})`);
-  checa(e.pagar && /aguardando definição de pagamento/.test(e.pagar.title), `${rot}: Contas a Pagar sem a explicação do número`);
+  checa(e.pend && e.pend.n === String(e.esperadoPend) && e.pend.visivel, `${rot}: Notas Pendentes deveria mostrar ${e.esperadoPend} (veio ${e.pend && e.pend.n})`);
+  checa(e.pend && /aguardando definição de pagamento/.test(e.pend.title), `${rot}: Notas Pendentes sem a explicação do número`);
   checa(e.lanc && e.lanc.n === String(e.esperadoLanc) && e.lanc.visivel, `${rot}: Lançamentos deveria mostrar ${e.esperadoLanc} (veio ${e.lanc && e.lanc.n})`);
   checa(e.lanc && /Sefaz para revisar/.test(e.lanc.title), `${rot}: Lançamentos sem a explicação do número`);
-  for (const k of ["pagar", "lanc"]) if (e[k]) {
+  for (const k of ["pend", "lanc"]) if (e[k]) {
     checa(e[k].cor === e[k].corItem, `${rot}: número de ${k} com cor diferente do subitem (${e[k].cor} × ${e[k].corItem})`);
     checa(!DOURADO.test(e[k].fundo), `${rot}: número de ${k} com fundo dourado`);
   }
@@ -116,26 +116,26 @@ for (const largura of [1280, 390]) {
   await print(pag, "recolhido", largura);
 
   // subitem oculto pelo "Editar menu": o número dele não está à vista → ponto
-  await pag.evaluate(() => { navSubAlterna("financeiro", true); navOcultoSet("financeiro:pagar", true); });
+  await pag.evaluate(() => { navSubAlterna("financeiro", true); navOcultoSet("financeiro:pend", true); });
   await pag.waitForTimeout(250);
   e = await estado(pag);
-  checa(e.pontos === 1, `${rot}: Contas a Pagar oculto deveria pôr o ponto em "Financeiro"`);
+  checa(e.pontos === 1, `${rot}: Notas Pendentes oculto deveria pôr o ponto em "Financeiro"`);
   // no modo de edição os números saem (fica só o olho)
   await pag.evaluate(() => navEditar(true));
   await pag.waitForTimeout(200);
   const nEdit = await pag.evaluate(() => document.querySelectorAll('#nav [data-sub^="financeiro:"] .nav-cont').length);
   checa(nEdit === 0, `${rot}: modo de edição mostra número junto do olho`);
-  await pag.evaluate(() => { navEditar(false); navOcultoSet("financeiro:pagar", false); });
+  await pag.evaluate(() => { navEditar(false); navOcultoSet("financeiro:pend", false); });
   await pag.waitForTimeout(200);
   e = await estado(pag);
-  checa(e.pontos === 0 && e.pagar, `${rot}: Contas a Pagar de volta deveria tirar o ponto e mostrar o número`);
+  checa(e.pontos === 0 && e.pend, `${rot}: Notas Pendentes de volta deveria tirar o ponto e mostrar o número`);
 
   // definir o pagamento de uma nota diminui o número sozinho
-  const antes = e.esperadoPagar;
+  const antes = e.esperadoPend;
   await pag.evaluate(() => { const g = pagtoPendentes()[0]; g.ids.forEach((id) => { const l = DB.lancamentos.find((x) => x.id === id); delete l.pagtoPendente; }); pagtoNavBadge(); });
   await pag.waitForTimeout(200);
   e = await estado(pag);
-  checa(e.esperadoPagar === antes - 1 && (antes - 1 === 0 ? !e.pagar : e.pagar && e.pagar.n === String(antes - 1)), `${rot}: depois de definir um pagamento o número não baixou`);
+  checa(e.esperadoPend === antes - 1 && (antes - 1 === 0 ? !e.pend : e.pend && e.pend.n === String(antes - 1)), `${rot}: depois de definir um pagamento o número não baixou`);
 
   // escuro e temas opcionais: número e ponto com a cor do menu, nunca dourado
   for (const [tema, escuro] of [["", true], ["gala", false], ["gala", true], ["linho", false], ["linho", true], ["marinho", false]]) {

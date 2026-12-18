@@ -128,6 +128,7 @@ function imprimirTela(){const view=document.getElementById('view');if(!view)retu
   const mesEl=view.querySelector('input[type=month]');const perSel=view.querySelector('#topActions select, select[onchange*="periodo"]');
   const topMes=document.querySelector('#topActions input[type=month]');const topSel=document.querySelector('#topActions select');
   let periodo='';if(mesEl&&mesEl.value)periodo=mesNomeYM(mesEl.value);else if(topMes&&topMes.value)periodo=mesNomeYM(topMes.value);else if(topSel){const o=topSel.options[topSel.selectedIndex];periodo=o?o.textContent.trim():'';}
+  if(current==='financeiro'&&!periodo&&view.querySelector('.fin-nav'))periodo=mesNomeYM(curYM());   // navegador de período: não há mais campo de mês na tela
   if(current==='financeiro'&&typeof finRangeAtivo==='function'&&finRangeAtivo())periodo=fmtDataBR(finDe)+' a '+fmtDataBR(finAte);
   const clone=view.cloneNode(true);
   prEnxuga(clone);
