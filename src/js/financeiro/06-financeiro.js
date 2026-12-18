@@ -54,7 +54,7 @@ function viewFinanceiro(){finTabAjustar();
   else if(finTab==='receber')body=finContas('contasReceber');
   else if(finTab==='permuta')body=finPermutas();
   else if(finTab==='param')body=finParamCompleto();
-  $('#view').innerHTML=certAvisoHTML()+tabsHTML+body;setTimeout(certChecar,150);if(finTab==='equilibrio')peDesenhaDepois();
+  $('#view').innerHTML=tabsHTML+body;certAviso();setTimeout(certChecar,150);if(finTab==='equilibrio')peDesenhaDepois();
 }
 function finCard(ttl,desc,inner,foot){
   return `<div class="card card-pad" style="max-width:880px">

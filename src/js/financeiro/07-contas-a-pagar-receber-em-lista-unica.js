@@ -165,7 +165,7 @@ function finContas(key){
   return `${finIndHTML(cpKpisHTML(key,d),{id:'cpKpis',k:key,extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
     <div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">${isPagar?'Contas a Pagar':'Contas a Receber'}</div><div class="desc">Previsão do que ainda ${isPagar?'sai':'entra'}. Dar baixa registra o dinheiro no Fluxo de Caixa, sem lançar de novo no DRE.</div></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${isPagar&&bolPode()?`<button class="btn btn-ghost btn-sm" onclick="bolBuscarModal()" title="Leia o boleto com o leitor de código de barras, com a câmera ou cole a linha digitável: o Flow acha de qual parcela ele é">▥ Ler boleto</button>`:''}<button class="btn btn-ghost btn-sm" onclick="cpImprimirModal('${isPagar?'pagar':'receber'}')" title="Lista de um dia ou período para imprimir ou salvar em PDF">🖨️ ${isPagar?'Imprimir pagamentos':'Imprimir recebimentos'}</button></div></div>
-    ${isPagar?pagtoPendHTML('linha'):''}
+    ${isPagar?pagtoPendAviso():''}
     ${finBarraHTML({busca:finBuscaHTML(key,ehMobile()?'Pesquisar nota, valor, data…':isPagar?'Pesquisar por fornecedor, nota, valor, data, parcela, categoria…':'Pesquisar por cliente, descrição, valor, data, parcela, categoria…')})}
     <div id="cpInfo">${cpBuscaInfoHTML(key,d)}</div>
     <div id="cpLista">${cpListaHTML(key,d.parc,d.all,d.noPer,d.okB)}</div>
@@ -352,7 +352,7 @@ function finVisao(t){
     {rot:'A pagar (em aberto)',val:fmtBRL(aPagar),cor:'var(--red)',sub:pagarAbertos.length+' no período · '+esc(R.label)},
     {rot:'A receber',val:fmtBRL(aReceber),cor:'var(--green)',sub:receberAbertos.length+' no período · '+esc(R.label)},
     {rot:'Saldo projetado',val:fmtBRL(projetado),cor:projetado>=0?'var(--green)':'var(--red)',sub:'conta + receber − pagar'}],{larga:true})}
-  ${pagtoPendHTML(true)}
+  ${pagtoPendAviso()}
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
     <div class="card card-pad">
       <div class="section-head"><div><div class="ttl">Resultado do período</div><div class="desc">Real, pelos lançamentos do período</div></div>${periodoSeletor()}</div>

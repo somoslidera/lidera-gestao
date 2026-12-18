@@ -303,18 +303,24 @@ test('notas pendentes: o selo do menu sai de Contas a Pagar e vai para a aba nov
   assert.equal(c.pend[0], n); assert.match(c.pend[1], /aguardando definição de pagamento/); assert.equal('pagar' in c, false);
 });
 
-test('notas pendentes: a fila saiu do Contas a Pagar (fica só uma linha de aviso) e está inteira na aba', () => {
+// 18/12/2026 (avisos numa região só): o aviso das notas pendentes deixou de ser uma linha dentro do Contas a Pagar e da Visão Geral
+// (empurrava os indicadores e a tabela) e passou a ser pedido à região de avisos (avisoDaTela), com "Ver notas pendentes" como ação.
+const avisosDe = (expr) => { a.avaliar('var __av=[];var __avReal=avisoDaTela;avisoDaTela=function(o){__av.push(o);return "";};'); try { const html = J(expr); return { html, av: J('__av.map(function(o){return {id:o.id,classe:o.classe,titulo:o.titulo,acao:o.acoes[0].rotulo,fixo:o.fixo,ignorar:o.ignorar};})') }; } finally { a.avaliar('avisoDaTela=__avReal;'); } };
+test('notas pendentes: a fila saiu do Contas a Pagar (fica só um aviso, na região de avisos) e está inteira na aba', () => {
   zera();
   const pend = J('pagtoPendentes().map(function(g){return {nome:g.nome,valor:g.valor,ids:g.ids};})');
-  const pagar = J("finContas('contasPagar')");
-  assert.doesNotMatch(pagar, /pagtoDefinirModal/); assert.match(pagar, /pend-linha/); assert.match(pagar, /finTab='pend'/);
-  assert.match(pagar, new RegExp(`${pend.length} notas? aguardando definição de pagamento`));
+  const { html: pagar, av } = avisosDe("finContas('contasPagar')");
+  assert.doesNotMatch(pagar, /pagtoDefinirModal/); assert.doesNotMatch(pagar, /pend-linha|aguardando definição/, 'o aviso não entra mais no fluxo da tela');
+  assert.equal(av.length, 1); assert.equal(av[0].id, 'avPagtoPend'); assert.equal(av[0].classe, 'pend-linha'); assert.equal(av[0].acao, 'Ver notas pendentes'); assert.equal(av[0].fixo, true); assert.equal(av[0].ignorar, 'aparelho');
+  assert.match(av[0].titulo, new RegExp(`${pend.length} notas? aguardando definição de pagamento`));
+  a.avaliar("finTab='pagar';var __vf=viewFinanceiro;viewFinanceiro=function(){};pagtoPendentes();var __o=null;var __r=avisoDaTela;avisoDaTela=function(o){__o=o;return '';};pagtoPendAviso();avisoDaTela=__r;__o.acoes[0].fn();viewFinanceiro=__vf;");
+  assert.equal(J('finTab'), 'pend', 'a ação do aviso abre a aba Notas Pendentes'); a.avaliar("finTab='pagar'");
   const aba = J('finPendentes()');
   for (const g of pend) { assert.ok(aba.includes(J(`esc(${JSON.stringify(g.nome)})`)), g.nome); assert.ok(aba.includes(`pagtoDefinirModal('${g.ids.join(',')}')`)); }
   const tot = pend.reduce((s, g) => s + cents(g.valor), 0) / 100;
   assert.ok(aba.includes(J(`fmtBRL(${tot})`)), 'valor total das pendentes'); assert.match(aba, new RegExp(`class="k-val">${pend.length}</div>`));
-  assert.doesNotMatch(J("finContas('contasReceber')"), /pend-linha/);
-  assert.match(J('finVisao(totaisGerais(periodoRange()))'), /finTab='pend'/);
+  assert.equal(avisosDe("finContas('contasReceber')").av.length, 0);
+  assert.equal(avisosDe('finVisao(totaisGerais(periodoRange()))').av[0].id, 'avPagtoPend');
 });
 
 test('notas pendentes: sem fila e sem separar fiscal e financeiro a aba não existe; com o parâmetro ligado ela fica, vazia', () => {
@@ -322,7 +328,7 @@ test('notas pendentes: sem fila e sem separar fiscal e financeiro a aba não exi
   comDB(a, db, () => {
     assert.equal(J('pendTabVisivel()'), false); assert.ok(!J('finTabsLista().map(function(t){return t[0];})').includes('pend'));
     a.avaliar("finTab='pend';finTabAjustar()"); assert.equal(J('finTab'), 'pagar');
-    assert.equal(J("navContadores('financeiro').pend||null"), null); assert.doesNotMatch(J("finContas('contasPagar')"), /pend-linha/);
+    assert.equal(J("navContadores('financeiro').pend||null"), null); assert.equal(avisosDe("finContas('contasPagar')").av.length, 0);
     a.avaliar('DB.fin.sepFiscalFin=true');
     assert.equal(J('pendTabVisivel()'), true); a.avaliar("finTab='pend';finTabAjustar()"); assert.equal(J('finTab'), 'pend');
     const h = J('finPendentes()'); assert.match(h, /Nenhuma nota aguardando/); assert.doesNotMatch(J('finTabsHTML()'), /aba-n/);
