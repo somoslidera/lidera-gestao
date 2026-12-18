@@ -108,12 +108,12 @@ function peDesenhaDepois(){requestAnimationFrame(peDesenha);setTimeout(peDesenha
 function finEquilibrio(){const R=periodoRange();const t=totaisGerais(R);const P=peDias(R,t);const ms=peMeses(R.ate,12);_peG={P,ms};
   const pe=P.pePer,ok=P.ok&&isFinite(pe)&&pe>0,gpct=ok?P.fat/pe*100:0,cor=gpct>=100?'var(--green)':gpct>=80?'var(--amber)':'var(--red)';
   const kpi=(rot,val,sub,c,dica)=>`<div class="kpi"><div class="k-lbl">${rot}${dica?' '+dicaHTML(dica,{titulo:rot}):''}</div><div class="k-val"${c?` style="color:${c}"`:''}>${val}</div><div class="k-sub" style="color:var(--soft)">${sub}</div></div>`;
-  const kpis=kpiSecHTML(`<div class="kpi-grid">
+  const kpis=kpiSecHTML(`<div class="kpi-grid fin-ind">
     ${kpi('Equilíbrio do período',ok?fmtBRL(pe):'—',`vendeu ${fmtBRL(P.fat)} · ${ok?fmtN(gpct,0)+'%':'—'}`,ok?cor:'','Custo fixo do período ÷ margem de contribuição. É o faturamento em que o resultado do período fica zero.')}
     ${kpi('Equilíbrio por dia',ok&&isFinite(P.peDia)?fmtBRL(P.peDia):'—',`${P.nAb} dia${P.nAb===1?'':'s'} de funcionamento`,'','Custo fixo do período dividido pelos dias de funcionamento (Parâmetros › Metas de faturamento: dias da semana e feriados fechados), dividido pela margem de contribuição. Dia fechado não leva custo fixo.')}
     ${kpi('Dias no vermelho',P.contados?`${P.vermelhos} de ${P.contados}`:'—',P.semVenda?`${P.semVenda} dia${P.semVenda>1?'s':''} sem venda lançada (fora da conta)`:'dias com venda lançada',P.contados?(P.vermelhos?'var(--red)':'var(--green)'):'','Dia no vermelho: a venda do dia × margem de contribuição não pagou o custo fixo do dia. Dia de funcionamento sem venda lançada fica fora da conta, porque pode ser lançamento que falta.')}
     ${kpi('Resultado acumulado',ok?peSinal(P.resAcum):'—',`margem de contribuição ${ok?fmtPct(P.mcPct):'—'}`,ok?peCorRes(P.resAcum):'','Soma do resultado de cada dia até hoje: venda × margem de contribuição − custo fixo do dia. No período fechado, é a venda × margem − todo o custo fixo.')}
-  </div>`);
+  </div>`,{cls:'fin-ind-sec fin-ind-larga'});
   const linhasDow=[1,2,3,4,5,6,0].map(i=>P.dow[i]).map(d=>`<tr data-pe-linha="${d.i}"><td>${d.nome}${d.aberto?'':' <span class="chip soft">fechado</span>'}</td><td class="num mob-hide">${d.n||'—'}</td><td class="num">${d.n?fmtBRL(d.recMed):'—'}</td><td class="num" style="color:${d.n?peCorRes(d.resMed):'inherit'}">${d.n?peSinal(d.resMed):'—'}</td><td class="num" style="color:${d.vermelhos?'var(--red)':'inherit'}">${d.n?`${d.vermelhos} (${fmtN(d.pctVerm,0)}%)`:'—'}</td><td class="num mob-hide" style="color:${d.n?peCorRes(d.resTot):'inherit'}">${d.n?peSinal(d.resTot):'—'}</td></tr>`).join('');
   const temMeses=ms.some(m=>m.fat>0||m.pe);
   return `${kpis}

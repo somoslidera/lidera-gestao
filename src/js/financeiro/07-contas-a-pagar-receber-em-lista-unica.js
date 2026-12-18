@@ -130,7 +130,7 @@ function finBuscaSet(k,v){finBuscaQ[k]=(v||'').slice(0,120);finBuscaAplica(k);}
 function finBuscaLimpa(k){clearTimeout(window._fbT);finBuscaQ[k]='';const i=document.getElementById('finBusca_'+k);if(i){i.value='';try{i.focus();}catch(e){}}finBuscaAplica(k);}
 /* redesenha só o que depende da pesquisa; se a tela na frente já é outra, não faz nada (o texto fica guardado para quando voltar) */
 function finBuscaAplica(k){const x=document.getElementById('finBuscaX_'+k);if(x)x.hidden=!finBuscaQ[k];
-  if(k==='pend'){const el=document.getElementById('pendCorpo');if(el)el.innerHTML=pendCorpoHTML();return;}
+  if(k==='pend'){const el=document.getElementById('pendCorpo'),ki=document.getElementById('pendKpis');if(ki)ki.innerHTML=pendKpisHTML();if(el)el.innerHTML=pendCorpoHTML();return;}
   const a=document.getElementById('cpKpis'),b=document.getElementById('cpLista'),c=document.getElementById('cpInfo');if(!a||!b||a.dataset.k!==k)return;
   const d=cpDados(k);a.innerHTML=cpKpisHTML(k,d);b.innerHTML=cpListaHTML(k,d.parc,d.all,d.noPer,d.okB);if(c)c.innerHTML=cpBuscaInfoHTML(k,d);}
 /* "N resultados para …" com o limpar da pesquisa; sem nada no período, oferece procurar em todo o período */
@@ -149,23 +149,18 @@ function cpDados(key){const isPagar=key==='contasPagar',cf=isPagar?'pago':'receb
   const pAberto=parc.filter(x=>!x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
   const pFeito=parc.filter(x=>x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
   return {isPagar,all,noPer,okB,parc,q,n,rng,total:+(total+pAberto+pFeito).toFixed(2),aberto:+(aberto+pAberto).toFixed(2),feito:+(feito+pFeito).toFixed(2)};}
-function cpKpisHTML(key,d){const isPagar=d.isPagar;
-  return `<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-      <div class="dash-pill"><span>Total ${d.q?'da pesquisa':d.rng?'do período':'do mês'}</span><b>${fmtBRL(d.total)}</b></div>
-      <div class="dash-pill"><span>${isPagar?'A pagar (em aberto)':'A receber (em aberto)'}</span><b style="color:${isPagar?'var(--red)':'var(--amber)'}">${fmtBRL(d.aberto)}</b></div>
-      <div class="dash-pill"><span>${isPagar?'Pago':'Recebido'}</span><b style="color:var(--green)">${fmtBRL(d.feito)}</b></div>
-    </div>`;}
+function cpKpisHTML(key,d){const isPagar=d.isPagar;const onde=d.q?'pela pesquisa':d.rng?'no período':'no mês';
+  return finIndItensHTML([{rot:'Total',val:fmtBRL(d.total),sub:onde},{rot:isPagar?'A pagar':'A receber',val:fmtBRL(d.aberto),cor:isPagar?'var(--red)':'var(--amber)',sub:'em aberto'},{rot:isPagar?'Pago':'Recebido',val:fmtBRL(d.feito),cor:'var(--green)',sub:'com baixa'}]);}
 function cpBuscaInfoHTML(key,d){return finBuscaInfoHTML(key,d.n,finPerRotulo());}
 function finContas(key){
   const isPagar=key==='contasPagar';
   if(isPagar&&gerarRecorrentesMes(curYM()))save();
   const d=cpDados(key);
-  return `<div class="card card-pad" style="max-width:1220px">
+  return `${finIndHTML(cpKpisHTML(key,d),{id:'cpKpis',k:key,extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
     <div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">${isPagar?'Contas a Pagar':'Contas a Receber'}</div><div class="desc">Previsão do que ainda ${isPagar?'sai':'entra'}. Dar baixa registra o dinheiro no Fluxo de Caixa, sem lançar de novo no DRE.</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${isPagar&&bolPode()?`<button class="btn btn-ghost btn-sm" onclick="bolBuscarModal()" title="Leia o boleto com o leitor de código de barras, com a câmera ou cole a linha digitável: o Flow acha de qual parcela ele é">▥ Ler boleto</button>`:''}<button class="btn btn-ghost btn-sm" onclick="cpImprimirModal('${isPagar?'pagar':'receber'}')" title="Lista de um dia ou período para imprimir ou salvar em PDF">🖨️ ${isPagar?'Imprimir pagamentos':'Imprimir recebimentos'}</button>${finPeriodoHTML()}</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${isPagar&&bolPode()?`<button class="btn btn-ghost btn-sm" onclick="bolBuscarModal()" title="Leia o boleto com o leitor de código de barras, com a câmera ou cole a linha digitável: o Flow acha de qual parcela ele é">▥ Ler boleto</button>`:''}<button class="btn btn-ghost btn-sm" onclick="cpImprimirModal('${isPagar?'pagar':'receber'}')" title="Lista de um dia ou período para imprimir ou salvar em PDF">🖨️ ${isPagar?'Imprimir pagamentos':'Imprimir recebimentos'}</button></div></div>
     ${isPagar?pagtoPendHTML('linha'):''}
-    <div id="cpKpis" data-k="${key}">${cpKpisHTML(key,d)}</div>
-    <div class="cp-barra">${finBuscaHTML(key,ehMobile()?'Pesquisar nota, valor, data…':isPagar?'Pesquisar por fornecedor, nota, valor, data, parcela, categoria…':'Pesquisar por cliente, descrição, valor, data, parcela, categoria…')}${finFiltroBarHTML()}</div>
+    ${finBarraHTML({busca:finBuscaHTML(key,ehMobile()?'Pesquisar nota, valor, data…':isPagar?'Pesquisar por fornecedor, nota, valor, data, parcela, categoria…':'Pesquisar por cliente, descrição, valor, data, parcela, categoria…')})}
     <div id="cpInfo">${cpBuscaInfoHTML(key,d)}</div>
     <div id="cpLista">${cpListaHTML(key,d.parc,d.all,d.noPer,d.okB)}</div>
   </div>`;
@@ -347,13 +342,11 @@ function finVisao(t){
   const recLiq=t.faturamento-t.impostoRS-t.comissaoRS-t.taxaCartaoRS;
   const venc=[...(DB.fin.contasPagar||[]).filter(x=>!x.pago&&noPer(x.vencimento))].sort((a,b)=>(a.vencimento||'').localeCompare(b.vencimento||''));
   const fmtData=d=>{if(!d)return '—';const p=d.split('-');return p.length===3?`${p[2]}/${p[1]}`:d;};
-  return `${pagtoPendHTML(true)}
-  <section class="kpi-sec" aria-label="Indicadores"><div class="kpi-sec-cab no-print"><span>Indicadores</span></div><div class="kpi-grid">
-    <div class="kpi"><div class="k-lbl">Saldo em conta</div><div class="k-val">${fmtBRL(saldoConta)}</div><div class="k-sub" style="color:var(--soft)">${(DB.fin.contasBancarias||[]).length} conta(s)</div></div>
-    <div class="kpi"><div class="k-lbl">A pagar (em aberto)</div><div class="k-val" style="color:var(--red)">${fmtBRL(aPagar)}</div><div class="k-sub trend-down" style="text-transform:capitalize">${pagarAbertos.length} no período · ${R.label}</div></div>
-    <div class="kpi"><div class="k-lbl">A receber</div><div class="k-val" style="color:var(--green)">${fmtBRL(aReceber)}</div><div class="k-sub trend-up" style="text-transform:capitalize">${receberAbertos.length} no período · ${R.label}</div></div>
-    <div class="kpi"><div class="k-lbl">Saldo projetado</div><div class="k-val" style="color:${projetado>=0?'var(--green)':'var(--red)'}">${fmtBRL(projetado)}</div><div class="k-sub" style="color:var(--soft)">conta + receber − pagar</div></div>
-  </div></section>
+  return `${finIndHTML([{rot:'Saldo em conta',val:fmtBRL(saldoConta),sub:(DB.fin.contasBancarias||[]).length+' conta(s)'},
+    {rot:'A pagar (em aberto)',val:fmtBRL(aPagar),cor:'var(--red)',sub:pagarAbertos.length+' no período · '+esc(R.label)},
+    {rot:'A receber',val:fmtBRL(aReceber),cor:'var(--green)',sub:receberAbertos.length+' no período · '+esc(R.label)},
+    {rot:'Saldo projetado',val:fmtBRL(projetado),cor:projetado>=0?'var(--green)':'var(--red)',sub:'conta + receber − pagar'}],{larga:true})}
+  ${pagtoPendHTML(true)}
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
     <div class="card card-pad">
       <div class="section-head"><div><div class="ttl">Resultado do período</div><div class="desc">Real, pelos lançamentos do período</div></div>${periodoSeletor()}</div>

@@ -130,22 +130,66 @@ function finPerNavHTML(){const t=finPerTipo(),ym=curYM(),trava=t==='tudo';
   const mes=(t==='mes'&&finPerAberto==='mes')?`<input type="month" class="input fin-nav-mes" value="${ym}" title="Ir para o mês" aria-label="Ir para o mês" onchange="if(this.value){lancYM=this.value;if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro();}">`:'';
   const livre=t==='livre'?`<span class="fin-nav-livre"><input type="date" class="input" value="${finDe}" title="Data inicial" aria-label="Data inicial" onchange="finSetDe(this.value)"><span class="gp-mini">até</span><input type="date" class="input" value="${finAte}" title="Data final" aria-label="Data final" onchange="finSetAte(this.value)"></span>`:'';
   return `<div class="fin-per fin-nav no-print" data-per="${t}">${seta(-1,'Período anterior')}${dd}${seta(1,'Próximo período')}${mes}${livre}</div>`;}
-function finPeriodoHTML(modo){if(modo!=='fluxo')return finPerNavHTML();   /* o Fluxo de Caixa segue com as datas e os atalhos dele */
-  const rng=finRangeAtivo();const ym=curYM();
-  const mes=modo==='fluxo'?'':`<input type="month" class="input" style="max-width:150px" value="${ym}" ${rng?'disabled title="Período livre ativo; clique em voltar ao mês"':''} onchange="lancYM=this.value;if(typeof cpMostrar!=='undefined')cpMostrar.clear();viewFinanceiro()">`;
-  const livre=`<span class="gp-mini">${modo==='fluxo'?'ou período':'ou de'}</span><input type="date" class="input" style="max-width:148px" value="${finDe}" title="Início do período" onchange="finSetDe(this.value)"><span class="gp-mini">até</span><input type="date" class="input" style="max-width:148px" value="${finAte}" title="Fim do período" onchange="finSetAte(this.value)">`;
-  const atalhos=rng?`<a class="gp-link" style="font-size:12px;white-space:nowrap" onclick="finLimparPeriodo()">✕ voltar ao mês</a>`:`<span style="display:flex;gap:4px;flex-wrap:wrap">${[['hoje','Hoje'],['semana','Esta semana'],['7','7 dias'],['30','30 dias']].map(([k,l])=>`<button type="button" class="btn btn-ghost btn-sm" style="padding:4px 9px;min-height:0;font-size:11.5px" onclick="finAtalho('${k}')">${l}</button>`).join('')}</span>`;
-  return `<div class="fin-per">${mes}${livre}${atalhos}</div>`;}
+function finPeriodoHTML(modo){return modo==='fluxo'?fluxoPerHTML():finPerNavHTML();}
 /* filtros de texto (os mesmos dos Lançamentos) aplicados a contas e ao fluxo */
 function finFiltroAtivo(){const fl=lancFiltro;return !!(fl.grupo||fl.sub||fl.desc||fl.fornecedor||fl.forma||nfKey(fl.nf));}
 function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo===fl.grupo)&&(!fl.sub||lmNorm(o.sub).includes(lmNorm(fl.sub)))&&(!fl.desc||lmNorm(o.descricao).includes(lmNorm(fl.desc)))&&(!fl.fornecedor||lmNorm(o.fornecedor).includes(lmNorm(fl.fornecedor)))&&(!fl.forma||(o.forma||'')===fl.forma)&&(!nfKey(fl.nf)||nfKey(o.nfe).includes(nfKey(fl.nf)));}
-function finFiltroBarHTML(){const fl=lancFiltro;const grupos=ordPt(Object.keys(DB.categorias||{}));const formas=ordPt(DB.formasPagamento||[]);const ativo=finFiltroAtivo();
-  const txt=(k,ph,w)=>`<input class="input" data-ff="${k}" style="max-width:${w}px;padding:6px 8px;font-size:12.5px" placeholder="${ph}" value="${(fl[k]||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._ff_${k});window._ff_${k}=setTimeout(()=>lancSetFiltro('${k}',this.value),400)">`;
-  return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
-    ${mselHTML('ffGrupoDd',{rot:'Categoria',todos:'Todas',sel:fl.grupo||'',ops:grupos.map(g=>({k:g})),cb:'ffGrupoSet',sm:true,buscaPh:'Buscar categoria…'})}
-    ${txt('sub','Subcategoria',150)}${txt('desc','Descrição',170)}${txt('fornecedor','Fornecedor',150)}${txt('nf','NF nº',110)}
-    ${mselHTML('ffFormaDd',{rot:'Forma',todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',sm:true,buscaPh:'Buscar forma…'})}
-    ${ativo?`<a class="gp-link" style="font-size:12px" onclick="lancLimparFiltro()">Limpar filtros ✕</a>`:''}</div>`;}
+/* ===== Padrão único do Financeiro (pedido de cliente, 18/12/2026) =====
+   Toda aba do Financeiro monta a tela com as mesmas três peças, na mesma ordem e no mesmo lugar, para a tela não "mudar de cara" na troca de aba:
+   1. finIndHTML(itens,{extra})  indicadores: uma faixa (.kpi-sec) de cartões iguais, sempre em 4 colunas (2 no celular), com o período no canto direito do cabeçalho;
+   2. finBarraHTML({busca,campos})  uma linha só com a pesquisa, o botão "Filtros" (abre e recolhe o painel, com o contador dos filtros em uso) e o "Limpar filtros";
+   3. a tabela ou a lista, com o cabeçalho no mesmo estilo (classe .fin-tela no cartão).
+   Nada novo é gravado no banco: os filtros continuam em lancFiltro e a pesquisa em finBuscaQ; só o painel aberto ou recolhido fica no aparelho (flow_fin_filtros). */
+function finIndItensHTML(itens){return (itens||[]).filter(Boolean).map(i=>`<div class="kpi"><div class="k-lbl">${i.rot}</div><div class="k-val"${i.cor?` style="color:${i.cor}"`:''}>${i.val}</div><div class="k-sub">${i.sub||'&nbsp;'}</div></div>`).join('');}
+function finIndHTML(itens,o){o=o||{};const corpo=typeof itens==='string'?itens:finIndItensHTML(itens);
+  return kpiSecHTML(`<div class="kpi-grid fin-ind"${o.id?` id="${o.id}"`:''}${o.k?` data-k="${o.k}"`:''}>${corpo}</div>`,{cls:'fin-ind-sec'+(o.larga?' fin-ind-larga':''),extra:o.extra||''});}
+const FIN_F_CAMPOS=['grupo','sub','desc','fornecedor','nf','forma'];
+const FIN_F_ROT={data:'Dia',grupo:'Categoria',sub:'Subcategoria',desc:'Descrição',fornecedor:'Fornecedor',nf:'NF nº',forma:'Forma'};
+let finFiltrosAberto=(()=>{try{return localStorage.getItem('flow_fin_filtros')==='1';}catch(e){return false;}})();
+function finFiltroN(campos){const fl=lancFiltro;return (campos||FIN_F_CAMPOS).filter(k=>k==='nf'?nfKey(fl.nf):fl[k]).length;}
+function finFiltrosCamposHTML(campos){const fl=lancFiltro;const grupos=ordPt(Object.keys(DB.categorias||{}));const formas=ordPt(DB.formasPagamento||[]);
+  const txt=(k,ph)=>`<input class="input" data-ff="${k}" placeholder="${ph}" aria-label="${FIN_F_ROT[k]}" value="${esc(fl[k]||'')}" oninput="clearTimeout(window._ff_${k});window._ff_${k}=setTimeout(()=>lancSetFiltro('${k}',this.value),400)">`;
+  const C={data:()=>`<input type="date" class="input" data-ff="data" aria-label="Filtrar por dia" value="${esc(fl.data||'')}" onchange="lancSetFiltroData(this.value)">`,
+    grupo:()=>mselHTML('ffGrupoDd',{todos:'Todas',sel:fl.grupo||'',ops:grupos.map(g=>({k:g})),cb:'ffGrupoSet',buscaPh:'Buscar categoria…'}),
+    sub:()=>txt('sub','Todas'),desc:()=>txt('desc','Qualquer descrição'),fornecedor:()=>txt('fornecedor','Todos'),nf:()=>txt('nf','Número da nota'),
+    forma:()=>mselHTML('ffFormaDd',{todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',buscaPh:'Buscar forma…'})};
+  return campos.map(k=>`<div class="fin-f" data-f="${k}"><span class="fin-f-l">${FIN_F_ROT[k]}</span>${C[k]()}</div>`).join('');}
+function finBarraHTML(o){o=o||{};const campos=o.campos||FIN_F_CAMPOS;const n=finFiltroN(campos),ab=finFiltrosAberto;
+  return `<div class="cp-barra fin-barra no-print" data-campos="${campos.join(',')}">
+    <div class="fin-barra-l">${o.busca||''}
+      <button type="button" class="btn btn-ghost fin-filtros-bt${n?' tem':''}" id="finFiltrosBt" aria-expanded="${ab}" aria-controls="finFiltrosPainel" onclick="finFiltrosAlterna()" title="Mostrar ou recolher os filtros">${UX_SVG('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>')}<span>Filtros</span><span class="fin-filtros-n" id="finFiltrosN"${n?'':' hidden'}>${n||''}</span>${ICO_SETA}</button>
+      <a class="gp-link fin-filtros-limpar" id="finFiltrosLimpar"${n?'':' hidden'} onclick="lancLimparFiltro()" title="Tira todos os filtros. O período e a pesquisa ficam">Limpar filtros ✕</a>
+    </div>
+    <div class="fin-filtros-painel" id="finFiltrosPainel" role="group" aria-label="Filtros"${ab?'':' hidden'}>${finFiltrosCamposHTML(campos)}</div>
+  </div>`;}
+function finFiltrosAlterna(){finFiltrosAberto=!finFiltrosAberto;try{localStorage.setItem('flow_fin_filtros',finFiltrosAberto?'1':'0');}catch(e){}
+  const p=document.getElementById('finFiltrosPainel'),b=document.getElementById('finFiltrosBt');if(p)p.hidden=!finFiltrosAberto;if(b)b.setAttribute('aria-expanded',finFiltrosAberto?'true':'false');
+  if(typeof thfAjusta==='function')thfAjusta();}
+/* contador e "Limpar filtros" em dia quando a lista é refeita sem redesenhar a tela (Lançamentos Realizados) */
+function finBarraSinc(){const b=document.querySelector('.fin-barra');if(!b)return;const n=finFiltroN((b.dataset.campos||'').split(',').filter(Boolean));
+  const q=document.getElementById('finFiltrosN'),l=document.getElementById('finFiltrosLimpar'),bt=document.getElementById('finFiltrosBt');
+  if(q){q.textContent=n||'';q.hidden=!n;}if(l)l.hidden=!n;if(bt)bt.classList.toggle('tem',!!n);}
+/* Lançamentos Realizados e Fluxo de Caixa: a pesquisa da barra é o filtro de descrição (lancFiltro.desc), com o seu próprio limpar */
+function finBuscaDescHTML(ph){const q=lancFiltro.desc||'';
+  return `<div class="fin-busca no-print"><input class="input ux-busca" id="finBuscaDesc" data-ff="desc" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(q)}" autocomplete="off" enterkeyhint="search" oninput="finBuscaDescDigita(this.value)"><button type="button" class="fin-busca-x" id="finBuscaDescX" ${q?'':'hidden'} onclick="finBuscaDescLimpa()" title="Limpar só a pesquisa (os outros filtros ficam)" aria-label="Limpar a pesquisa">✕</button></div>`;}
+function finBuscaDescDigita(v){const x=document.getElementById('finBuscaDescX');if(x)x.hidden=!v;clearTimeout(window._ff_desc);window._ff_desc=setTimeout(()=>lancSetFiltro('desc',v),350);}
+function finBuscaDescLimpa(){clearTimeout(window._ff_desc);const i=document.getElementById('finBuscaDesc');if(i)i.value='';lancSetFiltro('desc','');
+  const j=document.getElementById('finBuscaDesc'),x=document.getElementById('finBuscaDescX');if(x)x.hidden=true;if(j){try{j.focus();}catch(e){}}}
+/* a barra antiga (uma fileira de campos soltos) virou a barra recolhível; o nome fica para quem ainda chama */
+function finFiltroBarHTML(){return finBarraHTML({});}
+/* período do Fluxo de Caixa no mesmo navegador das outras abas: ‹ [Próximos 90 dias ▾] ›. Antes eram um seletor, duas datas e quatro botões soltos.
+   Sem período escolhido o Fluxo olha para a frente (fluxoJanela) e as setas trocam 30/60/90 dias; com período (finDe/finAte) elas andam como nas outras abas. */
+const FLUXO_PER_OPS=[['j30','Próximos 30 dias'],['j60','Próximos 60 dias'],['j90','Próximos 90 dias'],['hoje','Hoje'],['semana','Esta semana'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['livre','Período personalizado']];
+function fluxoPerSel(){if(!finRangeAtivo())return 'j'+fluxoJanela;const t=finPerTipo();return ['hoje','semana','30'].includes(t)?t:'livre';}
+function fluxoPerEscolhe(k){if(/^j\d+$/.test(k)){fluxoJanela=parseInt(k.slice(1))||90;finLimparPeriodo();return;}
+  if(k==='livre'){if(!finRangeAtivo()){finDe=hojeISO();finAte=diasSoma(finDe,fluxoJanela);}finPerK='';viewFinanceiro();return;}
+  finAtalho(k);}
+function fluxoPerMover(n){if(finRangeAtivo())return finPerMover(n);const js=[30,60,90];const i=Math.max(0,Math.min(2,Math.max(0,js.indexOf(fluxoJanela))+(n<0?-1:1)));fluxoJanela=js[i];viewFinanceiro();}
+function fluxoPerHTML(){const rng=finRangeAtivo(),sel=fluxoPerSel();
+  const seta=(n,dica,off)=>`<button type="button" class="icon-btn fin-nav-seta" ${off?'disabled':''} onclick="fluxoPerMover(${n})" title="${dica}" aria-label="${dica}">${n<0?'‹':'›'}</button>`;
+  const dd=mselHTML('fxPerDd',{ops:FLUXO_PER_OPS.map(([k,l])=>({k,label:l})),sel,semTodos:true,semBusca:true,valor:rng?finPerRotulo():'Próximos '+fluxoJanela+' dias',cb:'fluxoPerEscolhe'});
+  const livre=sel==='livre'?`<span class="fin-nav-livre"><input type="date" class="input" value="${finDe}" title="Data inicial" aria-label="Data inicial" onchange="finSetDe(this.value)"><span class="gp-mini">até</span><input type="date" class="input" value="${finAte}" title="Data final" aria-label="Data final" onchange="finSetAte(this.value)"></span>`:'';
+  return `<div class="fin-per fin-nav no-print" data-per="${sel}">${seta(-1,rng?'Período anterior':'Olhar menos dias à frente',!rng&&fluxoJanela<=30)}${dd}${seta(1,rng?'Próximo período':'Olhar mais dias à frente',!rng&&fluxoJanela>=90)}${livre}</div>`;}
 function liqDoPeriodo(tipo,de,ate,comSemData){const out=[];(DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes)||!l.liquidacoes.length||foraDoCaixa(l))return;const ehRec=grupoTipo(l.grupo)==='receita';if((tipo==='receber')!==ehRec)return;
   l.liquidacoes.forEach((x,idx)=>{if(!x)return;
     if(!x.data){if(comSemData&&!x.pago)out.push({lanc:l,idx,liq:x,semData:true});return;}   // parcela pendente sem vencimento (#304): só quem pede (Contas a Pagar/Receber) a vê, como o Fluxo (#279)
@@ -245,13 +289,10 @@ function obsRecolhidaHTML(t,lim){t=(''+(t==null?'':t)).trim();lim=lim||90;if(!t)
   return `<span class="obs-rec"><span class="obs-c">📝 ${esc(c)}… <a class="gp-link" onclick="obsAlterna(this,true)">ver tudo</a></span><span class="obs-f" hidden>📝 ${esc(t)} <a class="gp-link" onclick="obsAlterna(this,false)">recolher</a></span></span>`;}
 function obsAlterna(a,abre){const r=a&&a.closest?a.closest('.obs-rec'):null;if(!r)return;const c=r.querySelector('.obs-c'),f=r.querySelector('.obs-f');if(c)c.hidden=!!abre;if(f)f.hidden=!abre;}
 function pendFiltradas(){const q=(finBuscaQ.pend||'').trim();const todas=pagtoPendentes();return {todas,pend:q?todas.filter(g=>buscaOk(buscaAlvoPend(g),q)):todas,q};}
+function pendKpisHTML(){const {todas,pend,q}=pendFiltradas();const tot=pend.reduce((s,g)=>s+g.valor,0),velhas=pend.filter(g=>g.dias>2).length;
+  return finIndItensHTML([{rot:'Notas pendentes',val:pend.length,sub:q?'de '+todas.length+' · pela pesquisa':'aguardando definição'},{rot:'Valor total',val:fmtBRL(tot),sub:'fora do Fluxo até definir'},{rot:'Há mais de 2 dias',val:velhas,cor:velhas?'var(--red)':'var(--green)',sub:velhas?'defina primeiro':'nenhuma atrasada'}]);}
 function pendCorpoHTML(){const {todas,pend,q}=pendFiltradas();const tot=pend.reduce((s,g)=>s+g.valor,0),velhas=pend.filter(g=>g.dias>2).length;const podeDef=podeFinPagto(),mob=ehMobile();
-  const kpis=`<div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-      <div class="dash-pill"><span>Notas pendentes${q?' (pesquisa)':''}</span><b>${pend.length}${q?` <small style="font-weight:500;color:var(--soft)">de ${todas.length}</small>`:''}</b></div>
-      <div class="dash-pill"><span>Valor total</span><b>${fmtBRL(tot)}</b></div>
-      <div class="dash-pill"><span>Há mais de 2 dias</span><b style="color:${velhas?'var(--red)':'var(--green)'}">${velhas}</b></div>
-    </div>`;
-  if(!todas.length)return `${kpis}<div class="pend-vazio">Nenhuma nota aguardando definição de pagamento. Quando o fiscal lançar uma nota e deixar o pagamento para o financeiro, ela aparece aqui.</div>`;
+  if(!todas.length)return `<div class="pend-vazio">Nenhuma nota aguardando definição de pagamento. Quando o fiscal lançar uma nota e deixar o pagamento para o financeiro, ela aparece aqui.</div>`;
   const idade=g=>g.dias===0?'hoje':g.dias===1?'ontem':'há '+g.dias+' dias';
   const acao=g=>podeDef?`<button class="btn btn-primary btn-sm" onclick="pagtoDefinirModal('${g.ids.join(',')}')">Definir pagamento</button>`:`<span class="tag tag-gray">aguardando o financeiro</span>`;
   const linha=g=>{const obs=obsRecolhidaHTML(g.obs,mob?70:90),mini=(g.itens.length>1?g.itens.length+' itens · ':'')+esc(g.cat);
@@ -268,11 +309,11 @@ function pendCorpoHTML(){const {todas,pend,q}=pendFiltradas();const tot=pend.red
       <div>${acao(g)}</div>
     </div>`;};
   const cab=mob?'':`<div class="comp-row pend-cab" style="grid-template-columns:1.6fr 104px 118px 1.3fr 150px;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);font-weight:700"><div>Nota</div><div>Data da nota</div><div>Valor</div><div>Observação</div><div></div></div>`;
-  return `${kpis}${finBuscaInfoHTML('pend',pend.length,'')}${pend.length?cab+pend.map(linha).join(''):''}`;}
+  return `${finBuscaInfoHTML('pend',pend.length,'')}${pend.length?cab+pend.map(linha).join(''):''}`;}
 function finPendentes(){const podeDef=podeFinPagto();
-  return `<div class="card card-pad" style="max-width:1220px">
+  return `${finIndHTML(pendKpisHTML(),{id:'pendKpis'})}<div class="card card-pad fin-tela" style="max-width:1220px">
     <div class="section-head" style="flex-wrap:wrap;gap:10px"><div><div class="ttl">Notas Pendentes</div><div class="desc">Notas já lançadas (estão no DRE pela data da nota) que aguardam ${podeDef?'você definir':'o financeiro definir'} forma, boletos e vencimentos. Só depois disso entram no Fluxo de Caixa e, quando são a prazo, em Contas a Pagar.</div></div></div>
-    ${finBuscaHTML('pend',ehMobile()?'Pesquisar nota, valor, data…':'Pesquisar por fornecedor, nota, valor, data, categoria…')}
+    <div class="cp-barra fin-barra no-print"><div class="fin-barra-l">${finBuscaHTML('pend',ehMobile()?'Pesquisar nota, valor, data…':'Pesquisar por fornecedor, nota, valor, data, categoria…')}</div></div>
     <div id="pendCorpo">${pendCorpoHTML()}</div>
   </div>`;}
 let lmParcPagto=null;   // {ids} quando o modal de parcelas está definindo o pagamento de uma nota já lançada
