@@ -150,7 +150,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
 async function cloudFlush(){
   if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT)return;
   if(_CLOUD_VOO){_CLOUD_DE_NOVO=true;return;}   // já há uma gravação em voo: ela grava de novo quando voltar
-  _CLOUD_VOO=true;let houveMerge=false;
+  _CLOUD_VOO=true;_SALVAR_REPETIR=false;let houveMerge=false;
   try{
     for(let volta=0;volta<5;volta++){
       _CLOUD_DE_NOVO=false;const ver=_DB_VER;
@@ -169,7 +169,7 @@ async function cloudFlush(){
   finally{_CLOUD_VOO=false;}
 }
 function scheduleRetry(){
-  SAVE_RETRY=Math.min(SAVE_RETRY+1,6);
+  SAVE_RETRY=Math.min(SAVE_RETRY+1,6);_SALVAR_REPETIR=true;   // há gravação de verdade esperando (salvarAoVoltar)
   const delay=Math.min(30000,1000*Math.pow(2,SAVE_RETRY));
   clearTimeout(window._cloudRetry);window._cloudRetry=setTimeout(cloudFlush,delay);
 }
@@ -203,8 +203,10 @@ function salvarAoEsconder(){try{
   clearTimeout(window._cloudT);cloudFlush();}catch(e){}}
 /* Voltar para o app com gravação que falhou (18/12/2026): sai na hora, em vez de esperar o próximo giro do
    scheduleRetry (até 30 s). A falha quase sempre foi o próprio segundo plano cortando o envio. */
+let _SALVAR_REPETIR=false; // só o scheduleRetry liga: o 'error' do "Juntar" sem rede (restaurarBackup) não tem o que gravar,
+                           // e gravar ali limparia a cópia que ainda não foi juntada
 function salvarAoVoltar(){try{
-  if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='error')return;
+  if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='error'||!_SALVAR_REPETIR)return;
   clearTimeout(window._cloudRetry);cloudFlush();}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAoEsconder();else if(document.visibilityState==='visible')salvarAoVoltar();});
 window.addEventListener('pagehide',salvarAoEsconder);
@@ -358,8 +360,12 @@ async function checarBackupPendente(){
   </div>`,true);
 }
 function descartarBackup(){bkpLimpar();closeModal();}
+let _restaurando=false;
 async function restaurarBackup(){
-  const bkp=await bkpLer();closeModal();if(!bkp)return;
+  if(_restaurando)return;_restaurando=true;closeModal();   // dois toques em "Juntar": um só (dois somariam o saldo duas vezes)
+  try{await restaurarBackupUma();}finally{_restaurando=false;}}
+async function restaurarBackupUma(){
+  const bkp=await bkpLer();if(!bkp)return;
   setSaveStatus('saving');
   let cur=null;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){}
   if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para juntar.');return;}

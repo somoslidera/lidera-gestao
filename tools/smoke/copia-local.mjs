@@ -99,6 +99,20 @@ checa(JSON.stringify(ctx.DB).length < 1500000 && JSON.stringify(ctx.DB).length >
 bkpGravar();
 checa(await espera(() => v3("flow_bkp_o1")) && ((await bkpLer()) || {}).dados?.estoqueMov?.length === 7000, "cópia que não coube não foi para a compactada");
 bkpLimpar();
+// a cópia cabe, a base não: a cópia vai na hora, sem compactar (está no aparelho quando o save() volta), e só a base compacta
+vm.runInContext("_bkpZ=false;_bkpSemEspaco=false;_bkpBaseTs=null;", ctx);
+loja.clear(); limite = 900000; ctx.CLOUD_TS = "t7"; ctx.DB = { estoqueMov: grande.estoqueMov.slice(0, 7000) }; ctx.CLOUD_BASE = { estoqueMov: grande.estoqueMov.slice(0, 6000) };
+bkpGravar();
+checa(loja.has("flow_bkp_o1") && !v3("flow_bkp_o1"), "cópia que cabe devia ir na hora, sem compactar");
+checa(await espera(() => v3("flow_bkp_base_o1")), "a base que não coube devia ir compactada");
+checa(((await bkpLer()) || {}).base?.estoqueMov?.length === 6000, "a leitura não juntou a cópia normal com a base compactada");
+bkpLimpar();
+// troca de restaurante durante a compactação: nada é gravado na chave do outro
+vm.runInContext("_bkpZ=true;", ctx); loja.clear(); limite = Infinity;
+bkpGravar(); ctx.ORG = { id: "o2" };
+await new Promise((r) => setTimeout(r, 400));
+checa(![...loja.keys()].some((k) => /o2|_x$/.test(k)), `a compactação gravou depois da troca de restaurante: ${[...loja.keys()].join(", ")}`);
+ctx.ORG = { id: "o1" }; vm.runInContext("_bkpZ=false;", ctx); loja.clear();
 // cópia antiga (sem compactar) continua sendo lida
 loja.set("flow_bkp_o1", JSON.stringify({ v: 2, dados: { a: 1 }, ts: 1, baseTs: "t0" }));
 checa(((await bkpLer()) || {}).dados?.a === 1, "a cópia antiga, sem compactar, deixou de ser lida");

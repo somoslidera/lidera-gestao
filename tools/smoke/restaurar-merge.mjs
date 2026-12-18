@@ -83,7 +83,7 @@ try {
     out.c7 = bkpResumo(base, bkp.dados);
 
     // 8) A restauração não troca mais o banco inteiro pela cópia.
-    out.c8 = !/DB\s*=\s*bkp\.dados/.test(String(restaurarBackup));
+    out.c8 = !/DB\s*=\s*bkp\.dados/.test(String(restaurarBackup) + String(restaurarBackupUma)) && /restaurarBackupUma/.test(String(restaurarBackup));
 
     bkpLimpar();
     out.c9 = (await bkpLer()) === null;
