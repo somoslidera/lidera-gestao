@@ -39,7 +39,7 @@ for (const largura of [1280, 390]) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
   pag.on("dialog", (d) => d.dismiss());
-  await pag.goto(BASE + "/");
+  await pag.goto(BASE + "/");   // demo: mock (padrão do preview)
   await pag.waitForFunction(() => document.querySelector("#view") && document.querySelector("#view").children.length, null, { timeout: 30000 });
   await pag.waitForTimeout(1500);
   const vai = async (h, pre) => { await pag.evaluate((x) => { location.hash = x; }, h); await pag.waitForTimeout(1000); if (pre) { await pag.evaluate(pre); await pag.waitForTimeout(600); } };
