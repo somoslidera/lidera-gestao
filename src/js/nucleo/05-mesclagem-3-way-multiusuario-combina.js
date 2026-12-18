@@ -173,8 +173,8 @@ function scheduleRetry(){
   const delay=Math.min(30000,1000*Math.pow(2,SAVE_RETRY));
   clearTimeout(window._cloudRetry);window._cloudRetry=setTimeout(cloudFlush,delay);
 }
-function avisarConflito(){avisoFechar('avConflito'); // #307: nunca oferece sobrescrever a nuvem; só juntar de novo (merge3) ou descartar as minhas
-  modal(`<div class="modal-head"><h3>Alterações ainda não salvas</h3><button class="x" onclick="conflitoDepois()" aria-label="Agora não" title="Agora não">${icoX}</button></div>
+function avisarConflito(){if(typeof avisoFechar==='function')avisoFechar('avConflito'); // #307: nunca oferece sobrescrever a nuvem; só juntar de novo (merge3) ou descartar as minhas
+  modal(`<div class="modal-head"><h3>Alterações ainda não salvas</h3><button class="x" onclick="conflitoDepois()" aria-label="Agora não" title="Agora não">${typeof icoX!=='undefined'?icoX:'×'}</button></div>
   <div class="modal-body">
     <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>Outra pessoa ou outro aparelho está salvando este restaurante ao mesmo tempo, e o Flow não conseguiu <b>sincronizar as duas versões</b> agora.</div></div>
     <div style="font-size:13px;color:var(--muted)">Suas mudanças estão <b>guardadas neste aparelho</b>. Tente sincronizar novamente em alguns segundos. Se fechar o Flow, ao entrar de novo ele oferece sincronizar o que ficou aqui.</div>
@@ -343,12 +343,12 @@ async function checarBackupPendente(){
   const org=ORG.id,bkp=await bkpLer();if(!bkp||!ORG||ORG.id!==org)return;   // bkpLer é assíncrono (cópia compactada): trocou de restaurante no meio → não mostra
   const av=bkpAvaliar(bkp,CLOUD_BASE,CLOUD_TS);
   if(av.modo==='vazio'){bkpLimpar();return;}
-  avisoFechar('avBkp');
+  if(typeof avisoFechar==='function')avisoFechar('avBkp');   // o typeof é para os smokes que rodam só este trecho, sem a tela
   const quando=bkp.ts?new Date(bkp.ts):null;
   const qTxt=quando?(String(quando.getDate()).padStart(2,'0')+'/'+String(quando.getMonth()+1).padStart(2,'0')+' às '+String(quando.getHours()).padStart(2,'0')+':'+String(quando.getMinutes()).padStart(2,'0')):'';
   const lista=`<ul style="margin:6px 0 0 18px;padding:0">${av.resumo.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   const juntar=av.modo==='juntar';
-  modal(`<div class="modal-head"><h3>Alterações que não chegaram à nuvem</h3><button class="x" onclick="bkpDepois()" aria-label="Agora não" title="Agora não">${icoX}</button></div>
+  modal(`<div class="modal-head"><h3>Alterações que não chegaram à nuvem</h3><button class="x" onclick="bkpDepois()" aria-label="Agora não" title="Agora não">${typeof icoX!=='undefined'?icoX:'×'}</button></div>
   <div class="modal-body">
     <div class="alert alert-amber" style="margin-bottom:12px">${typeof icoWarn!=='undefined'?icoWarn:''}<div>${qTxt?'Em <b>'+qTxt+'</b>, este':'Este'} aparelho guardou alterações que <b>não foram salvas na nuvem</b> (a gravação falhou: sem internet, ou o app fechou antes de terminar). Ficou só aqui:${lista}</div></div>
     <div style="font-size:13px;color:var(--muted)">${juntar
@@ -362,7 +362,7 @@ async function checarBackupPendente(){
     <button class="btn btn-primary" onclick="descartarBackup()">Descartar a cópia</button>`}
   </div>`,true);
 }
-function descartarBackup(){bkpLimpar();closeModal();avisoFechar('avBkp');}
+function descartarBackup(){bkpLimpar();closeModal();if(typeof avisoFechar==='function')avisoFechar('avBkp');}
 /* "Agora não": a cópia continua no aparelho e o aviso guarda o caminho de volta para a mesma janela */
 function bkpDepois(){closeModal();aviso({id:'avBkp',tipo:'atencao',titulo:'Alterações que não chegaram à nuvem',texto:'Ficaram só neste aparelho. Sincronize antes de continuar lançando.',fixo:true,acoes:[{rotulo:'Ver alterações',primaria:true,fn:()=>{checarBackupPendente();}}]});}
 let _restaurando=false;

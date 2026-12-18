@@ -557,7 +557,7 @@
 
   /* ?avisos=1: a região única de avisos com um de cada (os mesmos textos e ações do app). Abre em Financeiro › Contas a Pagar,
      onde o aviso das notas pendentes já aparece sozinho, e soma: três avisos iguais (viram ×3), um de erro, a versão nova,
-     o certificado perto de vencer, a novidade de outra pessoa e uma novidade do Flow. window.flowAvisosDemo() repete a qualquer hora. */
+     a novidade de outra pessoa, o certificado perto de vencer e uma novidade do Flow (7 avisos: a pilha mostra 2 no celular e 3 no computador, o resto na etiqueta "+N avisos"). window.flowAvisosDemo() repete a qualquer hora. */
   window.flowAvisosDemo=function(){
     try{finTab='pagar';go('financeiro');}catch(e){}
     try{toast('Lançamento salvo');toast('Lançamento salvo');toast('Lançamento salvo');toast('Sem conexão com a nuvem agora. Tente de novo em instantes.',6000);}catch(e){}

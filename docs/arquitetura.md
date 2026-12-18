@@ -37,7 +37,7 @@ flowchart LR
   m_nucleo -->|34| m_financeiro
   m_nucleo -->|30| m_compras_estoque
   m_nucleo -->|12| m_consultoria
-  m_cardapio_producao -->|51| m_nucleo
+  m_cardapio_producao -->|53| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
   m_financeiro -->|42| m_nucleo
   m_financeiro -->|16| m_cardapio_producao
@@ -77,7 +77,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `compras-estoque` | 30 |
 | `nucleo` | `configuracoes` | 5 |
 | `nucleo` | `consultoria` | 12 |
-| `cardapio-producao` | `nucleo` | 51 |
+| `cardapio-producao` | `nucleo` | 53 |
 | `cardapio-producao` | `financeiro` | 6 |
 | `cardapio-producao` | `inicio` | 2 |
 | `cardapio-producao` | `compras-estoque` | 87 |

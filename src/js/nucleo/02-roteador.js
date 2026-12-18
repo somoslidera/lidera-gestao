@@ -349,6 +349,10 @@ function temaCardHtml(){const at=temaAtual();Object.keys(TEMAS).forEach(temaFont
      avisoDaTela({…})     para usar dentro do HTML de uma tela: devolve '' e mostra o aviso depois do desenho.
      avisoFechar(id)      fecha sem marcar como ignorado.
    Todo aviso tem botão de fechar (alvo de 44 px no celular) e o Esc fecha o mais recente quando não há janela aberta.
+   Para não tomar a tela (avisoArruma): ficam à mostra no máximo 2 avisos com ação no celular e 3 no computador; o resto se recolhe
+   na etiqueta "+N avisos", que abre a lista completa. Aviso com ação aparece compacto (título numa linha; tocar abre o detalhe e os botões).
+   O toast some sozinho, não conta para esse limite e deixa o clique passar (só o X dele pega clique). Com janela aberta, os avisos
+   com ação ficam todos na etiqueta, para não cobrir os botões dela.
    tools/smoke/avisos.mjs confere; no preview, ?avisos=1 mostra um de cada. */
 const AV_SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const AV_ICO={ok:AV_SVG('<path d="M20 6L9 17l-5-5"/>'),info:AV_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.4v.2"/>'),
@@ -363,6 +367,33 @@ function avisoIgnorado(o){if(!o.ignorar)return false;const k=avisoChave(o);if(!k
 function avisoLembrar(o){const k=avisoChave(o);if(!o.ignorar||!k)return;AV_IGN.add(k);if(o.ignorar==='aparelho'){try{localStorage.setItem('flow_aviso_ign:'+k,'1');}catch(e){}}}
 function avisoAchar(alvo){if(!alvo)return null;if(typeof alvo!=='string')return alvo;const r=avisoRaiz();if(!r)return null;
   return [...r.children].find(e=>e.dataset&&e.dataset.av===alvo&&!e.classList.contains('av-sai'))||null;}
+function avisoVivos(){const r=avisoRaiz();return r?[...r.children].filter(e=>e.classList.contains('av')&&!e.classList.contains('av-sai')):[];}
+function avisoJanela(){return !!(document.querySelector('#modalRoot .modal')||document.getElementById('uxConfirm'));}
+function avisoMenu(){return !!document.querySelector('.msel.open,.dd.open');}   // lista de filtro ou menu "Mais" aberto (no celular, folha de baixo)
+/* quem fica à mostra: no máximo 2 avisos com ação no celular e 3 no computador (os mais recentes); o resto vai para a etiqueta "+N avisos",
+   que abre a lista completa. Aviso com ação fica compacto (título numa linha) até a pessoa tocar. O toast não conta para o limite, mas
+   com aviso de ação na tela só cabe 1 no celular (2 no computador). Com janela aberta, os de ação ficam todos na etiqueta; com um menu aberto eles somem até o menu fechar, para não cobrir as opções. */
+function avisoArruma(){const r=avisoRaiz();if(!r)return;try{r._menu=avisoMenu();r.classList.toggle('av-menu',r._menu);
+  const cel=innerWidth<=640,base=cel?2:3,vivos=avisoVivos(),fx=vivos.filter(e=>e.classList.contains('av-fixo')),soltos=vivos.filter(e=>!e.classList.contains('av-fixo'));
+  const jan=avisoJanela();if(jan&&!r._jan)r._tudo=false;r._jan=jan;
+  const lim=jan?0:base;if(fx.length<=lim)r._tudo=false;
+  const maxSoltos=fx.length?(cel?1:2):base;soltos.slice(0,Math.max(0,soltos.length-maxSoltos)).forEach(e=>avisoFechar(e,'tempo'));
+  const ocultos=r._tudo?0:Math.max(0,fx.length-lim);
+  fx.forEach((e,i)=>{const oc=i<ocultos;if(oc)e._aberto=false;e.classList.toggle('av-oc',oc);if(!e.classList.contains('av-rico'))return;
+    const min=!e._aberto;e.classList.toggle('av-min',min);const c=e.querySelector('.av-c'),h=c&&c.firstElementChild;
+    if(h){h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded',min?'false':'true');}});
+  r.classList.toggle('av-tudo',!!r._tudo);
+  let b=document.getElementById('avMais');
+  if(!ocultos&&!r._tudo){if(b)b.remove();return;}
+  if(!b){b=document.createElement('button');b.type='button';b.id='avMais';b.className='av-mais no-print av-pre';
+    b.addEventListener('click',()=>{r._tudo=!r._tudo;avisoDesliza(r,avisoArruma);avisoBase();});r.appendChild(b);void b.offsetWidth;b.classList.remove('av-pre');}
+  const esc2=fx.slice(0,ocultos),pior=esc2.some(e=>e.classList.contains('av-erro'))?'erro':esc2.some(e=>e.classList.contains('av-atencao'))?'atencao':'info';
+  const rot=r._tudo?'Recolher':(ocultos<fx.length?'+':'')+ocultos+(ocultos>1?' avisos':' aviso'),nome=r._tudo?'Recolher a lista de avisos':'Mostrar '+(ocultos<fx.length?'mais ':'')+ocultos+(ocultos>1?' avisos':' aviso');
+  const h=(r._tudo?'':AV_ICO[pior])+'<span>'+rot+'</span>';if(b._h!==h){b._h=h;b.innerHTML=h;}
+  b.className=b.className.replace(/\bavd-\w+\b/g,'').trim()+' avd-'+pior;b.setAttribute('aria-expanded',r._tudo?'true':'false');b.setAttribute('aria-label',nome);b.title=nome;
+}catch(e){}}
+/* abre o detalhe e os botões de um aviso compacto (ou fecha de novo); um aberto por vez */
+function avisoAbre(el){const r=avisoRaiz();if(!r||!el.classList.contains('av-rico'))return;const ab=!el._aberto;avisoVivos().forEach(e=>{e._aberto=false;});el._aberto=ab;avisoDesliza(r,avisoArruma);avisoBase();}
 function avisoSemMovimento(){try{return document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return true;}}
 /* a pilha muda de tamanho: os outros cartões deslizam até o lugar novo em vez de pular (só transform, dentro da região) */
 function avisoDesliza(raiz,mexer){const irm=[...raiz.children],antes=avisoSemMovimento()?null:irm.map(e=>e.getBoundingClientRect().top);mexer();if(!antes)return;
@@ -373,15 +404,13 @@ function avisoBase(){const raiz=avisoRaiz();if(!raiz||!raiz.children.length)retu
   try{const H=innerHeight,rr=raiz.getBoundingClientRect();document.querySelectorAll(AV_FUNDO).forEach(e=>{const r=e.getBoundingClientRect();
     if(r.width&&r.height&&r.bottom>=H-24&&r.top>H*.55&&r.right>rr.left&&r.left<rr.right)b=Math.max(b,H-r.top);});}catch(e){}
   raiz.style.setProperty('--av-base',Math.round(b)+'px');}
-function avisoBaseDepois(){const r=avisoRaiz();if(AV_RAF||!r||!r.children.length)return;const f=()=>{AV_RAF=0;avisoBase();avisosConferem();};AV_RAF=typeof requestAnimationFrame==='function'?requestAnimationFrame(f):setTimeout(f,16);}
+function avisoBaseDepois(){const r=avisoRaiz();if(AV_RAF||!r||!r.children.length)return;const f=()=>{AV_RAF=0;avisosConferem();if(avisoJanela()!==!!r._jan||avisoMenu()!==!!r._menu)avisoArruma();avisoBase();};AV_RAF=typeof requestAnimationFrame==='function'?requestAnimationFrame(f):setTimeout(f,16);}
 /* aviso de uma tela some quando deixa de valer (trocou de tela ou de aba, a pendência acabou) */
-function avisosConferem(){const r=avisoRaiz();if(!r)return;[...r.children].forEach(e=>{const o=e._o;if(!o||typeof o.vale!=='function'||e.classList.contains('av-sai'))return;let ok=false;try{ok=!!o.vale();}catch(err){}if(!ok)avisoFechar(e,'tela');});}
+function avisosConferem(){const r=avisoRaiz();if(!r)return;avisoVivos().forEach(e=>{const o=e._o;if(!o||typeof o.vale!=='function'||e.classList.contains('av-sai'))return;let ok=false;try{ok=!!o.vale();}catch(err){}if(!ok)avisoFechar(e,'tela');});}
 function avisoLiga(){if(AV_PRONTO)return;AV_PRONTO=true;try{
   const mo=new MutationObserver(avisoBaseDepois);['modalRoot','view'].forEach(id=>{const e=document.getElementById(id);if(e)mo.observe(e,{childList:true});});mo.observe(document.body,{childList:true});
-  addEventListener('resize',avisoBaseDepois);document.addEventListener('scroll',avisoBaseDepois,{capture:true,passive:true});}catch(e){}}
-/* pilha alta demais (mais da metade da tela): os avisos mais antigos encolhem para o título; tocar num deles abre de novo */
-function avisoAperta(){const raiz=avisoRaiz();if(!raiz)return;try{const vivos=[...raiz.children].filter(e=>!e.classList.contains('av-sai'));vivos.forEach(e=>e.classList.remove('av-min'));
-  const teto=innerHeight*.56;for(let i=0;i<vivos.length-1&&raiz.offsetHeight>teto;i++){const e=vivos[i];if(e._aberto||!e.classList.contains('av-rico'))continue;e.classList.add('av-min');}}catch(e){}}
+  addEventListener('resize',avisoBaseDepois);['click','keyup'].forEach(ev=>document.addEventListener(ev,avisoBaseDepois,true));   // menu abre e fecha por classe: confere depois do clique
+  document.addEventListener('scroll',avisoBaseDepois,{capture:true,passive:true});}catch(e){}}
 function avisoTempo(el,ms){clearTimeout(el._t);el._resta=ms||0;if(!ms)return;el._ini=Date.now();el._t=setTimeout(()=>avisoFechar(el,'tempo'),ms);}
 function avisoPausa(el,parar){if(!el._resta)return;if(parar){clearTimeout(el._t);el._resta=Math.max(1500,el._resta-(Date.now()-el._ini));el._parado=true;}else if(el._parado){el._parado=false;avisoTempo(el,el._resta);}}
 function avisoMiolo(o,tipo,fixo){const ac=(o.acoes||[]).map((a,i)=>`<button type="button" class="av-b${a.primaria?' pri':''}" data-av-a="${i}">${esc(a.rotulo)}</button>`).join('');
@@ -397,34 +426,32 @@ function aviso(o){try{if(typeof o==='string')o={texto:o};o=o||{};const raiz=avis
   avisoLiga();
   let el=avisoAchar(chave);
   if(el){ // já está na tela: o que tem id só atualiza o texto; o resto conta as repetições (×N) em vez de empilhar
-    if(o.id){el._o=o;el.className=el.className.replace(/\bav-(ok|info|atencao|erro)\b/,'av-'+tipo);el.innerHTML=avisoMiolo(o,tipo,fixo);}
+    if(o.id){el._o=o;const h=avisoMiolo(o,tipo,fixo);if(h!==el._h){el._h=h;el.className=el.className.replace(/\bav-(ok|info|atencao|erro)\b/,'av-'+tipo);el.innerHTML=h;avisoArruma();}}   // mesmo texto: não mexe (o foco pode estar num botão dele)
     else{el._n=(el._n||1)+1;const n=el.querySelector('.av-n');if(n){n.hidden=false;n.dataset.n='×'+el._n;n.setAttribute('aria-label','repetido '+el._n+' vezes');n.classList.remove('av-pulso');void n.offsetWidth;n.classList.add('av-pulso');}}
     avisoTempo(el,ms);return el;}
   el=document.createElement('div');el._o=o;el._n=1;el.dataset.av=chave;if(o.id)el.id=o.id;
-  el.className=(o._toast?'toast ':'')+'av av-'+tipo+(acoes.length||o.titulo?' av-rico':'')+(o.classe?' '+o.classe:'')+' no-print av-pre';
+  el.className=(o._toast?'toast ':'av-fixo ')+'av av-'+tipo+(acoes.length||o.titulo?' av-rico':'')+(o.classe?' '+o.classe:'')+' no-print av-pre';
   el.setAttribute('role',tipo==='erro'?'alert':'status');
-  el.innerHTML=avisoMiolo(o,tipo,fixo);
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-av-a],[data-av-x]');if(!b){if(el.classList.contains('av-min')){el._aberto=true;avisoAperta();avisoBase();}return;}const oo=el._o||o;
+  el.innerHTML=el._h=avisoMiolo(o,tipo,fixo);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-av-a],[data-av-x]');if(!b){if(!e.target.closest('a'))avisoAbre(el);return;}const oo=el._o||o;
     if(b.hasAttribute('data-av-x')){avisoFechar(el,'usuario');return;}
     const a=(oo.acoes||[])[+b.dataset.avA];if(!a)return;if(!a.manter)avisoFechar(el,'acao');try{a.fn&&a.fn();}catch(err){console.error(err);}});
-  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();avisoFechar(el,'usuario');}});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();avisoFechar(el,'usuario');}
+    else if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('aria-expanded')!=null&&e.target.closest('.av-c')){e.preventDefault();avisoAbre(el);}});
   el.addEventListener('pointerenter',()=>avisoPausa(el,true));el.addEventListener('pointerleave',()=>avisoPausa(el,false));
   el.addEventListener('focusin',()=>avisoPausa(el,true));el.addEventListener('focusout',()=>avisoPausa(el,false));
   avisoDesliza(raiz,()=>raiz.appendChild(el));
   void el.offsetWidth;el.classList.remove('av-pre');   // entra a partir do estado inicial; se fechar no meio, a saída parte de onde estiver
-  // muitos de uma vez: os que somem sozinhos cedem o lugar (os que pedem ação ficam)
-  const max=(typeof innerWidth!=='undefined'&&innerWidth<=640)?3:4,soltos=[...raiz.children].filter(e=>e._resta&&!e.classList.contains('av-sai'));
-  soltos.slice(0,Math.max(0,soltos.length-max)).forEach(e=>avisoFechar(e,'tempo'));
-  avisoAperta();avisoTempo(el,ms);avisoBase();return el;}catch(e){try{console.error(e);}catch(_){}return null;}}
+  avisoArruma();avisoTempo(el,ms);avisoBase();return el;}catch(e){try{console.error(e);}catch(_){}return null;}}
 function avisoFechar(alvo,motivo){const el=avisoAchar(alvo);if(!el||el._saindo)return false;el._saindo=true;clearTimeout(el._t);const o=el._o||{};
   if(motivo==='usuario')avisoLembrar(o);
   try{o.aoFechar&&o.aoFechar(motivo||'');}catch(e){console.error(e);}
-  const tirar=()=>{const r=el.parentNode;if(!r)return;if(r.id==='toastRoot')avisoDesliza(r,()=>{el.remove();avisoAperta();});else el.remove();};
+  const tirar=()=>{const r=el.parentNode;if(!r)return;if(r.id==='toastRoot')avisoDesliza(r,()=>{el.remove();avisoArruma();});else el.remove();};
   if(!el.isConnected)return true;
   if(el.contains(document.activeElement)){try{document.activeElement.blur();}catch(e){}}
   el.classList.add('av-sai');if(avisoSemMovimento())tirar();else setTimeout(tirar,180);return true;}
 /* Esc sem janela aberta: fecha o aviso mais recente (chamado pelo ouvinte geral do Esc) */
-function avisoFecharTopo(){const r=avisoRaiz();if(!r)return false;const v=[...r.children].filter(e=>!e.classList.contains('av-sai'));return v.length?avisoFechar(v[v.length-1],'usuario'):false;}
+function avisoFecharTopo(){const v=avisoVivos().filter(e=>!e.classList.contains('av-oc'));return v.length?avisoFechar(v[v.length-1],'usuario'):false;}   // o que está recolhido na etiqueta não conta: o Esc não fecha o que não está à vista
 function avisoDaTela(o){setTimeout(()=>{try{if(typeof o.vale!=='function'||o.vale())aviso(o);}catch(e){}},0);return '';}
 const TOAST_ATENCAO=/\b(erro|falh|não foi possível|não deu|não consegui|sem conexão|sem internet|inválid|sem espaço)/i;
 function toastHtml(msg,ms){toast(msg,ms,true);}   // só para mensagem com marcação nossa; o texto digitado dentro dela tem de vir com esc()
