@@ -500,7 +500,7 @@ function finLancFeitos(){
   return `${finIndHTML([{rot:'Receitas',val:fmtBRL(d.recTot),cor:'var(--green)',sub:'lançadas no período'},{rot:'Despesas',val:fmtBRL(d.despTot),cor:'var(--red)',sub:'lançadas no período'},{rot:'Resultado',val:fmtBRL(d.resultado),cor:d.resultado>=0?'var(--green)':'var(--red)',sub:'receitas − despesas'}],{extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
     <div class="section-head"><div><div class="ttl">Lançamentos Realizados</div><div class="desc">Receitas e despesas, alimentam o DRE, o Fluxo de Caixa e o Dashboard</div></div></div>
     ${datasAnoBannerHTML()}
-    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar na descrição…':'Pesquisar na descrição do lançamento…'),campos:['data','grupo','sub','fornecedor','nf','forma']})}
+    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do lançamento…'),campos:['data','grupo','sub','fornecedor','nf','forma']})}
     <div id="lancInfo" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">${lancInfoHTML(ls,ativo)}</div>
     ${ehMobile()?lancMobileHTML(ls,ativo,filtTot,fl,grupos):''}
     <div class="scroll-x mob-hide"><table><thead>
@@ -694,7 +694,7 @@ function finFluxo(){
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
     ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Informe o vencimento de cada parcela na nota e salve.${(()=>{const ls=[...new Map(semData.map(x=>[x.lanc.id,x.lanc])).values()];return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ls.slice(0,3).map(l=>semDataBtn(l,ls.length>1?(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+' · '+liqNome(l):'')).join('')}</div>${ls.length>3?`<div style="margin-top:6px">E mais ${ls.length-3}: use o selo "sem data" de cada linha.</div>`:''}`;})()}</div></div>`:''}
-    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar na descrição…':'Pesquisar na descrição do movimento…'),campos:['grupo','sub','fornecedor','nf','forma']})}
+    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do movimento…'),campos:['grupo','sub','fornecedor','nf','forma']})}
     ${barra}
     ${graf?fluxoGraficoHTML(movs,visao):modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'
