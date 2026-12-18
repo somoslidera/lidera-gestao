@@ -54,7 +54,7 @@ async function rodar(largura) {
   const ondeFiltros = cel ? "#gp_side" : "#gp_frow";
   const chaves = await pag.evaluate((s) => [...document.querySelectorAll(s + " .msel")].map((m) => m.id), ondeFiltros);
   checa(chaves.length >= 5 && ["gpf_sit", "gpf_etapa", "gpf_reun", "gpf_seg", "gpf_resp"].every((i) => chaves.includes(i)), `${rot}: filtros esperados em ${ondeFiltros} (${chaves})`);
-  checa((await pag.evaluate(() => document.querySelectorAll("#gp_lay .gp-main .gp-seg button").length)) === 5, `${rot}: as 5 visões deviam continuar no topo da lista`);
+  checa((await pag.evaluate(() => document.querySelectorAll("#gp_lay .gp-main .gp-seg button").length)) === 6, `${rot}: as 6 visões deviam continuar no topo da lista`);   // 6 desde a visão Números (#52)
 
   if (!cel) {
     // ---- computador: uma caixa só no topo (visões, busca, ordem, exportar + fileira de filtros), lista com a largura toda
