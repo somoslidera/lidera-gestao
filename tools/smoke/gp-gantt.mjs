@@ -77,7 +77,7 @@ async function rodar(largura) {
     foco: [...document.querySelectorAll(".gp-gt-b")].every((b) => b.tabIndex === 0) && document.querySelector(".gp-gt-sc").tabIndex === 0,
     tabela: !!document.querySelector(".gp-gt-tab table"),
   }));
-  checa(m.botoes === 5, `${rot}: as 5 visões deviam estar no topo (${m.botoes})`);
+  checa(m.botoes === 6, `${rot}: as 6 visões deviam estar no topo (${m.botoes})`);   // 6 desde a visão Números (#52)
   checa(m.gantt && m.linhas >= 10, `${rot}: Gantt sem linhas de cliente (${m.linhas})`);
   checa(m.cli >= 5 && m.nos >= 3 && m.blq >= 2, `${rot}: faltam barras por quem/bloqueio (${JSON.stringify({ cli: m.cli, nos: m.nos, blq: m.blq })})`);
   checa(m.marcos >= 2 && m.reun >= 5 && m.hoje >= 10 && m.setas >= 1, `${rot}: faltam marcos, reuniões, linha de hoje ou seta de dependência (${JSON.stringify({ marcos: m.marcos, reun: m.reun, hoje: m.hoje, setas: m.setas })})`);
