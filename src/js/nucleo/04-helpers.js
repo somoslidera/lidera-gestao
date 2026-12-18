@@ -329,20 +329,58 @@ function bkpSemEspaco(kb,baseDescartada){ // #377: a cópia não coube nem sem a
   _bkpFalha={kb,baseDescartada:!!(baseDescartada||(_bkpFalha&&_bkpFalha.baseDescartada)),quando:new Date().toISOString()};
   if(!_bkpAvisou){_bkpAvisou=true;try{toast(BKP_MSG_SEM_ESPACO);}catch(_){}}
 }
+/* Cópia compactada (18/12/2026): o localStorage guarda ~5 milhões de caracteres por site, somadas todas as chaves, e
+   restaurante com um ano de livro de estoque já passa disso só com a cópia (a base nem tenta). Acima de BKP_Z_LIMITE,
+   ou quando a cópia normal não coube, a cópia e a base vão compactadas em gzip (CompressionStream, nativo do
+   navegador; o JSON cai para ~1/10), como {v:3,z:'<base64>'}. A compactação é assíncrona: _bkpSeq descarta a escrita
+   que um bkpLimpar (gravação boa) deixou sem sentido e _bkpZVoo junta as chamadas seguidas numa só. Navegador
+   sem CompressionStream continua no aviso "sem espaço" de antes. */
+const BKP_Z_LIMITE=1500000;
+let _bkpSeq=0,_bkpZ=false,_bkpZVoo=false,_bkpZDeNovo=false;
+function _bkpZPode(){return typeof CompressionStream==='function'&&typeof DecompressionStream==='function'&&typeof Blob==='function'&&typeof Response==='function';}
+async function _bkpGz(s){const u=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b);}
+async function _bkpGunz(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+async function _bkpAbrir(txt){ // texto da chave → objeto, compactado ou não; null se não der para ler
+  if(!txt)return null;let o=null;try{o=JSON.parse(txt);}catch(e){return null;}
+  if(o&&o.v===3&&typeof o.z==='string'){try{o=JSON.parse(await _bkpGunz(o.z));}catch(e){return null;}}
+  return o;}
+function bkpGravarZ(){ // compacta a cópia (e a base) do DB atual; chamadas seguidas viram uma volta a mais
+  if(_bkpZVoo){_bkpZDeNovo=true;return;}
+  _bkpZVoo=true;
+  (async()=>{try{do{_bkpZDeNovo=false;await _bkpZUma();}while(_bkpZDeNovo);}catch(e){}finally{_bkpZVoo=false;}})();}
+async function _bkpZUma(){
+  const seq=_bkpSeq,baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
+  const baseAntes=CLOUD_BASE&&_bkpBaseTs!==baseTs?JSON.stringify({baseTs,base:CLOUD_BASE}):null;
+  let z,zb=null;
+  try{z=await _bkpGz(copia);if(baseAntes)zb=await _bkpGz(baseAntes);}
+  catch(e){if(seq===_bkpSeq){bkpSemEspaco(Math.round(copia.length/1024),false);setSaveStatus(SAVE_STATE);}return;}
+  if(seq!==_bkpSeq)return;   // um bkpLimpar entrou enquanto compactava: a nuvem já tem tudo
+  try{localStorage.setItem(localBackupKey(),JSON.stringify({v:3,z}));if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());}catch(_){}
+    _bkpBaseTs='sem-espaco:'+baseTs;
+    try{localStorage.setItem(localBackupKey(),JSON.stringify({v:3,z}));if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+    catch(_){bkpSemEspaco(Math.round(z.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);}return;}
+  if(zb){try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({v:3,z:zb}));_bkpBaseTs=baseTs;}
+    catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}}
 function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o lugar a ela
+  if(_bkpZ){bkpGravarZ();return;}
   const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
+  if(copia.length>BKP_Z_LIMITE&&_bkpZPode()){_bkpZ=true;bkpGravarZ();return;}
   try{localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
-  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+  catch(e){if(_bkpZPode()){_bkpZ=true;bkpGravarZ();return;}   // não coube: compacta em vez de largar a base
+    let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs='sem-espaco:'+baseTs;localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
     catch(_){bkpSemEspaco(Math.round(copia.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);}return;}
   if(CLOUD_BASE&&_bkpBaseTs!==baseTs&&_bkpBaseTs!=='sem-espaco:'+baseTs){
     try{localStorage.setItem(localBackupBaseKey(),JSON.stringify({baseTs,base:CLOUD_BASE}));_bkpBaseTs=baseTs;}
     catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}_bkpBaseTs='sem-espaco:'+baseTs;}}
 }
-function bkpLimpar(){try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());localStorage.removeItem(localBackupTalvezKey());}catch(e){}_bkpBaseTs=null;}
-function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
-  let bkp=null,b=null;try{bkp=JSON.parse(localStorage.getItem(localBackupKey()));}catch(e){}
+function bkpLimpar(){_bkpSeq++;_bkpZDeNovo=false;try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());localStorage.removeItem(localBackupTalvezKey());}catch(e){}_bkpBaseTs=null;}
+async function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
+  let bkp=null,b=null;try{bkp=await _bkpAbrir(localStorage.getItem(localBackupKey()));}catch(e){}
   if(!bkp||!bkp.dados)return null;
-  try{b=JSON.parse(localStorage.getItem(localBackupBaseKey()));}catch(e){}
+  try{b=await _bkpAbrir(localStorage.getItem(localBackupBaseKey()));}catch(e){}
   if(b&&b.base&&bkp.baseTs&&b.baseTs===bkp.baseTs)bkp.base=b.base;
   const tv=talvezMarcas();if(tv.length)bkp.talvez=tv;
   return bkp;}
