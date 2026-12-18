@@ -101,7 +101,7 @@ async function rodar(largura) {
     // pela tela: digita no campo Descrição e confere as linhas
     await pag.evaluate(() => { lancFiltro = { data: "", grupo: "", sub: "", desc: "", nf: "", fornecedor: "", forma: "" }; finTab = "lanc"; lancAba = "feitos"; go("financeiro"); });
     await pag.waitForTimeout(500);
-    const campo = pag.locator(`input[oninput*="lancSetFiltro('desc'"]:visible`);
+    const campo = pag.locator("#finBuscaDesc:visible");
     if (checa(await campo.count(), `${L} Lançamentos: campo Descrição do filtro não apareceu`)) {
       await campo.first().fill(r.palavra);
       await pag.waitForTimeout(900);
