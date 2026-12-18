@@ -20,6 +20,10 @@ function sincronizarMeios(){const ms=meiosRec();if(!ms.length)return;
 function renomearMeio(m,novo){const velho=m.nome;novo=(''+novo).trim();if(!novo||novo===velho)return;
   const eq=(a,b)=>(''+(a||'')).toLowerCase()===(''+(b||'')).toLowerCase();
   m.nome=novo;
+  /* meio recém-criado ainda não tinha nome: não existe registro antigo para levar junto. Sem esta saída, o nome vazio
+     casava com todo lançamento sem forma de pagamento (e sem subcategoria), que passava a constar na bandeira nova. */
+  if(!(''+(velho||'')).trim()){const cheio=x=>(''+(x||'')).trim();DB.formasPagamento=(DB.formasPagamento||[]).filter(cheio);
+    const r0=DB.categorias&&DB.categorias['Receita'];if(r0&&Array.isArray(r0.subs))r0.subs=r0.subs.filter(cheio);sincronizarMeios();return;}
   DB.formasPagamento=(DB.formasPagamento||[]).map(x=>eq(x,velho)?novo:x);
   {const lv=formaLado(velho);formaLadoDel(velho);formaLadoSet(novo,lv);}
   const rec=DB.categorias&&DB.categorias['Receita'];
@@ -52,7 +56,7 @@ function meioReaplicar(i){const m=meiosRec()[i];if(!m)return;let n=0;
   save();viewFinanceiro();toast(n?n+' venda(s) de '+m.nome+' com a data de recebimento recalculada':'Nenhuma venda em aberto desse meio');}
 function receitaEhBruta(){return (DB.fin||{}).receitaBruta!==false;}   // padrão: ligado
 /* acha o meio de um lançamento: pelo id gravado; senão pelo nome (sub ou forma) */
-function meioDoLanc(l){if(!l||foraDoCaixa(l))return null;   // permuta não é meio de recebimento: sem taxa e sem prazo
+function meioDoLanc(l){if(!l||foraDoCaixa(l)||l.fromBanco)return null;   // permuta não é meio de recebimento: sem taxa e sem prazo. Lançado a partir do extrato (fromBanco): o valor já é o que entrou na conta, no dia em que entrou
   if(l.meioId){const m=meioPorId(l.meioId);if(m)return m;}
   const nm=x=>(''+(x||'')).trim().toLowerCase();
   const cand=[nm(l.sub),nm(l.forma)].filter(Boolean);

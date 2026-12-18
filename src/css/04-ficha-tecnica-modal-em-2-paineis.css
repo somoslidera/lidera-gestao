@@ -325,9 +325,9 @@ thead th{letter-spacing:.7px}
 .gp-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;transition:.15s;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
 .gp-stat:hover{border-color:var(--soft);transform:translateY(-1px);box-shadow:var(--shadow)}
 .gp-stat.on{border-color:var(--navy);box-shadow:0 0 0 2px rgba(29,53,115,.18)}
-.gp-stat .l{font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-stat .l{font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;box-sizing:border-box}
 .gp-stat .v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:28px;font-weight:700;line-height:1.05;letter-spacing:-.5px}
-.gp-stat .s{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-stat .s{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gp-stat.on .l{padding-right:66px}
 .gp-stat.on::after{content:'✓ filtrando';position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;color:var(--navy)}
 .gp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -381,6 +381,7 @@ thead th{letter-spacing:.7px}
 .gp-grupo{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--navy);background:var(--blue-bg);border-radius:6px;padding:1px 7px;margin:3px 0;cursor:pointer;white-space:nowrap}
 .gp-grupo svg{width:11px;height:11px}
 .gp-rlin{display:flex;gap:6px;align-items:baseline;font-size:13px;white-space:nowrap}
+.gp-tbl .gp-rlin{white-space:normal;flex-wrap:wrap;row-gap:0}   /* com próxima reunião marcada, hora e "em N dias" quebram a linha em vez de alargar a tabela além da caixa (#432) */
 .gp-rlin .k{flex:0 0 52px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--soft)}
 .gp-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;cursor:pointer;box-shadow:var(--shadow);border-left-width:4px;transition:.15s}
 .gp-card:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
@@ -393,6 +394,7 @@ thead th{letter-spacing:.7px}
    rolando de lado só se não couber; a caixa de dados ganha a altura de volta */
 @media(min-width:901px){#adminScreen .gp-stats{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
   #adminScreen .gp-stat{padding:10px 12px}#adminScreen .gp-stat .v{font-size:24px}}
+@media(min-width:901px){#adminScreen .gp-stat.on::after{content:"\2713";top:9px;right:10px}#adminScreen .gp-stat.on .l{padding-right:20px}}   /* painel: cartões estreitos (~128 px), o "✓ filtrando" cobria o título */
 .gp-rol.on{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .gp-rol-card{display:flex;flex-direction:column;overflow:hidden}
 .gp-rol-card .gp-rol thead th{box-shadow:inset 0 -1px 0 var(--line);z-index:2}
@@ -493,6 +495,8 @@ thead th{letter-spacing:.7px}
 .gp-op .b{flex:1;min-width:0;cursor:pointer}
 .gp-op .t{font-size:13px;line-height:1.35}
 .gp-op.done .t{text-decoration:line-through;color:var(--soft)}
+.gp-cob{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.gp-cob .tag{font-size:11px;padding:1px 7px;white-space:normal;line-height:1.35}
+.gp-bloq>summary{list-style:none}.gp-bloq>summary::-webkit-details-marker{display:none}
 .gp-check.ok{background:var(--green);border-color:var(--green);color:#fff}
 .gp-subs{margin-top:6px;border-left:2px solid var(--line);padding-left:8px}
 .gp-sub{display:flex;gap:8px;align-items:flex-start;padding:3px 0;font-size:13px;line-height:1.35}
@@ -542,4 +546,114 @@ body.dark .gp-kb-col,body.dark .gp-note-box{background:#121B30}
   .gp-tl-btns{display:flex;gap:8px;width:100%;flex-wrap:nowrap}.gp-tl-btns .btn{flex:1;justify-content:center;padding-left:6px;padding-right:6px}
   .gp-tl .meta{padding-right:44px}
   .gp-fact .v{white-space:normal}
+}
+/* Filtros da Gestão em barra lateral (#417): ao lado da lista no computador (recolhível), folha de baixo no celular */
+.gp-lay{display:flex;gap:14px;align-items:flex-start;margin-top:12px}
+.gp-main{flex:1 1 0;min-width:0}
+.gp-side{flex:0 0 252px;width:252px;min-width:0}
+.gp-side-in{padding:12px;display:flex;flex-direction:column;gap:8px}
+.gp-side-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
+.gp-side-h .t{display:inline-flex;align-items:center;gap:6px}.gp-side-h .t svg{width:14px;height:14px}
+.gp-side-h .acts{display:inline-flex;align-items:center;gap:6px}
+.gp-side-x{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--soft)}
+.gp-side-x:hover{background:var(--bg);color:var(--ink)}.gp-side-x svg{width:16px;height:16px}
+.gp-side-f{display:flex;flex-direction:column;gap:10px}
+.gp-fl-t{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);margin:0 0 4px 2px}
+.gp-side .msel{display:block;width:100%}.gp-side .msel-btn{width:100%;max-width:none}.gp-side .msel-btn .v{flex:1 1 auto;text-align:left}
+.gp-side .q,.gp-fbtn .q{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--navy);color:#fff;font-size:11px;font-weight:700}
+.gp-fbtn.on{border-color:var(--navy);color:var(--navy)}
+.gp-side-ft,.gp-sheet-bg{display:none}
+@media(min-width:641px){.gp-lay.side-off .gp-side{display:none}}
+@media(max-width:640px){
+  .gp-lay{display:block}
+  .gp-bar .gp-search{flex:1 1 150px}.gp-bar .gp-fbtn{flex:0 0 auto;min-height:44px}
+  body:has(#flowPreviewFaixa) .gp-side{padding-bottom:44px}   /* só no preview: a faixa laranja fixa de baixo não cobre o botão da folha */
+  .gp-sheet-bg{display:block;position:fixed;inset:0;background:rgba(15,26,54,.35);z-index:69;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+  .gp-lay.sheet-on .gp-sheet-bg{opacity:1;visibility:visible}
+  .gp-side{position:fixed;left:0;right:0;bottom:0;width:auto;z-index:70;max-height:86vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(15,26,54,.25);visibility:hidden;transform:translateY(105%);transition:transform .22s ease,visibility .22s}
+  .gp-lay.sheet-on .gp-side{visibility:visible;transform:none}
+  .adm-fundo .gp-side-in{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;padding:14px 16px 16px;gap:12px}
+  .gp-side-h{font-size:15px}.gp-side-x{width:36px;height:36px}
+  .gp-side-ft{display:block;position:sticky;bottom:0;padding-top:8px;background:var(--card)}.gp-side-ft .btn{width:100%;justify-content:center;min-height:46px}
+}
+
+/* ===== Gestão: Gantt, indicadores de cobrança e gráficos (#432) ===== */
+:root{--gp-serie:var(--navy);--gp-serie-ink:#fff}body.dark{--gp-serie:#7D98D6;--gp-serie-ink:#0E1730}
+.gp-kpi-cob{margin-bottom:12px}.gp-kpi-cob .gp-stats{margin:0}
+.gp-stats-cob .l,.gp-stats-cob .s{white-space:normal}
+@media(min-width:641px){.gp-stats-cob{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:641px) and (max-width:1100px){.gp-stats-cob{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gp-grafs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.gp-graf{padding:12px 14px!important;min-width:0}
+.gp-graf-t{font-size:13px;font-weight:700;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.gp-rk{display:grid;grid-template-columns:minmax(0,1fr) 52px 58px;gap:6px;align-items:center;padding:3px 0;font-size:12.5px}
+.gp-rk .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.gp-rk .tr{height:8px;border-radius:4px;background:color-mix(in srgb,var(--gp-serie) 14%,transparent);overflow:hidden}
+.gp-rk .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--gp-serie)}
+.gp-rk .v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:700;text-align:right;color:var(--ink)}.gp-rk .v small{font-weight:400;color:var(--soft);font-size:11px}
+.gp-linha{width:100%;height:auto;display:block}
+.gp-linha .g{stroke:var(--line);stroke-width:1}.gp-linha .t{font-size:9.5px;fill:var(--soft);font-family:var(--font-num)}
+.gp-linha .l{fill:none;stroke:var(--gp-serie);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.gp-linha .b{fill:var(--gp-serie);stroke:var(--card);stroke-width:2}
+.gp-ids{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;height:128px}
+.gp-id{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;padding:2px;border-radius:8px;cursor:pointer}
+.gp-id:hover,.gp-id:focus-visible{background:var(--bg)}
+.gp-id .v{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;color:var(--ink);line-height:1}
+.gp-id .br{flex:1;width:100%;max-width:56px;display:flex;align-items:flex-end}.gp-id .br i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--red)}
+.gp-id .r{font-size:11.5px;color:var(--muted)}
+.gp-gantt{min-width:0}
+.gp-gt-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--muted);margin:0 0 8px}.gp-gt-lg span{display:inline-flex;align-items:center;gap:5px}
+.gp-gt-lg .c{width:14px;height:8px;border-radius:2px;display:inline-block}.gp-gt-lg .cli{background:var(--gold)}.gp-gt-lg .nos{background:var(--gp-serie)}.gp-gt-lg .blq{background:var(--red)}
+.gp-gt-lg .mk{width:8px;height:8px;background:var(--ink);transform:rotate(45deg);display:inline-block}
+.gp-gt-lg .rn{width:0;height:12px;border-left:2px dashed var(--soft);display:inline-block}.gp-gt-lg .hj{width:2px;height:12px;background:var(--red);display:inline-block}
+.gp-gt-lg .sq{width:14px;height:0;border-top:2px solid var(--muted);display:inline-block}
+.gp-gt-sc{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);-webkit-overflow-scrolling:touch}
+.gp-gt-sc:focus-visible{outline:2px solid var(--gp-serie);outline-offset:2px}
+.gp-gt-in{min-width:760px}
+.gp-gt-hd,.gp-gt-l{display:grid;grid-template-columns:150px minmax(0,1fr)}
+.gp-gt-hd .nm,.gp-gt-l .nm{position:sticky;left:0;z-index:3;background:var(--card);padding:8px 10px;border-right:1px solid var(--line)}
+.gp-gt-hd{border-bottom:1px solid var(--line);font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.gp-gt-hd .tl{display:flex}.gp-gt-hd .tl span{padding:8px 6px;border-left:1px solid var(--line);font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.gp-gt-l{border-bottom:1px solid var(--line)}.gp-gt-l:last-child{border-bottom:0}
+.gp-gt-l .nm{display:flex;flex-direction:column;gap:2px;font-size:12.5px;min-width:0}.gp-gt-l .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gp-gt-l .tl{position:relative;background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100%/7) 100%}
+.gp-gt-b{position:absolute;height:18px;border-radius:5px;display:flex;align-items:center;padding:0 6px;font-size:11px;font-weight:600;overflow:hidden;white-space:nowrap;cursor:pointer;z-index:2;box-shadow:0 0 0 2px var(--card)}
+.gp-gt-b span{overflow:hidden;text-overflow:ellipsis}
+.gp-gt-b.cli{background:var(--gold);color:#1B2235}.gp-gt-b.nos{background:var(--gp-serie);color:var(--gp-serie-ink)}.gp-gt-b.blq{background:var(--red);color:#fff}
+.gp-gt-b.ok{opacity:.45}.gp-gt-b:hover{filter:brightness(1.08)}.gp-gt-b:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.gp-gt-m{position:absolute;width:7px;height:7px;margin-left:-3.5px;background:var(--ink);transform:rotate(45deg);z-index:3;box-shadow:0 0 0 2px var(--card)}
+.gp-gt-r{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--soft);z-index:1}
+.gp-gt-h{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);z-index:1;opacity:.8}
+.gp-gt-sv{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}.gp-gt-sv path{fill:none;stroke:var(--muted);stroke-width:1.5}
+.gp-gt-s{position:absolute;width:0;height:0;margin-left:-6px;border-left:6px solid var(--muted);border-top:4px solid transparent;border-bottom:4px solid transparent;z-index:1}
+.gp-gt-tab{margin-top:10px}.gp-gt-tw{overflow-x:auto;margin-top:8px}.gp-gt-tab summary{cursor:pointer}
+@media(max-width:900px){.gp-grafs{grid-template-columns:1fr}}
+@media(max-width:640px){.gp-gt-hd,.gp-gt-l{grid-template-columns:104px minmax(0,1fr)}.gp-gt-in{min-width:640px}.gp-rk{grid-template-columns:minmax(0,1fr) 64px 56px}.gp-seg button svg{display:none}}
+@media(prefers-reduced-motion:no-preference){.gp-gt-b,.gp-id{transition:filter .15s,background .15s}}
+/* Gestão de projetos no computador (#438): sem barra lateral; uma caixa só no topo, como em Financeiro › Lançamentos.
+   1ª fileira: visões, busca, ordem e exportar. 2ª: filtros em chips "Rótulo: valor". 3ª (só Tarefas): a fileira da visão. Indicadores e avisos mais baixos. */
+.gp-lay.gp-topo{margin-top:10px}
+.gp-tool{padding:10px 12px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:6}   /* acima da caixa de dados: a lista do filtro abre por cima da tabela */
+.gp-tool .gp-search{flex:1 1 260px}
+.gp-frow{padding-top:8px;border-top:1px solid var(--line);row-gap:6px}
+.gp-frow[hidden]{display:none}
+.gp-frow-t{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--soft);margin-right:2px}
+.gp-frow-t svg{width:13px;height:13px}
+.gp-frow .q{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;letter-spacing:0}
+.gp-frow .msel.sm .msel-btn{height:32px}
+.gp-frow-fim{margin-left:auto;display:inline-flex;gap:10px;align-items:center;font-size:12.5px}
+.gp-aviso{padding:7px 12px;margin-bottom:8px;font-size:12.5px;align-items:center}
+.gp-aviso svg{width:15px;height:15px;flex:0 0 auto}
+@media(min-width:641px){
+  #gp_kpis .gp-stats{gap:8px}
+  #gp_kpis .gp-stat{flex-direction:row;align-items:center;gap:8px;padding:7px 12px}
+  #gp_kpis .gp-stat .v{order:-1;font-size:20px;flex:0 0 auto}
+  #gp_kpis .gp-stat .l{flex:1 1 auto;min-width:0;font-size:10.5px;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  #gp_kpis .gp-stat .s{display:none}
+  #gp_kpis .gp-stat.on .l{padding-right:14px}
+  #gp_kpis .gp-stat.on::after{content:'✓';top:50%;transform:translateY(-50%);right:9px}
+  #gp_bar2 .gp-mini{font-size:12px}
+  #gp_bar2 .gp-seg button{padding:5px 10px;font-size:12.5px}
+  #gp_bar2 .gp-fsel{padding-top:6px;padding-bottom:6px;font-size:12.5px}
+  #adminScreen .adm-cab{margin-bottom:10px}
 }

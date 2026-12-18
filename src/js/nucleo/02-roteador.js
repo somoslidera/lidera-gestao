@@ -45,12 +45,13 @@ const PROD_ABA_DO_SLUG=Object.fromEntries(PROD_ABAS.map(a=>[a[2],a[0]])),PROD_AB
 let prodAba='ordens';
 const ROTA_ABAS={
   estoque:{contagem:'posicao',mov:'movimentacoes',contar:'contar',producao:'producao',requisicoes:'requisicoes',vendas:'baixa-por-vendas',vendaspdv:'vendas-por-produto',compras:'lista-de-compras',porcoes:'quanto-comprar',historico:'historico-de-compras'},
-  financeiro:{visao:'visao-geral',lanc:'lancamentos',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',equilibrio:'ponto-de-equilibrio',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'}};
+  financeiro:{visao:'visao-geral',lanc:'lancamentos',pend:'notas-pendentes',pagar:'contas-a-pagar',receber:'contas-a-receber',permuta:'permutas',fluxo:'fluxo-de-caixa',dre:'dre',equilibrio:'ponto-de-equilibrio',conc:'conciliacao',custosfixos:'custos-fixos',param:'parametros'}};
 function rotaInv(o){return Object.fromEntries(Object.entries(o).map(([k,v])=>[v,k]));}
 const ROTA_DO_SLUG=rotaInv(ROTA_SLUG),ROTA_ABA_DO_SLUG={estoque:rotaInv(ROTA_ABAS.estoque),financeiro:rotaInv(ROTA_ABAS.financeiro)};
 function rotaLer(h){const m=/^#\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/?$/.exec(String(h||'').toLowerCase());if(!m)return null;
   const rota=ROTA_DO_SLUG[m[1]];if(!rota||!ROUTES[rota])return null;
   const aba=(m[2]&&ROTA_ABA_DO_SLUG[rota])?(ROTA_ABA_DO_SLUG[rota][m[2]]||null):null;const sub=(rota==='estoque'&&aba==='producao')?(PROD_ABA_DO_SLUG[m[3]]||'ordens'):null;return {rota,aba,sub};}
+let PNL_HASH0=location.hash;   // endereço de quando a página abriu (a 1ª tela do app o reescreve): link do Painel Lidera (#/painel/…, #417) é lido daqui
 let ROTA_PEND={alvo:rotaLer(location.hash)},ROTA_ON=false,ROTA_GO=false,HIST_I=(history.state&&history.state.flow)?(+history.state.i||0):0;
 function rotaAplicaAba(a){if(!a||!a.aba)return;
   if(a.rota==='estoque'&&a.aba!==estoqueTab){estoqueTab=a.aba;estReqSel=null;}
@@ -68,7 +69,7 @@ function rotaTelaVisivel(){if(RECOVERY)return false;   // login e painel Lidera/
 function rotaUrl(h){return location.pathname+location.search+h;}
 function rotaSt(i,m){return {flow:1,i,m,o:(typeof ORG!=='undefined'&&ORG&&ORG.id)||null};}   // o = organização: no painel Lidera, o voltar pula as telas de outro cliente aberto antes
 function rotaSairDoApp(descartar){try{ROTA_ON=false;if(!ROTA_PEND||descartar)ROTA_PEND={alvo:null};   // a próxima tela aberta ("Abrir app") ocupa esta entrada; no painel Lidera/consultor o endereço recarregado não vale para o 1º cliente aberto
-  if(!RECOVERY)history.replaceState(rotaSt(HIST_I,0),'',/^#\//.test(location.hash)?location.pathname+location.search:location.href);}catch(e){}}
+  if(!RECOVERY)history.replaceState(rotaSt(HIST_I,0),'',/^#\/(?!painel(\/|$))/.test(location.hash)?location.pathname+location.search:location.href);}catch(e){}}
 // setas ‹ › e caminho clicável no topo (Início › Estoque › Lista de Compras). As setas usam o histórico do navegador:
 // ‹ some de ativo na 1ª tela do Flow (não sai do app); › só fica ativo depois de voltar. HIST_MAX guarda até onde o avançar vai (por aba do navegador).
 let HIST_MAX=(()=>{try{return Math.max(HIST_I,+sessionStorage.getItem('flow_hmax')||0);}catch(e){return HIST_I;}})();
@@ -76,7 +77,7 @@ function rotaPush(st,t,u){history.pushState(st,t,u);HIST_MAX=HIST_I;try{sessionS
 // entrada de janela já fechada logo depois da 1ª tela: voltar cairia na mesma tela, então o ‹ fica inativo
 function rotaSoModalAntes(){const st=history.state;return HIST_I===1&&!!(st&&st.flow&&st.m)&&!rotaModalAberto();}
 function rotaSeta(d){try{if(d<0){if(HIST_I>0&&!rotaSoModalAntes())history.back();}else if(HIST_I<HIST_MAX)history.forward();}catch(e){}}
-const ROTA_FIN_NOMES={visao:'Visão Geral',lanc:'Lançamentos',pagar:'Contas a Pagar',receber:'Contas a Receber',permuta:'Permutas',fluxo:'Fluxo de Caixa',dre:'DRE',conc:'Conciliação',custosfixos:'Custos Fixos',param:'Parâmetros'};
+const ROTA_FIN_NOMES={visao:'Visão Geral',lanc:'Lançamentos',pend:'Notas Pendentes',pagar:'Contas a Pagar',receber:'Contas a Receber',permuta:'Permutas',fluxo:'Fluxo de Caixa',dre:'DRE',conc:'Conciliação',custosfixos:'Custos Fixos',param:'Parâmetros'};
 function rotaPodeTela(r){return !!ROUTES[r]&&(!MEMBRO_PERMS||MEMBRO_PERMS.includes(r)||r==='notificacoes');}
 function rotaIrTela(r){try{if(r==='estoque'){const a=estAbasPermitidas();if(a.length){estoqueTab=a[0][0];estReqSel=null;}}else if(r==='financeiro')finTab='visao';}catch(e){}go(r);}
 function rotaTrilhaHTML(){const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -115,12 +116,12 @@ function navOcultosChave(){return 'flow_menu_ocultos_'+String((PERFIL&&PERFIL.id
 function navOcultos(){const v=navLer(navOcultosChave(),[]);return Array.isArray(v)?v.filter(x=>typeof x==='string'):[];}
 function navAbertos(){return navLer('flow_menu_abertos',{});}
 function navSubItens(r){try{return NAV_SUB[r]();}catch(e){return [];}}
-/* contadores do menu (#135): {aba:[número, explicação]}. Financeiro: notas aguardando definição de pagamento → Contas a Pagar
-   (onde fica a fila); notas da Sefaz para revisar → Lançamentos (onde fica a caixa da Sefaz). */
+/* contadores do menu (#135): {aba:[número, explicação]}. Financeiro: notas aguardando definição de pagamento → Notas Pendentes
+   (onde fica a fila desde 17/12/2026; antes era Contas a Pagar); notas da Sefaz para revisar → Lançamentos (onde fica a caixa da Sefaz). */
 function navContadores(r){if(r!=='financeiro')return {};try{const o={};
   const pend=(MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc()))?0:pagtoPendentes().length;
   const nfe=(NFE_CACHE||[]).filter(x=>x&&x.status==='nova').length;
-  if(pend)o.pagar=[pend,pend+(pend>1?' notas aguardando':' nota aguardando')+' definição de pagamento'];
+  if(pend)o.pend=[pend,pend+(pend>1?' notas aguardando':' nota aguardando')+' definição de pagamento'];
   if(nfe)o.lanc=[nfe,nfe+(nfe>1?' notas':' nota')+' da Sefaz para revisar'];
   return o;}catch(e){return {};}}
 function navSubAtualiza(){try{

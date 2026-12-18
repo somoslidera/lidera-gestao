@@ -540,9 +540,9 @@
     setTimeout(notaTroca,300);})();}
 
   /* ?bkp=1: o aviso "Alterações que não chegaram à nuvem" (#255) com uma cópia fictícia (1 lançamento e 1 movimentação).
-     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Juntar" no preview só avisa
+     O aviso só existe com nuvem; aqui liga CLOUD/ORG só para desenhar e desliga em seguida. "Sincronizar alterações" no preview só avisa
      que está sem conexão (não há banco); "Descartar" apaga a cópia. */
-  if(/[?&]bkp=1(&|$)/.test(location.search)){var tb=0;(function abrirBkp(){tb++;
+  if(/[?&]bkp=1(&|$)/.test(location.search)){var tb=0;(async function abrirBkp(){tb++;
     var pronto=typeof DB!=='undefined'&&DB&&typeof checarBackupPendente==='function'&&typeof bkpGravar==='function'&&document.getElementById('topActions');
     if(!pronto){if(tb<80)setTimeout(abrirBkp,250);return;}
     try{var cl=function(o){return JSON.parse(JSON.stringify(o));};
@@ -551,12 +551,12 @@
       DB.lancamentos=(DB.lancamentos||[]).concat([{id:'prev-bkp-l',data:hojeISO(),valor:35,descricao:'Compra lançada sem internet'}]);
       DB.estoqueMov=(DB.estoqueMov||[]).concat([{id:'prev-bkp-m',tipo:'saida',q:-1,data:hojeISO(),origem:'manual'}]);
       bkpGravar();DB=real;
-      checarBackupPendente();
+      await checarBackupPendente();   // assíncrono desde a cópia compactada: CLOUD/ORG só desligam depois do aviso
     }catch(e){console.warn('[preview] aviso de cópia não abriu',e);}
     finally{CLOUD=false;ORG=null;}})();}
 
   /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
-     No preview não há banco: "Tentar juntar de novo" só fecha o aviso; "Descartar" recarrega. */
+     No preview não há banco: "Sincronizar novamente" só fecha o aviso; "Descartar" recarrega. */
   if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
     var pronto=typeof DB!=='undefined'&&DB&&typeof avisarConflito==='function'&&document.getElementById('topActions');
     if(!pronto){if(tc<80)setTimeout(abrirConflito,250);return;}
@@ -629,39 +629,118 @@
         por_hora:{'11':9,'12':31,'13':27,'14':8,'18':6,'19':22,'20':29,'21':18,'22':7},tipos:{BAL:88,ENT:41,RET:22,CON:6},formas_7d:{'Cartão de débito':52,'Pix':41,'Dinheiro':23,'Cartão de crédito':31,'Não informada no PDV':10}}};
       return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
     try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('deeliv_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão MPi Delivery não abriu',e);}})();}
+  /* ?pdv=pdvlegal: cartão "PDV Legal · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
+     da Edge Function pdvlegal-sync (status, sincronizar, diagnóstico). Nada vai para a API nem para o banco. */
+  if(/[?&]pdv=pdvlegal(&|$)/.test(location.search)){var tl=0;(function abrirPdvLegal(){tl++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof prmIr==='function'&&typeof pdvlCardHTML==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tl<80)setTimeout(abrirPdvLegal,250);return;}
+    window.__pdvlPreview=true;DB.fin=DB.fin||{};
+    DB.fin.pdvlegalFormas=[{id:'1',nome:'Dinheiro',tipo:'Dinheiro',sub:'DINHEIRO'},{id:'501',nome:'Cartão de Crédito',tipo:'Crédito',sub:'CREDITO'},{id:'502',nome:'Cartão de Débito',tipo:'Débito',sub:'DEBITO'},{id:'503',nome:'PIX',tipo:'PIX',sub:'PIX'}];
+    var h=hojeISO(),d1=diasSoma(h,-1),d2=diasSoma(h,-2);
+    var cfg={tipo:'pdvlegal',ativo:true,desde:h.slice(0,8)+'01',dia_vira:0,loja:'Restaurante Demo',client_id:'12345',cursor_ate:h,ultimo_sync:new Date(Date.now()-6*60000).toISOString(),pendentes:0,ultimo_erro:null,
+      log:[{novos:17,recebido:1432.9,estornos:1,alterados:0,dias:[d2,d1,h]}]};
+    var real=window.chamarFn;
+    window.chamarFn=async function(nome,body){if(nome!=='pdvlegal-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
+      var a=(body&&body.acao)||'status';
+      if(a==='status')return {status:200,data:{ok:true,cfg:cfg,pedidos:348}};
+      if(a==='config')return {status:200,data:{ok:true,loja:'Restaurante Demo',filial:'12345',desde:body.desde,ativo:true}};
+      if(a==='sync')return {status:200,data:{ok:true,novos:4,recebido:231.7,estornos:0,restantes:0,aviso:''}};
+      if(a==='ligar'||a==='desligar'){cfg.ativo=a==='ligar';return {status:200,data:{ok:true}};}
+      if(a==='diagnostico'){var dias={};dias[d2]={pdv:3261.59,n:35,estornado:0,flow:3261.59,nFlow:35};dias[d1]={pdv:1678.17,n:21,estornado:36.22,flow:1678.17,nFlow:21};dias[h]={pdv:1897.51,n:28,estornado:0,flow:1665.81,nFlow:24};
+        return {status:200,data:{ok:true,loja:'Restaurante Demo',filial:'12345',desde:cfg.desde,dia_vira:0,de:diasSoma(h,-6),ate:h,dias:dias,
+          por_hora:{'11':6,'12':31,'13':27,'14':14,'15':6},tipos:{B:84},com_item_cancelado:9,
+          formas_7d:[{nome:'CREDITO',total:2903.22,n:31},{nome:'DEBITO',total:2187.66,n:29},{nome:'PIX',total:1262.98,n:17},{nome:'DINHEIRO',total:483.41,n:7}]}};}
+      return {status:200,data:{ok:false,erro:'ação sem simulação no preview'}};};
+    try{prmIr('estoque');setTimeout(function(){var c=document.getElementById('pdvl_status');if(c)c.scrollIntoView({block:'center'});},400);}catch(e){console.warn('[preview] cartão PDV Legal não abriu',e);}})();}
 
-  /* Conciliação bancária (Financeiro › Conciliação, #373): extrato fictício de uma conta, com entradas e saídas, linhas
-     pendentes com e sem sugestão, uma conciliada e uma ignorada. Responde às ações listar, conciliar e desconciliar da
-     Edge Function banco-sync; nada vai para o banco. Liga sozinho no restaurante fictício completo. */
+  /* Conciliação bancária (Financeiro › Conciliação, #373, #372 e fase 2): extrato fictício de DUAS contas, com entradas e saídas.
+     Tem de tudo o que a tela trata: pendentes com sugestão (nome conferindo e nome diferente) e sem sugestão, boleto pago com
+     juros, um boleto que quita 14 itens da mesma nota, PIX recebidos para lançar em lote, as duas pontas de uma transferência
+     entre as contas, uma conciliada, duas ignoradas e três linhas "a conferir". Responde às ações listar, conciliar e
+     desconciliar da Edge Function banco-sync, cortando conc_ref em 120 caracteres como o servidor de verdade; nada vai para o
+     banco. window.__concFalha=true faz a gravação falhar, para testar a rede caindo. Liga sozinho no restaurante fictício completo.
+     ?conc=pdv: o mesmo extrato num restaurante com PDV integrado (vendas "PDV Demo" dos últimos 6 dias): a entrada do banco casa
+     com a venda do PDV e o extrato não cria receita. Traz também uma venda que chega em vários créditos (três PIX que fecham
+     a venda do dia; débito em três linhas, por bandeira), para casar várias linhas do banco com uma venda só. */
   var tcc=0;(function ligarConc(){tcc++;
     var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof concCandidatos==='function'&&document.getElementById('topActions');
     if(!pronto){if(tcc<80)setTimeout(ligarConc,250);return;}
     window.__concPreview=true;
     var conta={id:'prev-conta-1',banco:'santander',apelido:'Conta movimento',conta:'12345-6',saldo:18432.57};
+    var conta2={id:'prev-conta-2',banco:'outro',apelido:'Conta delivery',conta:'98765-4',saldo:3120.4};
     var txs=null;
     function montarExtrato(){var h=hojeISO(),de=diasSoma(h,-28),out=[],n=0;
-      function tx(data,valor,descricao,extra){n++;out.push(Object.assign({id:'prev-tx-'+n,conexao_id:conta.id,data:data,valor:valor,descricao:descricao,complemento:'',documento:'',origem:'api',conc_tipo:null,conc_ref:null},extra||{}));}
-      // pendentes com sugestão: o mesmo valor de lançamentos do Flow (um pagamento e um recebimento)
+      function tx(data,valor,descricao,extra){n++;var t=Object.assign({id:'prev-tx-'+n,conexao_id:conta.id,data:data,valor:valor,descricao:descricao,complemento:'',documento:'',origem:'api',conc_tipo:null,conc_ref:null},extra||{});out.push(t);return t;}
+      // pendentes com sugestão: o mesmo valor de lançamentos do Flow (pagamentos e um recebimento)
       var cands=[];try{cands=concCandidatos().filter(function(c){return c.data>=de&&c.data<=h&&c.tipo!=='grupo';});}catch(e){}
-      var saida=cands.filter(function(c){return c.valor<0;}).slice(0,2),entrada=cands.filter(function(c){return c.valor>0;}).slice(0,1);
-      saida.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'PAGTO BOLETO '+String(c.nome||'').toUpperCase().slice(0,28));});
+      var pag=cands.filter(function(c){return c.valor<0;}),saida=pag.slice(0,2),entrada=cands.filter(function(c){return c.valor>0;}).slice(0,1);
+      // a segunda saída cai 2 dias depois do vencimento, para o motivo da sugestão mostrar a diferença de datas (#372)
+      saida.forEach(function(c,i){var d=i?diasSoma(c.data,2):c.data;if(d>h)d=diasSoma(c.data,-2);tx(d,+c.valor.toFixed(2),'PAGTO BOLETO '+String(c.nome||'').toUpperCase().slice(0,28));});
       entrada.forEach(function(c){tx(c.data,+c.valor.toFixed(2),'CRED '+String(c.nome||'').toUpperCase().slice(0,28));});
       // pendentes sem sugestão
       tx(diasSoma(h,-3),-39.9,'TARIFA PACOTE SERVICOS',{documento:'000123'});
       tx(diasSoma(h,-5),-212.35,'PAGTO CONTA ENERGIA ELETRICA');
       tx(diasSoma(h,-2),187.4,'PIX RECEBIDO CLIENTE EVENTO',{complemento:'Cliente 1'});
       tx(diasSoma(h,-9),640,'TED RECEBIDA ALUGUEL ESPACO');
-      // conciliada e ignorada
-      var lc=(DB.lancamentos||[]).find(function(l){return grupoTipo(l.grupo)!=='receita'&&!(l.liquidacoes&&l.liquidacoes.length)&&l.data>=de;});
-      tx(diasSoma(h,-12),-(lc?+lc.valor||98:98),'PAGTO FORNECEDOR',{conc_tipo:'lanc',conc_ref:lc?lc.id:'',conc_em:new Date().toISOString()});
-      tx(diasSoma(h,-7),-1500,'TRANSF ENTRE CONTAS MESMA TITULARIDADE',{conc_tipo:'ignorado',conc_ref:''});
+      // conciliada (o lançamento do Flow leva a marca, como na conciliação de verdade) e ignoradas
+      var vista=(DB.lancamentos||[]).filter(function(l){return grupoTipo(l.grupo)!=='receita'&&!(l.liquidacoes&&l.liquidacoes.length)&&l.data>=de&&!l.conc&&!l.autoTaxa&&!l.insumoId;});
+      var lc=vista[0];var tc=tx(diasSoma(h,-12),-(lc?+lc.valor||98:98),'PAGTO FORNECEDOR',{conc_tipo:'lanc',conc_ref:lc?lc.id:'',conc_em:new Date().toISOString()});
+      if(lc)lc.conc={tx:tc.id,data:tc.data};
+      tx(diasSoma(h,-7),-1500,'ESTORNO DE LANCAMENTO DUPLICADO',{conc_tipo:'ignorado',conc_ref:''});
       tx(diasSoma(h,-14),2350,'CRED ANTECIPACAO CARTOES',{conc_tipo:'ignorado',conc_ref:''});
+      // ---- fase 2 ----
+      // nome no banco diferente do fornecedor do Flow: mesmo valor de uma parcela, favorecido que não tem nada a ver
+      var comForn=pag.slice(2).filter(function(c){return c.tipo==='liq'&&String(c.lanc.fornecedor||'').trim()&&!c.pago;});
+      if(comForn[0])tx(comForn[0].data,+comForn[0].valor.toFixed(2),'PIX ENVIADO',{complemento:'ZULMIRA QUEXADA XAVIER'});
+      // boleto pago com juros: R$ 12,34 a mais que a parcela em aberto (não vira sugestão; casa por Escolher e ajusta a diferença)
+      if(comForn[1])tx(comForn[1].data,+(comForn[1].valor-12.34).toFixed(2),'PAGAMENTO DE BOLETO OUTROS BANCOS',{complemento:String(comForn[1].lanc.fornecedor).toUpperCase().slice(0,30),documento:'JUROS'});
+      // um boleto que quita 14 itens da mesma nota (o conc_ref passa dos 120 caracteres que o servidor guarda)
+      var dn=diasSoma(h,-6),soma=0,g=Object.keys(DB.categorias||{}).filter(function(k){return grupoTipo(k)!=='receita';})[0]||'CMV',sb0=(((DB.categorias||{})[g]||{}).subs||[])[0]||'';
+      var jaTem=(DB.lancamentos||[]).some(function(l){return l.id==='prevnf01';});   // o DB do preview fica guardado no aparelho: ao recarregar, não duplica a nota
+      for(var i=1;i<=14;i++){var val=+(18.5+i*7.25).toFixed(2);soma+=val;if(!jaTem)DB.lancamentos.push({id:'prevnf'+(i<10?'0':'')+i,data:diasSoma(dn,-20),grupo:g,sub:sb0,descricao:'ITEM '+i+' DA NOTA GRANDE',fornecedor:'ATACADO MODELO LTDA',nfe:'998877',valor:val,forma:'Boleto',liquidacoes:[{data:dn,valor:val,pago:false}]});}
+      tx(dn,-(+soma.toFixed(2)),'PAGAMENTO DE BOLETO',{complemento:'ATACADO MODELO LTDA',documento:'NF998877'});
+      // PIX recebidos sem favorecido (o banco manda só o documento): categoria já aprendida, vão em lote
+      DB.fin.concRegras=DB.fin.concRegras||{};var gr=Object.keys(DB.categorias||{}).filter(function(k){return grupoTipo(k)==='receita';})[0]||'Receita',sr=(((DB.categorias||{})[gr]||{}).subs||[])[0]||'';
+      if(!DB.fin.concRegras['pix recebido'])DB.fin.concRegras['pix recebido']={grupo:gr,sub:sr,forma:'PIX',fornecedor:'',descricao:'PIX RECEBIDO'};
+      [[-1,64.9],[-1,128],[-2,45.5],[-2,212.3],[-3,89],[-4,153.75]].forEach(function(x,k){tx(diasSoma(h,x[0]),x[1],'PIX RECEBIDO',{complemento:'0'+(1234567800010+k)});});
+      // PIX enviados: o Flow aprendeu a categoria de UM favorecido; o outro só tem a regra geral e fica de fora do lote
+      if(!DB.fin.concRegras['pix enviado'])DB.fin.concRegras['pix enviado']={grupo:g,sub:sb0,forma:'PIX',fornecedor:'',descricao:'PIX ENVIADO'};
+      DB.fin.concRegras['pix enviado | joaquim diarista souza']={grupo:g,sub:sb0,forma:'PIX',fornecedor:'Joaquim Diarista Souza',descricao:'Diária Joaquim'};
+      tx(diasSoma(h,-2),-180,'PIX ENVIADO',{complemento:'JOAQUIM DIARISTA SOUZA'});
+      tx(diasSoma(h,-2),-333.33,'PIX ENVIADO',{complemento:'BERENICE OUTRA PESSOA'});
+      // transferência entre as duas contas: a saída de uma e a entrada na outra
+      tx(diasSoma(h,-4),-800,'TRANSF ENVIADA MESMA TITULARIDADE',{complemento:'CONTA DELIVERY'});
+      tx(diasSoma(h,-4),800,'TRANSF RECEBIDA MESMA TITULARIDADE',{conexao_id:conta2.id,origem:'ofx'});
+      tx(diasSoma(h,-8),-47.9,'MANUTENCAO MENSAL CONTA DELIVERY',{conexao_id:conta2.id,origem:'ofx'});
+      // ?conc=pdv: restaurante com PDV integrado há 6 dias. As vendas entram pelo PDV; a entrada do banco só casa com elas
+      // (o extrato não cria receita, para a venda não entrar duas vezes). Sem o parâmetro, as vendas fictícias do PDV saem.
+      DB.lancamentos=(DB.lancamentos||[]).filter(function(l){return !/^prev-pdv-/.test(String(l&&l.id));});
+      if(/[?&]conc=pdv(&|$)/.test(location.search)){DB.fin.pdvNome='PDV Demo';
+        var sPdv=((DB.categorias||{})[gr]||{}).subs||[],sDeb=sPdv.indexOf('Cartão de Débito')>=0?'Cartão de Débito':(sPdv[0]||''),sPix=sPdv.indexOf('PIX')>=0?'PIX':(sPdv[1]||sPdv[0]||'');
+        for(var dp=6;dp>=1;dp--){var dd=diasSoma(h,-dp);
+          DB.lancamentos.push({id:'prev-pdv-d'+dp,data:dd,grupo:gr,sub:sDeb,descricao:'Vendas PDV Demo · '+sDeb,valor:+(1234.5+dp*37).toFixed(2),forma:sDeb,fromPdvLegal:true,nPedidos:20+dp,liqAplicada:false});
+          DB.lancamentos.push({id:'prev-pdv-p'+dp,data:dd,grupo:gr,sub:sPix,descricao:'Vendas PDV Demo · '+sPix,valor:+(456.7+dp*13).toFixed(2),forma:sPix,fromPdvLegal:true,nPedidos:8+dp,liqAplicada:false});}
+        var cp=null;try{cp=concCandidatos().filter(function(c){return c.ref==='prev-pdv-d3';})[0];}catch(e){}
+        if(cp)tx(cp.data,+(+cp.valor).toFixed(2),'CRED CARTAO DEBITO MASTER');   // mesmo valor da venda do PDV: vira sugestão
+        tx(diasSoma(h,-1),987.65,'CRED CARTAO CREDITO VISA');                      // sem venda de mesmo valor: só dá para casar, não para lançar
+        // várias linhas do banco para UMA venda: o PIX do dia chega em três créditos que fecham a venda; o débito chega por bandeira
+        // (duas linhas num dia, o resto no dia seguinte), para casar em parte e completar depois
+        var cx=null,cd=null;try{var cs=concCandidatos();cx=cs.filter(function(c){return c.ref==='prev-pdv-p5';})[0];cd=cs.filter(function(c){return c.ref==='prev-pdv-d4';})[0];}catch(e){}
+        if(cx){var px=+(+cx.valor).toFixed(2),p1=150,p2=+(px*0.4).toFixed(2),p3=+(px-p1-p2).toFixed(2);[p1,p2,p3].forEach(function(v,k){tx(cx.data,v,'PIX RECEBIDO',{complemento:'PDVPIX-'+(k+1)});});}
+        if(cd){var dx=+(+cd.valor).toFixed(2),d1=+(dx*0.45).toFixed(2),d2=+(dx*0.35).toFixed(2),d3=+(dx-d1-d2).toFixed(2);
+          tx(diasSoma(cd.data,1),d1,'CRED CARTAO DEBITO VISA',{complemento:'PDVDEB-1'});tx(diasSoma(cd.data,1),d2,'CRED CARTAO DEBITO MASTER',{complemento:'PDVDEB-2'});tx(diasSoma(cd.data,2),d3,'CRED CARTAO DEBITO ELO',{complemento:'PDVDEB-3'});}
+      }else if(DB.fin.pdvNome==='PDV Demo')delete DB.fin.pdvNome;
+      // a conferir: lançamento excluído depois de conciliado, marca perdida no Flow e gravação que não chegou ao banco
+      tx(diasSoma(h,-15),-77.7,'PAGTO FORNECEDOR EXCLUIDO',{conc_tipo:'lanc',conc_ref:'nao-existe-mais',conc_em:new Date().toISOString()});
+      if(vista[1])tx(diasSoma(h,-13),-(+vista[1].valor||55),'PAGTO MARCA PERDIDA',{conc_tipo:'lanc',conc_ref:vista[1].id,conc_em:new Date().toISOString()});
+      if(vista[2]){var to=tx(diasSoma(h,-11),-(+vista[2].valor||66),'PAGTO GRAVACAO INCOMPLETA');vista[2].conc={tx:to.id,data:to.data};}
       return out;}
     var real=window.chamarFn;
     window.chamarFn=async function(nome,body){if(nome!=='banco-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
-      var a=(body&&body.acao)||'';if(!txs)txs=montarExtrato();
-      if(a==='listar'){var de=body.de||'',ate=body.ate||'9999';return {status:200,data:{ok:true,conexoes:[conta],transacoes:txs.filter(function(t){return t.data>=de&&t.data<=ate;})}};}
-      if(a==='conciliar'){(body.itens||[]).forEach(function(it){var t=txs.find(function(x){return x.id===it.id;});if(t){t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref;}});return {status:200,data:{ok:true}};}
+      var a=(body&&body.acao)||'';if(!txs)txs=montarExtrato();window.__concChamadas=(window.__concChamadas||[]).concat([{acao:a,n:((body.itens||body.ids||[]).length)}]);
+      if(a==='listar'){var de=body.de||'',ate=body.ate||'9999';return {status:200,data:{ok:true,conexoes:[conta,conta2],transacoes:txs.filter(function(t){return t.data>=de&&t.data<=ate;}).map(function(t){return Object.assign({},t);})}};}   // cópia: o que a tela muda só chega ao "servidor" pela ação conciliar
+      if(window.__concFalha&&(a==='conciliar'||a==='desconciliar'))return {status:500,data:{ok:false,erro:'rede caiu (simulado)'}};
+      if(a==='conciliar'){(body.itens||[]).forEach(function(it){var t=txs.find(function(x){return x.id===it.id;});if(t){t.conc_tipo=it.conc_tipo;t.conc_ref=it.conc_ref?String(it.conc_ref).slice(0,120):null;}});return {status:200,data:{ok:true}};}
       if(a==='desconciliar'){(body.ids||[]).forEach(function(id){var t=txs.find(function(x){return x.id===id;});if(t){t.conc_tipo=null;t.conc_ref=null;}});return {status:200,data:{ok:true}};}
       return {status:200,data:{ok:false,erro:'sem banco no preview'}};};
   })();

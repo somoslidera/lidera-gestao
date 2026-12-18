@@ -55,6 +55,7 @@ export function normErro(msg) {
   const m = /^(.*?)\s*\((\d+) vezes\)$/.exec(s);
   return m ? { chave: m[1], n: Math.max(1, parseInt(m[2], 10)) } : { chave: s, n: 1 };
 }
+const ORIGEM_FUNDO = "salvar-fundo"; // app_erros.origem da gravação cortada em segundo plano (src/js/nucleo/05-…, salvarFalhaDeFundo)
 const ocorrencias = (xs) => (xs || []).reduce((t, r) => t + normErro(r.msg).n, 0);
 
 /** Tendência por organização, no fim da janela `fim`. Devolve {orgId: {tend, queda}} só para quem tem linha. */
@@ -79,7 +80,7 @@ export function tendencias(uso, fim) {
  *   agora,                       Date | ms
  *   orgs:   [{id, nome}]         carteira (sem demo, arquivada nem grupo)
  *   uso:    [{org_id, user_id, acao, criado_em}]   ao menos os 60 dias até o fim de ontem (para a tendência)
- *   erros:  [{org_id, usuario, msg, criado_em}]    de ontem (o que vier de fora da janela é ignorado)
+ *   erros:  [{org_id, usuario, msg, origem, criado_em}]    de ontem (fora da janela é ignorado; origem salvar-fundo vai à parte)
  *   ia:     [{org_id, chamadas, ok, criado_em}]    de ontem
  *   destaque: orgId | null       cliente em destaque (configurado fora do código)
  *   link:   string | null        abre o painel
@@ -94,7 +95,10 @@ export function reportDiario(e) {
   const naCarteira = new Set(orgs.map((o) => o.id));
   const uso = (e.uso || []).filter((l) => naCarteira.has(l.org_id));
   const usoOntem = uso.filter(dentro);
-  const erros = (e.erros || []).filter(dentro);
+  // 'salvar-fundo' (18/12/2026): gravação cortada pelo celular em segundo plano, que salvou ao voltar. Não é erro de
+  // tela nem de gravação: fica fora da contagem e aparece numa linha própria (o tamanho do envio ajuda a ver o JSON crescer).
+  const doDia = (e.erros || []).filter(dentro);
+  const erros = doDia.filter((r) => r.origem !== ORIGEM_FUNDO), fundo = doDia.filter((r) => r.origem === ORIGEM_FUNDO);
   const ia = (e.ia || []).filter(dentro);
 
   const L = [`📊 *Flow Observa · ${rotuloDia(ini)}*`];
@@ -121,12 +125,17 @@ export function reportDiario(e) {
     ? `⚠️ ${plural(nErros, ["erro", "erros"])} (${plural(Object.keys(grupos).length, ["tipo", "tipos"])}). Top: ` +
       top.map((g, i) => `${i + 1}) "${rotuloErro(g.msg)}" ×${g.n}, ${plural(g.quem.size, ["usuário", "usuários"])}`).join("; ")
     : "✅ Nenhum erro de tela.";
+  const nFundo = ocorrencias(fundo);
+  const linhaFundo = nFundo
+    ? `🌙 ${plural(nFundo, ["gravação interrompida", "gravações interrompidas"])} com o app em segundo plano, todas salvas ao voltar (${plural(new Set(fundo.map((r) => r.org_id).filter(Boolean)).size, ["restaurante", "restaurantes"])})`
+    : "";
 
   const iaCham = ia.reduce((s, r) => s + (+r.chamadas || 1), 0), iaFalha = ia.filter((r) => r.ok === false).length;
 
   if (!usoOntem.length) {
     L.push("💤 Nenhum uso registrado no dia.");
     if (erros.length) L.push(linhaErros);
+    if (linhaFundo) L.push(linhaFundo);
   } else {
     L.push(`👥 ${n(orgsAtivas.size)} de ${plural(orgs.length, ["restaurante", "restaurantes"])} usaram · ${plural(usuarios.size, ["usuário", "usuários"])} · ${plural(telas, ["tela aberta", "telas abertas"])}`);
     L.push(esfriando.length || parados.length || semUso.length
@@ -139,6 +148,7 @@ export function reportDiario(e) {
     const partes = Object.keys(ACOES).filter((k) => acoes[k]).map((k) => plural(acoes[k], ACOES[k]));
     L.push(`✍️ ${partes.length ? partes.join(" · ") : "Nenhuma ação-chave"}${iaCham ? ` · IA: ${plural(iaCham, ["chamada", "chamadas"])}${iaFalha ? `, ${n(iaFalha)} com falha` : ""}` : ""}`);
     L.push(linhaErros);
+    if (linhaFundo) L.push(linhaFundo);
   }
 
   if (e.destaque) {
@@ -158,7 +168,7 @@ export function reportDiario(e) {
     texto: L.join("\n"),
     linhas: L.length,
     periodo: { ini: new Date(ini).toISOString(), fim: new Date(fim).toISOString() },
-    numeros: { orgs_ativas: orgsAtivas.size, usuarios: usuarios.size, telas, acoes, erros: nErros, esfriando: esfriando.map((o) => o.id), parados: parados.map((o) => o.id), sem_uso: semUso.map((o) => o.id), ia_chamadas: iaCham },
+    numeros: { orgs_ativas: orgsAtivas.size, usuarios: usuarios.size, telas, acoes, erros: nErros, gravacoes_fundo: nFundo, esfriando: esfriando.map((o) => o.id), parados: parados.map((o) => o.id), sem_uso: semUso.map((o) => o.id), ia_chamadas: iaCham },
   };
 }
 
@@ -261,7 +271,7 @@ export function vigiar(e) {
   if (L.ativo) {
     const g = {};
     for (const r of erros) {
-      if (r.origem === "salvar" || !naJanela(r, L.janela_min)) continue;
+      if (r.origem === "salvar" || r.origem === ORIGEM_FUNDO || !naJanela(r, L.janela_min)) continue;
       const k = normErro(r.msg).chave; const x = g[k] || (g[k] = { quem: new Set(), orgs: new Set(), n: 0 });
       if (r.usuario) x.quem.add(r.usuario); if (r.org_id) x.orgs.add(r.org_id); x.n += normErro(r.msg).n;
     }
@@ -274,7 +284,7 @@ export function vigiar(e) {
   L = lim("erro_volume");
   if (L.ativo) {
     const por = {};
-    for (const r of erros) if (r.origem !== "salvar" && r.org_id && naJanela(r, L.janela_min)) por[r.org_id] = (por[r.org_id] || 0) + normErro(r.msg).n;
+    for (const r of erros) if (r.origem !== "salvar" && r.origem !== ORIGEM_FUNDO && r.org_id && naJanela(r, L.janela_min)) por[r.org_id] = (por[r.org_id] || 0) + normErro(r.msg).n;
     for (const [org, q] of Object.entries(por)) if (q >= L.valor) add("erro_volume", org, org, `${nome(org)}: ${n(q)} erros ${quando(L.janela_min)}`);
   }
   // 3. gravação falhando repetida numa organização (o que o cliente digitou pode estar ficando só no aparelho)

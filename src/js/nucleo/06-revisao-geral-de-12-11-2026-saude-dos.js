@@ -3,7 +3,12 @@
    a cada salvamento, e o painel do administrador mostra por cliente sem baixar o JSON inteiro. */
 function dataValida(iso){if(!/^\d{4}-\d\d-\d\d$/.test(String(iso||'')))return false;const d=new Date(iso+'T12:00:00');return !isNaN(d)&&d.toISOString().slice(0,10)===iso;}
 function dataForaDoComum(iso,futuroDias,passadoDias){if(!iso)return false;if(!dataValida(iso))return true;const h=hojeISO();return iso<diasSoma(h,-(passadoDias||400))||iso>diasSoma(h,futuroDias||60);}
-function anoErrado(iso){const ano=+hojeISO().slice(0,4),y=+String(iso||'').slice(0,4);return !y||y<ano-1||y>ano+1;}
+/* Ano errado = erro de digitação que já entrou no banco: ano além do ano que vem, ou antes do piso.
+   O piso é FIXO e não anda com o calendário. Com a régua antiga ("antes do ano passado"), em toda virada de ano o histórico
+   legítimo de dois anos atrás passava a ser acusado, e o botão Corrigir oferecia trocar o ano dele. Data digitada longe de hoje
+   continua barrada na entrada, por lmDatasConferir (dataForaDoComum). */
+const ANO_PISO=2025;
+function anoErrado(iso){const ano=+hojeISO().slice(0,4),y=+String(iso||'').slice(0,4);return !y||y<ANO_PISO||y>ano+1;}
 function saudeDados(){const h=hojeISO();const L=DB.lancamentos||[],I=DB.insumos||{},F=DB.fichas||{};const s={ano:0,anoV:0,semPreco:0,custoMaior:0,unPeso:0,ingApagado:0,estNeg:0,venc:0,vencV:0};
   const lim=diasSoma(h,-30);
   L.forEach(l=>{if(!l)return;if(anoErrado(l.data)){s.ano++;s.anoV+=+l.valor||0;}
@@ -80,7 +85,7 @@ async function verAtualizar(){
   if(typeof CLOUD!=='undefined'&&CLOUD&&SAVE_STATE!=='saved'&&SAVE_STATE!=='idle')toast('Salvando antes de atualizar…');
   if(await salvarAntesDeSair())return verRecarregar();
   uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
-    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece juntar quando abrir de novo.'},verRecarregar);}
+    texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece sincronizar quando abrir de novo.'},verRecarregar);}
 function verAviso(){if(document.getElementById('verAviso'))return;const d=document.createElement('div');d.id='verAviso';
   d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1300;background:var(--navy);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.28);max-width:calc(100vw - 24px)';
   d.innerHTML='<span>Saiu uma versão nova do Flow.</span><button class="btn btn-sm" style="background:#fff;color:var(--navy);font-weight:700;border:0" onclick="verAtualizar()">Atualizar agora</button><button style="background:none;border:0;color:#fff;font-size:20px;line-height:1;cursor:pointer;padding:0 4px" onclick="this.parentElement.remove()" aria-label="Depois" title="Depois">×</button>';

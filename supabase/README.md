@@ -15,7 +15,8 @@ Cada `functions/<nome>/index.ts` foi baixado em **26/11/2026** da versão **publ
 | `cofre` | publicada em 08/12/2026; a ação `conferir` e o campo `destino` entram no deploy depois deste PR | não (token do link na página `/enviar/`; ações de admin conferem o JWT e o papel no código) |
 | `nfe-sync` | baixada do painel em **09/12/2026** (#320); o #322 muda a função | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
 | `flow-observa` | publicada em 09/12/2026 (report diário do Flow Observa, #285/#286) | não (`x-cron`) |
-| `deeliv-sync` | **ainda não publicada** (integração do MPi Delivery / Deeliv; agenda em `deeliv-setup.sql`) | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
+| `deeliv-sync` | publicada em 10/12/2026 (integração do MPi Delivery / Deeliv; agenda em `deeliv-setup.sql`) | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
+| `pdvlegal-sync` | publicada em 17/12/2026 (integração do PDV Legal; agenda em `pdvlegal-setup.sql`) | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
 
 As outras funções do Flow continuam fora do git por enquanto e entram nos próximos PRs do Marco 0: `banco-sync`, `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook` e `criar-membro`. As funções do Lidera Hub e do Lidera Social, que dividem o mesmo projeto, não fazem parte deste repo.
 

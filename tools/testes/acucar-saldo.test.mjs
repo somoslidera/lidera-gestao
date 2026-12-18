@@ -245,8 +245,8 @@ test('#391 caso 1: gravação chegou, resposta perdida e a página recarregou an
   await entrega(0, 'perdida'); await f1;              // o servidor gravou; o aparelho recebeu "Failed to fetch"
   assert.equal(por('__srv.dados').bar, undefined, 'na nuvem o bar já está zerado');
   recarregar();                                       // iPhone matou a aba: a memória se perdeu, a cópia ficou
-  const av = a.avaliar(`bkpAvaliar(bkpLer(),CLOUD_BASE,CLOUD_TS).modo`);
-  a.avaliar(`var __j=bkpJuntar(bkpLer(),_cloneDB(__srv.dados),__srv.ts);`);
+  const av = await a.avaliar(`(async()=>bkpAvaliar(await bkpLer(),CLOUD_BASE,CLOUD_TS).modo)()`);
+  await a.avaliar(`(async()=>{globalThis.__j=bkpJuntar(await bkpLer(),_cloneDB(__srv.dados),__srv.ts);})()`);
   assert.equal(por('__j.dados').bar, undefined, 'bar zerado uma vez só (antes: −20, o ajuste somado de novo)');
   assert.equal(movs('__j.dados').length, 1);
   assert.equal(av, 'vazio', 'a cópia é a própria gravação que chegou: some sem perguntar');
@@ -259,7 +259,7 @@ test('#391 caso 1b: depois da gravação que chegou, outra mudança ficou só no
   await entrega(0, 'perdida'); await f1;
   zerar('cozinha'); a.avaliar('bkpGravar()');        // a pessoa seguiu trabalhando sem rede
   recarregar();
-  a.avaliar(`var __j=bkpJuntar(bkpLer(),_cloneDB(__srv.dados),__srv.ts);`);
+  await a.avaliar(`(async()=>{globalThis.__j=bkpJuntar(await bkpLer(),_cloneDB(__srv.dados),__srv.ts);})()`);
   assert.equal(a.avaliar('__j.modo'), 'juntar');
   assert.deepEqual(por('__j.dados'), { principal: 36, producao: 4 }, 'bar e cozinha zerados uma vez cada');
   assert.equal(movs('__j.dados').length, 2);

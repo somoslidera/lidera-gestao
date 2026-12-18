@@ -40,6 +40,7 @@ js/financeiro/06-financeiro.js
 js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js
 js/configuracoes/02-parametros-painel-de-configuracoes.js
 js/addons/02-bancos-santander-bradesco-ofx-e.js
+js/addons/04-conciliacao-bancaria.js
 js/addons/03-integracao-suitable-pdv-a-chave-fica-so.js
 js/equipe/05-equipe.js
 js/consultoria/01-plano-de-guerra-cliente-so-leitura.js
@@ -60,6 +61,7 @@ js/consultoria/02-uso-do-flow-issue-82.js
 js/consultoria/03-controle-de-projeto-v2-portoes-modelo.js
 js/consultoria/04-gestao-de-projetos-cockpit-da-carteira.js
 js/consultoria/05-gestao-de-projetos-rolagem-dentro-da.js
+js/consultoria/06-gestao-de-projetos-gantt-indicadores.js
 js/configuracoes/04-dados-do-negocio-104.js
 js/nucleo/07-rascunho-no-aparelho-e-tela-estavel-29.js
 fim.html

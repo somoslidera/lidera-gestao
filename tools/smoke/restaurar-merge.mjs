@@ -37,7 +37,7 @@ try {
   await pag.goto(BASE + "/?demo=base", { waitUntil: "load" });
   await pag.waitForFunction(() => typeof DB === "object" && DB.insumos && Object.keys(DB.insumos).length > 1);
 
-  const r = await pag.evaluate(() => {
+  const r = await pag.evaluate(async () => {
     const cl = (o) => JSON.parse(JSON.stringify(o));
     const ids = Object.keys(DB.insumos).filter((k) => estEstocavel(DB.insumos[k]));
     const A = ids[0], B = ids[1];
@@ -53,7 +53,7 @@ try {
     CLOUD_TS = "t0"; CLOUD_BASE = cl(base);
     DB = cl(base); estMov("saida", A, 2); DB.lancamentos.push({ id: "smk-meu", data: "2026-12-07", valor: 10, descricao: "Meu" });
     bkpGravar();
-    const bkp = bkpLer();
+    const bkp = await bkpLer();
     out.c1 = { temBase: !!(bkp && bkp.base), baseTs: bkp && bkp.baseTs, igual: !!bkp && JSON.stringify(bkp.base) === JSON.stringify(base) };
 
     // 2) A nuvem andou depois (outra pessoa): ajuste +5 no mesmo produto, nome novo em outro, lançamento novo.
@@ -83,10 +83,10 @@ try {
     out.c7 = bkpResumo(base, bkp.dados);
 
     // 8) A restauração não troca mais o banco inteiro pela cópia.
-    out.c8 = !/DB\s*=\s*bkp\.dados/.test(String(restaurarBackup));
+    out.c8 = !/DB\s*=\s*bkp\.dados/.test(String(restaurarBackup) + String(restaurarBackupUma)) && /restaurarBackupUma/.test(String(restaurarBackup));
 
     bkpLimpar();
-    out.c9 = bkpLer() === null;
+    out.c9 = (await bkpLer()) === null;
     ORG = salvo.ORG; CLOUD_TS = salvo.CLOUD_TS; CLOUD_BASE = salvo.CLOUD_BASE; DB = cl(base);
     return out;
   });
@@ -105,18 +105,18 @@ try {
   checa(r.c9, "bkpLimpar não apagou a cópia");
 
   // Tela: o aviso fala em juntar, mostra o que ficou só no aparelho e não oferece substituir a nuvem.
-  const tela = await pag.evaluate(() => {
+  const tela = await pag.evaluate(async () => {
     const cl = (o) => JSON.parse(JSON.stringify(o));
     ORG = { id: "smoke-restaurar" }; CLOUD = true; CLOUD_TS = "t0"; CLOUD_BASE = cl(DB);
     DB.lancamentos.push({ id: "smk-tela", data: "2026-12-07", valor: 10, descricao: "Tela" }); bkpGravar();
     DB = cl(CLOUD_BASE);
-    checarBackupPendente();
+    await checarBackupPendente();
     const m = document.querySelector("#modalRoot");
     const txt = m ? m.innerText : "";
     const botoes = m ? [...m.querySelectorAll("button")].map((b) => b.innerText.trim()) : [];
     return { txt, botoes };
   });
-  checa(/Juntar com a nuvem/.test(tela.txt) && tela.botoes.includes("Juntar com a nuvem"), `o aviso não oferece juntar: ${tela.botoes.join(", ")}`);
+  checa(/Sincronizar alterações/.test(tela.txt) && tela.botoes.includes("Sincronizar alterações"), `o aviso não oferece sincronizar: ${tela.botoes.join(", ")}`);
   checa(/1 lançamento/.test(tela.txt), `o aviso não mostra o que ficou só no aparelho: ${tela.txt.slice(0, 300)}`);
   checa(!/substituir/i.test(tela.txt), "o aviso ainda fala em substituir a nuvem");
   const sw = await pag.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -135,7 +135,7 @@ try {
   checa(/1 lançamento/.test(prev.txt) && /1 movimentação de estoque/.test(prev.txt), `?bkp=1 não abriu o aviso com a cópia fictícia: ${prev.txt.slice(0, 200)}`);
   checa(prev.cloud === false && prev.org === null, "?bkp=1 deixou o preview em modo nuvem");
   await p2.evaluate(() => descartarBackup());
-  checa(await p2.evaluate(() => bkpLer() === null), "Descartar no preview não apagou a cópia");
+  checa(await p2.evaluate(async () => (await bkpLer()) === null), "Descartar no preview não apagou a cópia");
   checa(!erros2.length, `erros no preview ?bkp=1: ${erros2.join(" | ")}`);
 } catch (e) {
   falhas.push(String(e && e.stack || e));

@@ -5,8 +5,8 @@
 // O preview não tem banco (sb = null), então este smoke não abre o navegador: tira do _site/index.html o código do
 // salvamento (salvarFalha*, cloudCommit, cloudFlush, avisarConflito, conflitoJuntar) e roda em Node com um banco falso.
 // Confere:
-//   1) 5 conflitos seguidos → aviso sem "sobrescreve", com "Tentar juntar de novo" (conflitoJuntar) e Descartar;
-//   2) "Tentar juntar de novo" relê a nuvem, mescla e grava com trava: o que a outra pessoa salvou continua lá;
+//   1) 5 conflitos seguidos → aviso sem "sobrescreve", com "Sincronizar novamente" (conflitoJuntar) e Descartar;
+//   2) "Sincronizar novamente" relê a nuvem, mescla e grava com trava: o que a outra pessoa salvou continua lá;
 //   3) não existe mais conflitoSobrescrever no app.
 //
 //   python3 ../preview_build.py && node conflito-juntar.mjs
@@ -88,7 +88,7 @@ try {
   checa(api.get("CLOUD_CONFLICT") === true, "1: depois de 5 conflitos deveria ficar em conflito");
   const m = ctx.__modal || "";
   checa(m && !/sobrescrev/i.test(m), "1: o aviso ainda oferece sobrescrever");
-  checa(/conflitoJuntar\(\)/.test(m) && /Tentar juntar de novo/.test(m), "1: o aviso deveria ter \"Tentar juntar de novo\"");
+  checa(/conflitoJuntar\(\)/.test(m) && /Sincronizar novamente/.test(m), "1: o aviso deveria ter \"Sincronizar novamente\"");
   checa(/conflitoRecarregar\(\)/.test(m), "1: o aviso deveria manter \"Descartar as minhas e recarregar\"");
   checa(gravados.length === 0, "1: gravou algo durante o conflito");
 

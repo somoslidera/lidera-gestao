@@ -16,7 +16,7 @@ function lmQtdNaUnidade(r,ins){const q=+r.qtd||0;if(!(q>0)||!ins)return null;con
 function embDatalist(){return `<datalist id="emb_dl">${EMB_SUGESTOES.map(x=>`<option value="${x}"></option>`).join('')}</datalist>`;}
 /* ===================== PORCIONADOS NO ESTOQUE (cliente piloto, reunião de 23/11/2026) =====================
    Contar, pedir, produzir e comprar em porções; a necessidade de compra do bruto soma o que falta dos porcionados feitos dele. */
-function prepPorcaoNomeOk(n){n=((n==null?'':n)+'').trim();return /^[\d\s.,]*$/.test(n)?'':n;}   // "1" ou "600" no nome da porção virava "1s produzidas"
+function prepPorcaoNomeOk(n){n=((n==null?'':n)+'').replace(/[<>"]/g,'').trim();return /^[\d\s.,]*$/.test(n)?'':n;}   // "1" ou "600" no nome da porção virava "1s produzidas"
 function estEhPorc(ins){return !!(ins&&ins.tipo==='preparado'&&prepPorcao(ins));}
 function estNPorc(ins,q){const n=prepPorcoesDe(ins,q)||0;return Math.round(n*10)/10;}
 function estPorcRot(ins,n){const pz=prepPorcao(ins);return pz?prepPlural(pz.nome,n):'';}
@@ -113,7 +113,7 @@ const ICO_SETA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function mselLab(c,k){const o=(c.ops||[]).find(x=>x.k===k);return o?(o.label!=null?o.label:o.k):k;}
 function mselHTML(id,cfg){const c=Object.assign({multi:false,todos:'Todas',ops:[]},cfg);if(c.sel==null)c.sel=c.multi?[]:'';MSEL[id]=c;
   const sel=c.multi?(c.sel||[]):(c.sel!==''&&c.sel!=null?[c.sel]:[]);
-  const v=!sel.length?c.todos:sel.length===1?mselLab(c,sel[0]):mselLab(c,sel[0])+', '+mselLab(c,sel[1])+(sel.length>2?' +'+(sel.length-2):'');
+  const v=c.valor!=null?c.valor:!sel.length?c.todos:sel.length===1?mselLab(c,sel[0]):mselLab(c,sel[0])+', '+mselLab(c,sel[1])+(sel.length>2?' +'+(sel.length-2):'');   /* c.valor: o botão mostra um texto próprio (navegador de período) */
   return `<div class="msel no-print${c.sm?' sm':''}" id="${id}"${c.style?` style="${c.style}"`:''}><button type="button" class="msel-btn${sel.length&&!c.semTodos?' tem':''}" onclick="mselAbrir('${id}')" aria-haspopup="listbox" title="${esc(sel.map(k=>mselLab(c,k)).join(', '))}">${c.rot?`<span class="k">${esc(c.rot)}:</span>`:''}<span class="v">${esc(v)}</span>${c.multi&&sel.length?`<span class="q">${sel.length}</span>`:''}${ICO_SETA}</button><div class="msel-bg"></div><div class="msel-pop" role="listbox"${c.multi?' aria-multiselectable="true"':''}></div></div>`;}
 function mselAbrir(id){const dd=document.getElementById(id);const c=MSEL[id];if(!dd||!c)return;const ja=dd.classList.contains('open');mselFechar();if(ja)return;
   MSEL_AB={id,sel:(c.multi?(c.sel||[]):(c.sel!==''&&c.sel!=null?[c.sel]:[])).slice(),q:''};dd.classList.add('open');mselRender(true);
@@ -125,7 +125,7 @@ function mselTecla(e){if(!MSEL_AB)return;const c=MSEL[MSEL_AB.id];
   if(e.key==='Escape'){e.stopPropagation();e.preventDefault();mselFechar();}
   else if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(c.multi)mselAplicar();else{const p=document.querySelector('#'+MSEL_AB.id+' .msel-it[data-k]');if(p)mselEscolher(p.dataset.k);}}}
 function mselRender(tudo){if(!MSEL_AB)return;const id=MSEL_AB.id,c=MSEL[id];const dd=document.getElementById(id);if(!dd)return;const pop=dd.querySelector('.msel-pop');
-  const q=lmNorm(MSEL_AB.q||'');const vis=c.ops.filter(o=>!q||lmNorm(o.label!=null?o.label:o.k).includes(q));const busca=c.ops.length>7;
+  const q=lmNorm(MSEL_AB.q||'');const vis=c.ops.filter(o=>!q||lmNorm(o.label!=null?o.label:o.k).includes(q));const busca=c.ops.length>7&&!c.semBusca;
   const meta=o=>(o.n!=null?`<b>${o.n}</b>${o.un?' '+esc(o.un):''}`:'')+(o.t!=null?(o.n!=null?' · ':'')+fmtBRL(o.t):'');
   const it=o=>{const on=MSEL_AB.sel.includes(o.k);const lab=o.label!=null?o.label:o.k;return `<div class="msel-it${on?' on':''}${c.multi?'':' um'}" role="option" aria-selected="${on}" data-k="${esc(o.k)}" onclick="${c.multi?'mselToggle':'mselEscolher'}(this.dataset.k)">${c.multi?`<span class="bx">${ICO_CHK}</span>`:''}<span class="n"${o.cor?` style="color:${o.cor}"`:''} title="${esc(lab)}">${esc(lab)}</span><span class="m">${meta(o)}</span>${c.multi?'':`<span class="ck">${ICO_CHK}</span>`}</div>`;};
   const todos=(!c.multi&&!c.semTodos&&!q)?`<div class="msel-it um todos${!MSEL_AB.sel.length?' on':''}" role="option" onclick="mselEscolher('')"><span class="n">${esc(c.todos)}</span><span class="m">${c.nTodos!=null?'<b>'+c.nTodos+'</b>'+(c.unTodos?' '+esc(c.unTodos):''):''}</span><span class="ck">${ICO_CHK}</span></div>`:'';

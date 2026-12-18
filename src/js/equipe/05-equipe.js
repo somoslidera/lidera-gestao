@@ -41,7 +41,7 @@ function viewEquipe(){
 }
 function addMembro(){const m={id:uid(),nome:'',email:'',senha:'',nivel:'gerente',permissoes:NIVEIS.gerente.perms.slice()};DB.equipe=DB.equipe||[];DB.equipe.push(m);save();editMembro(m.id);}
 let editMembroId=null;
-function editMembro(id){editMembroId=id;const m=normMembro(DB.equipe.find(x=>x.id===id));if(!m)return;
+function editMembro(id){if(!(DB.equipe||[]).some(x=>x&&x.id===id))return toast('Este membro não existe mais: foi removido em outro aparelho.');editMembroId=id;const m=normMembro(DB.equipe.find(x=>x.id===id));if(!m)return;
   modal(`<div class="modal-head"><h3>Membro da equipe</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
     <div id="mb_erro" class="alert alert-red" style="display:none;margin-bottom:12px"></div>

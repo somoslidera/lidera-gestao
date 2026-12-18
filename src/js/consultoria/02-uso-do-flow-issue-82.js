@@ -200,7 +200,7 @@ function projAtrasadas(p){const h=hojeISO();return ((p&&p.tarefas)||[]).filter(x
 function projCur(){return ADMIN_ORGS.find(o=>o.id===adminSel);}
 async function projSaveOrg(o){if(!o)return;const proj=o.dados._projeto;try{await orgDadosAplicar(o.id,d=>{d._projeto=proj;},{chaves:['_projeto']});}catch(e){toast('Erro ao salvar projeto');}}
 
-async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
+async function showAdmin(){if(!PNL_BOOTED){PNL_BOOTED=true;painelPendDoHash();}marcaAplica('');applyTheme(temaPainel(),true);const b=adminBox();b.style.display='block';hideLogin();rotaSairDoApp(true);
   const cs=document.getElementById('consScreen');if(cs)cs.style.display='none';
   b.innerHTML=`<header class="adm-top" data-adm-top></header><div class="admin-wrap">
     <div id="admin_cab"></div>
@@ -214,6 +214,7 @@ async function showAdmin(){marcaAplica('');applyTheme(temaPainel(),true);const b
   if(IS_SUPER){try{CONSULTORES=(await sb.from('perfis').select('*').eq('papel','consultor').order('nome',{ascending:true})).data||[];}catch(e){CONSULTORES=[];}}else{CONSULTORES=[];}
   await crmCarregar();
   renderAdmin();
+  await painelBoot();   // 1ª abertura da página: aplica o endereço do painel (#/painel/…, #417) depois de carregar a carteira
 }
 function consNome(id){if(!id)return 'Lidera';const c=CONSULTORES.find(x=>x.id===id);return c?(c.nome||c.email||'Consultor'):(IS_SUPER?'Lidera · grupo '+donoNome(id):'Lidera');}
 function renderAdmin(){
@@ -306,7 +307,7 @@ function gpResumoClienteHTML(o,i){i=i||gpInfo(o);const h=hojeISO();const t=i.pro
   const corU=!i.ultR?'var(--amber)':i.diasSem>GP_DIAS_CRITICO?'var(--red)':i.diasSem>GP_DIAS_ATENCAO?'var(--amber)':'';
   return `<div class="gp-facts">
     ${fact('Etapa atual',esc(i.etapa||'—')+(i.etapaAuto?'':' <span class="gp-mini">· manual</span>'),(i.etapaRef?projRefTag(i.etapaRef,i.etapaFeitas<i.etapaTot,h)+' ':'')+(i.etapaTot?`${i.etapaFeitas}/${i.etapaTot} nesta etapa · ${i.pct}% do projeto`:(i.ts.length?i.pct+'% do projeto':'')),i.etapaRef&&i.etapaRef<h&&i.etapaFeitas<i.etapaTot?'var(--red)':'')}
-    ${fact('Próxima tarefa',t?esc(t.titulo):'<span class="gp-mini">nada pendente</span>',t?[t.resp,t.prazo?(atras?'atrasada '+gpHa(t.prazo):'até '+fmtDataBR(t.prazo).slice(0,5)+' · '+gpEm(t.prazo)):'sem prazo'].filter(Boolean).join(' · '):'',atras?'var(--red)':'')}
+    ${fact('Próxima tarefa',t?esc(t.titulo):'<span class="gp-mini">nada pendente</span>',t?[esc(t.resp||''),t.prazo?(atras?'atrasada '+gpHa(t.prazo):'até '+fmtDataBR(t.prazo).slice(0,5)+' · '+gpEm(t.prazo)):'sem prazo'].filter(Boolean).join(' · '):'',atras?'var(--red)':'')}
     ${fact('Última reunião',i.ultR?fmtDataBR(i.ultR.data).slice(0,5)+' <span style="font-weight:400">· '+gpHa(i.ultR.data)+'</span>':'nunca',i.ultR?esc(i.ultR.tipo||'')+(i.nReun>1?' · '+i.nReun+' reuniões':''):'',corU)}
     ${fact('Demandas abertas',i.opAb?`<a class="gp-link" onclick="adminProjTab='tarefas';renderAdminMain()">${i.opLid} nossa${i.opLid===1?'':'s'} · ${i.opCli} do cliente</a>`:'<span class="gp-mini">nenhuma</span>',i.opAtr?i.opAtr+' atrasada'+(i.opAtr>1?'s':''):'',i.opAtr?'var(--red)':'')}
     ${fact('Próxima reunião',i.proxR?fmtDataBR(i.proxR.data).slice(0,5)+(i.proxR.hora?' '+esc(i.proxR.hora):'')+' <span style="font-weight:400;color:var(--muted)">· '+gpEm(i.proxR.data)+'</span>':`<a class="gp-link" onclick="gpReuniaoModal('${o.id}','','agendar')">+ Agendar</a>`,i.proxR?esc(i.proxR.tipo||''):(i.pendConf.length?`<a class="gp-link" style="color:var(--amber);font-size:11.5px" onclick="gpConfirmarReuniao('${i.pendConf[i.pendConf.length-1]._org||o.id}','${i.pendConf[i.pendConf.length-1].id}')">${fmtDataBR(i.pendConf[i.pendConf.length-1].data).slice(0,5)} aconteceu?</a>`:''),i.proxR?'var(--navy)':'')}

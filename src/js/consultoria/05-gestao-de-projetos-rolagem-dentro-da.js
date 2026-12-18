@@ -15,7 +15,7 @@ function gpRolAjusta(){document.querySelectorAll('#gp_res [data-gp-rol]').forEac
   const depois=res?Math.max(0,res.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom):0;
   const topo=el.getBoundingClientRect().top-rs.top+(scr.scrollTop||0);
   const faixa=(document.getElementById('flowPreviewFaixa')||{}).offsetHeight||0;
-  let h=Math.max(300,Math.floor(innerHeight-topo-depois-faixa-18));el.style[prop]=h+'px';el.classList.add('on');
+  let h=Math.max(220,Math.floor(innerHeight-topo-depois-faixa-18));el.style[prop]=h+'px';el.classList.add('on');
   // o que ainda sobra na página (respiro de baixo, faixa do preview…) sai da caixa, até o piso de 300 px
   const sobra=scr.scrollHeight-scr.clientHeight;if(sobra>0&&scr!==document.documentElement){h=Math.max(300,h-sobra);el.style[prop]=h+'px';}});}
 window.addEventListener('resize',()=>{clearTimeout(window._gpRolT);window._gpRolT=setTimeout(gpRolAjusta,80);});
@@ -61,7 +61,7 @@ function gpCardHTML(i,kb){const s=GP_SIT[i.sit]||GP_SIT.ok;
 function gpTabelaHTML(todos){const h=hojeISO();const pp=GP.pp||25,np=Math.max(1,Math.ceil(todos.length/pp));if(GP_PAG>np-1)GP_PAG=np-1;
   const ini=GP_PAG*pp,fim=Math.min(todos.length,ini+pp),list=todos.slice(ini,fim),pag=gpPagHTML(todos.length,ini,fim);
   if(ehMobile())return `<div style="display:flex;flex-direction:column;gap:10px">${list.map(i=>gpCardHTML(i,false)).join('')}</div><div class="card" style="margin-top:10px">${pag}</div>`;
-  return `<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl" style="min-width:900px"><thead><tr><th style="min-width:170px">Cliente</th><th style="min-width:170px">Situação</th><th style="min-width:150px">Etapa atual</th><th style="min-width:230px">Próxima tarefa</th><th style="min-width:215px">Reuniões</th><th></th></tr></thead><tbody>
+  return `<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl" style="min-width:840px"><thead><tr><th style="min-width:150px">Cliente</th><th style="min-width:170px">Situação</th><th style="min-width:110px">Etapa atual</th><th style="min-width:160px">Próxima tarefa</th><th style="min-width:175px">Reuniões</th><th></th></tr></thead><tbody>
     ${list.map(i=>`<tr onclick="gpAbrir('${i.id}','projeto')">
       <td><div class="nm">${esc(i.o.nome||'')}</div>${i.grupoN>1?`<span class="gp-grupo" onclick="event.stopPropagation();gpAtalho('grupo','${i.donoId}')" title="Ver só as unidades deste grupo">${icoGpBuild}${esc(donoNome(i.donoId))} · ${i.grupoN} un.</span>`:''}<div class="gp-mini">${esc([i.seg,IS_SUPER?consNome(i.o.consultor_id):(i.o.responsavel||'')].filter(Boolean).join(' · '))}</div>${(i.ultAtiv&&gpDias(i.ultAtiv,h)>GP_DIAS_ATENCAO)?`<div class="gp-mini" style="color:var(--amber);margin-top:2px" title="Sem reunião nem tarefa concluída desde ${fmtDataBR(i.ultAtiv)}">parado ${gpHa(i.ultAtiv)}</div>`:''}</td>
       <td>${gpSitTag(i)}<div style="margin-top:6px;display:flex;flex-direction:column;gap:2px">${gpMotivosHTML(i,3)}</div></td>
@@ -139,7 +139,7 @@ function gpReuniaoModal(orgId,rid,modo){const _g=grupoDe(ADMIN_ORGS.find(x=>x.id
           <div><div style="font-size:12.5px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px"><span class="tag tag-gold">Do cliente</span><span class="hint">o que cobramos dele</span></div><div id="gr_pl_cliente">${grPassosHTML('cliente')}</div></div>
         </div>
       </div>
-      ${r?'':`<div class="grid-2"><div class="field"><label>Próxima reunião <span class="hint">já deixa agendada</span></label><input type="date" class="input" id="gr_prox_data" value="${i.proxR?'':diasSoma(h,14)}"></div><div class="field"><label>Hora</label><input type="time" class="input" id="gr_prox_hora"></div></div>
+      ${r?'':`<div class="grid-2"><div class="field"><label>Próxima reunião <span class="hint">já deixa agendada</span></label><input type="date" class="input" id="gr_prox_data" value="${i.proxR?'':diasSoma(h,14)}" data-ja="${i.proxR?i.proxR.data:''}" oninput="gpReuniaoPrazosTexto()" onchange="gpReuniaoPrazosTexto()"></div><div class="field"><label>Hora</label><input type="time" class="input" id="gr_prox_hora"></div></div>
       ${i.proxR?`<div class="gp-mini" style="margin-top:-8px">Já existe reunião agendada para ${fmtDataBR(i.proxR.data)}. Preencha só se quiser marcar outra.</div>`:''}`}
     </div>
     <details style="margin-top:4px" ${r&&(r.links||r.participantes)?'open':''}><summary class="gp-link" style="font-size:12.5px">Links e participantes <span class="gp-mini">anotações, transcrição, gravação</span></summary>
@@ -151,7 +151,10 @@ function gpReuniaoModal(orgId,rid,modo){const _g=grupoDe(ADMIN_ORGS.find(x=>x.id
   gpReuniaoDia();gcalFormInit();_grFimManual=!!(r&&r.gcalFim);}
 function gpReuniaoDia(){const d=$('#gr_data'),s=$('#gr_dia');if(!d||!s)return;const v=d.value;if(!v){s.textContent='';return;}
   const ds=['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(v+'T12:00:00').getDay()];const h=hojeISO();s.textContent=ds+(v===h?' · hoje':v>h?' · '+gpEm(v):' · '+gpHa(v));
-  const pz=$('#gr_prazos');if(pz){const x=gpReuniaoPrazos(v);pz.textContent='Prazos automáticos: Do cliente em '+fmtDataBR(x.cliente).slice(0,5)+' (5 dias úteis) e Nossos em '+fmtDataBR(x.lidera).slice(0,5)+' (3 dias úteis depois).';}}
+  gpReuniaoPrazosTexto();}
+/* texto do #gr_prazos (#432): explica a regra com as datas da reunião aberta (a ata sai na data da reunião; a próxima vem do campo "Próxima reunião", se preenchido) */
+function gpReuniaoPrazosTexto(){const pz=$('#gr_prazos'),d=$('#gr_data');if(!pz||!d||!d.value)return;const pd=$('#gr_prox_data');const prox=pd?((pd.value&&pd.value>d.value)?pd.value:((pd.dataset.ja&&pd.dataset.ja>d.value)?pd.dataset.ja:'')):'';const x=gpReuniaoPrazos(d.value,prox);const f=iso=>fmtDataBR(iso).slice(0,5);
+  pz.textContent='Cobrança a partir do envio da ata ('+f(x.ata)+'), em dias úteis. Do cliente: cobrar em D+1 ('+f(x.d1)+') e de novo em D+3 ('+f(x.d3)+', quando também entra na pauta da próxima reunião); se passar a reunião seguinte e continuar aberta, vira bloqueio não resolvido (no máximo D+10, '+f(x.d10)+'). Nossas: '+(prox?'1 dia útil antes da próxima reunião ('+f(x.nossa)+')':'sem reunião marcada, D+5 ('+f(x.nossa)+')')+'. As subtarefas herdam o prazo da demanda.';}
 function gpReuniaoPassos(){const t=$('#gr_passos'),b=$('#gr_criar_box');if(t&&b)b.style.display=t.value.trim()?'block':'none';}
 /* próximos passos da reunião: linhas independentes; o prazo vem da regra de gpReuniaoPrazos (#415), não de cada linha */
 let _grPassos={lidera:[],cliente:[]};
@@ -170,17 +173,41 @@ function grPassoAdd(q,depois){grPassosLer(q);const rows=_grPassos[q];const nova=
   if(depois!=null&&depois<rows.length-1)rows.splice(depois+1,0,nova);else rows.push(nova);grPassosDesenhar(q,depois!=null?depois+1:rows.length-1);}
 function grPassoDel(q,i){grPassosLer(q);_grPassos[q].splice(i,1);if(!_grPassos[q].length)_grPassos[q]=[{t:'',p:''}];grPassosDesenhar(q);}
 function grPassosColher(){['lidera','cliente'].forEach(grPassosLer);const out=[];['lidera','cliente'].forEach(q=>(_grPassos[q]||[]).forEach(x=>{if(x.t&&x.t.length>1)out.push({quem:q,t:x.t,p:x.p||''});}));return out;}
-/* Prazos da reunião registrada (#415): a demanda "Do cliente" vence em reunião + 5 dias úteis e a "Nossa" 3 dias úteis depois,
-   para a Lidera cobrar o cliente depois do prazo dele (a lista de Tarefas ordena pelo vencimento). Dia útil = sem sábado e domingo; feriado não conta. */
-const GP_PRAZO_CLIENTE_UTEIS=5,GP_PRAZO_NOSSA_UTEIS=3;
+/* Regra de prazo da ata (#432, no lugar da do #415). A ÂNCORA é a data de ENVIO DA ATA (t.ataEnvio, campo da demanda; quem cria pelo modo reunião grava a data da reunião).
+   Dia útil = segunda a sexta; feriado conta como dia útil. Do cliente: D+1 aparece em "Cobrar hoje"; D+3, se aberta, volta em "Cobrar hoje" e fica "Na pauta" da próxima reunião;
+   passou a reunião seguinte e continua aberta (no máximo D+10) = "Bloqueio não resolvido". Nossa: 1 dia útil antes da próxima reunião; sem reunião marcada, D+5.
+   Os marcos e o estado são CALCULADOS na hora (gpMarcos, gpCobrarEstado), nunca gravados. Demanda sem ataEnvio continua só com o prazo que já tem. */
+const GP_COBRAR_D1=1,GP_COBRAR_D3=3,GP_BLOQ_MAX=10,GP_NOSSA_ANTES=1,GP_NOSSA_SEM_REUNIAO=5;
 function diasUteisSoma(iso,n){let d=iso;if(!d)return d;let k=+n||0;while(k>0){d=diasSoma(d,1);const w=new Date(d+'T12:00:00').getDay();if(w!==0&&w!==6)k--;}return d;}
-function gpReuniaoPrazos(data){const cliente=diasUteisSoma(data,GP_PRAZO_CLIENTE_UTEIS);return {cliente,lidera:diasUteisSoma(cliente,GP_PRAZO_NOSSA_UTEIS)};}
+function diasUteisAntes(iso,n){let d=iso;if(!d)return d;let k=+n||0;while(k>0){d=diasSoma(d,-1);const w=new Date(d+'T12:00:00').getDay();if(w!==0&&w!==6)k--;}return d;}
+/* dias úteis de a (fora) até b (dentro); 0 se b não passa de a */
+function diasUteisEntre(a,b){if(!a||!b||b<=a)return 0;let n=0,d=a;while(d<b){d=diasSoma(d,1);const w=new Date(d+'T12:00:00').getDay();if(w!==0&&w!==6)n++;}return n;}
+function gpMarcos(ata,proxReuniao){if(!ata)return null;
+  let nossa=(proxReuniao&&proxReuniao>ata)?diasUteisAntes(proxReuniao,GP_NOSSA_ANTES):diasUteisSoma(ata,GP_NOSSA_SEM_REUNIAO);if(nossa<ata)nossa=ata;
+  return {ata,d1:diasUteisSoma(ata,GP_COBRAR_D1),d3:diasUteisSoma(ata,GP_COBRAR_D3),d10:diasUteisSoma(ata,GP_BLOQ_MAX),nossa,prox:proxReuniao||''};}
+function gpReuniaoPrazos(data,prox){const m=gpMarcos(data,prox);return Object.assign({cliente:m.d3,lidera:m.nossa},m);}
+/* Estado de cobrança de uma demanda DO CLIENTE em aberto, no dia h. reun = datas (ISO) das reuniões do cliente, feitas ou agendadas.
+   hoje = é dia de cobrar (D+1 ou D+3); pauta = já passou D+3 e ainda não virou bloqueio; bloqueio = passou a reunião seguinte ao envio (ou D+10, o que vier antes). idade = dias úteis desde o envio. */
+function gpCobrarEstado(t,h,reun){const r={marco:'',hoje:false,pauta:false,bloqueio:false,idade:0,m:null};
+  if(!t||t.feito||t.quem!=='cliente'||!t.ataEnvio)return r;
+  const seg=(reun||[]).filter(d=>d&&d>t.ataEnvio).sort()[0]||'';const m=gpMarcos(t.ataEnvio,seg);r.m=m;
+  const limite=(seg&&seg<m.d10)?seg:m.d10;r.idade=diasUteisEntre(t.ataEnvio,h);
+  if(h>limite){r.bloqueio=true;return r;}
+  if(h===m.d1){r.hoje=true;r.marco='d1';}
+  if(h===m.d3){r.hoje=true;r.marco='d3';}
+  if(h>=m.d3)r.pauta=true;
+  return r;}
+function gpProxReuniaoApos(o,ata,exceto){return gpReunioesGrupo(o).filter(x=>x.data&&x.data>ata&&x.id!==exceto).map(x=>x.data).sort()[0]||'';}
+function gpOpEstado(o,t,h){return gpCobrarEstado(t,h||hojeISO(),gpReunioesGrupo(o).map(r=>r.data));}
+/* Depende de: uma demanda do mesmo cliente que precisa terminar antes. Nunca em ciclo (A depende de B que depende de A). */
+function gpDepCiclo(ts,id,depId){if(!id||!depId)return false;if(id===depId)return true;const seen={};let c=depId;while(c&&!seen[c]){if(c===id)return true;seen[c]=1;const x=ts.find(y=>y.id===c);c=x&&x.dependeDe;}return false;}
+function gpBloqueadaPor(ts,t){if(!t||t.feito||!t.dependeDe)return null;const d=ts.find(y=>y.id===t.dependeDe);return d&&!d.feito?d:null;}
 /* Cada reunião registrada vira UMA demanda por lado (nossa / do cliente): "Reunião dd/mm · Cliente", e cada próximo passo é uma subtarefa.
    Demanda e subtarefas herdam o prazo de gpReuniaoPrazos, para a ordem nunca inverter. Editar a reunião acrescenta os passos novos na mesma demanda. */
-function gpOpCriarItens(o,itens,r){let n=0;const rid=(r&&r.id)||(typeof r==='string'?r:'');const data=(r&&r.data)||hojeISO();const ts=gpTarefasOp(o);const pz=gpReuniaoPrazos(data);
+function gpOpCriarItens(o,itens,r,prox){let n=0;const rid=(r&&r.id)||(typeof r==='string'?r:'');const data=(r&&r.data)||hojeISO();const ts=gpTarefasOp(o);const ata=(r&&r.ataEnvio)||data;const pz=gpReuniaoPrazos(ata,prox||gpProxReuniaoApos(o,ata,rid));
   ['lidera','cliente'].forEach(quem=>{const its=itens.filter(x=>x.quem===quem&&x.t&&x.t.length>1);if(!its.length)return;const prazo=pz[quem];
     let t=ts.find(x=>x.deReuniao===rid&&x.quem===quem&&Array.isArray(x.subs));
-    if(!t){t=gpOpNova(o,'Reunião '+fmtDataBR(data).slice(0,5)+' · '+(o.nome||''),quem,'',{deReuniao:rid,reuniaoData:data});t.subs=[];}
+    if(!t){t=gpOpNova(o,'Reunião '+fmtDataBR(data).slice(0,5)+' · '+(o.nome||''),quem,'',{deReuniao:rid,reuniaoData:data,ataEnvio:ata});t.subs=[];}
     its.forEach(x=>{if(gpSubs(t).some(s=>lmNorm(s.t)===lmNorm(x.t)))return;gpSubs(t).push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:x.t,feito:false,feitoEm:'',prazo});n++;});
     t.prazo=prazo;
     if(t.feito&&gpSubsInfo(t).abertas){t.feito=false;t.feitoEm='';}});
@@ -200,8 +227,9 @@ async function gpReuniaoSalvar(orgId,rid){const o=ADMIN_ORGS.find(x=>x.id===orgI
   {const lk={};GP_LINKS.forEach(([k])=>{const v=(($('#gr_l_'+k)||{}).value||'').trim();if(v)lk[k]=v;});if(Object.keys(lk).length)r.links=lk;else delete r.links;}
   const keys=['_crm'];let criadas=0;
   if(feita){const itens=grPassosColher();r.passosItens=itens;r.passosLidera=itens.filter(x=>x.quem==='lidera').map(x=>x.t).join('\n');r.passosCliente=itens.filter(x=>x.quem==='cliente').map(x=>x.t).join('\n');delete r.passos;
-    criadas+=gpOpCriarItens(o,itens,r);
-    const pd=$('#gr_prox_data');if(pd&&pd.value&&pd.value>h&&!crm.reunioes.some(x=>!x.realizada&&x.data===pd.value))crm.reunioes.push({id:uid(),data:pd.value,hora:($('#gr_prox_hora')&&$('#gr_prox_hora').value)||'',tipo:'Acompanhamento',resumo:'',realizada:false});}
+    const pd=$('#gr_prox_data');const prox=(pd&&pd.value&&pd.value>h)?pd.value:'';
+    if(prox&&!crm.reunioes.some(x=>!x.realizada&&x.data===prox))crm.reunioes.push({id:uid(),data:prox,hora:($('#gr_prox_hora')&&$('#gr_prox_hora').value)||'',tipo:'Acompanhamento',resumo:'',realizada:false});
+    criadas+=gpOpCriarItens(o,itens,r,prox);}
   const querGoogle=!feita&&$('#gr_gcal')&&$('#gr_gcal').checked&&data>=h;const gOpts=feita?{}:gcalLerForm();
   if(!feita){r.gcalCal=gOpts.calendarId;r.gcalTitulo=gOpts.titulo||('PLL - '+(o.nome||''));r.gcalConv=gOpts.convidados;r.gcalFim=gOpts.horaFim||'';if(!gOpts.titulo)delete gOpts.titulo;}
   closeModal();gpRefresh();toast((feita?'Reunião registrada':'Reunião agendada')+(criadas?' · '+criadas+' subtarefa(s) na demanda da reunião':'')+(querGoogle?' · criando no Google Agenda…':''));
@@ -582,16 +610,16 @@ async function donoModal(orgId){
   setTimeout(()=>{const el=$('#dono_email');if(el)el.focus();},60);
 }
 async function donoVincular(orgId){
-  const email=(($('#dono_email')&&$('#dono_email').value)||'').trim().toLowerCase();if(!email)return showErr('Informe o e-mail do dono.');
+  const email=(($('#dono_email')&&$('#dono_email').value)||'').trim().toLowerCase();if(!email)return toast('Informe o e-mail do dono.');
   let perfil=null;try{perfil=(await sb.from('perfis').select('id,email,nome,papel').ilike('email',email).maybeSingle()).data;}catch(e){}
-  if(!perfil)return showErr('Não encontrei um login com esse e-mail. O dono precisa criar a conta em "Criar conta" antes de ser vinculado.');
-  if(perfil.papel==='consultor'||perfil.papel==='admin')return showErr('Esse e-mail é de um consultor/admin. Use um login de cliente para dono de unidades.');
-  try{const r=await sb.from('organizacoes').update({consultor_id:perfil.id}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return showErr('Não foi possível vincular: '+((e&&e.message)||e));}
+  if(!perfil)return toast('Não encontrei um login com esse e-mail. O dono precisa criar a conta em "Criar conta" antes de ser vinculado.');
+  if(perfil.papel==='consultor'||perfil.papel==='admin')return toast('Esse e-mail é de um consultor/admin. Use um login de cliente para dono de unidades.');
+  try{const r=await sb.from('organizacoes').update({consultor_id:perfil.id}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return toast('Não foi possível vincular: '+((e&&e.message)||e));}
   toast('Unidade vinculada ao dono ✓');closeModal();await showAdmin();
 }
 async function donoDesvincular(orgId){
   if(!confirm('Desvincular esta unidade do dono? Ele deixa de ver esta unidade no seletor.'))return;
-  try{const r=await sb.from('organizacoes').update({consultor_id:null}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return showErr('Erro ao desvincular.');}
+  try{const r=await sb.from('organizacoes').update({consultor_id:null}).eq('id',orgId);if(r.error)throw r.error;}catch(e){return toast('Erro ao desvincular.');}
   toast('Unidade desvinculada');closeModal();await showAdmin();
 }
 /* ---- FLOW API: gera/mostra/revoga o token de integração de cada restaurante ---- */
@@ -621,12 +649,12 @@ function apiCopiar(t){try{navigator.clipboard.writeText(t);toast('Copiado');}cat
 async function apiGerar(orgId){
   const bytes=crypto.getRandomValues(new Uint8Array(24));
   const token='flow_'+[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
-  try{const r=await sb.from('flow_api_keys').insert({org_id:orgId,token,nome:'Token de API'});if(r.error)throw r.error;}catch(e){return showErr('Não foi possível gerar o token: '+((e&&e.message)||e));}
+  try{const r=await sb.from('flow_api_keys').insert({org_id:orgId,token,nome:'Token de API'});if(r.error)throw r.error;}catch(e){return toast('Não foi possível gerar o token: '+((e&&e.message)||e));}
   toast('Token gerado ✓');apiModal(orgId);
 }
 async function apiRevogar(id,orgId){
   if(!confirm('Revogar este token? Quem estiver usando perde o acesso imediatamente.'))return;
-  try{const r=await sb.from('flow_api_keys').update({revogado:true}).eq('id',id);if(r.error)throw r.error;}catch(e){return showErr('Erro ao revogar.');}
+  try{const r=await sb.from('flow_api_keys').update({revogado:true}).eq('id',id);if(r.error)throw r.error;}catch(e){return toast('Erro ao revogar.');}
   toast('Token revogado');apiModal(orgId);
 }
 async function toggleStatus(orgId,status){const novo=status==='suspenso'?'ativo':'suspenso';await sb.from('organizacoes').update({status:novo}).eq('id',orgId);toast(novo==='ativo'?'Acesso reativado':'Acesso suspenso');showAdmin();}
