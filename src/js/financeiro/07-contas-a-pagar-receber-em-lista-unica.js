@@ -37,7 +37,10 @@ function cpListaHTML(key,parc,all,noPer,okB){okB=okB||(()=>true);const isPagar=k
         <button class="icon-btn" title="Ver detalhes" onclick="${abre}" style="font-size:16px;font-weight:700">›</button>
       </div>`;};
   const a=liqAtrasadasAntes(isPagar?'pagar':'receber',PR.de);
-  return `${a.n?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div><b>${a.n}</b> parcela(s) anteriores a ${fmtDataBR(PR.de)} seguem sem baixa, somando <b>${fmtBRL(a.v)}</b>. Volte o período para regularizar.</div></div>`:''}
+  const tpA=isPagar?'pagar':'receber';   /* #464: o aviso das atrasadas de antes do período vai para a região de avisos, com a ação que volta o período */
+  return `${a.n?avisoDaTela({id:'avCpAntes',classe:'cp-antes-aviso',tipo:'atencao',fixo:true,titulo:a.n+(a.n===1?' parcela em atraso':' parcelas em atraso')+' antes de '+fmtDataBR(PR.de)+' · '+fmtBRL(a.v),
+      texto:'Seguem sem baixa e ficam fora do período escolhido. Volte o período para regularizar.',acoes:[{rotulo:'Ver as atrasadas',primaria:true,fn:()=>finVerAtrasadas(tpA)}],
+      ignorar:'aparelho',chave:'cpAntes:'+tpA+':'+PR.de+':'+a.n+':'+(+a.v).toFixed(2),vale:()=>current==='financeiro'&&finTab===tpA&&liqAtrasadasAntes(tpA,finRange().de).n>0}):''}
     <div class="comp-row mob-head" style="grid-template-columns:${gU};font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 2px 4px"><span>Origem</span><span>Descrição</span><span>Vencimento</span><span>Valor</span><span>Categoria</span><span>Situação</span><span></span></div>
     ${itens.length?itens.map(linha).join(''):`<div style="font-size:13px;color:var(--soft);padding:10px 0 6px">Nenhuma conta ${isPagar?'a pagar':'a receber'} ${rng?'neste período':'neste mês'}${finFiltroAtivo()?' com esses filtros':''}.</div>`}
     <button class="btn btn-ghost btn-sm" onclick="finAddConta('${key}')" style="margin-top:10px">${icoPlus} Nova conta</button>
