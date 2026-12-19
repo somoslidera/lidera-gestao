@@ -113,7 +113,7 @@ function usoRender(){const el=$('#admin_main');if(!el)return;const mob=ehMobile(
       ${linhas.map(r=>`<tr class="uso-lin" onclick="usoSet('org','${r.o.id}')" tabindex="0" onkeydown="if(event.key==='Enter')usoSet('org','${r.o.id}')">
         <td><span style="display:inline-flex;align-items:center;gap:8px;min-width:0">${orgAvatar(r.o,24)}<span style="min-width:0;overflow-wrap:anywhere">${esc(r.o.nome||'')}</span></span></td>
         <td class="num" data-l="Usuários 7d">${usoNum(r.a?r.a.u7.size:0)}</td><td class="num" data-l="Usuários 30d">${usoNum(r.a?r.a.u30.size:0)}</td>
-        <td class="num" data-l="Dias ativos">${usoNum(r.a?r.a.dias.size:0)}</td><td data-l="Último acesso">${r.a?usoQuando(r.a.ult):'nunca'}</td>
+        <td class="num" data-l="Dias ativos">${usoNum(r.a?r.a.dias.size:0)}</td><td data-l="Último acesso" data-ord-v="${ordIso(r.a&&r.a.ult)}">${r.a?usoQuando(r.a.ult):'nunca'}</td>
         <td data-l="Tendência">${usoTag(r.tend)}${r.tend==='esfriando'?` <span class="gp-mini" style="color:var(--red)">−${usoNum(r.a.queda+'%')}</span>`:''}</td></tr>`).join('')}
     </tbody></table></div>`:`<div class="uso-aviso">Nenhum cliente ativo na carteira.</div>`}
     <div class="gp-mini" style="margin-top:10px">Tendência: dias de uso por pessoa nos últimos 30 dias comparados com os 30 anteriores. Toque num restaurante para ver horários, aparelhos, módulos e cada usuário.</div></div>`;
@@ -134,7 +134,7 @@ function usoOrgHTML(o,a,topo,mob){const volta=`<button class="btn btn-ghost btn-
       <section><h4 class="uso-h">Usuários</h4>
         <div class="scroll-x"><table class="tc uso-tb" id="usoUsuarios"><thead><tr><th>Usuário</th><th class="num">Dias ativos</th><th>Último acesso</th><th>Aparelho</th></tr></thead><tbody>
         ${users.map((x,i)=>{const tot=x.n||1;const cel=Math.round(((x.disp.celular||0)+(x.disp.tablet||0))/tot*100);return `<tr class="uso-lin ${u===x?'on':''}" onclick="usoSet('user',USO.user==='${x.id}'?null:'${x.id}')" tabindex="0" onkeydown="if(event.key==='Enter')this.click()">
-          <td>${esc(usoNomeUser(x.id,i))}</td><td class="num" data-l="Dias ativos">${usoNum(x.dias.size)}</td><td data-l="Último acesso">${usoQuando(x.ult)}</td><td data-l="Aparelho">${cel>=50?'📱 celular':'💻 computador'} ${usoNum(Math.max(cel,100-cel)+'%')}</td></tr>`;}).join('')}
+          <td>${esc(usoNomeUser(x.id,i))}</td><td class="num" data-l="Dias ativos">${usoNum(x.dias.size)}</td><td data-l="Último acesso" data-ord-v="${ordIso(x.ult)}">${usoQuando(x.ult)}</td><td data-l="Aparelho">${cel>=50?'📱 celular':'💻 computador'} ${usoNum(Math.max(cel,100-cel)+'%')}</td></tr>`;}).join('')}
         </tbody></table></div>
         ${u?usoUserHTML(u,ui):`<div class="gp-mini" style="margin-top:6px">Toque num usuário para ver as telas que ele mais usa.</div>`}</section>
       <section><h4 class="uso-h">Horários</h4>${usoHeatHTML(a.heat)}
