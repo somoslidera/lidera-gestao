@@ -35,7 +35,7 @@ const tela = async (pag, js, arg) => { await pag.evaluate(js, arg); await pag.wa
 // Marcas da Visão Geral do Financeiro no miolo da tela (não podem aparecer fora do Financeiro).
 
 const nb = (x) => x.replace(/\s/g, " ").trim();
-const resumoTela = (pag) => pag.evaluate(() => [...document.querySelectorAll("#view .dash-pill b")].slice(0, 3).map((b) => b.textContent));
+const resumoTela = (pag) => pag.evaluate(() => [...document.querySelectorAll("#view .fin-ind .k-val")].slice(0, 3).map((b) => b.textContent));
 for (const w of [1280, 390]) {
   const mob = w < 600;
   const ctx = await nav.newContext({ viewport: { width: w, height: mob ? 844 : 900 }, hasTouch: mob, isMobile: mob });
