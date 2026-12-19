@@ -54,13 +54,18 @@ const medir = (pag, sel, texto) => pag.evaluate(async ([sel, texto]) => {
   while (l < 40 && pega(cx - l - 1, cy)) l++; while (d < 40 && pega(cx + d + 1, cy)) d++; while (c < 40 && pega(cx, cy - c - 1)) c++; while (b < 40 && pega(cx, cy + b + 1)) b++;
   // vizinhos invadidos: outro controle cujo centro (ou um ponto 3 px para dentro de cada borda) responde a este aqui
   const inv = [];
+  // controle dentro de uma camada por cima da tela (a lista suspensa aberta, que no celular sobe como folha): o que ficou
+  // debaixo da camada não é vizinho, está coberto de propósito. Dentro da mesma camada a conferência continua valendo.
+  let camada = null; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") { camada = p; break; }
+  const kc = camada && camada.getBoundingClientRect();
   for (const o of document.querySelectorAll("a[onclick], a[href], button, input, select, textarea, summary, [role=button], [role=link]")) {
     if (o === el || el.contains(o) || o.contains(el) || !o.getClientRects().length || o.disabled) continue;
     const q = o.getBoundingClientRect(); if (q.right < cx - 60 || q.left > cx + 60 || q.bottom < cy - 60 || q.top > cy + 60) continue;
     const pts = [[q.left + q.width / 2, q.top + q.height / 2], [q.left + 3, q.top + q.height / 2], [q.right - 3, q.top + q.height / 2], [q.left + q.width / 2, q.top + 3], [q.left + q.width / 2, q.bottom - 3]];
     // ponto escondido por uma caixa com rolagem própria (lista que rola dentro do cartão) não conta: ali o vizinho nem aparece
     const aVista = (x, y) => { for (let p = o.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (c.overflowX !== "visible" || c.overflowY !== "visible") { const k = p.getBoundingClientRect(); if (x < k.left || x > k.right || y < k.top || y > k.bottom) return false; } } return true; };
-    if (pts.some(([x, y]) => aVista(x, y) && pega(x, y))) inv.push((o.getAttribute("aria-label") || o.title || o.textContent.trim() || o.tagName).trim().slice(0, 40) + " [" + o.tagName + " " + Math.round(q.left) + "," + Math.round(q.top) + " " + Math.round(q.width) + "x" + Math.round(q.height) + "]");
+    const sobCamada = (x, y) => !!camada && !camada.contains(o) && x >= kc.left && x <= kc.right && y >= kc.top && y <= kc.bottom;
+    if (pts.some(([x, y]) => aVista(x, y) && !sobCamada(x, y) && pega(x, y))) inv.push((o.getAttribute("aria-label") || o.title || o.textContent.trim() || o.tagName).trim().slice(0, 40) + " [" + o.tagName + " " + Math.round(q.left) + "," + Math.round(q.top) + " " + Math.round(q.width) + "x" + Math.round(q.height) + "]");
   }
   return { n: els.length, w: Math.round(r.width), h: Math.round(r.height), tw: pega(cx, cy) ? l + d + 1 : 0, th: pega(cx, cy) ? c + b + 1 : 0, esq: Math.round(r.left), dir: Math.round(r.right), tela: innerWidth, inv };
 }, [sel, texto || ""]);
