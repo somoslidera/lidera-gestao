@@ -85,7 +85,7 @@ function thfBarras(t,raiz){if(innerWidth<768||thfCab(t).querySelector('input,sel
   const out=[];let el=t;
   while(el&&el!==raiz&&el.parentElement){let s=el.previousElementSibling;
     for(;s;s=s.previousElementSibling){
-      const cs=getComputedStyle(s);if(cs.display==='none'||cs.position==='absolute'||cs.position==='fixed'||s.classList.contains('print-only'))continue;
+      const cs=getComputedStyle(s);if(cs.display==='none'||cs.position==='absolute'||cs.position==='fixed'||s.classList.contains('print-only')||s.classList.contains('thf-flut'))continue;
       const h=s.offsetHeight,campos=thfTemCampos(s);
       if(s.matches('.tabs,.kpi-grid,.kpi-sec,.pill-filter.tabs,.subabas,.card')||s.querySelector('.kpi-grid,table,.card,.btn-primary'))return out;   /* abas, KPIs, cartões e blocos com ação principal (status, formulários, notas a definir) não são barra */
       if(!campos){if(h<=60&&!out.length)continue;if(h<=60&&out.length===1)continue;return out;}
@@ -94,6 +94,41 @@ function thfBarras(t,raiz){if(innerWidth<768||thfCab(t).querySelector('input,sel
     if(out.length)return out;
     el=el.parentElement;}
   return out;}
+/* ---- tabela larga em navegador sem animação ligada à rolagem (Safari até o 18, Firefox): cabeçalho flutuante ----
+   Ali o thead descia por JS a cada rolagem (thfSombra): como a rolagem é feita fora da thread do JS, o cabeçalho subia junto com as
+   linhas e voltava um quadro depois (o "tranco" ao rolar Lançamentos Realizados, Folha, Fluxo e Ponto de equilíbrio).
+   Agora, nesses navegadores, uma CÓPIA do thead fica num bloco de altura zero, sticky, logo antes do invólucro que rola de lado:
+   quem prende é o navegador (position:sticky), sem JS na rolagem vertical. Parada, a cópia cobre o thead de verdade (mesmo lugar,
+   mesmas larguras); o JS só acompanha a rolagem de lado e as larguras. Clique na cópia vale no cabeçalho de verdade (ordenar).
+   Cabeçalho com campo (filtro na própria linha de títulos) continua no caminho antigo: a cópia teria um campo morto. */
+const THF_FLUT_CSS=['paddingTop','paddingRight','paddingBottom','paddingLeft','fontSize','fontWeight','fontFamily','fontStyle','fontVariantNumeric','lineHeight','letterSpacing','textTransform','textAlign','verticalAlign','whiteSpace','color','backgroundColor','borderTopWidth','borderTopStyle','borderTopColor','borderBottomWidth','borderBottomStyle','borderBottomColor','borderLeftWidth','borderLeftStyle','borderLeftColor','borderRightWidth','borderRightStyle','borderRightColor','position','left','right','zIndex'];   /* position/left: coluna presa na lateral (1ª coluna da Folha) continua presa na cópia */
+function thfFlutPode(t){return !THF_ANIM&&!!t.tHead&&!t.tHead.querySelector('input,select,textarea,.msel');}
+/* o mesmo elemento na outra árvore (cópia ↔ original), pelo caminho de índices a partir do thead */
+function thfFlutPar(de,para,el){const cam=[];for(let x=el;x&&x!==de;x=x.parentElement){if(!x.parentElement)return null;cam.unshift([...x.parentElement.children].indexOf(x));}let y=para;for(const i of cam){y=y&&y.children[i];}return y||null;}
+function thfFlut(t,inv,top){let f=t._thfFlut;
+  if(!inv){if(f){f.remove();t._thfFlut=null;t.classList.remove('thf-flutua');}return;}
+  if(!f||!f.isConnected||f.nextElementSibling!==inv){if(f)f.remove();
+    f=document.createElement('div');f.className='thf-flut no-print';f.setAttribute('aria-hidden','true');f.innerHTML='<div class="thf-flut-j"></div>';f._thfT=t;
+    /* clique na cópia: repete no elemento de verdade (ordenar pela coluna, marcar todos…) */
+    f.addEventListener('click',e=>{const c=f.querySelector('thead'),o=c&&t.tHead&&thfFlutPar(c,t.tHead,e.target);if(o&&o!==t.tHead){e.preventDefault();e.stopPropagation();o.click();}},true);
+    inv.parentNode.insertBefore(f,inv);t._thfFlut=f;t.classList.add('thf-flutua');t.tHead.style.transform='';
+    if(!inv._thfFlutOuve){inv._thfFlutOuve=1;inv.addEventListener('scroll',()=>{const g=inv.previousElementSibling;if(g&&g.classList.contains('thf-flut')&&g.firstChild)g.firstChild.scrollLeft=inv.scrollLeft;},{passive:true});}
+    try{if(window.ResizeObserver){_thfRO=_thfRO||new ResizeObserver(thfAgendar);_thfRO.observe(t);}}catch(e){}}
+  const j=f.firstChild,h=t.tHead,ass=h.innerHTML+'\u0001'+t.className.replace(/\bthf-\S+/g,'');
+  if(f._ass!==ass){f._ass=ass;j.innerHTML='';const ct=document.createElement('table');ct.className=t.className.replace(/\bthf-\S+/g,'').trim();ct.dataset.thf='nao';
+    const ch=h.cloneNode(true);ch.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));ch.querySelectorAll('a,button,[tabindex]').forEach(x=>x.setAttribute('tabindex','-1'));ct.appendChild(ch);j.appendChild(ct);}
+  /* medidas: a cópia com as larguras e alturas do cabeçalho de verdade, cortada na largura visível do invólucro */
+  const ct=j.firstChild,ch=ct.tHead,ir=inv.getBoundingClientRect(),hr=h.getBoundingClientRect();
+  const st=(el,k,v)=>{if(el.style[k]!==v)el.style[k]=v;};
+  st(ct,'width',t.offsetWidth+'px');
+  [...h.rows].forEach((r,i)=>{const cr=ch.rows[i];if(!cr)return;st(cr,'height',r.getBoundingClientRect().height+'px');
+    [...r.cells].forEach((c,k)=>{const cc=cr.cells[k];if(!cc)return;const cs=getComputedStyle(c),w=c.getBoundingClientRect().width+'px';
+      st(cc,'boxSizing','border-box');st(cc,'width',w);st(cc,'minWidth',w);st(cc,'maxWidth',w);THF_FLUT_CSS.forEach(p=>st(cc,p,cs[p]));});});
+  st(f,'top',top+'px');
+  st(j,'left',(inv.offsetLeft-f.offsetLeft+inv.clientLeft)+'px');st(j,'width',inv.clientWidth+'px');st(j,'height',(hr.height+10)+'px');
+  /* a cópia começa onde o thead de verdade está dentro do invólucro (em geral, no topo dele) */
+  st(j,'top',Math.max(0,Math.round(hr.top-ir.top+(parseFloat(getComputedStyle(inv).marginTop)||0)))+'px');
+  if(j.scrollLeft!==inv.scrollLeft)j.scrollLeft=inv.scrollLeft;}
 function thfFundo(el){for(let a=el;a;a=a.parentElement){const c=getComputedStyle(a).backgroundColor,m=/rgba?\(([^)]+)\)/.exec(c);if(m){const p=m[1].split(',').map(parseFloat);if(p.length<4||p[3]>=0.99)return c;}}return getComputedStyle(document.body).backgroundColor;}
 /* Abas fixas no topo: as barras de aba (.pill-filter.tabs) e de subaba (.pill-filter.subabas) que são filhas diretas da tela
    (#view) ganham .aba-fixa e um top empilhado (cada uma abaixo das de cima). No computador quem rola é o .content (o top
@@ -132,15 +167,15 @@ function abasAltPara(t,rol){let a=0;
   return a;}
 function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=640)return;
   const presas=new Set();
-  thfTabelas().forEach(t=>{let el=t.parentElement,rol=null,larga=false;const tab=t.tagName==='TABLE'&&!!t.tHead;
+  thfTabelas().forEach(t=>{let el=t.parentElement,rol=null,larga=false,inv=null;const tab=t.tagName==='TABLE'&&!!t.tHead,flut=tab&&thfFlutPode(t);
     while(el&&el!==document.body&&el!==document.documentElement){
       const ov=thfOv(el),[ox,oy]=ov;
       if(ox==='visible'&&oy==='visible'){el=el.parentElement;continue;}
       if(thfEhRolador(el,ov)){rol=el;break;}
       if(/(auto|scroll)/.test(ox)){                                     /* invólucro que rola de lado */
-        if(!larga&&t.offsetWidth>el.clientWidth+1){if(!tab)return;larga=true;el.classList.remove('thf-solto');}   /* larga sem <thead> (ou grade): fica como está */
+        if(!larga&&t.offsetWidth>el.clientWidth+1){if(!tab)return;larga=true;inv=el;el.classList.remove('thf-solto');}   /* larga sem <thead> (ou grade): fica como está */
         else if(!larga)el.classList.add('thf-solto');
-      }else if(!larga&&!el.classList.contains('thf-corta')){el.classList.add('thf-corta');if(getComputedStyle(el).display==='block')el.classList.add('thf-bfc');}
+      }else if((!larga||flut)&&!el.classList.contains('thf-corta')){el.classList.add('thf-corta');if(getComputedStyle(el).display==='block')el.classList.add('thf-bfc');}
       el=el.parentElement;}
     const alvo=rol||document.documentElement;if(!alvo.classList.contains('thf-rola'))alvo.classList.add('thf-rola');
     /* o sticky para na borda de dentro do padding de quem rola (o #view tem 28 px): sobe o cabeçalho até a borda */
@@ -162,7 +197,9 @@ function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=6
     t._thfRol=rol;
     if(t.tagName!=='TABLE'){if(!t.classList.contains('thf-cab'))t.classList.add('thf-cab');const f=thfFundo(t.parentElement);if(t.style.getPropertyValue('--thf-fundo')!==f)t.style.setProperty('--thf-fundo',f);return;}
     if(larga!==t.classList.contains('thf-larga')){t.classList.toggle('thf-larga',larga);t.classList.toggle('thf-anim',larga&&THF_ANIM);if(!larga)t.tHead.style.transform='';}
+    thfFlut(t,larga&&flut?inv:null,topo+alt);
   });
+  document.querySelectorAll('.thf-flut').forEach(f=>{const t=f._thfT;if(!t||!t.isConnected||t._thfFlut!==f||!t.classList.contains('thf-larga')){f.remove();if(t&&t._thfFlut===f){t._thfFlut=null;t.classList.remove('thf-flutua');}}});
   document.querySelectorAll('.thf-barra').forEach(b=>{if(!presas.has(b)){b.classList.remove('thf-barra','thf-barra-estreita');b.style.top='';b.style.removeProperty('--thf-lados');b.style.removeProperty('--thf-fundo');try{_thfRO&&_thfRO.unobserve(b);}catch(e){}}});
   thfSombra();}
 /* faixa da tabela larga na rolagem de quem rola: de quando o topo dela chega no topo da área visível até o fim dela */
@@ -171,6 +208,7 @@ function thfFaixa(t){const rol=t._thfRol,rt=rol?rol.getBoundingClientRect().top:
 function thfSombra(){_thfSomRaf=0;if(innerWidth<=640){document.querySelectorAll('table.thf-preso').forEach(t=>t.classList.remove('thf-preso'));return;}
   thfTabelas().forEach(t=>{
     if(t.tagName!=='TABLE'){const n=t.nextElementSibling,preso=!!n&&n.getBoundingClientRect().top<t.getBoundingClientRect().bottom-1;if(preso!==t.classList.contains('thf-preso'))t.classList.toggle('thf-preso',preso);return;}
+    if(t._thfFlut){const j=t._thfFlut.firstChild,preso=!!j&&j.getBoundingClientRect().top-t.tHead.getBoundingClientRect().top>1;if(preso!==t.classList.contains('thf-preso')){t.classList.toggle('thf-preso',preso);t._thfFlut.classList.toggle('thf-flut-preso',preso);}return;}
     if(t.classList.contains('thf-larga')){const {a,d,st}=thfFaixa(t);
       if(THF_ANIM){const v=[a+'px',(a+Math.max(d,1))+'px',d+'px'];['--thf-a','--thf-b','--thf-d'].forEach((k,i)=>{if(t.style.getPropertyValue(k)!==v[i])t.style.setProperty(k,v[i]);});}
       else{const y=Math.min(d,Math.max(0,st-a));t.tHead.style.transform=y?`translateY(${y}px)`:'';}}
