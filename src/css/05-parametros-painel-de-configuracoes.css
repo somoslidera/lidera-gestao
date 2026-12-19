@@ -372,6 +372,8 @@ table.tc tfoot td.cmv-tot,table.tc tfoot tr.cmv-tot td{font-weight:700;backgroun
 .pe-2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
 .pe-bloco{margin:0}
 .pe-txt{font-size:13px;color:var(--muted);line-height:1.5;margin:2px 0 10px}
+.pe-cmv{font-size:13px;color:var(--muted);line-height:1.5;margin:-6px 2px -8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.pe-cmv b{color:var(--ink);font-weight:600}
 .pe-graf{width:100%;height:210px}
 .pe-graf-dias{height:230px}.pe-graf-meses{height:230px}.pe-graf-dow{height:220px;margin-bottom:12px}
 .pe-leg{margin-top:8px;flex-wrap:wrap;white-space:normal}

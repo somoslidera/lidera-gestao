@@ -113,7 +113,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `relatorios` | `nucleo` | 10 |
 | `relatorios` | `cardapio-producao` | 4 |
 | `relatorios` | `financeiro` | 11 |
-| `relatorios` | `inicio` | 5 |
+| `relatorios` | `inicio` | 6 |
 | `relatorios` | `compras-estoque` | 2 |
 | `relatorios` | `configuracoes` | 10 |
 | `relatorios` | `addons` | 2 |
