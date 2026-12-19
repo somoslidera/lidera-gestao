@@ -114,7 +114,7 @@ async function rodar(largura) {
   let r = await pesquisa(semAcento);
   checa(r.linhas >= 1 && r.linhas < base.linhas && r.linhas === r.n, `${L}: pesquisa por "${semAcento}" deveria reduzir a lista (${r.linhas} de ${base.linhas}, n=${r.n})`);
   checa(r.mesmo && r.foco, `${L}: o campo de pesquisa foi redesenhado ou perdeu o foco ao digitar (mesmo=${r.mesmo}, foco=${r.foco})`);
-  checa(/Total da pesquisa/i.test(r.kpi) && r.total < base.total, `${L}: os indicadores não acompanharam a pesquisa (${r.kpi.replace(/\s+/g, " ")})`);
+  checa(/pela pesquisa/i.test(r.kpi) && r.total < base.total, `${L}: os indicadores não acompanharam a pesquisa (${r.kpi.replace(/\s+/g, " ")})`);
   checa(/resultado/.test(r.info) && /Todo o período/.test(r.info) && r.x, `${L}: faltou o aviso de resultados ou o limpar (${r.info})`);
   await rolagem("pesquisa");
   await pag.screenshot({ path: join(PRINTS, `pagar-pesquisa-${largura}.png`) });
@@ -147,9 +147,9 @@ async function rodar(largura) {
   await pag.locator("#toastRoot .pend-linha .av-c").click(); await pag.waitForTimeout(350); await pag.locator("#toastRoot .pend-linha .av-b").click(); await pag.waitForTimeout(450);
   checa(await pag.evaluate(() => finTab) === "pend" && /notas-pendentes/.test(await pag.evaluate(() => location.hash)), `${L}: "Ver notas pendentes" não abriu a aba (${await pag.evaluate(() => finTab + " " + location.hash)})`);
   checa(await pag.locator('#pendCorpo button[onclick*="pagtoDefinirModal"]').count() === nPend, `${L}: a aba deveria listar as ${nPend} notas`);
-  const kp = (await pag.locator("#pendCorpo .dash-pill").allInnerTexts()).map((s) => s.replace(/\s+/g, " ").trim());
+  const kp = (await pag.locator("#pendKpis .kpi").allInnerTexts()).map((s) => s.replace(/\s+/g, " ").trim());
   const tot = await pag.evaluate(() => fmtBRL(pagtoPendentes().reduce((s, g) => s + g.valor, 0)));
-  checa(kp.length === 3 && kp[0].endsWith(String(nPend)) && kp[1].endsWith(tot.replace(/\s+/g, " ")), `${L}: quantidade e valor total da aba: ${kp.join(" | ")} (esperado ${nPend} e ${tot})`);
+  checa(kp.length === 3 && kp[0].includes(" " + nPend + " ") && kp[1].includes(tot.replace(/\s+/g, " ")), `${L}: quantidade e valor total da aba: ${kp.join(" | ")} (esperado ${nPend} e ${tot})`);
   checa(await pag.locator("#pendCorpo .obs-c").first().isVisible() && !(await pag.locator("#pendCorpo .obs-f").first().isVisible()), `${L}: a observação longa deveria vir recolhida`);
   checa(!(await pag.locator("#pendCorpo").innerText()).includes("boleto novo por e-mail"), `${L}: a observação longa aparece inteira antes do "ver tudo"`);
   await rolagem("notas pendentes");
@@ -182,7 +182,7 @@ async function rodar(largura) {
   checa(await pag.locator(".fin-nav").count() === 1 && await pag.locator("#finBusca_contasReceber").count() === 1 && await pag.locator(".pend-linha").count() === 0, `${L}: Contas a Receber deveria ter navegador e pesquisa, sem aviso de notas pendentes`);
   await rolagem("contas a receber");
   await pag.evaluate(() => { finTab = "fluxo"; viewFinanceiro(); }); await pag.waitForTimeout(400);
-  checa(await pag.locator(".fin-nav").count() === 0 && await pag.locator(".fin-per input[type=date]").count() === 2, `${L}: o Fluxo de Caixa deveria seguir com as datas dele`);
+  checa(await pag.locator(".fin-nav").count() === 1 && await pag.locator("#fxPerDd").count() === 1, `${L}: o Fluxo de Caixa deveria usar o mesmo navegador de período, com os atalhos na lista`);
 
   checa(erros.length === 0, `${L}: erro de JS: ${erros.join(" | ")}`);
   checa(banco.length === 0, `${L}: chamada ao banco: ${banco.join(" | ")}`);

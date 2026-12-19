@@ -444,7 +444,7 @@ function lancFiltrados(ym){
   const filtTot=ls.reduce((s,l)=>s+(grupoTipo(l.grupo)==='receita'?(l.valor||0):-(l.valor||0)),0);
   return {ls,ativo,filtTot};
 }
-function lancInfoHTML(ls,ativo){return `<div style="font-size:12.5px;color:var(--soft)">${ls.length} lançamento(s)${ativo?' · filtrado':''}</div>${ativo?`<a onclick="lancLimparFiltro()" style="color:var(--gold);font-weight:600;font-size:12.5px;cursor:pointer">Limpar filtros ✕</a>`:''}`;}
+function lancInfoHTML(ls,ativo){return `<div style="font-size:12.5px;color:var(--soft)">${ls.length} lançamento(s)${ativo?' · filtrado':''}</div>`;}
 /* Celular: um cartao por lancamento, toque abre a edicao. A tabela de 9 colunas fica so no desktop. */
 function lancCardsHTML(ls,ativo){if(!ls.length)return `<div style="color:var(--soft);text-align:center;padding:18px 8px">${ativo?'Nenhum lançamento com esse filtro.':'Nenhum lançamento neste mês. Toque em <b>Lançar</b>.'}</div>`;
   return ls.map(l=>{const rec=grupoTipo(l.grupo)==='receita';const auto=l.autoTaxa;
@@ -457,11 +457,7 @@ function lancCardsHTML(ls,ativo){if(!ls.length)return `<div style="color:var(--s
       <div style="font-size:11.5px;color:var(--soft);margin-top:2px">${info}</div>
     </div>`;}).join('');}
 function lancMobileHTML(ls,ativo,filtTot,fl,grupos){
-  return `<div style="display:flex;gap:8px;margin-bottom:10px">
-      <input class="input" placeholder="🔎 Buscar descrição" value="${(fl.desc||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._lf2);window._lf2=setTimeout(()=>lancSetFiltro('desc',this.value),350)" style="flex:1;min-width:0">
-      <select class="input" style="flex:0 0 128px" onchange="lancSetFiltro('grupo',this.value)"><option value="">Todas</option>${grupos.map(g=>`<option ${fl.grupo===g?'selected':''}>${esc(g)}</option>`).join('')}</select>
-    </div>
-    <div id="lancTbodyM">${lancCardsHTML(ls,ativo)}</div>
+  return `<div id="lancTbodyM">${lancCardsHTML(ls,ativo)}</div>
     <div id="lancFootM">${(ativo&&ls.length)?`<div style="display:flex;justify-content:space-between;padding:10px 4px;border-top:2px solid var(--navy);font-weight:700"><span>Total filtrado</span><span style="color:${filtTot>=0?'var(--green)':'var(--red)'}">${fmtBRL(filtTot)}</span></div>`:''}</div>`;}
 function lancRowsHTML(ls,ativo){return ls.length?ls.map(l=>{const rec=grupoTipo(l.grupo)==='receita';const auto=l.autoTaxa;return `<tr${auto?' style="background:var(--bg)"':''}>
       <td>${fmtDataBR(l.data)}</td><td>${esc(l.grupo)}</td><td>${esc(l.sub||'—')}${auto?' <span style="font-size:9.5px;color:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 4px;letter-spacing:.3px">AUTO</span>':''}</td><td>${esc(l.descricao||'—')}${notaGratisTag(l)}${l.conc?` <span class="tag tag-green" style="font-size:9px;padding:0 5px;letter-spacing:.3px" title="Conciliado com o extrato do banco (${fmtDataBR(l.conc.data||'')})">✓ BANCO</span>`:''}${!l.conc&&typeof concPartesDe==='function'&&concPartesDe(l).length?(concAberta(l)?` <span class="tag tag-amber" style="font-size:9px;padding:0 5px;letter-spacing:.3px" title="Casada com ${concPartesDe(l).length} linha(s) do banco: ${fmtBRL(concPartesSoma(l))} de ${fmtBRL(concEsperado(l))}. Resta ${fmtBRL(concRestante(l))}.">BANCO EM PARTE</span>`:` <span class="tag tag-green" style="font-size:9px;padding:0 5px;letter-spacing:.3px" title="Conciliada com ${concPartesDe(l).length} linha(s) do extrato do banco">✓ BANCO</span>`):''}${l.pagtoPendente?` <span class="tag tag-gold" style="font-size:9px;padding:0 5px;letter-spacing:.3px" title="Lançada pelo fiscal; o financeiro ainda vai definir forma e vencimentos">⏳ AGUARDA PAGTO</span>`:''}${l.obs||l.obsPagto?` <span title="${esc([l.obs,l.obsPagto].filter(Boolean).join(' · '))}" style="cursor:help">📝</span>`:''}</td><td style="white-space:nowrap">${l.nfe?esc(l.nfe):'<span style="color:var(--soft)">—</span>'}</td><td style="color:var(--soft)">${esc(l.fornecedor||'—')}</td><td style="color:var(--soft)">${esc(l.forma||'—')}</td>
@@ -475,6 +471,7 @@ function lancRefreshTabela(){
   const tm=$('#lancTbodyM'); if(tm)tm.innerHTML=lancCardsHTML(ls,ativo);
   const fm=$('#lancFootM'); if(fm)fm.innerHTML=(ativo&&ls.length)?`<div style="display:flex;justify-content:space-between;padding:10px 4px;border-top:2px solid var(--navy);font-weight:700"><span>Total filtrado</span><span style="color:${filtTot>=0?'var(--green)':'var(--red)'}">${fmtBRL(filtTot)}</span></div>`:'';
   const inf=$('#lancInfo'); if(inf)inf.innerHTML=lancInfoHTML(ls,ativo);
+  finBarraSinc();
   const ft=$('#lancFoot'); if(ft)ft.innerHTML=lancFootHTML(ls,ativo,filtTot);
 }
 function lancTotaisPeriodo(){return dreLancIntervalo(finDe,finAte);} /* #374: mesma regra do DRE (contas em aberto + taxa calculada) */
@@ -507,31 +504,14 @@ function finLancFeitos(){
   const grupos=ordPt(Object.keys(DB.categorias));
   const formas=ordPt(DB.formasPagamento||[]);
   if(podeFinNota())setTimeout(lancAbaContar,60);
-  return `<div class="card card-pad" style="max-width:1180px">
-    <div class="section-head"><div><div class="ttl">Lançamentos Realizados</div><div class="desc">Receitas e despesas, alimentam o DRE, o Fluxo de Caixa e o Dashboard</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        ${finPeriodoHTML()}
-      </div></div>
-    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-      <div class="dash-pill"><span>Receitas</span><b style="color:var(--green)">${fmtBRL(d.recTot)}</b></div>
-      <div class="dash-pill"><span>Despesas</span><b style="color:var(--red)">${fmtBRL(d.despTot)}</b></div>
-      <div class="dash-pill"><span>Resultado</span><b style="color:${d.resultado>=0?'var(--green)':'var(--red)'}">${fmtBRL(d.resultado)}</b></div>
-    </div>
+  return `${finIndHTML([{rot:'Receitas',val:fmtBRL(d.recTot),cor:'var(--green)',sub:'lançadas no período'},{rot:'Despesas',val:fmtBRL(d.despTot),cor:'var(--red)',sub:'lançadas no período'},{rot:'Resultado',val:fmtBRL(d.resultado),cor:d.resultado>=0?'var(--green)':'var(--red)',sub:'receitas − despesas'}],{extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
+    <div class="section-head"><div><div class="ttl">Lançamentos Realizados</div><div class="desc">Receitas e despesas, alimentam o DRE, o Fluxo de Caixa e o Dashboard</div></div></div>
     ${datasAnoAviso()}
+    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do lançamento…'),campos:['data','grupo','sub','fornecedor','nf','forma']})}
     <div id="lancInfo" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">${lancInfoHTML(ls,ativo)}</div>
     ${ehMobile()?lancMobileHTML(ls,ativo,filtTot,fl,grupos):''}
     <div class="scroll-x mob-hide"><table><thead>
-      <tr><th>Data</th><th>Categoria</th><th>Subcategoria</th><th>Descrição</th><th>NF nº</th><th>Fornecedor</th><th>Forma</th><th class="num">Valor</th><th></th></tr>
-      <tr class="lanc-filtro">
-        <th><input type="date" class="input" value="${fl.data||''}" title="Filtrar por dia" onchange="lancSetFiltroData(this.value)"></th>
-        <th>${mselHTML('lfGrupoDd',{rot:'',todos:'Todas',sel:fl.grupo||'',ops:grupos.map(g=>({k:g})),cb:'ffGrupoSet',sm:true,buscaPh:'Buscar categoria…',style:'display:block'})}</th>
-        <th><input class="input" placeholder="filtrar..." value="${(fl.sub||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._lf1);window._lf1=setTimeout(()=>lancSetFiltro('sub',this.value),350)"></th>
-        <th><input class="input" placeholder="filtrar..." value="${(fl.desc||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._lf2);window._lf2=setTimeout(()=>lancSetFiltro('desc',this.value),350)"></th>
-        <th><input class="input" placeholder="nº da nota" title="Digite o número para ver se essa NF já foi lançada" value="${(fl.nf||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._lf4);window._lf4=setTimeout(()=>lancSetFiltro('nf',this.value),350)"></th>
-        <th><input class="input" placeholder="filtrar..." value="${(fl.fornecedor||'').replace(/"/g,'&quot;')}" oninput="clearTimeout(window._lf3);window._lf3=setTimeout(()=>lancSetFiltro('fornecedor',this.value),350)"></th>
-        <th>${mselHTML('lfFormaDd',{rot:'',todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',sm:true,buscaPh:'Buscar forma…',style:'display:block'})}</th>
-        <th></th><th></th>
-      </tr></thead>
+      <tr><th>Data</th><th>Categoria</th><th>Subcategoria</th><th>Descrição</th><th>NF nº</th><th>Fornecedor</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead>
     <tbody id="lancTbody">${lancRowsHTML(ls,ativo)}</tbody>
     <tfoot id="lancFoot">${lancFootHTML(ls,ativo,filtTot)}</tfoot></table></div>
   </div>`;
@@ -714,20 +694,14 @@ function finFluxo(){
   const aPagar=futuros.filter(x=>grupoTipo(x.lanc.grupo)!=='receita').reduce((s,x)=>s+x.valor,0);
   const saldoFim=+(saldoHoje+aReceber-aPagar).toFixed(2);
   const furou=menor.v<0;
-  return grafSubabasHTML('fluxo')+`<div class="card card-pad" style="max-width:${modo==='planilha'||graf?'none':'1100px'}">
-    <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${rng?'':`<select class="input" style="max-width:180px" onchange="fluxoSetJanela(this.value)">${[[30,'Próximos 30 dias'],[60,'Próximos 60 dias'],[90,'Próximos 90 dias']].map(([v,l])=>`<option value="${v}" ${fluxoJanela===v?'selected':''}>${l}</option>`).join('')}</select>`}${finPeriodoHTML('fluxo')}</div></div>
+  const larga=modo==='planilha'||graf;
+  return grafSubabasHTML('fluxo')+finIndHTML([{rot:'Saldo hoje',val:fmtBRL(saldoHoje),cor:saldoHoje>=0?'var(--green)':'var(--red)',sub:'nas contas'},{rot:'A receber',val:fmtBRL(aReceber),cor:'var(--green)',sub:'previsto, sem baixa'},{rot:'A pagar',val:fmtBRL(aPagar),cor:'var(--red)',sub:'previsto, sem baixa'},{rot:rng?'Saldo em '+fmtDataBR(finAte):'Saldo em '+fluxoJanela+' dias',val:fmtBRL(saldoFim),cor:saldoFim>=0?'var(--green)':'var(--red)',sub:'hoje + receber − pagar'}],{extra:finPeriodoHTML('fluxo'),larga})+`<div class="card card-pad fin-tela" style="max-width:${larga?'none':'1220px'}">
+    <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div></div>
     ${!abertura?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>Sem <b>saldo inicial</b> o acumulado não representa o seu caixa real. Informe o saldo das contas em <b>Financeiro › Contas Bancárias</b>.</div></div>`:''}
-    <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-      <div class="dash-pill"><span>Saldo hoje</span><b style="color:${saldoHoje>=0?'var(--green)':'var(--red)'}">${fmtBRL(saldoHoje)}</b></div>
-      <div class="dash-pill"><span>A receber</span><b style="color:var(--green)">${fmtBRL(aReceber)}</b></div>
-      <div class="dash-pill"><span>A pagar</span><b style="color:var(--red)">${fmtBRL(aPagar)}</b></div>
-      <div class="dash-pill"><span>${rng?'Saldo em '+fmtDataBR(finAte):'Saldo em '+fluxoJanela+' dias'}</span><b style="color:${saldoFim>=0?'var(--green)':'var(--red)'}">${fmtBRL(saldoFim)}</b></div>
-    </div>
-    ${finFiltroBarHTML()}
     ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
     ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
     ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Informe o vencimento de cada parcela na nota e salve.${(()=>{const ls=[...new Map(semData.map(x=>[x.lanc.id,x.lanc])).values()];return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ls.slice(0,3).map(l=>semDataBtn(l,ls.length>1?(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+' · '+liqNome(l):'')).join('')}</div>${ls.length>3?`<div style="margin-top:6px">E mais ${ls.length-3}: use o selo "sem data" de cada linha.</div>`:''}`;})()}</div></div>`:''}
+    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do movimento…'),campos:['grupo','sub','fornecedor','nf','forma']})}
     ${barra}
     ${graf?fluxoGraficoHTML(movs,visao):modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
     :visao!=='dia'

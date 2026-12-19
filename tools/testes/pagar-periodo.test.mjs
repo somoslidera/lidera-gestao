@@ -147,7 +147,8 @@ test('período: a tela traz as setas, a lista com as 9 opções e só mostra dat
   for (const k of ['hoje', 'semana', 'ano', '30', '12m', 'tudo']) { escolhe(k); assert.doesNotMatch(J('finPeriodoHTML()'), /type="date"|type="month"/, k + ': as datas só aparecem no personalizado'); }
   escolhe('ano'); assert.equal((J('finPeriodoHTML()').match(/ disabled /g) || []).length, 0);
   zera();
-  assert.match(J("finPeriodoHTML('fluxo')"), /finAtalho\('hoje'\)/);   // o Fluxo de Caixa segue com os atalhos dele
+  assert.match(J("finPeriodoHTML('fluxo')"), /fluxoPerEscolhe|fxPerDd/);   // o Fluxo de Caixa usa o mesmo navegador (‹ lista ›); os atalhos dele viraram opções da lista
+  assert.ok(J("FLUXO_PER_OPS.some(function(o){return o[0]==='hoje';})") && J("FLUXO_PER_OPS.some(function(o){return o[0]==='30';})"));
 });
 
 /* ---------- 02 pesquisa ---------- */
@@ -317,7 +318,7 @@ test('notas pendentes: a fila saiu do Contas a Pagar (fica só um aviso, na regi
   const aba = J('finPendentes()');
   for (const g of pend) { assert.ok(aba.includes(J(`esc(${JSON.stringify(g.nome)})`)), g.nome); assert.ok(aba.includes(`pagtoDefinirModal('${g.ids.join(',')}')`)); }
   const tot = pend.reduce((s, g) => s + cents(g.valor), 0) / 100;
-  assert.ok(aba.includes(J(`fmtBRL(${tot})`)), 'valor total das pendentes'); assert.match(aba, new RegExp(`<b>${pend.length}</b>`));
+  assert.ok(aba.includes(J(`fmtBRL(${tot})`)), 'valor total das pendentes'); assert.match(aba, new RegExp(`class="k-val">${pend.length}</div>`));
   assert.equal(avisosDe("finContas('contasReceber')").av.length, 0);
   assert.equal(avisosDe('finVisao(totaisGerais(periodoRange()))').av[0].id, 'avPagtoPend');
 });
@@ -346,7 +347,7 @@ test('notas pendentes: a pesquisa filtra a fila e os números da aba', () => {
   a.avaliar(`finBuscaQ.pend=${JSON.stringify(pend[0].nf)}`);
   const r = J('(function(){var f=pendFiltradas();return {n:f.pend.length,t:f.todas.length,nome:f.pend[0]&&f.pend[0].nome};})()');
   assert.equal(r.n, 1); assert.equal(r.t, pend.length); assert.equal(r.nome, pend[0].nome);
-  const h = J('pendCorpoHTML()'); assert.match(h, /de \d+<\/small>/); assert.match(h, /finBuscaLimpa\('pend'\)/);
+  assert.match(J('pendKpisHTML()'), /de \d+ · pela pesquisa/); const h = J('pendCorpoHTML()'); assert.match(h, /finBuscaLimpa\('pend'\)/);
   assert.ok(!h.includes(J(`esc(${JSON.stringify(pend[1].nome)})`)));
   a.avaliar("finBuscaQ.pend='zzzz'"); assert.match(J('pendCorpoHTML()'), /Nada encontrado/);
   zera();
