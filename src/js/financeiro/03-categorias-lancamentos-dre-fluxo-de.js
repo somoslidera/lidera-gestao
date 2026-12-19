@@ -374,6 +374,13 @@ function liqAtrasadasAntes(tipo,ym){const ini=(ym||'').length>7?ym:ym+'-01';let 
     const ehRec=grupoTipo(l.grupo)==='receita';if((tipo==='receber')!==ehRec)return;
     l.liquidacoes.forEach(x=>{if(x&&x.data&&!x.pago&&x.data<ini){n++;v+=liqCobr(x);}});});
   return {n,v};}
+/* #464: ação dos avisos de atraso. Abre Contas a Pagar (ou a Receber) num período que começa na parcela em aberto mais antiga
+   e vai até o fim do período atual (no mínimo hoje), para a pessoa dar baixa sem ter de voltar mês a mês. */
+function finVerAtrasadas(tipo){const h=hojeISO();let de='';
+  (DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes))return;if((tipo==='receber')!==(grupoTipo(l.grupo)==='receita'))return;
+    l.liquidacoes.forEach(x=>{if(x&&x.data&&!x.pago&&x.data<h&&(!de||x.data<de))de=x.data;});});
+  if(de){const fim=finRange().ate;finDe=de;finAte=fim>h?fim:h;finPerK='';finPerAberto='';}
+  finTab=tipo==='receber'?'receber':'pagar';viewFinanceiro();}
 function liqNome(l){const f=(l.fornecedor||'').trim(),nf=(l.nfe||'').trim();
   if(f&&nf)return f+' · NF '+nf;if(f)return f+(l.descricao?' · '+l.descricao:'');return (l.descricao||'(sem descrição)')+(nf?' · NF '+nf:'');}
 /* parcelas dos itens de uma mesma nota (NF + fornecedor + vencimento + nº da parcela) viram UMA linha no Contas a Pagar */

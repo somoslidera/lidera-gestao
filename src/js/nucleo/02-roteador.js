@@ -358,7 +358,7 @@ const AV_SVG=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const AV_ICO={ok:AV_SVG('<path d="M20 6L9 17l-5-5"/>'),info:AV_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.4v.2"/>'),
   atencao:AV_SVG('<path d="M12 3.6 2.6 20h18.8L12 3.6z"/><path d="M12 10v4.4M12 17.1v.2"/>'),erro:AV_SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.6M12 16.4v.2"/>')};
 const AV_X=AV_SVG('<path d="M6 6l12 12M18 6L6 18"/>');
-const AV_FUNDO='#flowPreviewFaixa,#modalRoot .modal-foot,.lc-selbar,.fx-fim,.gp-side-ft';   // o que mora no rodapé da tela: a pilha sobe para não cobrir
+const AV_FUNDO='#flowPreviewFaixa,#modalRoot .modal-foot,.lc-selbar,.fx-fim,.gp-side-ft,.gp-pag';   // o que mora no rodapé da tela: a pilha sobe para não cobrir
 const AV_IGN=new Set();let AV_PRONTO=false,AV_RAF=0;
 function avisoRaiz(){return document.getElementById('toastRoot');}
 function avisoChave(o){return String(o.chave||o.id||'');}
@@ -369,7 +369,7 @@ function avisoAchar(alvo){if(!alvo)return null;if(typeof alvo!=='string')return 
   return [...r.children].find(e=>e.dataset&&e.dataset.av===alvo&&!e.classList.contains('av-sai'))||null;}
 function avisoVivos(){const r=avisoRaiz();return r?[...r.children].filter(e=>e.classList.contains('av')&&!e.classList.contains('av-sai')):[];}
 function avisoJanela(){return !!(document.querySelector('#modalRoot .modal')||document.getElementById('uxConfirm'));}
-function avisoMenu(){return !!document.querySelector('.msel.open,.dd.open');}   // lista de filtro ou menu "Mais" aberto (no celular, folha de baixo)
+function avisoMenu(){return !!document.querySelector('.msel.open,.dd.open,.gp-lay.sheet-on');}   // lista de filtro ou menu "Mais" aberto (no celular, folha de baixo); #464: a folha de filtros da Gestão também, senão o aviso cobre o "Ver N clientes"
 /* quem fica à mostra: no máximo 2 avisos com ação no celular e 3 no computador (os mais recentes); o resto vai para a etiqueta "+N avisos",
    que abre a lista completa. Aviso com ação fica compacto (título numa linha) até a pessoa tocar. O toast não conta para o limite, mas
    com aviso de ação na tela só cabe 1 no celular (2 no computador). Com janela aberta, os de ação ficam todos na etiqueta; com um menu aberto eles somem até o menu fechar, para não cobrir as opções. */
@@ -401,8 +401,10 @@ function avisoDesliza(raiz,mexer){const irm=[...raiz.children],antes=avisoSemMov
     e.style.transition='none';e.style.transform='translateY('+d+'px)';void e.offsetWidth;e.style.transition='';e.style.transform='';});}
 /* sobe a pilha acima do que estiver preso no rodapé (botões da janela no celular, barra de seleção, faixa do preview) */
 function avisoBase(){const raiz=avisoRaiz();if(!raiz||!raiz.children.length)return;let b=0;
-  try{const H=innerHeight,rr=raiz.getBoundingClientRect();document.querySelectorAll(AV_FUNDO).forEach(e=>{const r=e.getBoundingClientRect();
-    if(r.width&&r.height&&r.bottom>=H-24&&r.top>H*.55&&r.right>rr.left&&r.left<rr.right)b=Math.max(b,H-r.top);});}catch(e){}
+  /* #464: confere em voltas. Um rodapé pode estar apoiado em outro (no preview, a paginação da Gestão fica em cima da faixa laranja):
+     conta quem encosta no fundo da tela OU no topo do que já foi reservado, até parar de crescer. */
+  try{const H=innerHeight,rr=raiz.getBoundingClientRect(),rs=[...document.querySelectorAll(AV_FUNDO)].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top>H*.55&&r.right>rr.left&&r.left<rr.right);
+    for(let i=0;i<4;i++){let n=b;rs.forEach(r=>{if(r.bottom>=H-24-b)n=Math.max(n,H-r.top);});if(n===b)break;b=n;}}catch(e){}
   raiz.style.setProperty('--av-base',Math.round(b)+'px');}
 function avisoBaseDepois(){const r=avisoRaiz();if(AV_RAF||!r||!r.children.length)return;const f=()=>{AV_RAF=0;avisosConferem();if(avisoJanela()!==!!r._jan||avisoMenu()!==!!r._menu)avisoArruma();avisoBase();};AV_RAF=typeof requestAnimationFrame==='function'?requestAnimationFrame(f):setTimeout(f,16);}
 /* aviso de uma tela some quando deixa de valer (trocou de tela ou de aba, a pendência acabou) */

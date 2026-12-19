@@ -97,17 +97,16 @@ async function rodar(largura) {
 
   // 4. Caminho completo pelo botão do aviso: informar a data → Concluir → Salvar alterações
   await abrirFluxo(pag);
-  const btnAviso = pag.locator(".fx-semdata-aviso .sd-informar");
+  const btnAviso = pag.locator("#toastRoot > .fx-semdata-aviso .av-b");   // #464: o aviso fica na região de avisos, com o botão como ação dele
   checa(await btnAviso.count() === 1, `${largura}: o aviso do Fluxo devia ter 1 botão "Informar vencimento" (achei ${await btnAviso.count()})`);
   if (await btnAviso.count()) {
-    checa(/Informar vencimento/.test(await btnAviso.innerText()), `${largura}: rótulo do botão do aviso: ${await btnAviso.innerText()}`);
+    checa(/Informar vencimento/.test(await btnAviso.textContent()), `${largura}: rótulo do botão do aviso: ${await btnAviso.textContent()}`);
     const rol = await pag.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     checa(rol <= 1, `${largura}: rolagem lateral de ${rol}px no Fluxo`);
-    if (mob) {
-      await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; const a = document.querySelector(".fx-semdata-aviso"); window.scrollBy(0, a.getBoundingClientRect().top - 160); });
-      await pag.waitForTimeout(300);
-      await pag.screenshot({ path: join(PRINTS, "venc-informar-390.png") });
-    }
+    // o aviso pode estar recolhido na etiqueta "+N avisos" e compacto: abre a lista e o detalhe antes de clicar
+    if (await pag.evaluate(() => document.querySelector("#toastRoot > .fx-semdata-aviso").classList.contains("av-oc"))) { await pag.locator("#avMais").click(); await pag.waitForTimeout(450); }
+    if (await pag.evaluate(() => document.querySelector("#toastRoot > .fx-semdata-aviso").classList.contains("av-min"))) { await pag.locator("#toastRoot > .fx-semdata-aviso .av-c").click(); await pag.waitForTimeout(350); }
+    if (mob) await pag.screenshot({ path: join(PRINTS, "venc-informar-390.png") });
     await btnAviso.click(); await pag.waitForTimeout(500);
     checa(await titulo(pag) === "Parcelamento", `${largura}: o botão do aviso devia abrir as Parcelas da nota (abriu "${await titulo(pag)}")`);
     const vazio = pag.locator(".modal input[type=date]");
@@ -125,7 +124,8 @@ async function rodar(largura) {
       const depois = JSON.parse(await parcelas(pag));
       checa(depois.length === 2 && depois.every((d) => d), `${largura}: a parcela devia ficar com a data depois de salvar (${JSON.stringify(depois)})`);
       await abrirFluxo(pag);
-      checa(await pag.locator(".fx-semdata-aviso").count() === 0, `${largura}: com a data salva, o aviso do Fluxo devia sumir`);
+      await pag.waitForTimeout(300);
+      checa(await pag.locator(".fx-semdata-aviso:not(.av-sai)").count() === 0, `${largura}: com a data salva, o aviso do Fluxo devia sumir`);
     }
   }
 
