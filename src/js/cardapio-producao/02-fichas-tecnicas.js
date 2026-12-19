@@ -42,9 +42,9 @@ function viewFichas(){
   else avisoFechar('avFichasPend');
   const temAlgo=cards!=='';
   $('#view').innerHTML=`
-  <div class="section-head">${mselHTML('fichaCatDd',{rot:'Mostrar',todos:'Todas',sel:fichaFiltro==='Todas'?'':fichaFiltro,nTodos:fichas.length+preparados.length+modulares.length,cb:'fichaCatSet',buscaPh:'Buscar categoria…',
+  <div class="section-head" data-fixa="fichas" data-fixa-n="${fichaFiltro==='Todas'?0:1}">${mselHTML('fichaCatDd',{rot:'Mostrar',todos:'Todas',sel:fichaFiltro==='Todas'?'':fichaFiltro,nTodos:fichas.length+preparados.length+modulares.length,cb:'fichaCatSet',buscaPh:'Buscar categoria…',
       ops:cats.filter(c=>c!=='Todas').map(c=>({k:c,n:c==='Preparado'?preparados.length:c==='Modular'?modulares.length:c==='Produtos finais'?fichas.filter(f=>fRev(f)).length:c==='Sem estoque de saída'?semArm:c==='Com pendência'?pendRec.size:fichas.filter(f=>f.cat===c).length,cor:(c==='Sem estoque de saída'||c==='Com pendência')?'var(--red)':''}))})}
-    <input class="input" id="fichaBusca" value="${esc(buscaFicha)}" style="max-width:260px" placeholder="🔎 Buscar ficha por nome..." oninput="buscaFicha=this.value;filtrarCards(this,'#fgrid')"></div>
+    <input class="input" id="fichaBusca" data-fixa-busca value="${esc(buscaFicha)}" style="max-width:260px" placeholder="🔎 Buscar ficha por nome..." oninput="buscaFicha=this.value;filtrarCards(this,'#fgrid')"></div>
   ${temAlgo?`<div class="fgrid fgrid2" id="fgrid">${fichaNovaCard(fichaFiltro)}${cards}</div>`:emptyState('Nenhuma ficha técnica','Monte seus pratos a partir dos insumos.','editFicha()')}`;
   if(buscaFicha){const _e=$('#fichaBusca');if(_e)filtrarCards(_e,'#fgrid');}
 }

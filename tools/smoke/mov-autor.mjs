@@ -73,7 +73,9 @@ for (const largura of [1280, 390]) {
     await pag.screenshot({ path: join(PRINTS, "mov-autor-390.png") });
   } else checa(!(await linha.locator("[data-mov-por-mob]").isVisible()), `${L}: a linha extra do celular aparece no computador`);
 
-  // filtro por pessoa
+  // filtro por pessoa (no celular os filtros ficam atrás do botão "Filtros" da barra: #306, filtros-presos.mjs)
+  const abreFiltros = async () => { await pag.waitForTimeout(150); /* o botão nasce no quadro seguinte ao redesenho da tela */ const f = pag.locator("#view .bfx-bt[aria-expanded=false]"); if (await f.count()) { await f.first().click(); await pag.waitForTimeout(250); } };
+  await abreFiltros();
   await pag.locator("[data-mov-por]").selectOption("Colaborador 7");
   await pag.waitForTimeout(300);
   const cel = (await pag.locator("[data-mov-por-cel]").allInnerTexts()).map((t) => t.trim());

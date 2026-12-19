@@ -35,9 +35,9 @@ flowchart LR
   m_css["<b>css</b><br/>aparência: estilos, celular, tema escuro e impressão (não chama funções)"]
   m_nucleo -->|13| m_cardapio_producao
   m_nucleo -->|34| m_financeiro
-  m_nucleo -->|30| m_compras_estoque
+  m_nucleo -->|31| m_compras_estoque
   m_nucleo -->|12| m_consultoria
-  m_cardapio_producao -->|53| m_nucleo
+  m_cardapio_producao -->|54| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
   m_financeiro -->|44| m_nucleo
   m_financeiro -->|16| m_cardapio_producao
@@ -74,10 +74,10 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `financeiro` | 34 |
 | `nucleo` | `inicio` | 5 |
 | `nucleo` | `equipe` | 6 |
-| `nucleo` | `compras-estoque` | 30 |
+| `nucleo` | `compras-estoque` | 31 |
 | `nucleo` | `configuracoes` | 5 |
 | `nucleo` | `consultoria` | 12 |
-| `cardapio-producao` | `nucleo` | 53 |
+| `cardapio-producao` | `nucleo` | 54 |
 | `cardapio-producao` | `financeiro` | 6 |
 | `cardapio-producao` | `inicio` | 2 |
 | `cardapio-producao` | `compras-estoque` | 87 |

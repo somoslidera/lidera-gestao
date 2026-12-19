@@ -88,7 +88,7 @@ const MEDE = (raizSel) => {
   const el = document.elementFromPoint(cx, cy);
   const card = t.closest(".card") ? getComputedStyle(t.closest(".card")).backgroundColor : null;
   // barra de filtros presa desta tabela (irmã de um ancestral dela), de cima para baixo
-  const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(t)).map((b) => b.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+  const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(t)).map((b) => { const r = b.getBoundingClientRect(), c = thfCorte(b); return { top: r.top + c, bottom: r.bottom, left: r.left, height: r.height - c }; }).sort((a, b) => a.top - b.top);   // barra marcada (#306): o título acima do data-fixa-de sobe para fora; vale a parte à vista
   const barraPorCima = barras.every((b) => { const e = document.elementFromPoint(Math.min(b.left + 20, innerWidth - 2), b.top + b.height / 2); return !!(e && e.closest(".thf-barra")); });
   return {
     barras: barras.length, barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barraPorCima,
@@ -251,7 +251,7 @@ for (const largura of [1280, 1728]) {
     for (let i = 0; i < 60; i++) {
       await pag.mouse.wheel(0, 120); await pag.waitForTimeout(30);
       m = await pag.evaluate((sel) => { const abasFim = (x) => { const ab = [...document.querySelectorAll("#view>.aba-fixa")].filter((b) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return ab.length ? ((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0))(ab[ab.length - 1]) : -1e9; }   /* indicadores presos: abaixo da folga que o fundo deles cobre */; const v = document.getElementById("view"), c = document.querySelector("#view " + sel), pa = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
-        const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(c)).map((b) => b.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+        const barras = [...document.querySelectorAll(".thf-barra")].filter((b) => b.offsetParent && b.parentElement.contains(c)).map((b) => { const r = b.getBoundingClientRect(), k = thfCorte(b); return { top: r.top + k, bottom: r.bottom, left: r.left, height: r.height - k }; }).sort((a, b) => a.top - b.top);
         const e = document.elementFromPoint(r.left + 30, r.top + r.height / 2), n = c.nextElementSibling;
         return { visTop: Math.round(Math.max(v.getBoundingClientRect().top, abasFim(c))), cabTop: Math.round(r.top), paiTop: Math.round(pa.top), barraTop: barras.length ? Math.round(barras[0].top) : null, barraFim: barras.length ? Math.round(barras[barras.length - 1].bottom) : null, barras: barras.length, porCima: !!(e && c.contains(e)), preso: c.classList.contains("thf-preso"), fim: v.scrollTop >= v.scrollHeight - v.clientHeight - 1, nTop: n ? Math.round(n.getBoundingClientRect().top) : 0 }; }, sel);
       if (m.nTop < m.cabTop - 150 || m.fim) break;   // as linhas já passaram 150 px por baixo da linha de títulos
@@ -329,7 +329,7 @@ for (const [tema, escuro] of [["", false], ["", true], ["gala", false], ["gala",
       sticky: [...document.querySelectorAll("#view table")].filter((t) => t.tHead && (getComputedStyle(t.tHead).position === "sticky" || getComputedStyle(t.tHead).animationName !== "none")).length,
       tcCab: [...document.querySelectorAll("#view table.tc")].filter((t) => t.tHead && getComputedStyle(t.tHead).display !== "none").length,
       sx: [...document.querySelectorAll("#view .scroll-x")].filter((e) => getComputedStyle(e).overflowX !== "auto").length,
-      barra: [...document.querySelectorAll("#view *")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky" && !e.closest("table") && !e.matches(".ec-falta-cab,.prm-nav,.gp-side .card,.aba-fixa")).length,   // as abas presas (abas-fixas.mjs) são de propósito; filtro continua solto no celular
+      barra: [...document.querySelectorAll("#view *")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky" && !e.closest("table") && !e.matches(".ec-falta-cab,.prm-nav,.gp-side .card,.aba-fixa,[data-fixa]")).length,   // as abas presas (abas-fixas.mjs) e a faixa de busca marcada (#306, filtros-presos.mjs) são de propósito; barra não marcada continua solta no celular
       cabTr: [...document.querySelectorAll("#view tr.thf-cab-linha>*")].filter((e) => e.offsetParent && getComputedStyle(e).position === "sticky").length,
       lateral: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     }));
