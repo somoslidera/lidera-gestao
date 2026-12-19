@@ -8,7 +8,8 @@
 //   - no celular a barra presa é uma faixa fina (até 60 px): busca + botão "Filtros"; os filtros ficam recolhidos, o botão abre os
 //     mesmos filtros e fecha de novo, não cobre a busca, e mostra quantos filtros estão ligados;
 //   - no computador o botão "Filtros" do celular não existe e a tela não ganha rolagem lateral em nenhuma largura;
-//   - o que já prendia continua prendendo: a 2ª barra do Fluxo de Caixa ("Ver por") fica presa logo abaixo da 1ª;
+//   - o que já prendia continua prendendo: a 2ª barra do Fluxo de Caixa ("Ver por") fica presa logo abaixo da 1ª, e o nome do
+//     fornecedor da Lista de Compras logo abaixo da barra, à vista;
 //   - a barra só prende se sobrar tela para a lista (celular: 40% da altura; computador: 30% e pelo menos 200 px): com o painel de
 //     filtros do Financeiro aberto no celular (passa de 400 px) a barra solta e a tela volta para onde ela está; em janela baixa
 //     com os indicadores presos (Lista de Compras em 768×700) ela fica solta, como sempre foi, e prende quando a janela ganha altura.
@@ -123,11 +124,11 @@ const listaPorCima = (pag, id) => pag.evaluate((id) => {
   return { aberta: true, pontos };
 }, id);
 
-let cabecalhos = 0, soltas = 0, soltasJanela = 0, presasComRolagem = 0, listasConferidas = 0, faixasCelular = 0, abertos = 0, contagens = 0, digitadas = 0;
+let cabecalhos = 0, soltas = 0, soltasJanela = 0, fornecedores = 0, presasComRolagem = 0, listasConferidas = 0, faixasCelular = 0, abertos = 0, contagens = 0, digitadas = 0;
 
 async function conferirTela(pag, T, largura, completo, esperaSolta) {
   const cel = largura <= 640, id = `${T.n}, ${largura} px`;
-  await pag.evaluate((js) => { try { closeModal(); } catch (e) {} try { mselFechar(); } catch (e) {} Object.keys(BFX_AB).forEach((k) => delete BFX_AB[k]); try { finFiltrosAberto = false; localStorage.removeItem("flow_fin_filtros"); } catch (e) {} (0, eval)(js); const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector("#view").closest(".content"); rol.scrollTop = 0; }, T.js);
+  await pag.evaluate((js) => { try { closeModal(); } catch (e) {} try { mselFechar(); } catch (e) {} if (typeof BFX_AB === "object") Object.keys(BFX_AB).forEach((k) => delete BFX_AB[k]); try { finFiltrosAberto = false; localStorage.removeItem("flow_fin_filtros"); } catch (e) {} (0, eval)(js); const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector("#view").closest(".content"); rol.scrollTop = 0; }, T.js);
   await pag.waitForTimeout(450);
   let m = await medir(pag, T.chave);
   if (!m) { checa(!T.exige && !completo ? true : false, `${id}: a barra marcada (data-fixa="${T.chave}") não está na tela`); return; }
@@ -247,6 +248,19 @@ async function conferirTela(pag, T, largura, completo, esperaSolta) {
     checa(m && m.bt && !m.bt.aberto && m.recolhidos === 0, `${id}: o botão "Filtros" não fechou os filtros`);
     if (rola) checa(m.vista <= 60, `${id}: depois de fechar, a faixa ficou com ${m.vista} px`);
   }
+  if (T.chave === "lista-compras" && rola) {
+    // o nome do fornecedor prende logo abaixo da barra, à vista (nem por cima da busca, nem escondido atrás da faixa)
+    await pag.evaluate((js) => { try { mselFechar(); } catch (e) {} (0, eval)(js); }, T.js); await pag.waitForTimeout(450);
+    const f = await pag.evaluate(async (sel) => {
+      const b = [...document.querySelectorAll(sel)].find((e) => e.offsetParent), rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector("#view").closest(".content");
+      const c = [...document.querySelectorAll("#view .lc-card")].filter((x) => x.offsetParent && x.querySelector(".lc-forn-cab") && x.offsetHeight > 280)[0]; if (!c) return null;
+      for (let i = 0; i < 3; i++) { rol.scrollTop += c.getBoundingClientRect().top - b.getBoundingClientRect().bottom + 70; await new Promise((r) => setTimeout(r, 300)); }
+      const br = b.getBoundingClientRect(), cab = c.querySelector(".lc-forn-cab"), cr = cab.getBoundingClientRect(), t = document.elementFromPoint(cr.left + 40, cr.top + cr.height / 2);
+      return { barFim: Math.round(br.bottom), cabTop: Math.round(cr.top), porCima: !!t && cab.contains(t), cardTop: Math.round(c.getBoundingClientRect().top), presa: b.classList.contains("thf-barra") };
+    }, SEL_BARRA(T.chave));
+    checa(!!f, `${id}: a demo não tem um fornecedor com lista comprida para o teste`);
+    if (f) { checa(f.presa && f.cardTop < f.barFim && Math.abs(f.cabTop - f.barFim) <= 2 && f.porCima, `${id}: o nome do fornecedor não ficou preso logo abaixo da barra, à vista (${JSON.stringify(f)})`); if (f.porCima && Math.abs(f.cabTop - f.barFim) <= 2) fornecedores++; }
+  }
   if (T.fin && cel) {
     await pag.locator("#finFiltrosBt").click(); await pag.waitForTimeout(400);
     if (rola) await rolar(pag, yMeio);
@@ -277,8 +291,8 @@ async function rodar(largura, altura, completo, telas, escuro, soltasEsperadas) 
   for (const T of TELAS) { if (telas && !telas.includes(T.n)) continue; await conferirTela(pag, T, largura, completo, !!soltasEsperadas && soltasEsperadas.includes(T.n)); }
   // prints: Posição presa (faixa fina no celular) e Lista de Compras presa
   if (completo || escuro) {
-    const foto = async (T, nome, abre) => { await pag.evaluate((js) => { try { mselFechar(); } catch (e) {} Object.keys(BFX_AB).forEach((k) => delete BFX_AB[k]); (0, eval)(js); }, T.js); await pag.waitForTimeout(450); const fx = await faixaDeRolagem(pag, T.chave); if (fx) await rolar(pag, Math.min(fx.max, fx.ini + 240));
-      if (abre) { await pag.locator(`${SEL_BARRA(T.chave)} .bfx-bt`).click(); await pag.waitForTimeout(350); } await pag.screenshot({ path: join(PRINTS, nome) }); };
+    const foto = async (T, nome, abre) => { await pag.evaluate((js) => { try { mselFechar(); } catch (e) {} if (typeof BFX_AB === "object") Object.keys(BFX_AB).forEach((k) => delete BFX_AB[k]); (0, eval)(js); }, T.js); await pag.waitForTimeout(450); const fx = await faixaDeRolagem(pag, T.chave); if (fx) await rolar(pag, Math.min(fx.max, fx.ini + 240));
+      if (abre && await pag.locator(`${SEL_BARRA(T.chave)} .bfx-bt`).count()) { await pag.locator(`${SEL_BARRA(T.chave)} .bfx-bt`).click(); await pag.waitForTimeout(350); } await pag.screenshot({ path: join(PRINTS, nome) }); };
     const pos = TELAS.find((t) => t.chave === "posicao"), lc = TELAS.find((t) => t.chave === "lista-compras");
     if (escuro) { await foto(pos, `filtros-presos-escuro-${largura}.png`, largura <= 640); }
     else { await foto(pos, `filtros-presos-${largura}.png`); if (largura <= 640) await foto(pos, `filtros-presos-${largura}-aberto.png`, true); await foto(lc, `filtros-presos-lista-${largura}.png`); }
@@ -304,6 +318,7 @@ async function janelaBaixa() {
     const forn = [...document.querySelectorAll("#view .lc-forn-cab")].map((e) => e.getBoundingClientRect()).filter((q) => q.bottom > abas + 4 && q.top < innerHeight)[0];
     return { presa: b.classList.contains("thf-barra"), cabe: bfxCabe(b), fim: Math.round(r.bottom), y: Math.round(r.top + c), abas: Math.round(abas), forn: forn ? Math.round(forn.top) : null, alt: innerHeight, lado: document.documentElement.scrollWidth > innerWidth + 1 }; }, SEL_BARRA(T.chave));
   const fx = await faixaDeRolagem(pag, T.chave);
+  if (!fx) { checa(false, `${id}: a barra marcada (data-fixa="${T.chave}") não está na tela`); await ctx.close(); return; }
   await rolar(pag, Math.min(fx.max, fx.ini + 500));
   let m = await ler();
   checa(m.abas > m.alt * 0.5, `${id}: o teste espera os indicadores presos ocupando mais de metade da tela (vão até ${m.abas} de ${m.alt})`);
@@ -343,6 +358,7 @@ checa(faixasCelular >= 60, `só ${faixasCelular} medições da faixa fina no cel
 checa(cabecalhos >= 20, `só ${cabecalhos} cabeçalhos de tabela conferidos logo abaixo da barra (esperado 20 ou mais)`);
 checa(soltas >= 4, `só ${soltas} telas do Financeiro com o painel alto solto no celular (esperado 4)`);
 checa(baixas === 1, `o caso da janela baixa não foi conferido`);
+checa(fornecedores === 2, `o nome do fornecedor preso abaixo da barra da Lista de Compras foi conferido ${fornecedores} vez(es) (esperado 2: computador e celular)`);
 checa(soltasJanela === 1, `o caso da Lista de Compras solta em 1024×768 não foi conferido (${soltasJanela})`);
 checa(abertos >= 8, `só ${abertos} telas com o botão "Filtros" aberto no celular (esperado 8)`);
 checa(contagens >= 6, `só ${contagens} telas com a contagem de filtros conferida (esperado 6 ou mais)`);
