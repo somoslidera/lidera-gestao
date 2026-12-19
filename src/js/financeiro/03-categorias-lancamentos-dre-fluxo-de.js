@@ -333,7 +333,7 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
   lancDraft=itens.map(l=>Object.assign(lmBlank(),{_id:l.id,vun:+l.valor||0,qtd:1}));lmNotaAplicarParcelas(lista);
   itens.forEach((l,k)=>{const row=lancDraft[k];l.forma=r.forma||'';if((r.obsPagto||'').trim())l.obsPagto=r.obsPagto.trim();else delete l.obsPagto;delete l.pagtoPendente;l.pagtoDefinidoEm=hojeISO();l.pagtoPor=quemSou();
     if(row.parcelasLista&&row.parcelasLista.length)l.liquidacoes=row.parcelasLista.map(x=>Object.assign({data:x.data,valor:+x.valor||0,pago:false},liqExtrasDe(x)));else delete l.liquidacoes;});
-  lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();viewFinanceiro();pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x. As parcelas já estão em Contas a Pagar':'à vista'));}
+  lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();finRedesenhar();/* #406: fica na tela de onde abriu (ex.: Histórico de compras); só redesenha o Financeiro quando a tela é o Financeiro */pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x. As parcelas já estão em Contas a Pagar':'à vista'));}
 /* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
 let lmParcSnap=null;
 function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}
