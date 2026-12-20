@@ -78,6 +78,75 @@ function merge3(base,mine,theirs){
   if(Array.isArray(mine))return (mine.every(_isRec)&&theirs.every(_isRec))?_mergeArr(base,mine,theirs):_mergeUnion(base,mine,theirs);
   return _mergeObj(base,mine,theirs,_isIdMap(mine)||_isIdMap(theirs));
 }
+/* ---- Diferença do salvar, em modo sombra (#393, parte de #86) ----
+   Cada gravação ainda manda o `dados` inteiro (MB em restaurante com um ano de livro de estoque). A virada para mandar só
+   o que mudou depende da função do banco em supabase/salvar-parcial.sql (rascunho, NÃO aplicada), que reaplica este
+   patch. Até lá o app só MEDE: a cada gravação boa calcula o patch entre a base (o que a nuvem tinha) e o que foi
+   enviado, sem enviá-lo, e soma o tamanho no aparelho (difMedir). O envio continua idêntico.
+   Formato v1, recursivo:
+     {t:'set',v}              troca o valor inteiro (folha, lista sem id, tipo mudou, lista que não dá para remendar)
+     {t:'del'}                a chave sumiu do objeto
+     {t:'obj',k:{chave:p}}    objeto (inclusive mapa por id, como DB.insumos): só as chaves que mudaram
+     {t:'arr',put:[r],del:[id]}  lista de {id} (DB.lancamentos, DB.estoqueMov): os apagados saem, os alterados trocam
+                              no lugar e os novos entram no fim. Se a ordem final não sair assim (inserção no meio,
+                              reordenação, id repetido, item sem id), vira 'set'.
+   Sem mudança: null. A garantia, que os testes conferem, é _igualDado(difAplicar(base,diferenca(base,atual)),atual).
+   Chave com undefined conta como ausente (o JSON.stringify do envio a descarta). */
+function _difTipo(v){return v===null||typeof v!=='object'?'f':Array.isArray(v)?'a':'o';}
+function _difIds(arr){const s=new Set();for(const x of arr){if(!_isRec(x)||x.id==null)return null;const k=String(x.id);if(s.has(k))return null;s.add(k);}return s;}
+function diferenca(base,atual){ // uma passada só: cada valor é comparado uma vez
+  if(atual===undefined)return base===undefined?null:{t:'del'};
+  const tb=_difTipo(base),ta=_difTipo(atual);
+  if(tb!==ta)return {t:'set',v:atual};
+  if(ta==='f')return base===atual?null:{t:'set',v:atual};
+  if(ta==='a'){const p=_difArr(base,atual);if(p)return (p.put.length||p.del.length)?p:null;return _igualDado(base,atual)?null:{t:'set',v:atual};}
+  const k={};let n=0;
+  Object.keys(atual).forEach(c=>{if(atual[c]===undefined)return;
+    const p=base[c]===undefined?{t:'set',v:atual[c]}:diferenca(base[c],atual[c]);if(p){k[c]=p;n++;}});
+  Object.keys(base).forEach(c=>{if(base[c]!==undefined&&atual[c]===undefined){k[c]={t:'del'};n++;}});
+  return n?{t:'obj',k}:null;}
+// registro igual: o JSON.stringify nativo resolve o caso comum (a base é o que este aparelho enviou, mesma ordem de
+// chaves); só quando o texto difere (base relida do jsonb, chaves reordenadas) cai na comparação sem ordem
+function _difIgual(a,b){return JSON.stringify(a)===JSON.stringify(b)||_igualDado(a,b);}
+function _difArr(base,atual){ // null = não dá para remendar (quem chama decide entre igual e 'set')
+  if(!atual.length)return null;                                   // lista vazia: 'set' é menor e mais simples
+  const ids=_difIds(atual);if(!ids)return null;
+  const idsB=_difIds(base);if(!idsB)return null;
+  const porId={};base.forEach(x=>{porId[String(x.id)]=x;});
+  const fica=base.filter(x=>ids.has(String(x.id))),del=base.filter(x=>!ids.has(String(x.id))).map(x=>x.id),put=[];
+  for(let i=0;i<atual.length;i++){const x=atual[i],c=String(x.id);
+    if(i<fica.length){if(String(fica[i].id)!==c)return null;      // ordem mudou: não dá para remendar
+      if(!_difIgual(porId[c],x))put.push(x);}
+    else{if(idsB.has(c))return null;put.push(x);}}               // novo que não está no fim
+  return {t:'arr',put,del};}
+function difAplicar(base,p){ // reaplica o patch (o mesmo que a função do banco faz); não altera a base
+  if(!p)return base;
+  if(p.t==='set')return p.v;
+  if(p.t==='obj'){const out=Object.assign({},_difTipo(base)==='o'?base:{});
+    Object.keys(p.k).forEach(c=>{const q=p.k[c];if(q.t==='del')delete out[c];else out[c]=difAplicar(out[c],q);});return out;}
+  if(p.t==='arr'){const del=new Set((p.del||[]).map(String)),put={};(p.put||[]).forEach(x=>{put[String(x.id)]=x;});
+    const out=[],usado=new Set();
+    (Array.isArray(base)?base:[]).forEach(x=>{const c=String(x&&x.id);if(del.has(c))return;if(c in put){out.push(put[c]);usado.add(c);}else out.push(x);});
+    (p.put||[]).forEach(x=>{if(!usado.has(String(x.id)))out.push(x);});return out;}
+  return base;}
+/* Medida no aparelho: soma do dia (gravações, KB do inteiro e do patch, tempo do cálculo, quais chaves caíram em 'set'
+   grande) e as 10 últimas gravações. No primeiro salvamento bom de um dia novo, o dia anterior vai para app_erros com
+   origem 'salvar-medida' (uma linha por aparelho e dia); o Flow Observa ignora essa origem. Nunca atrapalha o salvar. */
+const DIF_MED_ORIGEM='salvar-medida';
+function difMedChave(){return 'flow_dif_med_'+((ORG&&ORG.id)||'x');}
+function difMedir(base,enviado){try{
+  if(!base||!enviado||typeof base!=='object')return;
+  const t0=performance.now();const p=diferenca(base,enviado);const ms=performance.now()-t0;
+  const kbI=JSON.stringify(enviado).length/1024,kbP=p?JSON.stringify(p).length/1024:0;
+  const dia=new Date().toISOString().slice(0,10);
+  let m=null;try{m=JSON.parse(localStorage.getItem(difMedChave()));}catch(_){}
+  if(m&&m.dia&&m.dia!==dia&&m.n){errRegistrar('Medida do salvar parcial (modo sombra) '+m.dia,DIF_MED_ORIGEM,JSON.stringify(m));m=null;}
+  if(!m||m.dia!==dia)m={dia,n:0,kbInteiro:0,kbPatch:0,kbPatchMax:0,msSoma:0,msMax:0,setGrande:{},ult:[]};
+  const r=v=>Math.round(v*10)/10;
+  m.n++;m.kbInteiro=r(m.kbInteiro+kbI);m.kbPatch=r(m.kbPatch+kbP);m.kbPatchMax=Math.max(m.kbPatchMax,r(kbP));m.msSoma=r(m.msSoma+ms);m.msMax=Math.max(m.msMax,r(ms));
+  if(p&&p.t==='obj')Object.keys(p.k).forEach(c=>{const q=p.k[c];if(q.t==='set'&&JSON.stringify(q.v).length>50*1024)m.setGrande[c]=(m.setGrande[c]||0)+1;});
+  m.ult=m.ult.concat([[Math.round(kbI),r(kbP),Math.round(ms)]]).slice(-10);
+  localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}}
 /* ===== Falha ao salvar na nuvem: registro (#255) =====
    Antes, uma gravação que falhava só mostrava "Sem conexão · salvo neste aparelho" e não deixava rastro: não dava para
    saber se foi rede, tempo esgotado, login vencido ou tamanho. Agora cada falha guarda no aparelho a mensagem e o
@@ -126,7 +195,9 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){talvezAnotar(enviado);salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
     const {data,error,status}=res;
     if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
-    if(data){CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;talvezZerar();salvarFalhaEnviar();return 'saved';}
+    if(data){const baseAnt=CLOUD_BASE;CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;talvezZerar();salvarFalhaEnviar();
+      if(typeof difMedir==='function')setTimeout(()=>difMedir(baseAnt,enviado),0); // #393: só mede, depois da gravação; nada muda no envio
+      return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
     const t1=performance.now();
     let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
