@@ -50,7 +50,11 @@ function gpGanttModelo(grupos,h){const ini=gpSemanaIni(diasSoma(h,-GP_JAN_ATRAS)
   linhas.sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
   return {ini,fim,dias,semanas,hoje:pct(h),linhas};}
 function gpFmtPct(x){return x==null?'–':x+'%';}
-function gpIndicadoresHTML(list){const h=hojeISO();const ind=gpIndicadores(list.map(gpGrupoDe),h);
+/* Tarefas (#451): o bloco abre e fecha pelo cabeçalho e a escolha fica guardada no aparelho (flow_gp_cob); quem nunca fechou vê aberto.
+   Fechado, o cabeçalho resume os três números do dia. No Gantt o bloco continua sempre aberto (o:{recolhe} só vem da Tarefas). */
+function gpCobAberto(){try{return localStorage.getItem('flow_gp_cob')!=='0';}catch(e){return true;}}
+function gpCobGuarda(ab){if(ab===gpCobAberto())return;/* o toggle também dispara ao desenhar aberto: só grava quando a pessoa muda */try{localStorage.setItem('flow_gp_cob',ab?'1':'0');}catch(e){}if(typeof gpRolAjusta==='function'){gpRolAjusta();setTimeout(gpRolAjusta,250);}}
+function gpIndicadoresHTML(list,o){const h=hojeISO();const ind=gpIndicadores(list.map(gpGrupoDe),h);
   const k=(rot,val,sub,cor,onclick,on,tit)=>`<button type="button" class="gp-stat ${on?'on':''}" onclick="${onclick}" title="${esc(tit)}"><span class="l">${rot}</span><span class="v" style="color:${cor}">${val}</span><span class="s">${sub}</span></button>`;
   const cu=ind.cumprimento,no=ind.nossas,tp=ind.tempo;
   const corpo=`<div class="gp-stats gp-stats-cob">
@@ -61,6 +65,8 @@ function gpIndicadoresHTML(list){const h=hojeISO();const ind=gpIndicadores(list.
     ${k('Tempo de resolução',tp.media==null?'–':String(tp.media).replace('.',',')+' d','dias úteis do envio da ata à conclusão','var(--navy)',"gpIndConcl('')",GP.view==='tarefas'&&GP.tst==='feitas'&&!GP.tq,'Clique para ver as demandas concluídas')}
     ${k('Nossas no prazo',gpFmtPct(no.pct),no.n?no.ok+' de '+no.n+' antes da reunião · 4 semanas':'sem dados nas últimas 4 semanas','var(--green)',"gpIndConcl('lidera')",GP.view==='tarefas'&&GP.tst==='feitas'&&GP.tq==='lidera','Clique para ver as nossas demandas concluídas')}
   </div>`;
+  if(o&&o.recolhe){const n=(v,r)=>`<span><b>${v}</b> ${r}</span>`;
+    return `<details class="kpi-sec gp-kpi-cob gp-cob-rec" data-gp-cob ${gpCobAberto()?'open':''} ontoggle="gpCobGuarda(this.open)"><summary class="kpi-sec-cab gp-cob-cab" title="Clique para abrir ou recolher"><span class="gp-cob-ttl"><span class="car">${icoGpChev}</span>Cobrança e cumprimento</span><span class="gp-cob-res">${n(ind.cobrarHoje,'para cobrar hoje')}${n(ind.pauta,'na pauta')}${n(ind.bloqueios,ind.bloqueios===1?'bloqueio':'bloqueios')}</span></summary>${corpo}</details>`;}
   return kpiSecHTML(corpo,{rot:'Cobrança e cumprimento',cls:'gp-kpi-cob'});}
 function gpIndConcl(q){const on=GP.view==='tarefas'&&GP.tst==='feitas'&&(GP.tq||'')===q;GP.view='tarefas';GP.tst=on?'abertas':'feitas';GP.tq=on?'':q;GP.cob='';gpPersist();GP_PAG=0;renderGestao();}
 /* ---- gráficos (dataviz): uma cor de série (azul da marca), vermelho só para o estado "bloqueio"; texto sempre nos tokens de texto ---- */

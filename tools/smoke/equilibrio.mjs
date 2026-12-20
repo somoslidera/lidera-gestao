@@ -98,6 +98,21 @@ async function computador() {
   checa(s3.barrasDia > s.barrasDia, `1280: últimos 3 meses com ${s3.barrasDia} barras, não mais que o mês (${s.barrasDia})`);
   await pag.screenshot({ path: join(PRINTS, "equilibrio-1280-3meses.png"), fullPage: true });
 
+  // #408: a aba diz qual CMV usou, nos 4 tipos de fonte, com o mesmo nome do cartão da Meta (PE_FONTE_NOME)
+  for (const fonte of ["lanc", "real", "teorico", "manual"]) {
+    const c = await pag.evaluate((fo) => { DB.fin.peCmvFonte = fo; if (fo === "manual") DB.fin.peCmvManual = 33.5; setPeriodo("mes"); finTab = "equilibrio"; viewFinanceiro();
+      const el = document.querySelector("#view [data-pe-cmv]"), R = periodoRange(), t = totaisGerais(R), u = peCmvUsado(R, t);
+      return { txt: el ? el.textContent.replace(/\s+/g, " ").trim() : "", marca: el && el.getAttribute("data-pe-cmv"), u, nome: PE_FONTE_NOME[u.fonte], pct: fmtPct(t.cmvEqPct), rot: R.label, dica: el ? (el.querySelector("[data-dica]") || { getAttribute: () => "" }).getAttribute("data-dica") : "" }; }, fonte);
+    checa(c.txt.startsWith("CMV usado: " + c.nome + " " + c.pct), `fonte ${fonte}: texto da aba = "${c.txt}", esperado começar por "CMV usado: ${c.nome} ${c.pct}"`);
+    checa(c.marca === c.u.fonte, `fonte ${fonte}: marca ${c.marca} ≠ fonte usada ${c.u.fonte}`);
+    if (fonte === "manual") { checa(c.u.fonte === "manual" && /33,5%/.test(c.txt), `fonte manual: "${c.txt}" sem os 33,5% digitados`); checa(!c.txt.includes(c.rot), `fonte manual: valor digitado não tem período ("${c.txt}")`); }
+    else checa(c.txt.includes("(" + c.rot + ")"), `fonte ${fonte}: sem o período (${c.rot}) em "${c.txt}"`);
+    if (fonte === "lanc" || fonte === "teorico") checa(c.u.fonte === fonte, `fonte ${fonte}: a demo tinha de usar a própria fonte, usou ${c.u.fonte}`);
+    checa(c.u.caiu === (c.u.fonte !== fonte) && (!c.u.caiu || /sem .+ no período/.test(c.txt)), `fonte ${fonte}: troca de fonte sem aviso ("${c.txt}")`);
+    checa(/último mês fechado/.test(c.dica) && /Dashboard/.test(c.dica), `fonte ${fonte}: a dica não explica a diferença para o Dashboard`);
+  }
+  await pag.evaluate(() => { DB.fin.peCmvFonte = "lanc"; viewFinanceiro(); }); await pag.waitForTimeout(300);
+  await pag.screenshot({ path: join(PRINTS, "equilibrio-1280-cmv.png") });
   // cenário "Dias fracos" do Simular: custo fixo maior deixa dias abaixo do equilíbrio (vermelho no gráfico e no calendário)
   await pag.evaluate(() => flowSim.diasFracos()); await pag.waitForTimeout(600);
   const f = await pag.evaluate(() => ({ verm: document.querySelectorAll("#view [data-pe-graf='dias'] [data-pe-st='vermelho']").length,
@@ -114,6 +129,9 @@ async function celular() {
   const s = await pag.evaluate(le);
   checa(!s.lat, "390: rolagem lateral");
   checa(s.barrasDia > 0 && s.cal >= 28, "390: gráfico ou calendário vazio");
+  const cm = await pag.evaluate(() => { const el = document.querySelector("#view [data-pe-cmv]"); if (!el) return null; const r = el.getBoundingClientRect(); return { txt: el.textContent.replace(/\s+/g, " ").trim(), dir: Math.round(r.right), larg: innerWidth }; });
+  checa(cm && /^CMV usado: /.test(cm.txt) && cm.dir <= cm.larg, "390: linha do CMV usado ausente ou cortada: " + JSON.stringify(cm));
+  await pag.screenshot({ path: join(PRINTS, "equilibrio-390-cmv.png") });
   await pag.evaluate(() => flowSim.diasFracos()); await pag.waitForTimeout(600);
   checa(!(await pag.evaluate(le)).lat, "390: rolagem lateral com dias fracos");
   await pag.screenshot({ path: join(PRINTS, "equilibrio-390.png"), fullPage: true });

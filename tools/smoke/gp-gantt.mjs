@@ -124,6 +124,33 @@ async function rodar(largura) {
   const kt = await pag.evaluate(() => document.querySelectorAll("[data-gp-rol] .gp-kpi-cob .gp-stat").length);
   checa(kt === 6, `${rot}: a visão Tarefas devia mostrar os mesmos 6 indicadores (${kt})`);
 
+  // #451: na Tarefas o bloco "Cobrança e cumprimento" abre e fecha pelo cabeçalho e a escolha fica no aparelho; o padrão é aberto
+  const cobLe = () => { const d = document.querySelector("[data-gp-rol] [data-gp-cob]"); if (!d) return null; const st = d.querySelector(".gp-stat"), res = d.querySelector(".gp-cob-res"), prox = d.nextElementSibling;
+    return { aberto: d.open, cards: !!st && st.checkVisibility(), resumo: !!res && res.getBoundingClientRect().height > 0, txt: res ? res.textContent.replace(/\s+/g, " ").trim() : "", alt: Math.round(d.getBoundingClientRect().height), prox: prox ? Math.round(prox.getBoundingClientRect().top) : 0, salvo: localStorage.getItem("flow_gp_cob"), ttl: d.querySelector("summary").textContent, lat: document.documentElement.scrollWidth > document.documentElement.clientWidth, ind: (() => { const i = gpIndicadores(gpFiltrar(gpCarteira()).map(gpGrupoDe), hojeISO()); return [i.cobrarHoje, i.pauta, i.bloqueios]; })() }; };
+  const c0 = await pag.evaluate(cobLe);
+  checa(c0 && c0.aberto && c0.cards && !c0.resumo && c0.salvo === null, `${rot}: o bloco devia começar aberto para quem nunca fechou (${JSON.stringify(c0)})`);
+  checa(c0 && /Cobrança e cumprimento/i.test(c0.ttl), `${rot}: cabeçalho do bloco sem o título`);
+  await pag.click("[data-gp-rol] [data-gp-cob] > summary");
+  await pag.waitForTimeout(400);
+  const c1 = await pag.evaluate(cobLe);
+  checa(c1 && !c1.aberto && !c1.cards && c1.resumo && c1.salvo === "0", `${rot}: clicar no cabeçalho não recolheu o bloco (${JSON.stringify(c1)})`);
+  checa(c1 && c1.alt < c0.alt - 40 && c1.prox < c0.prox - 40, `${rot}: recolhido, a lista de demandas não subiu (bloco ${c0.alt} → ${c1.alt}, lista ${c0.prox} → ${c1.prox})`);
+  checa(c1 && c1.txt.replace(/\s+/g, "") === `${c1.ind[0]}paracobrarhoje${c1.ind[1]}napauta${c1.ind[2]}${c1.ind[2] === 1 ? "bloqueio" : "bloqueios"}`, `${rot}: resumo do bloco recolhido não bate com os indicadores ("${c1.txt}" × ${JSON.stringify(c1.ind)})`);
+  checa(c1 && !c1.lat, `${rot}: rolagem lateral com o bloco recolhido`);
+  await pag.screenshot({ path: join(PRINTS, `gp-tarefas-recolhido-${largura}.png`) });
+  await pag.evaluate(() => renderGestao()); await pag.waitForTimeout(400);
+  const c2 = await pag.evaluate(cobLe);
+  checa(c2 && !c2.aberto && c2.salvo === "0", `${rot}: ao redesenhar, o bloco recolhido voltou aberto (${JSON.stringify(c2)})`);
+  await pag.evaluate(() => { gpSet("view", "gantt"); }); await pag.waitForTimeout(400);
+  const cg = await pag.evaluate(() => ({ det: !!document.querySelector("[data-gp-rol] [data-gp-cob]"), n: [...document.querySelectorAll("[data-gp-rol] .gp-kpi-cob .gp-stat")].filter((b) => b.checkVisibility()).length }));
+  checa(!cg.det && cg.n === 6, `${rot}: no Gantt os indicadores continuam sempre abertos (${JSON.stringify(cg)})`);
+  await pag.evaluate(() => { gpSet("view", "tarefas"); }); await pag.waitForTimeout(400);
+  await pag.focus("[data-gp-rol] [data-gp-cob] > summary"); await pag.keyboard.press("Enter");
+  await pag.waitForTimeout(400);
+  const c3 = await pag.evaluate(cobLe);
+  checa(c3 && c3.aberto && c3.cards && c3.salvo === "1", `${rot}: Enter no cabeçalho não reabriu o bloco (${JSON.stringify(c3)})`);
+  await pag.screenshot({ path: join(PRINTS, `gp-tarefas-aberto-${largura}.png`) });
+
   // concluir grava a data de conclusão (demanda e subtarefa)
   const conc = await pag.evaluate(async () => {
     const o = ADMIN_ORGS.find((x) => gpTarefasOp(x).some((t) => !t.feito && t.subs && t.subs.length >= 2));
