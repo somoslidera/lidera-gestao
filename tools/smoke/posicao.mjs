@@ -70,6 +70,8 @@ async function rodar(largura) {
   const larguraTabela = () => pag.evaluate(() => document.querySelector("table.est-pos").scrollWidth);
   // no celular a tabela vira cartões e o cabeçalho fica escondido: clica pelo DOM (mesmo onclick do th)
   const clicaTh = (rot) => pag.evaluate((r) => [...document.querySelectorAll("table.est-pos thead th")].find((th) => th.textContent.trim().startsWith(r)).click(), rot);
+  // no celular os filtros e o seletor de colunas ficam atrás do botão "Filtros" da barra (#306, filtros-presos.mjs): abre antes de clicar
+  const abreFiltros = async () => { await pag.waitForTimeout(150); /* o botão nasce no quadro seguinte ao redesenho da tela */ const f = pag.locator("#view .bfx-bt[aria-expanded=false]"); if (await f.count()) { await f.first().click(); await pag.waitForTimeout(250); } };
   const colsOn = () => pag.evaluate(() => (document.querySelector("#estPosCols button.on") || {}).textContent || "");
 
   // Crítico opcional (30/11/2026): por padrão a coluna se chama "Mínimo" e não há "Crítico"; "Mostrar crítico" liga, por usuário
@@ -79,7 +81,7 @@ async function rodar(largura) {
   checa(await pag.locator("#estPosCols .est-crit-bt").count() === 1 && (await pag.locator("#estPosCols .est-crit-bt").getAttribute("aria-pressed")) === "false", `${largura}: sem a opção "Mostrar crítico" desmarcada`);
   await pag.evaluate(() => { SORT.estoque = { k: "crit", d: -1 }; viewEstoque(); });   // ordenado por coluna escondida: volta ao padrão
   checa(await pag.evaluate(() => SORT.estoque.k === "comprar"), `${largura}: ficou ordenado pelo Crítico escondido`);
-  await pag.locator("#estPosCols .est-crit-bt").click();
+  await abreFiltros(); await pag.locator("#estPosCols .est-crit-bt").click();
   await pag.waitForTimeout(300);
   ths = await cab();
   checa(ths.indexOf("Crítico") === ths.indexOf("Mínimo") + 1, `${largura}: "Mostrar crítico" não pôs Crítico depois de Mínimo: ${JSON.stringify(ths)}`);
@@ -125,7 +127,7 @@ async function rodar(largura) {
   checa(cmp[cmp.indexOf("Crítico") + 1] === "Compra", `${largura}: com item comprado, Compra não vem logo depois de Crítico: ${JSON.stringify(cmp)}`);
 
   // Completa: tudo de volta
-  await pag.locator('#estPosCols button[data-cols="completa"]').click();
+  await abreFiltros(); await pag.locator('#estPosCols button[data-cols="completa"]').click();
   await pag.waitForTimeout(300);
   ths = await cab();
   SO_COMPLETA.filter((c) => c !== "Custo por porção" || temSub).forEach((c) => checa(ths.includes(c), `${largura}: Completa sem a coluna ${c}`));
@@ -178,14 +180,14 @@ async function rodar(largura) {
   checa(bloq === "Essencial/Completa", `${largura}: com o armazenamento bloqueado a troca deu ${bloq}`);
   // voltar para Essencial com a ordenação numa coluna que continua: mantém a ordem
   await pag.evaluate(() => { SORT.estoque = { k: "crit", d: -1 }; });
-  await pag.locator('#estPosCols button[data-cols="essencial"]').click();
+  await abreFiltros(); await pag.locator('#estPosCols button[data-cols="essencial"]').click();
   await pag.waitForTimeout(300);
   checa(await pag.evaluate(() => SORT.estoque.k === "crit" && SORT.estoque.d === -1), `${largura}: Essencial trocou a ordem por Crítico, que continua visível`);
   // ordenação numa coluna que some: volta à ordem padrão
-  await pag.locator('#estPosCols button[data-cols="completa"]').click();
+  await abreFiltros(); await pag.locator('#estPosCols button[data-cols="completa"]').click();
   await pag.waitForTimeout(200);
   await pag.evaluate(() => { SORT.estoque = { k: "fornecedor", d: 1 }; });
-  await pag.locator('#estPosCols button[data-cols="essencial"]').click();
+  await abreFiltros(); await pag.locator('#estPosCols button[data-cols="essencial"]').click();
   await pag.waitForTimeout(300);
   checa(await pag.evaluate(() => SORT.estoque.k === "comprar"), `${largura}: Essencial ficou ordenada por coluna escondida`);
   // refaz o caso de teste depois do recarregamento (a demonstração não salvou as mudanças)

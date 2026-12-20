@@ -112,7 +112,8 @@ for (const w of (process.env.HC_LARGURAS || "1280,1024,390").split(",").map(Numb
         const rol = innerWidth <= 900 ? document.scrollingElement : document.querySelector(".content");
         const t = document.querySelector("#view table.hc-tab"), r0 = t.getBoundingClientRect(), base = innerWidth <= 900 ? 0 : rol.getBoundingClientRect().top;
         rol.scrollTop = rol.scrollTop + (r0.top - base) + r0.height / 2; await new Promise((ok) => setTimeout(ok, 500));
-        const pilha = Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0)));   // os indicadores cobrem também a folga de baixo
+        const pilha = Math.max(...[...document.querySelectorAll("#view>.aba-fixa")].map((b) => b.getBoundingClientRect().bottom + (b.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(b).marginBottom) || 0 : 0)),   // os indicadores cobrem também a folga de baixo
+          ...[...document.querySelectorAll("#view [data-fixa].thf-barra")].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().bottom));   // e a barra de busca e filtros presa (#306) fica entre eles e o cabeçalho
         const h = t.tHead.getBoundingClientRect(), tb = t.getBoundingClientRect(), el = document.elementFromPoint(h.left + 40, h.top + h.height / 2);
         const r = { alta: tb.top < pilha - 50 && tb.bottom > h.bottom + 100, cab: Math.round(h.top), pilha: Math.round(pilha), porCima: !!(el && t.tHead.contains(el)), preso: t.classList.contains("thf-preso"),
           rotulos: [...t.tHead.rows[0].cells].filter((c) => c.offsetParent).map((c) => c.textContent.trim()).filter(Boolean).join(" · ") };

@@ -155,7 +155,7 @@ function finFiltrosCamposHTML(campos){const fl=lancFiltro;const grupos=ordPt(Obj
     forma:()=>mselHTML('ffFormaDd',{todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',buscaPh:'Buscar forma…'})};
   return campos.map(k=>`<div class="fin-f" data-f="${k}"><span class="fin-f-l">${FIN_F_ROT[k]}</span>${C[k]()}</div>`).join('');}
 function finBarraHTML(o){o=o||{};const campos=o.campos||FIN_F_CAMPOS;const n=finFiltroN(campos),ab=finFiltrosAberto;
-  return `<div class="cp-barra fin-barra no-print" data-campos="${campos.join(',')}">
+  return `<div class="cp-barra fin-barra no-print" data-fixa="financeiro" data-campos="${campos.join(',')}">
     <div class="fin-barra-l">${o.busca||''}
       <button type="button" class="btn btn-ghost fin-filtros-bt${n?' tem':''}" id="finFiltrosBt" aria-expanded="${ab}" aria-controls="finFiltrosPainel" onclick="finFiltrosAlterna()" title="Mostrar ou recolher os filtros">${UX_SVG('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>')}<span>Filtros</span><span class="fin-filtros-n" id="finFiltrosN"${n?'':' hidden'}>${n||''}</span>${ICO_SETA}</button>
       <a class="gp-link fin-filtros-limpar" id="finFiltrosLimpar"${n?'':' hidden'} onclick="lancLimparFiltro()" title="Tira todos os filtros. O período e a pesquisa ficam">Limpar filtros ✕</a>
@@ -333,7 +333,7 @@ function pagtoSalvar(lista){const d=lmParcPagto;if(!d)return;const r=lmNotaRow;
   lancDraft=itens.map(l=>Object.assign(lmBlank(),{_id:l.id,vun:+l.valor||0,qtd:1}));lmNotaAplicarParcelas(lista);
   itens.forEach((l,k)=>{const row=lancDraft[k];l.forma=r.forma||'';if((r.obsPagto||'').trim())l.obsPagto=r.obsPagto.trim();else delete l.obsPagto;delete l.pagtoPendente;l.pagtoDefinidoEm=hojeISO();l.pagtoPor=quemSou();
     if(row.parcelasLista&&row.parcelasLista.length)l.liquidacoes=row.parcelasLista.map(x=>Object.assign({data:x.data,valor:+x.valor||0,pago:false},liqExtrasDe(x)));else delete l.liquidacoes;});
-  lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();viewFinanceiro();pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x. As parcelas já estão em Contas a Pagar':'à vista'));}
+  lmParcPagto=null;lmNotaRow=null;lancDraft=[];save();closeModal();finRedesenhar();/* #406: fica na tela de onde abriu (ex.: Histórico de compras); só redesenha o Financeiro quando a tela é o Financeiro */pagtoNavBadge();toast('Pagamento definido: '+(lista.length?lista.length+'x. As parcelas já estão em Contas a Pagar':'à vista'));}
 /* X do Parcelamento = desistir: devolve as parcelas como estavam ao abrir e volta à nota, sem conferir soma nem data (só o Concluir confere) */
 let lmParcSnap=null;
 function lmParcCopia(L){return (L||[]).map(p=>Object.assign({},p,p&&p.bol?{bol:Object.assign({},p.bol,{anexos:(p.bol.anexos||[]).slice()})}:{}));}
@@ -374,6 +374,13 @@ function liqAtrasadasAntes(tipo,ym){const ini=(ym||'').length>7?ym:ym+'-01';let 
     const ehRec=grupoTipo(l.grupo)==='receita';if((tipo==='receber')!==ehRec)return;
     l.liquidacoes.forEach(x=>{if(x&&x.data&&!x.pago&&x.data<ini){n++;v+=liqCobr(x);}});});
   return {n,v};}
+/* #464: ação dos avisos de atraso. Abre Contas a Pagar (ou a Receber) num período que começa na parcela em aberto mais antiga
+   e vai até o fim do período atual (no mínimo hoje), para a pessoa dar baixa sem ter de voltar mês a mês. */
+function finVerAtrasadas(tipo){const h=hojeISO();let de='';
+  (DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes))return;if((tipo==='receber')!==(grupoTipo(l.grupo)==='receita'))return;
+    l.liquidacoes.forEach(x=>{if(x&&x.data&&!x.pago&&x.data<h&&(!de||x.data<de))de=x.data;});});
+  if(de){const fim=finRange().ate;finDe=de;finAte=fim>h?fim:h;finPerK='';finPerAberto='';}
+  finTab=tipo==='receber'?'receber':'pagar';viewFinanceiro();}
 function liqNome(l){const f=(l.fornecedor||'').trim(),nf=(l.nfe||'').trim();
   if(f&&nf)return f+' · NF '+nf;if(f)return f+(l.descricao?' · '+l.descricao:'');return (l.descricao||'(sem descrição)')+(nf?' · NF '+nf:'');}
 /* parcelas dos itens de uma mesma nota (NF + fornecedor + vencimento + nº da parcela) viram UMA linha no Contas a Pagar */

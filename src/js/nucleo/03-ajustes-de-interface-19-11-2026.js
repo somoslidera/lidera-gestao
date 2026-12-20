@@ -81,7 +81,11 @@ const THF_CAMPOS='input:not([type=hidden]),select,textarea,.msel';
 /* tem cara de barra de filtros: campo, seletor ou um grupo de 2+ botões (chips Todos/Só CMV, Dia/Semana/Mês); um botão sozinho ("Abrir produto") não */
 function thfTemCampos(s){return s.matches(THF_CAMPOS)||!!s.querySelector(THF_CAMPOS)||s.querySelectorAll('button').length>=2;}
 let _thfRO=null;
-function thfBarras(t,raiz){if(innerWidth<768||thfCab(t).querySelector('input,select,textarea,.msel'))return [];
+function thfBarras(t,raiz){const m=thfMarcadasDe(t),h=thfBarrasAcha(t,raiz).filter(b=>!m.some(x=>x===b||x.contains(b)||b.contains(x)));
+  if(!m.length)return h;
+  /* da mais perto da tabela para a mais longe (quem chama inverte e empilha de cima para baixo) */
+  return h.concat(m).sort((x,y)=>x.compareDocumentPosition(y)&Node.DOCUMENT_POSITION_FOLLOWING?1:-1);}
+function thfBarrasAcha(t,raiz){if(innerWidth<768||thfCab(t).querySelector('input,select,textarea,.msel'))return [];
   const out=[];let el=t;
   while(el&&el!==raiz&&el.parentElement){let s=el.previousElementSibling;
     for(;s;s=s.previousElementSibling){
@@ -165,7 +169,94 @@ function abasAltPara(t,rol){let a=0;
      o cabeçalho e a barra de filtro param abaixo dessa folga, senão ficam escondidos atrás dela (homologação do #226) */
   const v=document.getElementById('view');if(v&&v.contains(t))v.querySelectorAll(':scope>.aba-fixa').forEach(b=>{if(b.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)a+=b.offsetHeight+(b.classList.contains('kpi-sec')?(parseFloat(getComputedStyle(b).marginBottom)||0):0);});
   return a;}
-function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=640)return;
+/* prende uma barra: topo (borda de quem rola) + alt (o que já está preso acima dela). Devolve o alt para quem vem embaixo.
+   Barra marcada com um trecho que não precisa ficar à vista (título, resumo): sobe esse trecho para fora (topo negativo). */
+function thfPrende(b,topo,alt,presas){presas.add(b);
+  if(!b.classList.contains('thf-barra')){b.classList.add('thf-barra');try{if(window.ResizeObserver){_thfRO=_thfRO||new ResizeObserver(thfAgendar);_thfRO.observe(b);}}catch(e){}}
+  /* fundo: o da própria barra, se ela tem; senão o de quem está atrás dela. As laterais estendidas usam sempre o de trás */
+  const fp=thfFundo(b.parentElement),f=thfFundo(b)===fp?fp:thfFundo(b);if(b.style.getPropertyValue('--thf-fundo')!==f)b.style.setProperty('--thf-fundo',f);
+  const corte=thfCorte(b),tp=(topo+alt-corte)+'px';if(b.style.top!==tp)b.style.top=tp;alt+=b.offsetHeight-corte;
+  /* barra mais estreita que o cartão (a busca da Folha): o fundo dela se estende até as bordas de dentro do cartão, para as linhas não aparecerem do lado */
+  const pa=b.parentElement,pr=pa.getBoundingClientRect(),br=b.getBoundingClientRect(),x0=pr.left+pa.clientLeft,esq=Math.max(0,Math.round(br.left-x0)),dir=Math.max(0,Math.round(x0+pa.clientWidth-br.right));
+  /* cópias do fundo da barra deslocadas para os lados por box-shadow (não corta nada: o seletor que abre da barra continua por cima) */
+  const sombras=[],w=Math.max(8,br.width/2);if(esq>2||dir>2){[[-1,esq],[1,dir]].forEach(([sn,ext])=>{for(let x=Math.min(w,ext);ext>0;x=Math.min(x+w,ext)){sombras.push(`${sn*x}px 0 0 0 ${fp}`);if(x>=ext)break;}});}
+  const bs=sombras.join(',');if(b.style.getPropertyValue('--thf-lados')!==bs){if(bs)b.style.setProperty('--thf-lados',bs);else b.style.removeProperty('--thf-lados');}
+  b.classList.toggle('thf-barra-estreita',!!bs);return alt;}
+function thfSolta(b){b.classList.remove('thf-barra','thf-barra-estreita');b.style.top='';b.style.removeProperty('--thf-lados');b.style.removeProperty('--thf-fundo');try{_thfRO&&_thfRO.unobserve(b);}catch(e){}}
+/* ---- barra de busca e filtros MARCADA (#306): um componente só para todas as telas ----
+   A tela marca a própria barra em vez de depender da heurística do thfBarras:
+     data-fixa="chave"     no bloco que fica preso (a barra; pode ser o cartão dela, quando a lista está em outros cartões)
+     data-fixa-de          (opcional, dentro da barra) daqui para baixo é o que fica à vista; o que vem acima (título, resumo) sobe
+     data-fixa-busca       o campo de busca (ou o rótulo que o envolve), filho direto da linha de filtros
+     data-fixa-n="2"       quantos filtros estão ligados; é o que cria o botão "Filtros" no celular
+     data-fixa-antes       (opcional) filho da linha que fica à vista acima da faixa, sem prender (o período)
+     data-fixa-fica        (opcional) filho da linha que não recolhe no celular (o aviso "Também em: …" logo abaixo da busca)
+   Computador (de 641 px): a barra prende abaixo das abas e o cabeçalho da tabela logo abaixo dela; com ou sem tabela na tela.
+   Celular (até 640 px): a barra vira uma faixa fina e presa: busca + botão "Filtros" com a contagem; o botão abre os mesmos filtros. */
+const BFX_AB={};
+function bfxVis(b){return !!b.offsetParent&&!b.closest('.modal,#printArea,.print-only');}
+function thfMarcadasDe(t){if(innerWidth<=640)return [];const v=t.closest(THF_RAIZ);if(!v)return [];
+  return [...v.querySelectorAll('[data-fixa]')].filter(b=>bfxVis(b)&&b.parentElement.contains(t)&&!b.contains(t)&&!!(b.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)&&bfxCabe(b));}
+function thfCorte(b){if(!b.hasAttribute('data-fixa'))return 0;
+  const de=(innerWidth<=640&&b.querySelector('[data-fixa-busca]'))||b.querySelector('[data-fixa-de]');if(!de||!de.offsetParent)return 0;
+  return Math.max(0,Math.round(de.getBoundingClientRect().top-b.getBoundingClientRect().top)-(innerWidth<=640?6:8));}
+/* quem rola a barra (o mesmo caminho das tabelas): bloco que só corta (overflow:hidden) no meio do caminho passa a cortar sem virar rolagem */
+function thfRolDe(b){let el=b.parentElement;
+  while(el&&el!==document.body&&el!==document.documentElement){const ov=thfOv(el),[ox,oy]=ov;
+    if(ox==='visible'&&oy==='visible'){el=el.parentElement;continue;}
+    if(thfEhRolador(el,ov))return el;
+    if(!/(auto|scroll)/.test(ox)&&!el.classList.contains('thf-corta')){el.classList.add('thf-corta');if(getComputedStyle(el).display==='block')el.classList.add('thf-bfc');}
+    el=el.parentElement;}
+  return null;}
+function bfxPrende(b,presas){const rol=thfRolDe(b),topo=rol?-(parseFloat(getComputedStyle(rol).paddingTop)||0):0;thfPrende(b,topo,abasAltPara(b,rol),presas);}
+/* celular: a linha de filtros vira busca + botão "Filtros"; o resto recolhe (CSS .bfx-linha) e o botão abre (.bfx-ab) */
+function bfxMonta(){const cel=innerWidth<=640;
+  document.querySelectorAll('#view [data-fixa]').forEach(b=>{
+    const bus=b.querySelector('[data-fixa-busca]'),lin=bus&&bus.parentElement,tem=cel&&!!lin&&b.hasAttribute('data-fixa-n');
+    let bt=b.querySelector('.bfx-bt');
+    if(!tem){if(bt)bt.remove();[b,...b.querySelectorAll('.bfx-linha')].forEach(l=>{if(l.classList.contains('bfx-linha')){l.classList.remove('bfx-linha','bfx-ab');l.style.removeProperty('--bfx-w');}});return;}
+    if(!lin.classList.contains('bfx-linha'))lin.classList.add('bfx-linha');
+    const ab=!!BFX_AB[b.dataset.fixa],n=parseInt(b.dataset.fixaN,10)||0;
+    if(lin.classList.contains('bfx-ab')!==ab)lin.classList.toggle('bfx-ab',ab);
+    if(!bt||bt.previousElementSibling!==bus){if(bt)bt.remove();bt=document.createElement('button');bt.type='button';bt.className='btn btn-ghost fin-filtros-bt bfx-bt no-print';bt.title='Mostrar ou recolher os filtros';
+      bt.innerHTML=UX_SVG('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>')+'<span>Filtros</span><span class="fin-filtros-n" hidden></span>'+ICO_SETA;
+      bt.addEventListener('click',()=>bfxAlterna(b));bus.insertAdjacentElement('afterend',bt);}
+    if(bt.getAttribute('aria-expanded')!==String(ab))bt.setAttribute('aria-expanded',String(ab));
+    if(bt.classList.contains('tem')!==(n>0))bt.classList.toggle('tem',n>0);
+    const q=bt.querySelector('.fin-filtros-n'),tx=n?String(n):'';if(q.textContent!==tx)q.textContent=tx;if(q.hidden!==!n)q.hidden=!n;
+    const rot=n?`Filtros: ${n} ligado${n>1?'s':''}`:'Filtros';if(bt.getAttribute('aria-label')!==rot)bt.setAttribute('aria-label',rot);
+    /* o botão fica fora do fluxo, à direita da busca: a busca cede a largura dele e ele acompanha a linha dela */
+    const w=bt.offsetWidth+'px';if(lin.style.getPropertyValue('--bfx-w')!==w)lin.style.setProperty('--bfx-w',w);
+    const tp=Math.round(bus.getBoundingClientRect().top-lin.getBoundingClientRect().top-lin.clientTop)+'px';if(bt.style.top!==tp)bt.style.top=tp;
+    const h=bus.offsetHeight+'px';if(bt.style.height!==h){bt.style.height=h;bt.style.minHeight=h;}});}
+/* a tela mudou um filtro sem redesenhar a barra: atualiza a contagem do botão "Filtros" */
+function bfxN(chave,n){const b=document.querySelector('#view [data-fixa="'+chave+'"]');if(!b)return;b.setAttribute('data-fixa-n',String(n||0));thfAgendar();}
+function bfxAlterna(b){const k=b.dataset.fixa;BFX_AB[k]=!BFX_AB[k];thfAjusta();}
+/* a barra marcada só prende se sobrar tela para a lista abaixo dela (abaixo das abas e indicadores presos + a parte à vista da barra):
+   no celular, pelo menos 40% da altura; no computador, pelo menos 30% da altura e nunca menos de 200 px. Fora disso ela fica como
+   sempre foi, no começo da lista, rolando junto: é o caso do painel de filtros do Financeiro aberto no celular (passa de 400 px) e da
+   janela baixa com os indicadores presos. A altura da tela é a maior já vista nesta largura, para o teclado aberto (que encolhe a
+   janela no Android) não soltar a barra no meio da digitação. */
+let _bfxTela=[0,0];
+function bfxLinha(b,rol){return (rol?rol.getBoundingClientRect().top:0)+abasAltPara(b,rol);}
+function bfxCabe(b,rol){if(_bfxTela[0]!==innerWidth)_bfxTela=[innerWidth,0];_bfxTela[1]=Math.max(_bfxTela[1],innerHeight);
+  if(rol===undefined)rol=thfRolDe(b);const H=_bfxTela[1],sobra=H-(bfxLinha(b,rol)+b.offsetHeight-thfCorte(b));
+  return sobra>=(innerWidth<=640?H*0.4:Math.max(200,H*0.3));}
+function bfxCelular(){const presas=new Set(),v=document.getElementById('view');
+  document.querySelectorAll('#view [data-fixa]').forEach(b=>{if(!bfxVis(b))return;
+    if(bfxCabe(b)){bfxPrende(b,presas);return;}
+    /* estava presa e deixou de caber (abriram os filtros no meio da lista): solta e leva a tela até onde a barra está, o começo da lista */
+    if(!b.classList.contains('thf-barra'))return;
+    const rol=thfRolDe(b),linha=bfxLinha(b,rol);thfSolta(b);
+    const d=Math.round(b.getBoundingClientRect().top+thfCorte(b)-linha);if(d<-1){const q=rol||document.scrollingElement||document.documentElement;q.scrollTop+=d;}});
+  document.querySelectorAll('.thf-barra').forEach(b=>{if(!presas.has(b))thfSolta(b);});
+  /* --bfx-alt: altura à vista da barra presa que vale para a tela toda (filha direta do #view). Quem já prende por CSS logo abaixo
+     das abas (o cabeçalho de cada fornecedor da Lista de Compras) soma essa altura para parar embaixo da faixa, não por cima dela */
+  let alt=0;presas.forEach(b=>{if(b.parentElement===v)alt+=b.offsetHeight-thfCorte(b);});bfxAlt(v,alt);}
+function bfxAlt(v,alt){if(!v)return;const a=alt?alt+'px':'';if(v.style.getPropertyValue('--bfx-alt')!==a){if(a)v.style.setProperty('--bfx-alt',a);else v.style.removeProperty('--bfx-alt');}}
+function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}try{bfxMonta();}catch(e){}
+  if(innerWidth<=640){try{bfxCelular();}catch(e){}return;}
+  bfxAlt(document.getElementById('view'),0);
   const presas=new Set();
   thfTabelas().forEach(t=>{let el=t.parentElement,rol=null,larga=false,inv=null;const tab=t.tagName==='TABLE'&&!!t.tHead,flut=tab&&thfFlutPode(t);
     while(el&&el!==document.body&&el!==document.documentElement){
@@ -181,17 +272,7 @@ function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=6
     /* o sticky para na borda de dentro do padding de quem rola (o #view tem 28 px): sobe o cabeçalho até a borda */
     const cs=rol&&getComputedStyle(rol),topo=rol?-(parseFloat(cs.paddingTop)||0):0;
     /* barra de filtros: de cima para baixo, cada uma no topo + a altura das de cima; o thead abaixo de todas */
-    let alt=abasAltPara(t,rol);thfBarras(t,rol||document.body).reverse().forEach(b=>{presas.add(b);
-      if(!b.classList.contains('thf-barra')){b.classList.add('thf-barra');try{if(window.ResizeObserver){_thfRO=_thfRO||new ResizeObserver(thfAgendar);_thfRO.observe(b);}}catch(e){}}
-      /* fundo: o da própria barra, se ela tem; senão o de quem está atrás dela. As laterais estendidas usam sempre o de trás */
-      const fp=thfFundo(b.parentElement),f=thfFundo(b)===fp?fp:thfFundo(b);if(b.style.getPropertyValue('--thf-fundo')!==f)b.style.setProperty('--thf-fundo',f);
-      const tp=(topo+alt)+'px';if(b.style.top!==tp)b.style.top=tp;alt+=b.offsetHeight;
-      /* barra mais estreita que o cartão (a busca da Folha): o fundo dela se estende até as bordas de dentro do cartão, para as linhas não aparecerem do lado */
-      const pa=b.parentElement,pr=pa.getBoundingClientRect(),br=b.getBoundingClientRect(),x0=pr.left+pa.clientLeft,esq=Math.max(0,Math.round(br.left-x0)),dir=Math.max(0,Math.round(x0+pa.clientWidth-br.right));
-      /* cópias do fundo da barra deslocadas para os lados por box-shadow (não corta nada: o seletor que abre da barra continua por cima) */
-      const sombras=[],w=Math.max(8,br.width/2);if(esq>2||dir>2){[[-1,esq],[1,dir]].forEach(([sn,ext])=>{for(let x=Math.min(w,ext);ext>0;x=Math.min(x+w,ext)){sombras.push(`${sn*x}px 0 0 0 ${fp}`);if(x>=ext)break;}});}
-      const bs=sombras.join(',');if(b.style.getPropertyValue('--thf-lados')!==bs){if(bs)b.style.setProperty('--thf-lados',bs);else b.style.removeProperty('--thf-lados');}
-      b.classList.toggle('thf-barra-estreita',!!bs);});
+    let alt=abasAltPara(t,rol);thfBarras(t,rol||document.body).reverse().forEach(b=>{alt=thfPrende(b,topo,alt,presas);});
     t._thfBarra=alt;
     if(t.style.getPropertyValue('--thf-top')!==(topo+alt)+'px')t.style.setProperty('--thf-top',(topo+alt)+'px');
     t._thfRol=rol;
@@ -200,7 +281,9 @@ function thfAjusta(){_thfRaf=0;try{abasFixasAjusta();}catch(e){}if(innerWidth<=6
     thfFlut(t,larga&&flut?inv:null,topo+alt);
   });
   document.querySelectorAll('.thf-flut').forEach(f=>{const t=f._thfT;if(!t||!t.isConnected||t._thfFlut!==f||!t.classList.contains('thf-larga')){f.remove();if(t&&t._thfFlut===f){t._thfFlut=null;t.classList.remove('thf-flutua');}}});
-  document.querySelectorAll('.thf-barra').forEach(b=>{if(!presas.has(b)){b.classList.remove('thf-barra','thf-barra-estreita');b.style.top='';b.style.removeProperty('--thf-lados');b.style.removeProperty('--thf-fundo');try{_thfRO&&_thfRO.unobserve(b);}catch(e){}}});
+  /* barra marcada sem tabela depois dela (grade de cartões, lista em blocos): prende do mesmo jeito */
+  document.querySelectorAll('#view [data-fixa]').forEach(b=>{if(!presas.has(b)&&bfxVis(b)&&bfxCabe(b))bfxPrende(b,presas);});
+  document.querySelectorAll('.thf-barra').forEach(b=>{if(!presas.has(b))thfSolta(b);});
   thfSombra();}
 /* faixa da tabela larga na rolagem de quem rola: de quando o topo dela chega no topo da área visível até o fim dela */
 function thfFaixa(t){const rol=t._thfRol,rt=rol?rol.getBoundingClientRect().top:0,st=rol?rol.scrollTop:(document.scrollingElement||document.documentElement).scrollTop;

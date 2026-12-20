@@ -104,6 +104,17 @@ function peDesenha(){if(!_peG)return;document.querySelectorAll('[data-pe-graf]')
   if(k==='dias')el.innerHTML=peSvgDias(_peG.P,w,h);else if(k==='dow')el.innerHTML=peSvgDow(_peG.P,w,h);else if(k==='meses')el.innerHTML=peSvgMeses(_peG.ms||[],w,h);});}
 function peDesenhaDepois(){requestAnimationFrame(peDesenha);setTimeout(peDesenha,80);
   if(!window._peResize){window._peResize=true;window.addEventListener('resize',()=>{if(document.querySelector('[data-pe-graf]'))requestAnimationFrame(peDesenha);});}}
+/* Qual CMV o ponto de equilíbrio desta aba usou (#408): a fonte escolhida em Parâmetros › Referências, medida no PRÓPRIO período.
+   O cartão da Meta no Dashboard (modo Equilíbrio) usa o CMV do último mês fechado, por isso os dois podem diferir.
+   Devolve {fonte,nome,pct,periodo,escolhida,caiu,txt}; txt é a frase da tela. Valor digitado não tem período. */
+function peCmvUsado(R,t){const fonte=t.cmvEqFonteUsada||'lanc',escolhida=t.cmvEqFonte||DB.fin.peCmvFonte||'lanc',nome=PE_FONTE_NOME[fonte]||'CMV';
+  const pct=isFinite(t.cmvEqPct)?+t.cmvEqPct:null,periodo=fonte==='manual'?'':(R.label||'');
+  return {fonte,nome,pct,periodo,escolhida,caiu:fonte!==escolhida,txt:`CMV usado: ${nome} ${pct==null?'—':fmtPct(pct)}${periodo?` (${periodo})`:''}`};}
+function peCmvUsadoHTML(R,t){const c=peCmvUsado(R,t);
+  const dica=`O equilíbrio desta aba usa o CMV do próprio período, pela fonte escolhida em Parâmetros › Referências › CMV do ponto de equilíbrio (hoje: ${PE_FONTE_NOME[c.escolhida]||'CMV'}).`
+    +(c.caiu?` Como essa fonte não tem valor neste período, a conta usou o ${c.nome}.`:'')
+    +' A Meta Base pelo equilíbrio, no Dashboard, usa o CMV do último mês fechado. Por isso os dois valores podem ser diferentes para o mesmo período.';
+  return `<div class="pe-cmv" data-pe-cmv="${c.fonte}">CMV usado: <b>${esc(c.nome)}</b> ${c.pct==null?'—':fmtPct(c.pct)}${c.periodo?` <span class="pe-cmv-per">(${esc(c.periodo)})</span>`:''}${c.caiu?` <span class="chip soft">sem ${esc((PE_FONTE_NOME[c.escolhida]||'CMV').replace(/^CMV /,''))} no período</span>`:''} ${dicaHTML(dica,{titulo:'CMV usado no equilíbrio'})}</div>`;}
 /* Financeiro → Ponto de equilíbrio: o relatório completo */
 function finEquilibrio(){const R=periodoRange();const t=totaisGerais(R);const P=peDias(R,t);const ms=peMeses(R.ate,12);_peG={P,ms};
   const pe=P.pePer,ok=P.ok&&isFinite(pe)&&pe>0,gpct=ok?P.fat/pe*100:0,cor=gpct>=100?'var(--green)':gpct>=80?'var(--amber)':'var(--red)';
@@ -118,6 +129,7 @@ function finEquilibrio(){const R=periodoRange();const t=totaisGerais(R);const P=
   const temMeses=ms.some(m=>m.fat>0||m.pe);
   return `${kpis}
   <div class="pe-rel">
+    ${peCmvUsadoHTML(R,t)}
     <div class="card card-pad pe-bloco">
       <div class="section-head"><div><div class="ttl">Dia a dia</div><div class="desc">${R.label} · venda de cada dia contra o equilíbrio do dia (linha tracejada)</div></div></div>
       <div class="pe-txt">${peStatusTxt(P)}</div>

@@ -140,7 +140,7 @@ async function difPixels(pa, pb) {
     }, [pa.toString("base64"), pb.toString("base64")]);
   } finally { await pg.close(); }
 }
-const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")));
+const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")) && !(window.__semTopoToque && e.closest("#rotaSetas,.topbar .tt-wrap")));
 async function retrato(pag) {
   return pag.evaluate(([props, sel, fn]) => {
     const els = new Function("return (" + fn + ")()")();
@@ -174,6 +174,15 @@ const neutro125 = (pag) => pag.evaluate(() => {
   // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
   // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.
   document.querySelectorAll('.nav-sa[data-sub="financeiro:custosfixos"]').forEach((e) => e.remove());
+  // Barra de busca e filtros marcada (#306, 19/12/2026): no celular a barra da Posição vira, de propósito, uma faixa fina e presa
+  // (busca + botão "Filtros", com os filtros recolhidos), e a altura da tela cai junto (a barra ia a 240 px, fica em 44 px).
+  // tools/smoke/filtros-presos.mjs confere esse desenho. Aqui a marcação sai das DUAS páginas (na main não tira nada): sem data-fixa
+  // o botão não é recriado, a barra volta aberta e solta, como na main, e todo o resto da tela continua tendo de bater.
+  document.querySelectorAll("#view [data-fixa]").forEach((e) => { [e, ...e.querySelectorAll("*")].forEach((x) => { for (const at of ["data-fixa", "data-fixa-n", "data-fixa-de", "data-fixa-busca", "data-fixa-antes", "data-fixa-fica"]) x.removeAttribute(at); }); });
+  document.querySelectorAll("#view .bfx-bt").forEach((e) => e.remove());
+  document.querySelectorAll("#view .bfx-linha").forEach((e) => { e.classList.remove("bfx-linha", "bfx-ab"); e.style.removeProperty("--bfx-w"); });
+  document.querySelectorAll(".thf-corta,.thf-bfc").forEach((e) => e.classList.remove("thf-corta", "thf-bfc"));
+  { const v = document.getElementById("view"); if (v) v.style.removeProperty("--bfx-alt"); }
   document.querySelectorAll(".thf-barra").forEach((e) => { e.classList.remove("thf-barra", "thf-barra-estreita"); e.style.top = ""; e.style.removeProperty("--thf-lados"); e.style.removeProperty("--thf-fundo"); });
   if (document.getElementById("neutro125")) return; const st = document.createElement("style"); st.id = "neutro125";
   st.textContent = "@media screen and (min-width:641px){#view table.thf-larga{border-collapse:collapse!important}#view table>thead{position:static!important;animation:none!important;transform:none!important}#view table>thead>tr>th{background-color:transparent!important}#view tr.thf-cab-linha>*{position:static!important;background-color:transparent!important;box-shadow:none!important}#view .thf-cab{position:static!important;background-color:transparent!important;box-shadow:none!important}}"; document.head.appendChild(st); });
@@ -189,6 +198,11 @@ async function compararModo(largura, modo) {
   // ficam fora da comparação nas DUAS páginas (o resto da tela continua tendo de bater). Com a main nova, volta tudo.
   if (!(await b.pag.evaluate(() => !!document.getElementById("sideBtnTopo"))))
     for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semMoldura = true; const st = document.createElement("style"); st.textContent = ".topbar,#sidebar .brand{visibility:hidden!important}"; document.head.appendChild(st); });
+  // Alvos de toque do topo (#83, 19/12/2026): no celular as setas ‹ › passam de 26×34 para 38×38 e o caminho ganha área de toque,
+  // de propósito (tools/smoke/toque.mjs confere as medidas e que o topo não cresce). Enquanto a main de comparação tiver as setas
+  // de 26 px, as setas, o título e o caminho ficam fora da comparação nas DUAS páginas; o resto do topo e da tela continua tendo de bater.
+  if (largura <= 640 && (await b.pag.evaluate(() => { const e = document.getElementById("rnVoltar"); return !!e && getComputedStyle(e).width === "26px"; })))
+    for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semTopoToque = true; const st = document.createElement("style"); st.textContent = "#rotaSetas,.topbar .tt-wrap{visibility:hidden!important}"; document.head.appendChild(st); });
   for (const tela of TELAS) {
     await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);

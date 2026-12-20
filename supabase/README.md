@@ -14,7 +14,7 @@ Cada `functions/<nome>/index.ts` foi baixado em **26/11/2026** da versão **publ
 | `anexos-limpar` | 5 | não (`x-cron`) |
 | `cofre` | publicada em 08/12/2026; a ação `conferir` e o campo `destino` entram no deploy depois deste PR | não (token do link na página `/enviar/`; ações de admin conferem o JWT e o papel no código) |
 | `nfe-sync` | baixada do painel em **09/12/2026** (#320); o #322 muda a função | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
-| `flow-observa` | publicada em 18/12/2026 (report diário do Flow Observa, #285/#286; `salvar-fundo` fora dos erros, #455) | não (`x-cron`) |
+| `flow-observa` | publicada em 19/12/2026 (report diário do Flow Observa, #285/#286; `salvar-fundo` fora dos erros, #455; `salvar-medida` fora de tudo, #474) | não (`x-cron`) |
 | `deeliv-sync` | publicada em 10/12/2026 (integração do MPi Delivery / Deeliv; agenda em `deeliv-setup.sql`) | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
 | `pdvlegal-sync` | publicada em 17/12/2026 (integração do PDV Legal; agenda em `pdvlegal-setup.sql`) | não (JWT do usuário conferido no código, ou `x-cron` da automação) |
 

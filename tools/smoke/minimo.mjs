@@ -57,7 +57,9 @@ async function rodar(largura) {
   await pag.waitForTimeout(400);
   // Lista de Compras (#217): o mínimo está na barra do estoque ("X de <mínimo>"); o crítico, quando ligado, como "crítico N" e um traço na barra
   const linhaLC = (id) => pag.evaluate((id) => { const tr = document.querySelector(`#view .lc-ped tr[data-id="${id}"]`); return tr ? { t: tr.querySelector(".lc-est-t").textContent.replace(/\s+/g, " "), crit: !!tr.querySelector(".lc-crit-t"), traco: !!tr.querySelector(".lc-barra-crit") } : null; }, id);
-  const critBt = async () => { await pag.locator("#view .lc-opcoes-bt").click(); await pag.waitForTimeout(150); return pag.locator("#view .lc-opcoes .est-crit-bt"); };
+  // no celular o menu Opções fica com os filtros, atrás do botão "Filtros" da barra (#306, filtros-presos.mjs)
+  const abreFiltros = async () => { await pag.waitForTimeout(150); /* o botão nasce no quadro seguinte ao redesenho da tela */ const f = pag.locator("#view .bfx-bt[aria-expanded=false]"); if (await f.count()) { await f.first().click(); await pag.waitForTimeout(250); } };
+  const critBt = async () => { await abreFiltros(); await pag.locator("#view .lc-opcoes-bt").click(); await pag.waitForTimeout(150); return pag.locator("#view .lc-opcoes .est-crit-bt"); };
 
   // ---- Lista de Compras, padrão: Mínimo sem Crítico; o crítico de A continua valendo ----
   let lb = await linhaLC(ids.b);
@@ -119,6 +121,7 @@ async function rodar(largura) {
     const sobra = await pag.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     checa(sobra <= 1, `${largura}: a Lista de Compras rola na horizontal (${sobra}px)`);
     // "Mostrar o crítico" fica no menu Opções da barra: o botão Opções tem a altura de toque dos vizinhos (busca, Agrupar)
+    await abreFiltros();   // no celular o Opções e o Agrupar ficam atrás do botão "Filtros" da barra (#306)
     const alt = await pag.evaluate(() => { const h = (el) => el ? Math.round(el.getBoundingClientRect().height) : 0;
       return { op: h(document.querySelector("#view .lc-opcoes-bt")), viz: Math.max(h(document.querySelector("#lcBusca")), h(document.querySelector("#view .lc-agrup"))) }; });
     checa(alt.op >= 38 && alt.op >= alt.viz - 4, `${largura}: botão Opções mais baixo que os vizinhos (${alt.op} px × ${alt.viz} px)`);

@@ -622,6 +622,14 @@ body.dark .gp-kb-col,body.dark .gp-note-box{background:#121B30}
 /* ===== Gestão: Gantt, indicadores de cobrança e gráficos (#432) ===== */
 :root{--gp-serie:var(--navy);--gp-serie-ink:#fff}body.dark{--gp-serie:#7D98D6;--gp-serie-ink:#0E1730}
 .gp-kpi-cob{margin-bottom:12px}.gp-kpi-cob .gp-stats{margin:0}
+/* Tarefas (#451): bloco recolhível. O cabeçalho é o <summary>; fechado, mostra o resumo do dia e some a margem de baixo do título */
+.gp-cob-rec>summary{list-style:none;cursor:pointer;min-height:28px;border-radius:8px}.gp-cob-rec>summary::-webkit-details-marker{display:none}
+.gp-cob-rec>summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.gp-cob-ttl{display:inline-flex;align-items:center;gap:6px}.gp-cob-ttl .car{display:inline-flex;transition:transform .15s}.gp-cob-ttl .car svg{width:14px;height:14px}
+.gp-cob-rec[open] .gp-cob-ttl .car{transform:rotate(90deg)}
+.gp-cob-res{display:none;gap:4px 14px;flex-wrap:wrap;justify-content:flex-end;text-transform:none;letter-spacing:0;font-weight:400;font-size:12.5px}.gp-cob-res b{color:var(--ink);font-weight:700}
+.gp-cob-rec:not([open])>summary{margin-bottom:0}.gp-cob-rec:not([open]) .gp-cob-res{display:flex}.gp-cob-rec:not([open]){padding-top:10px;padding-bottom:10px}
+@media(max-width:640px){.gp-cob-rec>summary{min-height:38px}}
 .gp-stats-cob .l,.gp-stats-cob .s{white-space:normal}
 @media(min-width:641px){.gp-stats-cob{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:641px) and (max-width:1100px){.gp-stats-cob{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -684,8 +692,6 @@ body.dark .gp-kb-col,body.dark .gp-note-box{background:#121B30}
 .gp-frow .q{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;letter-spacing:0}
 .gp-frow .msel.sm .msel-btn{height:32px}
 .gp-frow-fim{margin-left:auto;display:inline-flex;gap:10px;align-items:center;font-size:12.5px}
-.gp-aviso{padding:7px 12px;margin-bottom:8px;font-size:12.5px;align-items:center}
-.gp-aviso svg{width:15px;height:15px;flex:0 0 auto}
 @media(min-width:641px){
   #gp_kpis .gp-stats{gap:8px}
   #gp_kpis .gp-stat{flex-direction:row;align-items:center;gap:8px;padding:7px 12px}

@@ -35,21 +35,21 @@ flowchart LR
   m_css["<b>css</b><br/>aparência: estilos, celular, tema escuro e impressão (não chama funções)"]
   m_nucleo -->|13| m_cardapio_producao
   m_nucleo -->|34| m_financeiro
-  m_nucleo -->|32| m_compras_estoque
+  m_nucleo -->|33| m_compras_estoque
   m_nucleo -->|12| m_consultoria
-  m_cardapio_producao -->|53| m_nucleo
+  m_cardapio_producao -->|54| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
   m_financeiro -->|44| m_nucleo
   m_financeiro -->|16| m_cardapio_producao
   m_financeiro -->|37| m_compras_estoque
-  m_financeiro -->|11| m_addons
+  m_financeiro -->|12| m_addons
   m_inicio -->|19| m_nucleo
   m_inicio -->|15| m_cardapio_producao
   m_inicio -->|10| m_financeiro
   m_inicio -->|13| m_configuracoes
   m_equipe -->|14| m_nucleo
   m_equipe -->|11| m_compras_estoque
-  m_compras_estoque -->|62| m_nucleo
+  m_compras_estoque -->|63| m_nucleo
   m_compras_estoque -->|41| m_cardapio_producao
   m_compras_estoque -->|28| m_financeiro
   m_compras_estoque -->|11| m_addons
@@ -61,9 +61,9 @@ flowchart LR
   m_configuracoes -->|17| m_addons
   m_configuracoes -->|11| m_consultoria
   m_addons -->|36| m_nucleo
-  m_addons -->|74| m_financeiro
+  m_addons -->|75| m_financeiro
   m_addons -->|25| m_compras_estoque
-  m_consultoria -->|46| m_nucleo
+  m_consultoria -->|47| m_nucleo
 ```
 
 No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas funções ou constantes de um módulo o outro cita:
@@ -74,10 +74,10 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `financeiro` | 34 |
 | `nucleo` | `inicio` | 5 |
 | `nucleo` | `equipe` | 6 |
-| `nucleo` | `compras-estoque` | 32 |
+| `nucleo` | `compras-estoque` | 33 |
 | `nucleo` | `configuracoes` | 5 |
 | `nucleo` | `consultoria` | 12 |
-| `cardapio-producao` | `nucleo` | 53 |
+| `cardapio-producao` | `nucleo` | 54 |
 | `cardapio-producao` | `financeiro` | 6 |
 | `cardapio-producao` | `inicio` | 2 |
 | `cardapio-producao` | `compras-estoque` | 87 |
@@ -90,7 +90,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `financeiro` | `compras-estoque` | 37 |
 | `financeiro` | `relatorios` | 2 |
 | `financeiro` | `configuracoes` | 3 |
-| `financeiro` | `addons` | 11 |
+| `financeiro` | `addons` | 12 |
 | `financeiro` | `consultoria` | 1 |
 | `inicio` | `nucleo` | 19 |
 | `inicio` | `cardapio-producao` | 15 |
@@ -102,7 +102,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `equipe` | `compras-estoque` | 11 |
 | `equipe` | `configuracoes` | 1 |
 | `equipe` | `dados` | 2 |
-| `compras-estoque` | `nucleo` | 62 |
+| `compras-estoque` | `nucleo` | 63 |
 | `compras-estoque` | `cardapio-producao` | 41 |
 | `compras-estoque` | `financeiro` | 28 |
 | `compras-estoque` | `inicio` | 2 |
@@ -113,7 +113,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `relatorios` | `nucleo` | 10 |
 | `relatorios` | `cardapio-producao` | 4 |
 | `relatorios` | `financeiro` | 11 |
-| `relatorios` | `inicio` | 5 |
+| `relatorios` | `inicio` | 6 |
 | `relatorios` | `compras-estoque` | 2 |
 | `relatorios` | `configuracoes` | 10 |
 | `relatorios` | `addons` | 2 |
@@ -127,12 +127,12 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `configuracoes` | `consultoria` | 11 |
 | `addons` | `nucleo` | 36 |
 | `addons` | `cardapio-producao` | 2 |
-| `addons` | `financeiro` | 74 |
+| `addons` | `financeiro` | 75 |
 | `addons` | `compras-estoque` | 25 |
 | `addons` | `relatorios` | 3 |
-| `addons` | `configuracoes` | 6 |
+| `addons` | `configuracoes` | 7 |
 | `addons` | `consultoria` | 4 |
-| `consultoria` | `nucleo` | 46 |
+| `consultoria` | `nucleo` | 47 |
 | `consultoria` | `cardapio-producao` | 3 |
 | `consultoria` | `financeiro` | 7 |
 | `consultoria` | `inicio` | 4 |

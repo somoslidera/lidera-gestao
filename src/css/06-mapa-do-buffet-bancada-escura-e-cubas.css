@@ -150,7 +150,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
   .kpi-grid .kpi .ic{display:none}
   .kpi-grid .kpi .k-val{font-size:18px}
   /* listas largas viram cartões: cada linha da tabela é um cartão com rótulo em cada campo */
-  #view .lc-card>.lc-forn-cab{position:sticky;top:var(--abas-alt-pag,0px);z-index:4;background:var(--card);border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 1px 0 var(--line)}   /* Lista de Compras: o fornecedor e o subtotal ficam presos enquanto a lista dele passa */
+  #view .lc-card>.lc-forn-cab{position:sticky;top:calc(var(--abas-alt-pag,0px) + var(--bfx-alt,0px));z-index:4;background:var(--card);border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 1px 0 var(--line)}   /* Lista de Compras: o fornecedor e o subtotal ficam presos enquanto a lista dele passa */
   #view .lc-tab td.num{text-align:left}
   #view table.tc,#view .scroll-x table.tc{display:block;overflow:visible;width:100%}
   table.tc thead{display:none}
@@ -162,6 +162,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
   table.tc td:first-child::before,table.tc td[data-l=""]::before{display:none}
   table.tc td[data-l=""]{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
   table.tc td.tc-full{grid-column:1/-1}
+  /* Nova requisição › Itens a separar (#83): no cartão, o × fica no canto de cima (não gasta uma linha) e as dicas alinham com o campo */
+  #view .scroll-x table.tc.rq-tab tr{position:relative;isolation:isolate}
+  #view .scroll-x table.tc.rq-tab td:first-child{padding-right:46px!important}
+  #view .scroll-x table.tc.rq-tab td[data-l=""]{position:absolute!important;top:8px;right:8px;display:block;z-index:3}
+  #view .scroll-x table.tc.rq-tab td .gp-mini{text-align:left!important}
+  #view .scroll-x table.tc.rq-tab tr:has(>td.tc-full){padding-top:12px;padding-bottom:2px;border-bottom:0}
   #view .scroll-x table.tc td.tc-vazio,table.tc td.tc-vazio{display:none}
   /* navegador de período ocupa a linha: setas nas pontas, o período no meio; datas do personalizado na linha de baixo */
   .fin-nav{width:100%}
@@ -345,6 +351,8 @@ body[data-tema=gala] #view .kpi-grid[style*="auto-fi"]{display:flex;flex-wrap:wr
 body[data-tema=gala] #view .kpi-grid[style*="auto-fi"] .kpi{flex:1 1 180px}
 @media(max-width:860px){body[data-tema=gala] #view .kpi-grid.kpi5 .kpi:last-child:nth-child(odd){grid-column:1/-1}}
 @media(min-width:901px){body[data-tema=gala] .dsh-card{padding:24px 26px 20px}}
+@media(min-width:641px){.rq-tab thead th,.rq-tab tbody td{padding-left:7px;padding-right:7px}.rq-tab thead th,.rq-tab tbody td:nth-child(2),.rq-tab tbody td:nth-child(3){white-space:nowrap}}   /* #83: Itens a separar sem rolagem lateral no computador */
+@media(max-width:640px){body[data-tema=gala] .rota-setas{gap:8px;margin:0 4px}body[data-tema=gala] .rota-setas .rn-b::before{inset:-8px -5px}body[data-tema=gala] .topbar .tt-wrap .rota-trilha{margin-top:-15px}}   /* #83: toque de 38 px nas setas, sem uma invadir a outra nem o botão do menu */
 @media(max-width:640px){body[data-tema=gala] .topbar h1{font-size:19px}body[data-tema=gala] #estBusca{max-width:none!important;flex:1 1 100%}}
 body.dark[data-tema] .input.ux-busca{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23939BB2' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M20 20l-4.2-4.2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:11px center;background-size:15px}
 @media(max-width:640px){body[data-tema=gala] .dsh-kpi{padding:16px 18px 14px}body[data-tema=gala] .dsh-kpi-val{font-size:27px}body[data-tema=gala] #view .kpi-grid .kpi{padding:14px 16px 13px}

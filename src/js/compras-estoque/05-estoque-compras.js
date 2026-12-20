@@ -154,7 +154,7 @@ function chkSelSet(v){chkSel=v;viewChecklists();}
 function cargoSelSet(v){cargoSel=v;cargoEdit=false;viewCargos();}
 function popSelSet(v){popSel=v;popEdit=false;viewPops();}
 /* busca para listas que ainda não tinham: aparece quando a lista é grande */
-function buscaLista(ph,alvo,modo,style){return `<input class="input no-print" placeholder="🔎 ${esc(ph)}" style="max-width:280px;${style||''}" oninput="${modo==='filhos'?'estFiltrarFilhos':'filtrarLinhas'}(this,'${alvo}')">`;}
+function buscaLista(ph,alvo,modo,style){return `<input class="input no-print" data-fixa="busca-lista" placeholder="🔎 ${esc(ph)}" style="max-width:280px;${style||''}" oninput="${modo==='filhos'?'estFiltrarFilhos':'filtrarLinhas'}(this,'${alvo}')">`;}
 function lcCompradosHTML(lista){if(!lista||!lista.length)return '';const pc=pode('compras');
   return `<div class="card lc-card no-print lc-comprados" style="margin-bottom:16px;border-left:3px solid var(--navy)"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">${lista.length} comprado${lista.length>1?'s':''} aguardando chegada</div><div class="desc">Já comprados: não entram nos itens para comprar. A marca sai sozinha quando a nota ou a entrada for lançada.</div></div>
   <table style="width:100%"><tbody>${lista.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>{const c=x.ins.compra;return `<tr data-n="${esc(x.nome)}"><td style="padding:8px 16px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:0"><b>${esc(x.nome)}</b>${estCompraTagHTML(x.ins)}</div><div style="font-size:12px;color:var(--muted);text-align:right">${c.qtd>0?estQ(c.qtd,uSym(x.uni)):''}${c.fornecedor?(c.qtd>0?' · ':'')+esc(c.fornecedor):''}${pc?`<div><a class="gp-link" style="font-size:12px" onclick="estCompraModal('${x.ins.id}')">editar</a></div>`:''}</div></div></td></tr>`;}).join('')}</tbody></table></div>`;}
@@ -270,14 +270,14 @@ function lcLinhaHTML(x,o){const id=x.ins.id,u=uSym(x.uni),q=lcQtdTela(x),pode1=o
     <td class="c-mais no-print"><button type="button" class="lc-mais-bt" aria-label="Ações de ${esc(x.nome)}" title="Trocar fornecedor, ver os preparados, marcar como comprado…" onclick="lcAcoes('${id}')">${UX_SVG(UX_P.dots)}</button></td></tr>`;}
 function lcPedidoHTML(o){const {forns,byForn,filtrada,totalFiltro,AG,lcOps,TODOS}=o;const V=podeVerValores(),CR=estMostraCrit(),pc=pode('compras');
   const nCom=filtrada.filter(x=>lcQtdTela(x)>0).length;
-  const tools=`<div class="card card-pad no-print lc-tools">
+  const tools=`<div class="card card-pad no-print lc-tools" data-fixa="lista-compras" data-fixa-n="${(LC.sel||[]).length?1:0}">
     <div class="lc-tools-top"><div class="lc-resumo">${TODOS?`<b id="lcTodosN">${nCom}</b> de ${filtrada.length} produtos com quantidade`:`<b id="lcTodosN">${nCom}</b> ${nCom===1?'item':'itens'} para comprar`}</div>${V?`<div class="lc-resumo-tot">Total <b class="lc-total">${fmtBRL(totalFiltro)}</b></div>`:''}</div>
-    <div class="lc-bar">
-      <label class="lc-busca">${UX_SVG(UX_P.busca)}<input class="input" id="lcBusca" value="${esc(LC_Q)}" placeholder="Buscar produto" aria-label="Buscar produto" oninput="lcFiltrar(this.value)"></label>
+    <div class="lc-bar" data-fixa-de>
+      <label class="lc-busca" data-fixa-busca>${UX_SVG(UX_P.busca)}<input class="input" id="lcBusca" value="${esc(LC_Q)}" placeholder="Buscar produto" aria-label="Buscar produto" oninput="lcFiltrar(this.value)"></label>
       ${lcDdHTML(AG.rot==='fornecedor'?'Fornecedores':'Categorias',lcOps)}
       <select class="input lc-agrup" aria-label="Agrupar" onchange="lcSet('agrup',this.value)">${Object.entries(LC_AGRUP).map(([k,v])=>`<option value="${k}"${LC.agrup===k?' selected':''}>Agrupar por ${v.rot}</option>`).join('')}</select>
       ${lcOpcoesHTML()}
-      <span id="lcBuscaOutras" class="gp-mini lc-busca-outras"></span>
+      <span id="lcBuscaOutras" class="gp-mini lc-busca-outras" data-fixa-fica></span>
     </div></div>`;
   if(!TODOS&&!o.nLista)return tools+`<div class="card" style="margin-bottom:16px">${emptyState('Nada a comprar',o.nComprados?'O que faltava já foi comprado e está aguardando chegada (subaba Comprados).':o.nEspera?'Nada chegou no ponto de pedido. O que está abaixo do mínimo e pode esperar fica na subaba Em espera.':'Todos os produtos estão no mínimo ou acima. Faça a contagem para atualizar.','estoqueTab=&#39;contagem&#39;;viewEstoque()')}</div>`;
   const corpo=forns.map(fn=>{const arr=byForn[fn].slice().sort((a,b)=>lcNivel(a)-lcNivel(b)||a.nome.localeCompare(b.nome,'pt'));const nc=arr.filter(x=>lcQtdTela(x)>0).length;const sub=arr.reduce((s,x)=>s+x.custo*lcQtdTela(x),0);
@@ -620,9 +620,9 @@ function viewEstoque(){
       <div class="kpi"><div class="ic ic-navy">${ico('profit')}</div><div class="k-lbl">Fora do CMV</div><div class="k-val">${fmtBRL(valorFora)}</div><div class="k-sub" style="color:var(--soft)">${itFora.length} itens · limpeza, materiais… · total ${fmtBRL(valorTotal)}</div></div>
     </div>
     ${estAlertasHTML(items,CHIPS)}</section>`:`<div class="card card-pad" style="padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:var(--muted)">Saldo de <b>${armazensPermitidos().map(a=>esc(a.nome)).join(', ')}</b>. Só os produtos liberados para o seu setor aparecem aqui; a contagem e a requisição usam a mesma lista.</div>`}
-    <div class="section-head est-pos-bar no-print" id="estPosBar" style="flex-wrap:wrap;gap:10px"><div class="pill-filter" style="margin:0">${[['todos','Todos'],['cmv','Só CMV'],['fora','Fora do CMV']].map(([k,l])=>`<button class="${estoqueCmvF===k?'on':''}" onclick="estoqueCmvF='${k}';viewEstoque()">${l}</button>`).join('')}</div>${estUniPillsHTML(baseCat)}
+    <div class="section-head est-pos-bar no-print" id="estPosBar" data-fixa="posicao" data-fixa-n="${(estoqueCmvF!=='todos'?1:0)+(estoqueUniF?1:0)+(estoqueFiltro!=='Todos'?1:0)}" style="flex-wrap:wrap;gap:10px"><div class="pill-filter" style="margin:0">${[['todos','Todos'],['cmv','Só CMV'],['fora','Fora do CMV']].map(([k,l])=>`<button class="${estoqueCmvF===k?'on':''}" onclick="estoqueCmvF='${k}';viewEstoque()">${l}</button>`).join('')}</div>${estUniPillsHTML(baseCat)}
       ${mselHTML('estCatDd',{rot:'Categoria',todos:'Todas',sel:estoqueFiltro==='Todos'?'':estoqueFiltro,ops:cats.filter(c=>c!=='Todos').map(c=>({k:c,n:items.filter(x=>x.cat===c).length})),nTodos:items.length,cb:'estCatSet',buscaPh:'Buscar categoria…'})}
-      <input class="input" id="estBusca" value="${esc(buscaEst)}" placeholder="🔎 Buscar insumo..." oninput="buscaEst=this.value;filtrarLinhas(this,'#estoqueTbody')">
+      <input class="input" id="estBusca" data-fixa-busca value="${esc(buscaEst)}" placeholder="🔎 Buscar insumo..." oninput="buscaEst=this.value;filtrarLinhas(this,'#estoqueTbody')">
       ${estPosColsHTML(COMP)}</div>
     <div class="card"><div class="scroll-x"><table class="tc est-pos">
       <thead><tr>${thS('estoque','Insumo','nome')}${thS('estoque','Mínimo','min',1)}${CRIT?thS('estoque','Crítico','crit',1):''}${VCOMPRA?thS('estoque','Compra','compra',0,'Comprado, aguardando chegada (marcado na Lista de Compras)'):''}${MULTI?ARMS.map(a=>`<th class="num" title="Saldo em ${esc(a.nome)}">${esc(estArmCurto(a))}</th>`).join('')+(souDoPrincipal()?thS('estoque','Total','atual',1):''):thS('estoque','Atual','atual',1)}${thS('estoque','Em pacotes','pacotes',1)}<th class="num" title="Dias de estoque pelo consumo dos últimos 30 dias (vendas baixadas, perdas e saídas)">Cobertura</th>${COMP?thS('estoque','Categoria','grupo')+thS('estoque','Subcategoria','sub')+thS('estoque','Fornecedor','fornecedor'):''}${VCUSTO?thS('estoque','Custo médio','custo',1)+thS('estoque','Última compra','ultCompra',1):''}${VPORC?`<th class="num" title="Subprodutos com porção definida no cadastro: custo médio × tamanho da porção">Custo por porção</th>`:''}${thS('estoque','Unid.','uni',1)}</tr></thead>

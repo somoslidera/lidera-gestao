@@ -74,6 +74,37 @@ for (const w of [1280, 390]) {
     await abre();
     await pag.evaluate(() => { finRedesenhar(); }); await pag.waitForTimeout(300);
     await confere("finRedesenhar");
+    // #406: definir o pagamento de uma nota pendente aberta pelo Histórico não troca a tela pelo Financeiro
+    if (!perfil) {
+      await abre();
+      const pend = await pag.evaluate(() => { const l = (DB.lancamentos || []).find((x) => x.pagtoPendente); return l ? { id: l.id, n: (DB.lancamentos || []).filter((x) => x.pagtoPendente).length } : null; });
+      checa(!!pend, `${rot}: a demo não tem nota aguardando definição de pagamento`);
+      if (pend) {
+        await pag.evaluate((id) => editLancamento(id), pend.id); await pag.waitForTimeout(500);
+        const abriu = await pag.evaluate(() => { const b = [...document.querySelectorAll("#modalRoot button")].find((x) => /^Definir pagamento/i.test(x.innerText.trim())); if (b) b.click(); return !!b; });
+        checa(abriu, `${rot}: o lançamento da nota pendente não mostrou "Definir pagamento"`);
+        await pag.waitForTimeout(500);
+        const salvou = await pag.evaluate(() => { const b = [...document.querySelectorAll("#modalRoot .modal-foot button")].find((x) => /^(Salvar|Definir|Concluir|Confirmar)/i.test(x.innerText.trim())); if (b) b.click(); return b ? b.innerText.trim() : ""; });
+        checa(!!salvou, `${rot}: botão de salvar o pagamento não achado`);
+        await pag.waitForTimeout(700);
+        const depois = await pag.evaluate((id) => ({ pend: !!(DB.lancamentos.find((x) => x.id === id) || {}).pagtoPendente, n: (DB.lancamentos || []).filter((x) => x.pagtoPendente).length, modal: !!document.querySelector("#modalRoot .modal") }), pend.id);
+        checa(!depois.pend && depois.n < pend.n, `${rot}: o pagamento não foi definido (${JSON.stringify(depois)}, botão "${salvou}")`);
+        checa(!depois.modal, `${rot}: a janela do pagamento ficou aberta`);
+        await confere("depois de definir o pagamento");
+        if (mob) await pag.screenshot({ path: join(PRINTS, "lanc-fora-fin-pagto-390.png") });
+        else await pag.screenshot({ path: join(PRINTS, "lanc-fora-fin-pagto-1280.png") });
+      }
+      // dentro do Financeiro, definir o pagamento continua na aba em que a pessoa está
+      await pag.evaluate(() => { finTab = "pend"; go("financeiro"); }); await pag.waitForTimeout(400);
+      const ok2 = await pag.evaluate(() => { const b = [...document.querySelectorAll("#view button")].find((x) => /^Definir pagamento/i.test(x.innerText.trim())); if (b) b.click(); return !!b; });
+      if (ok2) {
+        await pag.waitForTimeout(500);
+        await pag.evaluate(() => { const b = [...document.querySelectorAll("#modalRoot .modal-foot button")].find((x) => /^(Salvar|Definir|Concluir|Confirmar)/i.test(x.innerText.trim())); if (b) b.click(); });
+        await pag.waitForTimeout(700);
+        const f2 = await pag.evaluate(() => ({ cur: current, aba: finTab, hash: location.hash }));
+        checa(f2.cur === "financeiro" && (f2.aba === "pend" || f2.aba === "pagar"), `${rot}: no Financeiro, definir o pagamento tirou a pessoa da aba (${JSON.stringify(f2)})`);
+      } else checa(false, `${rot}: a aba Notas Pendentes não mostrou "Definir pagamento"`);
+    }
     // a partir do Financeiro continua redesenhando o Financeiro
     if (!perfil) {
       await pag.evaluate(() => { finTab = "lanc"; go("financeiro"); }); await pag.waitForTimeout(400);
@@ -88,4 +119,4 @@ for (const w of [1280, 390]) {
 }
 await nav.close(); srv.close();
 if (falhas.length) { console.log("FALHOU:\n" + falhas.join("\n")); process.exit(1); }
-console.log("ok: salvar e excluir fora do Financeiro redesenham a tela atual");
+console.log("ok: salvar, excluir e definir pagamento fora do Financeiro redesenham a tela atual");

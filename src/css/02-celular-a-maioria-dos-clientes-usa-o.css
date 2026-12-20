@@ -24,11 +24,17 @@
   .topbar h1{flex:1 1 0;min-width:0;padding:9px 12px 9px 6px;font-size:18px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .topbar .tt-wrap{flex:1 1 0;min-width:0}
   .topbar .tt-wrap h1{padding-bottom:0}
-  .topbar .tt-wrap .rota-trilha{padding:0 12px 7px 6px;font-size:11.5px}
+  /* o caminho ganha 17 px de área por cima (margem negativa do mesmo tanto: o topo não cresce) para o toque do "Início" chegar a 38 px (#83) */
+  .topbar .tt-wrap .rota-trilha{padding:17px 12px 7px 6px;margin-top:-16px;font-size:11.5px}
+  .rota-trilha a{padding:17px 6px 7px;margin:0 -6px}
   .topbar .tt-wrap:has(.rota-trilha:empty) h1{padding-bottom:9px}
-  .rota-setas{margin-left:4px}
+  .rota-setas{margin-left:0;gap:0}
   .rota-trilha .rt-mid{display:none}
-  .rota-setas .rn-b{width:26px;height:34px}
+  .rota-setas .rn-b{width:38px;height:38px}   /* alvo de toque de 38 px (#83); a linha do topo já tem 56 px por causa do botão do menu */
+  /* × do "comprado" e "tirar esta reposição" do Buffet: o desenho fica igual, só a área que responde ao dedo cresce para 38 px (#83) */
+  .est-compra-x,.bd-chip button{position:relative}
+  .est-compra-x::after{content:"";position:absolute;inset:-13px -12px -12px -11px}
+  .bd-chip button::after{content:"";position:absolute;inset:-4px}
   .topbar #topActions{flex:0 0 100%;width:100%;max-width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:0 12px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .topbar #topActions::-webkit-scrollbar{display:none}
   .topbar #topActions:empty{display:none}

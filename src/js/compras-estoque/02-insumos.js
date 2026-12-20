@@ -20,8 +20,8 @@ function viewInsumos(){
   if(!cats.includes(insumoFiltro))insumoFiltro='Todos';
   const filt=applySort('insumos',insumoFiltro==='Todos'?list:list.filter(i=>i.cat===insumoFiltro));
   $('#view').innerHTML=`
-  <div class="section-head">${mselHTML('insCatDd',{rot:'Categoria',todos:'Todas',sel:insumoFiltro==='Todos'?'':insumoFiltro,ops:cats.filter(c=>c!=='Todos').map(c=>({k:c,n:list.filter(i=>i.cat===c).length})),nTodos:list.length,cb:'insCatSet',buscaPh:'Buscar categoria…'})}
-    <input class="input" id="prodBusca" value="${esc(buscaProd)}" style="max-width:240px" placeholder="🔎 Buscar produto..." oninput="buscaProd=this.value;filtrarLinhas(this,'#insumosTbody')"></div>
+  <div class="section-head" data-fixa="produtos" data-fixa-n="${insumoFiltro==='Todos'?0:1}">${mselHTML('insCatDd',{rot:'Categoria',todos:'Todas',sel:insumoFiltro==='Todos'?'':insumoFiltro,ops:cats.filter(c=>c!=='Todos').map(c=>({k:c,n:list.filter(i=>i.cat===c).length})),nTodos:list.length,cb:'insCatSet',buscaPh:'Buscar categoria…'})}
+    <input class="input" id="prodBusca" data-fixa-busca value="${esc(buscaProd)}" style="max-width:240px" placeholder="🔎 Buscar produto..." oninput="buscaProd=this.value;filtrarLinhas(this,'#insumosTbody')"></div>
   <div class="card">${list.length?`<div class="scroll-x"><table class="tc">
     <thead><tr>${thS('insumos','Produto','nome')}${thS('insumos','Categoria','grupo')}${thS('insumos','Subcategoria','sub')}${thS('insumos','Fornecedor','fornecedor')}${thS('insumos','Valor','preco',1)}${thS('insumos','Quantidade','qtd',1)}${thS('insumos','Custo por unidade','custo',1)}${thS('insumos','Estoque','noEstoque',1)}<th></th></tr></thead>
     <tbody id="insumosTbody">${filt.map(i=>`
