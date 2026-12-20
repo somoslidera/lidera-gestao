@@ -133,6 +133,22 @@ body.dark .cat-chip{background:#222F4E}
 .lanc-filtro th{padding:4px 6px!important;border-bottom:1px solid var(--line)}
 .lanc-filtro .input{height:30px;padding:4px 8px;font-size:12px;width:100%;min-width:80px}
 .th-sort:hover{color:var(--gold)}
+/* ordenar por qualquer cabeçalho (#105): nucleo/08 marca com .ord-th os títulos que ordenam */
+.ord-th{cursor:pointer;user-select:none;-webkit-user-select:none}
+.ord-th:hover{color:var(--gold)}
+.ord-th:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+/* a seta não ocupa largura (cabe no respiro do título): ordenar não alarga a coluna nem empurra a tabela */
+.ord-seta{display:inline-block;width:0;overflow:visible;white-space:nowrap;color:var(--gold);font-weight:700;vertical-align:baseline}
+/* Fluxo de Caixa por dia: a data aparece uma vez por dia ("·" nas demais); ordenado por outra coluna, cada linha mostra a sua */
+table.ord-on .fx-dia-rep{font-size:0}
+table.ord-on .fx-dia-rep::after{content:attr(data-dia);font-size:13px;color:var(--ink)}
+.ord-mob{display:none}
+@media(max-width:640px){
+  .ord-mob{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-width:0}
+  .ord-mob label{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap}
+  .ord-mob select.input{width:0;flex:1 1 0;min-width:0;height:44px}
+  .ord-mob .btn{min-width:44px;min-height:44px;padding:0 12px;flex:0 0 auto}
+}
 
 /* cards de fichas técnicas */
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}

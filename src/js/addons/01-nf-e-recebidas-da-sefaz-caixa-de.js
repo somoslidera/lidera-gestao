@@ -651,7 +651,7 @@ function finFluxo(){
                 l.forma?esc(l.forma):''].filter(Boolean).join(' · ');
     const novoDia=x.data!==diaAnt; diaAnt=x.data;
     return `<tr${prev?' style="background:var(--bg)"':''}>
-      <td style="white-space:nowrap;vertical-align:top;padding-top:11px">${novoDia?fmtDataBR(x.data):'<span style="color:var(--soft)">·</span>'}
+      <td style="white-space:nowrap;vertical-align:top;padding-top:11px" data-ord-v="${esc(x.data||'')}">${novoDia?fmtDataBR(x.data):`<span class="fx-dia-rep" data-dia="${x.data?fmtDataBR(x.data):''}" style="color:var(--soft)">·</span>`}
         ${x.semData?`<div class="fx-semdata" style="font-size:10px;color:var(--red);font-weight:700"><a href="#" onclick="semDataAbrir('${esc(x.lanc.id)}');return false" style="color:inherit" title="Esta parcela está sem data de vencimento. Clique para informar a data na nota.">⚠ sem data · informar</a></div>`:atras?'<div style="font-size:10px;color:var(--red);font-weight:700">⚠ vencida</div>':(prev&&novoDia?'<div style="font-size:10px;color:var(--soft)">previsto</div>':'')}</td>
       <td style="min-width:180px">
         <div style="font-size:13px;font-weight:500">${esc(l.descricao||'(sem descrição)')}</div>

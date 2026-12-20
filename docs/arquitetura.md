@@ -35,7 +35,7 @@ flowchart LR
   m_css["<b>css</b><br/>aparência: estilos, celular, tema escuro e impressão (não chama funções)"]
   m_nucleo -->|13| m_cardapio_producao
   m_nucleo -->|34| m_financeiro
-  m_nucleo -->|31| m_compras_estoque
+  m_nucleo -->|33| m_compras_estoque
   m_nucleo -->|12| m_consultoria
   m_cardapio_producao -->|54| m_nucleo
   m_cardapio_producao -->|87| m_compras_estoque
@@ -60,10 +60,10 @@ flowchart LR
   m_configuracoes -->|29| m_financeiro
   m_configuracoes -->|17| m_addons
   m_configuracoes -->|11| m_consultoria
-  m_addons -->|35| m_nucleo
+  m_addons -->|36| m_nucleo
   m_addons -->|75| m_financeiro
   m_addons -->|25| m_compras_estoque
-  m_consultoria -->|46| m_nucleo
+  m_consultoria -->|47| m_nucleo
 ```
 
 No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas funções ou constantes de um módulo o outro cita:
@@ -74,7 +74,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `financeiro` | 34 |
 | `nucleo` | `inicio` | 5 |
 | `nucleo` | `equipe` | 6 |
-| `nucleo` | `compras-estoque` | 31 |
+| `nucleo` | `compras-estoque` | 33 |
 | `nucleo` | `configuracoes` | 5 |
 | `nucleo` | `consultoria` | 12 |
 | `cardapio-producao` | `nucleo` | 54 |
@@ -125,14 +125,14 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `configuracoes` | `relatorios` | 3 |
 | `configuracoes` | `addons` | 17 |
 | `configuracoes` | `consultoria` | 11 |
-| `addons` | `nucleo` | 35 |
+| `addons` | `nucleo` | 36 |
 | `addons` | `cardapio-producao` | 2 |
 | `addons` | `financeiro` | 75 |
 | `addons` | `compras-estoque` | 25 |
 | `addons` | `relatorios` | 3 |
 | `addons` | `configuracoes` | 7 |
 | `addons` | `consultoria` | 4 |
-| `consultoria` | `nucleo` | 46 |
+| `consultoria` | `nucleo` | 47 |
 | `consultoria` | `cardapio-producao` | 3 |
 | `consultoria` | `financeiro` | 7 |
 | `consultoria` | `inicio` | 4 |
