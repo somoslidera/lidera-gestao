@@ -65,13 +65,13 @@ async function rodar(largura) {
     return { cab: (document.querySelector(".conc-head") || {}).textContent || "", ladoALado: f.left >= b.right - 1 && Math.abs(f.top - b.top) < 12, embaixo: f.top >= b.bottom - 1,
       lateral: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       cortados: Array.from(document.querySelectorAll("#conc_lista .conc-acoes button")).filter((x) => { const q = x.getBoundingClientRect(); return q.right > innerWidth + 1 || q.left < -1; }).length,
-      kpis: document.getElementById("conc_kpis").textContent, aviso: document.getElementById("conc_aviso").textContent,
+      kpis: document.getElementById("conc_kpis").textContent, aviso: (document.querySelector("#toastRoot > .conc-conf-aviso") || {}).textContent || "", naPagina: document.getElementById("conc_aviso").textContent,   // #464: "a conferir" fica na região de avisos
       conf: Object.keys(concState.prob).map((k) => concState.prob[k].tipo).sort().join(",") };
   });
   checa(/No banco/i.test(lay.cab) && (largura < 600 || /No Flow/i.test(lay.cab)), `${L}: cabeçalho sem "No banco" / "No Flow" (${lay.cab})`);
   checa(largura < 600 ? lay.embaixo : lay.ladoALado, `${L}: banco e Flow não estão ${largura < 600 ? "empilhados" : "lado a lado"}`);
   checa(!lay.lateral && !lay.cortados, `${L}: rolagem lateral (${lay.lateral}) ou botão cortado (${lay.cortados})`);
-  checa(/A conferir\s*3/i.test(lay.kpis) && /3 linha\(s\) a conferir/.test(lay.aviso) && lay.conf === "orfa,removido,semMarca", `${L}: conferência não achou as 3 linhas (${lay.conf} · ${lay.kpis})`);
+  checa(/A conferir\s*3/i.test(lay.kpis) && /3 linhas da conciliação a conferir/.test(lay.aviso) && !/a conferir/.test(lay.naPagina) && lay.conf === "orfa,removido,semMarca", `${L}: conferência não achou as 3 linhas (${lay.conf} · ${lay.kpis})`);
   const mot = await pag.evaluate(() => Array.from(document.querySelectorAll("#conc_lista .conc-row")).map((r) => ({ b: r.querySelector(".conc-banco").textContent, m: (r.querySelector(".conc-motivo") || {}).textContent || "" })));
   checa(mot.some((x) => /PAGTO BOLETO/.test(x.b) && /nome confere com o banco/.test(x.m)), `${L}: nenhuma sugestão diz que o nome confere`);
   checa(mot.some((x) => /ZULMIRA/.test(x.b) && /o nome no banco é outro/.test(x.m)), `${L}: sugestão com favorecido diferente não avisa`);

@@ -598,6 +598,30 @@ function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1,bom:1});
   L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1,bom:1});
   return plTabelaHTML(cols,L,{visao});}
+/* #464: os avisos do Fluxo de Caixa saíram do miolo da página (empurravam a tabela) e vão para a região de avisos (#toastRoot).
+   Cada um tem título que diz o assunto sozinho, ação e X que lembra por aparelho (a chave leva quantidade e total: mudou, volta).
+   FX_AV guarda o que vale agora, para o aviso sumir quando a pendência acaba ou a pessoa sai da aba. Na folha impressa os mesmos
+   textos saem como linhas (print-only), porque a região de avisos não imprime. */
+let FX_AV={};
+function fluxoAvVale(k){return current==='financeiro'&&finTab==='fluxo'&&!!FX_AV[k];}
+function fluxoAvisos(d){const pl=(n,um,mais)=>n+' '+(n===1?um:mais),pr=[];
+  const vT=+d.vencidas.reduce((s,x)=>s+x.valor,0).toFixed(2),sT=+d.semData.reduce((s,x)=>s+x.valor,0).toFixed(2);
+  const vR=d.vencidas.filter(x=>grupoTipo(x.lanc.grupo)==='receita').length,vP=d.vencidas.length-vR;
+  FX_AV={saldo:!d.abertura,neg:!!d.furou,venc:d.vencidas.length,semData:d.semData.length};
+  /* ordem: do menos ao mais urgente. A pilha mostra os últimos e recolhe os primeiros na etiqueta "+N avisos" */
+  if(!d.abertura){const t='Fluxo de Caixa sem saldo inicial',x='Sem o saldo das contas o acumulado não representa o seu caixa real. Informe o saldo em Parâmetros › Contas bancárias.';pr.push(t+'. '+x);
+    avisoDaTela({id:'avFxSaldo',classe:'fx-av fx-saldo-aviso',tipo:'atencao',fixo:true,titulo:t,texto:x,acoes:[{rotulo:'Informar saldo',primaria:true,fn:()=>prmIr('contas')}],ignorar:'aparelho',chave:'fxSaldo',vale:()=>fluxoAvVale('saldo')});}
+  if(d.semData.length){const ls=[...new Map(d.semData.map(x=>[x.lanc.id,x.lanc])).values()];
+    const t=pl(d.semData.length,'parcela','parcelas')+' sem data de vencimento · '+fmtBRL(sT),x='Estão contadas como pendentes na data do lançamento. Informe o vencimento de cada parcela na nota e salve.'+(ls.length>3?' E mais '+(ls.length-3)+': use o selo "sem data" de cada linha.':'');pr.push(t+'. '+x);
+    avisoDaTela({id:'avFxSemData',classe:'fx-av fx-semdata-aviso',tipo:'atencao',fixo:true,titulo:t,texto:x,
+      acoes:ls.slice(0,3).map((l,i)=>({rotulo:(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+(ls.length>1?' · '+liqNome(l):''),primaria:i===0,fn:()=>semDataAbrir(l.id)})),
+      ignorar:'aparelho',chave:'fxSemData:'+d.semData.length+':'+sT,vale:()=>fluxoAvVale('semData')});}
+  if(d.vencidas.length){const t=pl(d.vencidas.length,'movimento vencido','movimentos vencidos')+' sem baixa · '+fmtBRL(vT),x='Já venceram e continuam sem baixa. Dê baixa para o saldo ficar certo.';pr.push(t+'. '+x);
+    const ac=vP&&vR?[{rotulo:'Dar baixa a pagar ('+vP+')',primaria:true,fn:()=>finVerAtrasadas('pagar')},{rotulo:'A receber ('+vR+')',fn:()=>finVerAtrasadas('receber')}]:[{rotulo:'Dar baixa',primaria:true,fn:()=>finVerAtrasadas(vR?'receber':'pagar')}];
+    avisoDaTela({id:'avFxVenc',classe:'fx-av fx-venc-aviso',tipo:'atencao',fixo:true,titulo:t,texto:x,acoes:ac,ignorar:'aparelho',chave:'fxVenc:'+d.vencidas.length+':'+vT,vale:()=>fluxoAvVale('venc')});}
+  if(d.furou){const t='Caixa negativo em '+fmtDataBR(d.menor.d)+': '+fmtBRL(d.menor.v),x='Antecipe recebíveis, renegocie um vencimento ou segure uma compra.';pr.push(t+'. '+x);
+    avisoDaTela({id:'avFxNeg',classe:'fx-av fx-neg-aviso',tipo:'erro',fixo:true,titulo:t,texto:x,ignorar:'sessao',chave:'fxNeg:'+d.menor.d+':'+d.menor.v,vale:()=>fluxoAvVale('neg')});}
+  return pr.length?`<div class="print-only fx-avisos-pr" style="font-size:11px;margin-bottom:8px">${pr.map(t=>`<div>⚠ ${esc(t)}</div>`).join('')}</div>`:'';}
 function finFluxo(){
   const hoje=hojeISO();const rng=finRangeAtivo();const ate=rng?finAte:diasSoma(hoje,fluxoJanela);
   const abertura=saldoContas();
@@ -697,10 +721,7 @@ function finFluxo(){
   const larga=modo==='planilha'||graf;
   return grafSubabasHTML('fluxo')+finIndHTML([{rot:'Saldo hoje',val:fmtBRL(saldoHoje),cor:saldoHoje>=0?'var(--green)':'var(--red)',sub:'nas contas'},{rot:'A receber',val:fmtBRL(aReceber),cor:'var(--green)',sub:'previsto, sem baixa'},{rot:'A pagar',val:fmtBRL(aPagar),cor:'var(--red)',sub:'previsto, sem baixa'},{rot:rng?'Saldo em '+fmtDataBR(finAte):'Saldo em '+fluxoJanela+' dias',val:fmtBRL(saldoFim),cor:saldoFim>=0?'var(--green)':'var(--red)',sub:'hoje + receber − pagar'}],{extra:finPeriodoHTML('fluxo'),larga})+`<div class="card card-pad fin-tela" style="max-width:${larga?'none':'1220px'}">
     <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div></div>
-    ${!abertura?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div>Sem <b>saldo inicial</b> o acumulado não representa o seu caixa real. Informe o saldo das contas em <b>Financeiro › Contas Bancárias</b>.</div></div>`:''}
-    ${furou?`<div class="alert alert-red" style="margin-bottom:12px">${icoWarn}<div>O caixa fica <b>negativo em ${fmtDataBR(menor.d)}</b>, chegando a <b>${fmtBRL(menor.v)}</b>. Antecipe recebíveis, renegocie um vencimento ou segure uma compra.</div></div>`:''}
-    ${vencidas.length?`<div class="alert alert-amber" style="margin-bottom:12px">${icoWarn}<div><b>${vencidas.length}</b> movimento(s) já venceram e continuam <b>sem baixa</b>, somando ${fmtBRL(vencidas.reduce((s,x)=>s+x.valor,0))}. Dê baixa para o saldo ficar certo.</div></div>`:''}
-    ${semData.length?`<div class="alert alert-amber fx-semdata-aviso" style="margin-bottom:12px">${icoWarn}<div><b>${semData.length}</b> parcela(s) <b>sem data de vencimento</b>, somando ${fmtBRL(semData.reduce((s,x)=>s+x.valor,0))}. Estão contadas como <b>pendentes</b> na data do lançamento. Informe o vencimento de cada parcela na nota e salve.${(()=>{const ls=[...new Map(semData.map(x=>[x.lanc.id,x.lanc])).values()];return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ls.slice(0,3).map(l=>semDataBtn(l,ls.length>1?(semDataPodeNota(l)?'Informar vencimento':'Ver a nota')+' · '+liqNome(l):'')).join('')}</div>${ls.length>3?`<div style="margin-top:6px">E mais ${ls.length-3}: use o selo "sem data" de cada linha.</div>`:''}`;})()}</div></div>`:''}
+    ${fluxoAvisos({abertura,furou,menor,vencidas,semData})}
     ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do movimento…'),campos:['grupo','sub','fornecedor','nf','forma']})}
     ${barra}
     ${graf?fluxoGraficoHTML(movs,visao):modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)

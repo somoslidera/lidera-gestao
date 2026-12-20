@@ -67,11 +67,12 @@ async function rodar(largura) {
   else await pag.evaluate(() => fluxoSetVisao("dia"));
   await pag.waitForTimeout(300);
 
-  const aviso = await pag.locator(".fx-semdata-aviso").count();
-  checa(aviso === 1, `${largura}: falta o aviso de parcela sem data no topo do Fluxo`);
+  // #464: o aviso saiu do miolo do Fluxo e fica na região de avisos (#toastRoot)
+  const aviso = await pag.locator("#toastRoot > .fx-semdata-aviso:not(.av-sai)").count();
+  checa(aviso === 1 && await pag.locator("#view .fx-semdata-aviso").count() === 0, `${largura}: falta o aviso de parcela sem data na região de avisos`);
   if (aviso) {
-    const t = (await pag.locator(".fx-semdata-aviso").innerText()).replace(/\s+/g, " ");
-    checa(/1 parcela\(s\) sem data/.test(t) && /40,00/.test(t), `${largura}: aviso sem a conta certa: ${t}`);
+    const t = ((await pag.locator("#toastRoot > .fx-semdata-aviso").textContent()) || "").replace(/\s+/g, " ");
+    checa(/1 parcela sem data/.test(t) && /40,00/.test(t), `${largura}: aviso sem a conta certa: ${t}`);
   }
   const selos = await pag.locator(".fx-semdata").count();
   checa(selos === 1, `${largura}: esperado 1 selo "sem data" na lista, achei ${selos}`);
