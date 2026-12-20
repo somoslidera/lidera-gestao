@@ -108,7 +108,9 @@ async function rodar(largura) {
   let foco = await pag.evaluate(() => document.activeElement && document.activeElement.id);
   checa(cs.length === 1 && cs[0].id === "mock-op-3" && foco === "op_q", `${L}: busca deu ${cs.map((c) => c.id)} (foco ${foco})`);
   await pag.locator("#op_q").fill(""); await pag.evaluate(() => opFiltro("q", ""));
-  // setor
+  // setor (no celular os filtros ficam atrás do botão "Filtros" da barra: #306, filtros-presos.mjs)
+  const abreFiltros = async () => { await pag.waitForTimeout(150); /* o botão nasce no quadro seguinte ao redesenho da tela */ const f = pag.locator("#view .bfx-bt[aria-expanded=false]"); if (await f.count()) { await f.first().click(); await pag.waitForTimeout(250); } };
+  await abreFiltros();
   await pag.selectOption("#op_setor", "bar"); await espera(120);
   cs = await cartoes();
   const vazio = await pag.evaluate(() => !!document.querySelector("#op_lista .op-vazio"));
@@ -207,6 +209,7 @@ async function rodar(largura) {
   checa(row.length && row.every((x) => x.av && x.ph && x.pill), `${L}: linha sem ícone/foto ou pílula de status`);
   await pag.screenshot({ path: join(PRINTS, `producao-abas-porcionamento-${largura}.png`), fullPage: mob });
   await lateral("porcionamento (lista)");
+  await abreFiltros();
   await pag.locator("#pc_todos").click(); await espera(150);
   ls = await linhas();
   checa(ls.length === e.todos, `${L}: "Mostrar todos" mostrou ${ls.length} de ${e.todos}`);
@@ -234,6 +237,7 @@ async function rodar(largura) {
   await pag.reload({ waitUntil: "load" }); await espera(1200);
   e = await pag.evaluate(() => ({ h: location.hash, vis: (document.querySelector("#pc_vis button.on") || {}).dataset?.vis, cards: document.querySelectorAll("#pc_itens .pc-card").length, todos: prodTodos }));
   checa(e.h === "#/estoque/producao/porcionamento" && e.vis === "cartoes" && e.cards > 0 && !e.todos, `${L}: depois de recarregar ${JSON.stringify(e)}`);
+  await abreFiltros();
   await pag.locator('#pc_vis button[data-vis="lista"]').click(); await espera(150);
 
   // ---------- Produções registradas e voltar ----------

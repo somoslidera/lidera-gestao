@@ -155,7 +155,7 @@ function finFiltrosCamposHTML(campos){const fl=lancFiltro;const grupos=ordPt(Obj
     forma:()=>mselHTML('ffFormaDd',{todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',buscaPh:'Buscar forma…'})};
   return campos.map(k=>`<div class="fin-f" data-f="${k}"><span class="fin-f-l">${FIN_F_ROT[k]}</span>${C[k]()}</div>`).join('');}
 function finBarraHTML(o){o=o||{};const campos=o.campos||FIN_F_CAMPOS;const n=finFiltroN(campos),ab=finFiltrosAberto;
-  return `<div class="cp-barra fin-barra no-print" data-campos="${campos.join(',')}">
+  return `<div class="cp-barra fin-barra no-print" data-fixa="financeiro" data-campos="${campos.join(',')}">
     <div class="fin-barra-l">${o.busca||''}
       <button type="button" class="btn btn-ghost fin-filtros-bt${n?' tem':''}" id="finFiltrosBt" aria-expanded="${ab}" aria-controls="finFiltrosPainel" onclick="finFiltrosAlterna()" title="Mostrar ou recolher os filtros">${UX_SVG('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>')}<span>Filtros</span><span class="fin-filtros-n" id="finFiltrosN"${n?'':' hidden'}>${n||''}</span>${ICO_SETA}</button>
       <a class="gp-link fin-filtros-limpar" id="finFiltrosLimpar"${n?'':' hidden'} onclick="lancLimparFiltro()" title="Tira todos os filtros. O período e a pesquisa ficam">Limpar filtros ✕</a>

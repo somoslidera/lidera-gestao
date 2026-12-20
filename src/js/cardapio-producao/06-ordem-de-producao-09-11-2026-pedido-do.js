@@ -150,14 +150,15 @@ function opListaHTML(){const L=opFiltradas();const nums=opNums();
     return `<div class="op-vazio">${estOrdens().length?'Nenhuma ordem com estes filtros.':'Ainda não tem ordem de produção.'}${filtrando?` <a class="gp-link" onclick="opLimparFiltros()">Limpar filtros</a>`:''}${!estOrdens().length&&pode('producao')?` <a class="gp-link" onclick="opNova()">Planejar a primeira</a>`:''}</div>`;}
   return L.map(o=>opCartaoHTML(o,nums)).join('');}
 function opFiltro(k,v){opF[k]=v;if(k==='st')document.querySelectorAll('#op_st button').forEach(b=>b.classList.toggle('on',b.dataset.st===v));
+  bfxN('ordens',(opF.setor?1:0)+(opF.de?1:0)+(opF.ate?1:0));
   const el=$('#op_lista');if(el)el.innerHTML=opListaHTML();}
 function opLimparFiltros(){opF={st:'abertas',setor:'',de:'',ate:'',q:'',ord:opF.ord};viewEstoque();}
 function opSecaoHTML(){const multi=estMultiArm();
   const sts=[['abertas','Em aberto'],['aberta',OP_STATUS.aberta[0]],['requisitada',OP_STATUS.requisitada[0]],['producao',OP_STATUS.producao[0]],['concluida','Concluídas'],['cancelada','Canceladas'],['todas','Todas']];
   return `<div class="card card-pad op-sec"><div class="section-head"><div><div class="ttl">Ordens de produção</div><div class="desc">Planeje em porções: o Flow calcula receitas e insumos, gera a requisição ao estoque e, quando a produção volta, dá entrada no preparado. Toque numa ordem para ver o detalhe.</div></div></div>
     <div class="pill-filter op-st no-print" id="op_st" role="group" aria-label="Status">${sts.map(([k,l])=>`<button type="button" class="${opF.st===k?'on':''}" data-st="${k}" onclick="opFiltro('st','${k}')">${l} <span class="op-n">${opContaSt(k)}</span></button>`).join('')}</div>
-    <div class="op-filtros no-print">
-      <input class="input op-busca" id="op_q" autocomplete="off" placeholder="Buscar ordem ou preparado" aria-label="Buscar ordem ou preparado" value="${esc(opF.q)}" oninput="opFiltro('q',this.value)">
+    <div class="op-filtros no-print" data-fixa="ordens" data-fixa-n="${(multi&&opF.setor?1:0)+(opF.de?1:0)+(opF.ate?1:0)}">
+      <input class="input op-busca" id="op_q" data-fixa-busca autocomplete="off" placeholder="Buscar ordem ou preparado" aria-label="Buscar ordem ou preparado" value="${esc(opF.q)}" oninput="opFiltro('q',this.value)">
       ${multi?`<select class="input op-setor" id="op_setor" aria-label="Setor" onchange="opFiltro('setor',this.value)"><option value="">Todos os setores</option>${estArmazens().map(a=>`<option value="${esc(a.id)}" ${opF.setor===a.id?'selected':''}>${esc(a.nome)}</option>`).join('')}</select>`:''}
       <label class="op-per"><span>De</span><input type="date" class="input" id="op_de" value="${esc(opF.de)}" onchange="opFiltro('de',this.value)"></label>
       <label class="op-per"><span>até</span><input type="date" class="input" id="op_ate" value="${esc(opF.ate)}" onchange="opFiltro('ate',this.value)"></label>
@@ -215,12 +216,12 @@ function prodListaHTML(){const P=prodPref();const todos=prodLinhas();const q=lmN
       ${multi?`<span class="pl-c pl-d">${x.setor?esc(x.setor):'—'}</span>`:''}<span class="pl-n pl-d num">${x.falta>0?prodQtdCel(x.s,x.falta):'—'}</span><span class="pl-n pl-d num" style="color:${salCor(x)}">${prodQtdCel(x.s,x.sal)}</span><span class="pl-n pl-d num">${x.min?prodQtdCel(x.s,x.min):'—'}</span>${crit?`<span class="pl-n pl-d num">${x.crit?prodQtdCel(x.s,x.crit):'—'}</span>`:''}
       <span class="pl-pills">${prodPillsHTML(x)}</span><span class="pl-acts">${prodAcoesHTML(x.s)}</span></div>`).join('')}</div>`;}
 function prodListaRender(){const el=$('#pc_lista');if(el)el.innerHTML=prodListaHTML();}
-function prodTodosAlterna(){prodTodos=!prodTodos;const b=$('#pc_todos');if(b){b.classList.toggle('on',prodTodos);b.setAttribute('aria-pressed',String(prodTodos));}prodListaRender();}
+function prodTodosAlterna(){prodTodos=!prodTodos;const b=$('#pc_todos');if(b){b.classList.toggle('on',prodTodos);b.setAttribute('aria-pressed',String(prodTodos));}bfxN('porcionamento',prodTodos?0:1);prodListaRender();}
 function prodVis(v){prodPrefSet('vis',v);document.querySelectorAll('#pc_vis button').forEach(b=>b.classList.toggle('on',b.dataset.vis===v));prodListaRender();}
 function prodPorcHTML(){const P=prodPref();
   return `<div class="card card-pad pc-sec"><div class="section-head"><div><div class="ttl">Produção e porcionamento</div><div class="desc">O bruto entra pela nota; aqui você registra o que virou porcionado. A produção baixa os brutos e dá entrada no subproduto com o custo dos ingredientes. A venda baixa o subproduto.</div></div></div>
-    <div class="pc-bar no-print">
-      <input class="input pc-busca" id="pc_q" autocomplete="off" placeholder="🔎 Buscar subproduto" aria-label="Buscar subproduto" value="${esc(prodQ)}" oninput="prodQ=this.value;prodListaRender()">
+    <div class="pc-bar no-print" data-fixa="porcionamento" data-fixa-n="${prodTodos?0:1}">
+      <input class="input pc-busca" id="pc_q" data-fixa-busca autocomplete="off" placeholder="🔎 Buscar subproduto" aria-label="Buscar subproduto" value="${esc(prodQ)}" oninput="prodQ=this.value;prodListaRender()">
       <button type="button" class="btn btn-ghost btn-sm btn-tq pc-todos${prodTodos?' on':''}" id="pc_todos" aria-pressed="${prodTodos}" title="Por padrão aparecem só os preparados com ordem de produção aberta" onclick="prodTodosAlterna()">Mostrar todos</button>
       <select class="input pc-ord" id="pc_ord" aria-label="Ordenar" onchange="prodPrefSet('ord',this.value);prodListaRender()">${PROD_ORDS.map(([k,l])=>`<option value="${k}" ${P.ord===k?'selected':''}>${l}</option>`).join('')}</select>
       <div class="pill-filter pc-vis" id="pc_vis" role="group" aria-label="Visão"><button type="button" class="${P.vis==='lista'?'on':''}" data-vis="lista" onclick="prodVis('lista')">Lista</button><button type="button" class="${P.vis==='cartoes'?'on':''}" data-vis="cartoes" onclick="prodVis('cartoes')">Cartões</button></div>

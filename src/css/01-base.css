@@ -385,6 +385,29 @@ body.dark .rasc-bar{background:rgba(164,138,87,.14);border-color:rgba(164,138,87
 .msel.open .msel-pop{display:flex}
 /* #301: barra presa (sticky) cria o próprio contexto de empilhamento; a lista aberta de um filtro dentro dela ficava por baixo da barra presa seguinte (mesmo z-index, a de baixo vence). Enquanto há um .msel.open, quem o contém sobe acima de todas as barras e cabeçalhos presos (2 a 6) e abaixo do topo do painel (40), do menu (50) e dos modais (500). Vale para toda barra presa, sem regra por tela. */
 :is(.thf-barra,.aba-fixa,.dn-subabas-bar,.kpi-sec,.thf-cab,.lc-forn-cab):has(.msel.open){z-index:30!important}
+/* barra de busca e filtros marcada (data-fixa, #306): menu de ações aberto a partir dela também fica por cima */
+.thf-barra:has(.dd.open){z-index:30!important}
+/* acima do cabeçalho de grupo que prende logo abaixo dela (fornecedor da Lista de Compras): quando o grupo acaba, ele sobe por baixo */
+[data-fixa].thf-barra{z-index:5}
+@media screen and (min-width:641px){.bfx-bt{display:none!important}}
+@media screen and (max-width:640px){
+  /* celular: só a barra marcada prende (a heurística do computador não roda aqui) */
+  [data-fixa].thf-barra{position:sticky;background-color:var(--thf-fundo,var(--bg))}
+  [data-fixa].thf-barra.thf-barra-estreita{box-shadow:var(--thf-lados,none)}
+  .thf-corta{overflow:clip!important}.thf-bfc{display:flow-root}
+  /* faixa fina: a busca ocupa a 1ª linha inteira menos a largura do botão "Filtros" (--bfx-w, medida pelo bfxMonta), que fica
+     por cima, à direita dela (fora do fluxo). O resto da linha recolhe; aberto (.bfx-ab), volta no desenho que a tela já tem. */
+  .bfx-linha{position:relative}
+  /* sem transição nos itens da linha: os campos animam (transition) e a ordem/largura mudando aos poucos fazia o bfxMonta medir no meio do caminho */
+  .bfx-linha>*{transition:none!important}
+  .bfx-linha.bfx-linha>[data-fixa-busca]{order:-2!important;flex:0 0 auto!important;grid-column:1/-1!important;justify-self:start!important;align-self:flex-start!important;box-sizing:border-box!important;width:calc(100% - var(--bfx-w,112px) - 8px)!important;min-width:0!important;max-width:none!important;margin:0 calc(var(--bfx-w,112px) + 8px) 0 0!important}
+  .bfx-linha>.bfx-bt{position:absolute;right:0;top:0;margin:0}
+  .bfx-linha.bfx-linha>[data-fixa-antes]{order:-3!important;flex:0 0 auto!important;grid-column:1/-1!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+  /* recolhe tudo da linha, menos a busca, o botão, o que fica acima da faixa (data-fixa-antes) e o apoio da busca (data-fixa-fica: "Também em: …") */
+  .bfx-linha:not(.bfx-ab)>:not([data-fixa-busca]):not(.bfx-bt):not([data-fixa-antes]):not([data-fixa-fica]){display:none!important}
+  #view input[data-fixa]{max-width:none!important;width:100%}
+  .lc-tools[data-fixa]{padding-bottom:8px}
+}
 .msel-head{padding:12px 12px 8px;border-bottom:1px solid var(--line)}
 .msel-head .t{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--soft);font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .msel-head .t a{font-size:12px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--navy);cursor:pointer}

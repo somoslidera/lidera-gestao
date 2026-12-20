@@ -150,7 +150,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible,
   .kpi-grid .kpi .ic{display:none}
   .kpi-grid .kpi .k-val{font-size:18px}
   /* listas largas viram cartões: cada linha da tabela é um cartão com rótulo em cada campo */
-  #view .lc-card>.lc-forn-cab{position:sticky;top:var(--abas-alt-pag,0px);z-index:4;background:var(--card);border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 1px 0 var(--line)}   /* Lista de Compras: o fornecedor e o subtotal ficam presos enquanto a lista dele passa */
+  #view .lc-card>.lc-forn-cab{position:sticky;top:calc(var(--abas-alt-pag,0px) + var(--bfx-alt,0px));z-index:4;background:var(--card);border-radius:var(--radius) var(--radius) 0 0;box-shadow:0 1px 0 var(--line)}   /* Lista de Compras: o fornecedor e o subtotal ficam presos enquanto a lista dele passa */
   #view .lc-tab td.num{text-align:left}
   #view table.tc,#view .scroll-x table.tc{display:block;overflow:visible;width:100%}
   table.tc thead{display:none}

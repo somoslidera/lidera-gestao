@@ -67,7 +67,10 @@ async function rodar(largura) {
   checa(JSON.stringify(antes) === JSON.stringify(esperado), `${largura}: "Só sugeridos" mudou (${antes.length} linhas, esperado ${esperado.length})`);
 
   // ---- Mostrar todos ----
-  // "Mostrar todos os produtos" fica no menu Opções da barra (lista-subabas.mjs)
+  // "Mostrar todos os produtos" fica no menu Opções da barra (lista-subabas.mjs); no celular a barra recolhe os filtros
+  // atrás do botão "Filtros" (#306, filtros-presos.mjs): abre antes de chegar no Opções
+  const abreFiltros = async () => { await pag.waitForTimeout(150); /* o botão nasce no quadro seguinte ao redesenho da tela */ const f = pag.locator("#view .bfx-bt[aria-expanded=false]"); if (await f.count()) { await f.first().click(); await pag.waitForTimeout(250); } };
+  await abreFiltros();
   await pag.locator(".lc-opcoes-bt").click(); await espera(pag, 150);
   const bt = pag.locator(".lc-opcoes .lc-todos-op").first();
   if (!(await bt.count())) throw new Error('sem o botão "Mostrar todos"');
@@ -179,6 +182,7 @@ async function rodar(largura) {
   checa(lembrou.todos && lembrou.cards > 0, `${largura}: "Mostrar todos" não ficou lembrado depois de recarregar ${JSON.stringify(lembrou)}`);
 
   // ---- voltar a "Só sugeridos" ----
+  await abreFiltros();
   await pag.locator(".lc-opcoes-bt").click(); await espera(pag, 150);
   await pag.locator(".lc-opcoes .lc-todos-op").first().click();
   await espera(pag, 400);
