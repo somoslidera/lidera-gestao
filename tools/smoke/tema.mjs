@@ -140,7 +140,7 @@ async function difPixels(pa, pb) {
     }, [pa.toString("base64"), pb.toString("base64")]);
   } finally { await pg.close(); }
 }
-const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")));
+const elsDe = () => [document.body, ...document.body.querySelectorAll("*")].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName) && !e.closest("#fsimPainel") && !(window.__semMoldura && e.closest(".topbar,#sidebar .brand")) && !(window.__semTopoToque && e.closest("#rotaSetas,.topbar .tt-wrap")));
 async function retrato(pag) {
   return pag.evaluate(([props, sel, fn]) => {
     const els = new Function("return (" + fn + ")()")();
@@ -189,6 +189,11 @@ async function compararModo(largura, modo) {
   // ficam fora da comparação nas DUAS páginas (o resto da tela continua tendo de bater). Com a main nova, volta tudo.
   if (!(await b.pag.evaluate(() => !!document.getElementById("sideBtnTopo"))))
     for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semMoldura = true; const st = document.createElement("style"); st.textContent = ".topbar,#sidebar .brand{visibility:hidden!important}"; document.head.appendChild(st); });
+  // Alvos de toque do topo (#83, 19/12/2026): no celular as setas ‹ › passam de 26×34 para 38×38 e o caminho ganha área de toque,
+  // de propósito (tools/smoke/toque.mjs confere as medidas e que o topo não cresce). Enquanto a main de comparação tiver as setas
+  // de 26 px, as setas, o título e o caminho ficam fora da comparação nas DUAS páginas; o resto do topo e da tela continua tendo de bater.
+  if (largura <= 640 && (await b.pag.evaluate(() => { const e = document.getElementById("rnVoltar"); return !!e && getComputedStyle(e).width === "26px"; })))
+    for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semTopoToque = true; const st = document.createElement("style"); st.textContent = "#rotaSetas,.topbar .tt-wrap{visibility:hidden!important}"; document.head.appendChild(st); });
   for (const tela of TELAS) {
     await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);
