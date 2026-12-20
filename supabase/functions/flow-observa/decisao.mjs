@@ -56,6 +56,9 @@ export function normErro(msg) {
   return m ? { chave: m[1], n: Math.max(1, parseInt(m[2], 10)) } : { chave: s, n: 1 };
 }
 const ORIGEM_FUNDO = "salvar-fundo"; // app_erros.origem da gravação cortada em segundo plano (src/js/nucleo/05-…, salvarFalhaDeFundo)
+// app_erros.origem da medida diária do salvar parcial em modo sombra (#393, difMedir): é medida, não erro. Fica fora de tudo.
+const ORIGEM_MEDIDA = "salvar-medida";
+const semMedida = (xs) => (xs || []).filter((r) => r.origem !== ORIGEM_MEDIDA);
 const ocorrencias = (xs) => (xs || []).reduce((t, r) => t + normErro(r.msg).n, 0);
 
 /** Tendência por organização, no fim da janela `fim`. Devolve {orgId: {tend, queda}} só para quem tem linha. */
@@ -97,7 +100,7 @@ export function reportDiario(e) {
   const usoOntem = uso.filter(dentro);
   // 'salvar-fundo' (18/12/2026): gravação cortada pelo celular em segundo plano, que salvou ao voltar. Não é erro de
   // tela nem de gravação: fica fora da contagem e aparece numa linha própria (o tamanho do envio ajuda a ver o JSON crescer).
-  const doDia = (e.erros || []).filter(dentro);
+  const doDia = semMedida(e.erros).filter(dentro);
   const erros = doDia.filter((r) => r.origem !== ORIGEM_FUNDO), fundo = doDia.filter((r) => r.origem === ORIGEM_FUNDO);
   const ia = (e.ia || []).filter(dentro);
 
@@ -264,7 +267,7 @@ export function vigiar(e) {
   const quando = (min) => (min === 60 ? "na última hora" : `nos últimos ${min} min`);
   const candidatos = [];
   const add = (tipo, org_id, chave, linha) => candidatos.push({ tipo, org_id, chave: `${tipo}:${chave}`, texto: [URGENTE, linha, ASSINATURA].join("\n") });
-  const erros = e.erros || [];
+  const erros = semMedida(e.erros);
 
   // 1. o mesmo erro em N usuários (a gravação tem regra própria, não entra aqui)
   let L = lim("erro_usuarios");
