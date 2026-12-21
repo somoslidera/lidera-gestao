@@ -8,7 +8,7 @@ const a = app();
 a.avaliar("var __toasts=[];toast=function(m){__toasts.push(String(m));};");
 const J = (js) => jsonDe(a, js);
 const HOJE = '2026-12-08';
-const zera = () => a.avaliar("finDe='';finAte='';finPerK='';finPerRef='';finPerAberto='';lancYM=null;lancFiltro={data:'',grupo:'',sub:'',desc:'',nf:'',fornecedor:'',forma:''};finBuscaQ.contasPagar='';finBuscaQ.contasReceber='';finBuscaQ.pend='';finTab='pagar';");
+const zera = () => a.avaliar("finDe='';finAte='';finPerK='';finPerRef='';finPerAberto='';lancYM=null;lancFiltro={data:'',grupo:'',sub:'',desc:'',nf:'',fornecedor:'',forma:''};finBuscaQ.contasPagar='';finBuscaQ.contasReceber='';finBuscaQ.pend='';finTab='pagar';localStorage.setItem(cpSitChave('contasPagar'),'todas');localStorage.setItem(cpSitChave('contasReceber'),'todas');");  // #491: estes testes olham a lista inteira; o padrão novo (Em aberto) tem teste próprio abaixo
 const per = () => J("({de:finDe,ate:finAte,tipo:finPerTipo(),rot:finPerRotulo(),ym:curYM()})");
 const escolhe = (k) => { a.avaliar(`finPerEscolhe('${k}')`); return per(); };
 const move = (n) => { a.avaliar(`finPerMover(${n})`); return per(); };
@@ -419,4 +419,21 @@ test('pesquisa: valor de cada item de uma nota de vários itens', () => {
   for (const q of ['245,90', '245.90', 'R$ 245,90', '3.679,34']) assert.equal(acha(q, dois), true, q);
   assert.equal(acha('245,91', dois), false);
   assert.equal(acha('245,90'), false, 'nota de um item só não inventa valor');
+});
+
+test('Situação da lista (#491): padrão Em aberto, Pagas e Todas mudam a lista e os indicadores', () => {
+  const db = dbDaDemo(a); db.lancamentos = [];
+  db.fin.contasPagar = [
+    { id: 's1', descricao: 'Conta paga', grupo: 'Despesas Gerais', sub: 'Aluguel', vencimento: '2026-12-05', valor: 3000, pago: true },
+    { id: 's2', descricao: 'Conta aberta', grupo: 'Terceiros', sub: 'Contabilidade', vencimento: '2026-12-15', valor: 800, pago: false }];
+  comDB(a, db, () => {
+    zera();
+    a.avaliar("localStorage.removeItem(cpSitChave('contasPagar'))");
+    const d = (js = '') => J(`(function(){${js};var d=cpDados('contasPagar');return [d.sit,d.total,d.aberto,d.feito];})()`);
+    assert.deepEqual(d("finPerEscolhe('mes')"), ['aberto', 800, 800, 0]);
+    assert.deepEqual(d("localStorage.setItem(cpSitChave('contasPagar'),'pagas')"), ['pagas', 3000, 0, 3000]);
+    assert.deepEqual(d("localStorage.setItem(cpSitChave('contasPagar'),'todas')"), ['todas', 3800, 800, 3000]);
+    assert.match(J("cpKpisHTML('contasPagar',cpDados('contasPagar'))"), /todas/);
+    zera();
+  });
 });
