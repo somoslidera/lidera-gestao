@@ -1,4 +1,4 @@
--- Salvar só o que mudou (#86, desenho em #393) · RASCUNHO de 19/12/2026
+-- Salvar só o que mudou (#86, desenho em #393) · RASCUNHO de 19/12/2026, conferência por SHA-256 em 21/12/2026
 -- ✗ NÃO APLICADO. Aplicar só com o OK do Founder (Adventure) e do responsável técnico da Lidera, depois de ensaio em
 --   transação revertida e da medida do modo sombra (#393) mostrar o ganho real. Nenhum app chama estas funções ainda.
 -- Rodar de novo é seguro: create or replace.
@@ -16,10 +16,11 @@
 --       {t:'obj',k:{chave:patch}}   objeto: aplica só nas chaves listadas
 --       {t:'arr',put:[r],del:[id]}  lista de {id}: os do del saem, os do put com id existente trocam no lugar,
 --                                   os do put com id novo entram no fim, na ordem do put
---   flow_salvar_parcial(org, ts, patch, kpis): a mesma gravação que o app faz hoje
+--   flow_salvar_parcial(org, ts, patch, hash, kpis): a mesma gravação que o app faz hoje
 --     (update organizacoes set dados, kpis where id = org and atualizado_em = ts), só que com o dados montado no banco
---     a partir do patch. Devolve o atualizado_em novo, ou null quando a trava não bate (outra gravação entrou no meio):
---     o app então relê e mescla pela merge3, exatamente como hoje com 0 linhas.
+--     a partir do patch. Devolve {r:'ok',ts} com o atualizado_em novo; {r:'trava'} quando outra gravação entrou no
+--     meio (o app relê e mescla pela merge3, como hoje com 0 linhas); {r:'divergente'} quando o resultado montado não
+--     tem a impressão digital que o app mandou (nada é gravado; o app manda o JSON inteiro).
 --
 -- SEGURANÇA
 --   security invoker: roda com o papel de quem chama, então valem a RLS de organizacoes (policy org_upd: admin,
@@ -27,11 +28,14 @@
 --   snapshot_org guarda o histórico a cada 15 min). Não lê nem devolve o dados: a resposta é só a data.
 --   Patch fora do formato levanta erro e não grava nada.
 --
--- A TRAVA É O QUE GARANTE A BASE
+-- A TRAVA E A IMPRESSÃO DIGITAL GARANTEM O RESULTADO (21/12/2026)
 --   O patch só vale em cima da versão exata de onde o app partiu (CLOUD_BASE). A trava em atualizado_em garante que o
---   banco ainda está nessa versão. Por isso a virada no app só acontece depois que o modo sombra mostrar que a base do
---   aparelho bate com a nuvem; até lá, e em qualquer dúvida (base ausente, gravação em dúvida do #391), o app manda o
---   JSON inteiro como hoje.
+--   banco ainda está naquela versão; a impressão digital garante que o que vai ser gravado é exatamente o que o app
+--   quis gravar: o app manda o SHA-256 do texto do resultado esperado (jsonbTexto, que escreve igual ao dados::text do
+--   Postgres) e a função compara com o SHA-256 do que montou. Se a base do aparelho não for a da nuvem, ou o patch for
+--   mal aplicado, as impressões não batem e NADA é gravado. Errar para esse lado só custa um envio inteiro, como hoje.
+--   Em qualquer dúvida (base ausente, gravação em dúvida do #391, navegador sem crypto.subtle), o app manda o JSON
+--   inteiro.
 --
 -- ENSAIO (antes de aplicar): BEGIN; <este arquivo>; select das funções com um patch de teste numa org Demo; ROLLBACK;
 --   `node tools/testes/salvar-parcial-sql.mjs` roda o mesmo patch do teste de lógica num Postgres local (Docker) e compara.
@@ -97,30 +101,47 @@ end $$;
 comment on function public.flow_patch_aplicar(jsonb, jsonb) is
   'Reaplica o patch v1 do Flow (diferenca/difAplicar do app) num jsonb. Pura. #86/#393.';
 
-create or replace function public.flow_salvar_parcial(p_org uuid, p_ts timestamptz, p_patch jsonb, p_kpis jsonb default null)
-returns timestamptz
+-- Assinatura antiga (rascunho de 19/12, nunca aplicada): sai para não ficar uma versão sem a conferência.
+drop function if exists public.flow_salvar_parcial(uuid, timestamptz, jsonb, jsonb);
+
+create or replace function public.flow_salvar_parcial(p_org uuid, p_ts timestamptz, p_patch jsonb, p_hash text, p_kpis jsonb default null)
+returns jsonb
 language plpgsql
 security invoker
 set search_path to 'public'
 as $$
 declare
+  atual jsonb;
+  montado jsonb;
   novo timestamptz;
 begin
   if p_patch is null or p_patch->>'v' is distinct from '1' or jsonb_typeof(p_patch->'p') is distinct from 'object' then
     raise exception 'flow_salvar_parcial: patch fora do formato v1';
   end if;
+  if p_hash is null or p_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'flow_salvar_parcial: impressão digital ausente ou fora do formato (sha256 hex)';
+  end if;
+  -- trava: só a versão de onde o app partiu; "for update" segura a linha até gravar
+  select dados into atual from public.organizacoes where id = p_org and atualizado_em = p_ts for update;
+  if not found then return jsonb_build_object('r', 'trava'); end if;   -- outra gravação entrou (ou a RLS não deixou)
+  montado := public.flow_patch_aplicar(atual, p_patch->'p');
+  -- conferência: o resultado tem de ser exatamente o que o app quis gravar (jsonbTexto + SHA-256 no app)
+  if encode(sha256(convert_to(montado::text, 'UTF8')), 'hex') <> p_hash then
+    return jsonb_build_object('r', 'divergente');                     -- nada gravado: o app manda o JSON inteiro
+  end if;
   update public.organizacoes
-     set dados = public.flow_patch_aplicar(dados, p_patch->'p'),
+     set dados = montado,
          kpis  = coalesce(p_kpis, kpis)
    where id = p_org
      and atualizado_em = p_ts
   returning atualizado_em into novo;
-  return novo;   -- null: a trava não bateu (ou a RLS não deixou); o app relê e mescla como hoje
+  if novo is null then return jsonb_build_object('r', 'trava'); end if;
+  return jsonb_build_object('r', 'ok', 'ts', novo);
 end $$;
 
-comment on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, jsonb) is
-  'Grava organizacoes.dados a partir do patch do app, com trava em atualizado_em. RLS e gatilhos valem (invoker). #86.';
+comment on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, text, jsonb) is
+  'Grava organizacoes.dados a partir do patch do app, com trava em atualizado_em e conferência do resultado por SHA-256. RLS e gatilhos valem (invoker). Devolve {r:ok,ts} | {r:trava} | {r:divergente}. #86/#475.';
 
-revoke all on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, jsonb) from public, anon;
-grant execute on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, jsonb) to authenticated;
+revoke all on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, text, jsonb) from public, anon;
+grant execute on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, text, jsonb) to authenticated;
 grant execute on function public.flow_patch_aplicar(jsonb, jsonb) to authenticated;
