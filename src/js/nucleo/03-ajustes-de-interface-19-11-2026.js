@@ -318,6 +318,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
 /* ação principal do Financeiro sempre na barra do topo, no mesmo lugar das outras telas */
 function uxFinTop(){const el=document.getElementById('topActions');if(!el)return;let h='';
   if(finTab==='lanc'&&podeFinNota())h=`<button class="btn btn-primary" onclick="lancarModal()">${icoPlus} Lançar</button>`;
+  // sem "Financeiro: lançar notas e despesas", mas com "Lançamento de nota": o mesmo botão que o Estoque já mostra (pedido de cliente, 21/12/2026)
+  else if(finTab==='lanc'&&pode('nota'))h=`<button class="btn btn-primary" data-lancar-nota onclick="lancarModal()">📄 Lançar nota</button>`;
   else if(finTab==='pagar')h=`<button class="btn btn-primary" onclick="finAddConta('contasPagar')">${icoPlus} Nova conta</button>`;
   else if(finTab==='receber')h=`<button class="btn btn-primary" onclick="finAddConta('contasReceber')">${icoPlus} Nova conta a receber</button>`;
   else if(finTab==='permuta')h=`<button class="btn btn-primary" onclick="permutaLancar('',false)">${icoPlus} Compra em permuta</button>`;
