@@ -82,7 +82,8 @@ async function rodar(largura) {
     await rolagem(`período ${nome}`);
   }
   await pag.locator(".fin-nav-seta").first().click(); await pag.waitForTimeout(350);
-  checa(/^\d{2}\/\d{2}\/\d{4} a \d{2}\/\d{2}\/\d{4}$/.test(await rot()), `${L}: 12 meses anteriores deveria mostrar as datas (veio "${await rot()}")`);
+  // o app tira o ano da 1ª data quando as duas caem no mesmo ano (ex.: "01/01 a 31/12/2025"): vale nos dois formatos (#450)
+  checa(/^\d{2}\/\d{2}(\/\d{4})? a \d{2}\/\d{2}\/\d{4}$/.test(await rot()), `${L}: 12 meses anteriores deveria mostrar as datas (veio "${await rot()}")`);
   checa(await pag.evaluate(() => lancFiltro.grupo) === "CMV", `${L}: trocar o período apagou o filtro de categoria`);
   checa(/CMV/.test(await pag.locator("#ffGrupoDd .msel-btn").innerText()), `${L}: o filtro de categoria sumiu da tela`);
   await escolhe("Período personalizado");
