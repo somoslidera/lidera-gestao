@@ -11,7 +11,8 @@
 //   GET  /v1/lancamentos   -> lista lançamentos (filtro ?de=YYYY-MM-DD&ate=...)
 //   GET  /v1/resumo        -> faturamento, CMV e lucro do mês (?mes=YYYY-MM)
 //   GET  /v1/produtos      -> lista de produtos/preços
-//   POST /v1/vendas        -> vendas por prato vindas do PDV (qualquer sistema): {data, itens:[{codigo|nome, qtd}]}
+//   POST /v1/vendas        -> vendas por prato vindas do PDV (qualquer sistema): {data, itens:[{codigo|nome, qtd}], receitas:[{forma, valor}], chave}
+//                             'itens' e/ou 'receitas': só 'receitas' grava a receita do dia, sem lote e sem baixa de estoque
 //                             o Flow casa com a ficha técnica (código no PDV, vínculo salvo ou nome) e dá baixa no estoque
 //   GET  /v1/fichas        -> pratos (fichas técnicas) com código no PDV, para o integrador mapear
 //
@@ -86,6 +87,68 @@ async function salvar(orgId: string, mutar: (d: any) => void) {
   return false;
 }
 
+/*<LOGICA>*/
+// Regras do POST /v1/vendas, sem rede nem banco (testadas em tools/testes/flow-api-vendas.test.mjs).
+// Aceita itens (baixa de estoque), receitas (receita do dia por forma de pagamento) ou os dois. Sem itens, só a
+// receita entra: nenhum lote em vendasPendentes e nada em _apiChaves (que marca lote já baixado).
+function validarVendas(b: any, hoje: string): any {
+  b = b && typeof b === "object" ? b : {};
+  const data = String(b.data || hoje).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Informe 'data' no formato YYYY-MM-DD." };
+  const itensIn = Array.isArray(b.itens) ? b.itens : [];
+  const itens = itensIn.map((it: any) => ({
+    codigo: String(it?.codigo ?? it?.sku ?? it?.id ?? "").trim().slice(0, 40),
+    nome: String(it?.nome ?? it?.descricao ?? it?.produto ?? "").trim().slice(0, 120),
+    qtd: Number(it?.qtd ?? it?.quantidade ?? 0),
+    valor: Number(it?.valor ?? it?.total ?? 0) || 0,
+  })).filter((it: any) => (it.codigo || it.nome) && isFinite(it.qtd) && it.qtd > 0);
+  const receitasIn = Array.isArray(b.receitas) ? b.receitas : [];
+  const receitas = receitasIn.filter((r: any) => r && isFinite(Number(r.valor)) && Math.round(Number(r.valor) * 100) / 100 > 0);
+  if (!itens.length && !receitas.length) {
+    return { erro: "Envie 'itens' com {codigo ou nome, qtd} e/ou 'receitas' com {forma, valor} maior que zero." };
+  }
+  const chave = b.chave ? String(b.chave).slice(0, 80) : "";
+  return { data, itens, receitas, chave };
+}
+
+// Aplica a venda no dados do restaurante (pode rodar de novo em conflito de gravação: parte sempre do dados lido).
+function aplicarVendas(d: any, b: any, v: any, uid: () => string): any {
+  const { data, itens, receitas, chave } = v;
+  const norm = (x: any) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  let nLanc = 0, loteStatus = itens.length ? "novo" : "sem_lote";
+  let lote: any = null;
+  d.vendasPendentes = Array.isArray(d.vendasPendentes) ? d.vendasPendentes : [];
+  d.lancamentos = Array.isArray(d.lancamentos) ? d.lancamentos : [];
+  d.fin = d.fin || {}; if (!Array.isArray(d.fin.meios)) d.fin.meios = [];
+  if (b.pdv && !d.fin.pdvNome) d.fin.pdvNome = String(b.pdv).slice(0, 40);
+  if (itens.length) {
+    lote = { id: uid(), data, pdv: String(b.pdv || "").slice(0, 40), origem: "api", recebidoEm: new Date().toISOString(), itens };
+    d._apiChaves = Array.isArray(d._apiChaves) ? d._apiChaves : [];
+    if (chave) {
+      lote.chave = chave;
+      const idx = d.vendasPendentes.findIndex((x: any) => x.chave === chave);
+      if (idx >= 0) { d.vendasPendentes[idx] = lote; loteStatus = "substituido"; }
+      else if (d._apiChaves.includes(chave)) { loteStatus = "ja_baixado"; }
+      else d.vendasPendentes.push(lote);
+      if (!d._apiChaves.includes(chave)) d._apiChaves.push(chave);
+      if (d._apiChaves.length > 600) d._apiChaves = d._apiChaves.slice(-600);
+    } else d.vendasPendentes.push(lote);
+  }
+  // Reenviar a MESMA chave troca a receita daquele dia (não duplica), com ou sem itens.
+  if (chave) d.lancamentos = d.lancamentos.filter((l: any) => l.apiChave !== chave);
+  for (const r of receitas) {
+    const valor = Math.round((Number(r.valor) || 0) * 100) / 100; if (!(valor > 0)) continue;
+    const nome = String(r.forma || "Outras Receitas").trim().slice(0, 40) || "Outras Receitas";
+    let meio = d.fin.meios.find((m: any) => norm(m.nome) === norm(nome));
+    if (!meio) { meio = { id: "mr" + uid(), nome, tipo: "Outros", taxa: 0, prazo: 0, fromApi: true }; d.fin.meios.push(meio); }
+    const l: any = { id: uid(), data, grupo: "Receita", sub: meio.nome, descricao: "Vendas " + (b.pdv ? b.pdv + " " : "") + data, valor, forma: meio.nome, meioId: meio.id, fornecedor: "", fromApi: true };
+    if (chave) l.apiChave = chave; if (Number(r.pedidos) > 0) l.nPedidos = Number(r.pedidos);
+    d.lancamentos.push(l); nLanc++;
+  }
+  return { lote, loteStatus, nLanc };
+}
+/*</LOGICA>*/
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const url = new URL(req.url);
@@ -126,53 +189,18 @@ Deno.serve(async (req) => {
     // aguardando vínculo na tela "Baixa por vendas" (vincula uma vez, as próximas entram sozinhas).
     if (req.method === "POST" && rota === "/v1/vendas") {
       const b = await req.json().catch(() => ({}));
-      const data = String(b.data || new Date().toISOString().slice(0, 10)).slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return erro("Informe 'data' no formato YYYY-MM-DD.");
-      const itensIn = Array.isArray(b.itens) ? b.itens : [];
-      const itens = itensIn.map((it: any) => ({
-        codigo: String(it.codigo ?? it.sku ?? it.id ?? "").trim().slice(0, 40),
-        nome: String(it.nome ?? it.descricao ?? it.produto ?? "").trim().slice(0, 120),
-        qtd: Number(it.qtd ?? it.quantidade ?? 0),
-        valor: Number(it.valor ?? it.total ?? 0) || 0,
-      })).filter((it: any) => (it.codigo || it.nome) && isFinite(it.qtd) && it.qtd > 0);
-      if (!itens.length) return erro("Envie 'itens' com {codigo ou nome, qtd}.");
-      const lote = { id: uid(), data, pdv: String(b.pdv || "").slice(0, 40), origem: "api", recebidoEm: new Date().toISOString(), itens };
-      // receita opcional: total do dia por forma de pagamento (não lança prato a prato).
-      // Cada forma casa com um meio de pagamento do Flow pelo nome (cria se não existir), igual às integrações Takeat/Suitable.
-      // Reenviar a MESMA chave (ex.: bitbar-2026-11-06) substitui a receita do dia e o lote ainda não baixado; lote já baixado não é refeito.
-      const receitas = Array.isArray(b.receitas) ? b.receitas : [];
-      const chave = b.chave ? String(b.chave).slice(0, 80) : "";
-      let nLanc = 0, loteStatus = "novo";
-      const norm = (x: any) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-      const ok = await salvar(org.id, (d: any) => {
-        nLanc = 0; loteStatus = "novo";
-        d.vendasPendentes = Array.isArray(d.vendasPendentes) ? d.vendasPendentes : [];
-        d.lancamentos = Array.isArray(d.lancamentos) ? d.lancamentos : [];
-        d.fin = d.fin || {}; if (!Array.isArray(d.fin.meios)) d.fin.meios = [];
-        if (b.pdv && !d.fin.pdvNome) d.fin.pdvNome = String(b.pdv).slice(0, 40);
-        d._apiChaves = Array.isArray(d._apiChaves) ? d._apiChaves : [];
-        if (chave) {
-          (lote as any).chave = chave;
-          const idx = d.vendasPendentes.findIndex((x: any) => x.chave === chave);
-          if (idx >= 0) { d.vendasPendentes[idx] = lote; loteStatus = "substituido"; }
-          else if (d._apiChaves.includes(chave)) { loteStatus = "ja_baixado"; }
-          else d.vendasPendentes.push(lote);
-          if (!d._apiChaves.includes(chave)) d._apiChaves.push(chave);
-          if (d._apiChaves.length > 600) d._apiChaves = d._apiChaves.slice(-600);
-          d.lancamentos = d.lancamentos.filter((l: any) => l.apiChave !== chave);
-        } else d.vendasPendentes.push(lote);
-        for (const r of receitas) {
-          const valor = Math.round((Number(r.valor) || 0) * 100) / 100; if (!(valor > 0)) continue;
-          const nome = String(r.forma || "Outras Receitas").trim().slice(0, 40) || "Outras Receitas";
-          let meio = d.fin.meios.find((m: any) => norm(m.nome) === norm(nome));
-          if (!meio) { meio = { id: "mr" + uid(), nome, tipo: "Outros", taxa: 0, prazo: 0, fromApi: true }; d.fin.meios.push(meio); }
-          const l: any = { id: uid(), data, grupo: "Receita", sub: meio.nome, descricao: "Vendas " + (b.pdv ? b.pdv + " " : "") + data, valor, forma: meio.nome, meioId: meio.id, fornecedor: "", fromApi: true };
-          if (chave) l.apiChave = chave; if (Number(r.pedidos) > 0) l.nPedidos = Number(r.pedidos);
-          d.lancamentos.push(l); nLanc++;
-        }
-      });
+      const v = validarVendas(b, new Date().toISOString().slice(0, 10));
+      if (v.erro) return erro(v.erro);
+      // Resultado da última tentativa de gravar (o salvar() pode repetir a mutação em conflito).
+      let res: any = null;
+      const ok = await salvar(org.id, (d: any) => { res = aplicarVendas(d, b, v, uid); });
       if (!ok) return erro("Não foi possível gravar (tente de novo).", 409);
-      return json({ ok: true, lote: lote.id, loteStatus, itens: itens.length, receitas: nLanc, aviso: "As baixas de estoque acontecem quando o restaurante abre o Flow; itens sem ficha vinculada ficam aguardando na aba Baixa por vendas." });
+      return json({
+        ok: true, lote: res.lote ? res.lote.id : null, loteStatus: res.loteStatus, itens: v.itens.length, receitas: res.nLanc,
+        aviso: res.lote
+          ? "As baixas de estoque acontecem quando o restaurante abre o Flow; itens sem ficha vinculada ficam aguardando na aba Baixa por vendas."
+          : "Só a receita do dia foi gravada. Sem 'itens', nenhuma baixa de estoque é criada.",
+      });
     }
 
     // ---------------- SAÍDA: fichas técnicas (pratos) ----------------
