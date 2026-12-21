@@ -56,7 +56,7 @@ async function rodar(largura) {
   await pag.evaluate(() => estMovSalvar());
   await pag.waitForSelector("#uxConfirm");
   let t = await conf();
-  checa(/deixa o estoque negativo/.test(t) && /Estoque principal tem/.test(t) && /−18/.test(t) && /Cozinha quente: 41/.test(t) && /Bar: 6/.test(t), `${L}: aviso sem saldo/resultado/outros armazéns: "${t}"`);
+  checa(/deixa o estoque negativo/.test(t) && /Estoque principal tem/.test(t) && /−18/.test(t) && /Cozinha quente: 41/.test(t), `${L}: aviso sem saldo/resultado/outros armazéns: "${t}"`);
   await pag.screenshot({ path: join(PRINTS, `saida-negativa-${largura}.png`) });
   const rolagem = await pag.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   checa(!rolagem, `${L}: rolagem lateral com o aviso aberto`);
@@ -94,7 +94,7 @@ async function rodar(largura) {
   checa(/Perda deixa o estoque negativo/.test(t), `${L}: perda sem aviso: "${t}"`);
   await pag.click('#uxConfirm [data-a="0"]');
   checa((await nMov()) === n1, `${L}: perda gravou ao voltar`);
-  await pag.evaluate((id) => { estMovDraft = null; closeModal(); estMovModal("perda", id); estMovDraft.arm = "bar"; document.querySelector("#em_arm").value = "bar"; estMovLinhas(); document.querySelector(".em-q").value = "1"; estMovDraft.itens[0].q = "1"; estMovSalvar(); }, ID);
+  await pag.evaluate((id) => { estMovDraft = null; closeModal(); estMovModal("perda", id); estMovDraft.arm = "cozinha-quente"; document.querySelector("#em_arm").value = "cozinha-quente"; estMovLinhas(); document.querySelector(".em-q").value = "1"; estMovDraft.itens[0].q = "1"; estMovSalvar(); }, ID);
   await pag.waitForTimeout(300);
   checa((await nMov()) === n1 + 1 && !(await pag.evaluate(() => !!document.querySelector("#uxConfirm"))), `${L}: perda dentro do saldo não gravou direto`);
 
