@@ -65,7 +65,7 @@ for (const largura of [1280, 390]) {
       r.chegouFim = l.scrollTop + l.clientHeight >= l.scrollHeight - 2;
       const lb = l.getBoundingClientRect(); r.listaNaTela = lb.bottom <= (pagRola ? innerHeight : quem.getBoundingClientRect().bottom) + 2;
       // subtítulo preso no topo da lista: o que está no topo da lista é um subtítulo de seção
-      const el = document.elementFromPoint(lb.left + 60, lb.top + 6); r.subPreso = !!(el && el.closest(".chk-sec-h"));
+      const el = document.elementFromPoint(lb.left + 60, lb.top + 6); r.subPreso = !!(el && el.closest(".sanf-h"));
     } else {
       quem.scrollTop = quem.scrollHeight;
       await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
@@ -93,13 +93,13 @@ for (const largura of [1280, 390]) {
   // ---------- (2) sanfonas ----------
   await pag.evaluate(() => { const l = document.querySelector("#view .chk-lista"); l.scrollTop = 0; (document.scrollingElement).scrollTop = 0; });
   const s1 = await pag.evaluate(() => {
-    const secs = [...document.querySelectorAll("#view .chk-sec[data-sec]")], s = secs[0];
-    s.querySelector(".chk-sec-h").click();
-    const n = s.querySelector(".chk-sec-n");
-    return { nSec: secs.length, fechou: s.classList.contains("fechada"), linhasSomem: getComputedStyle(s.querySelector(".chk-sec-l")).display === "none",
-      conta: n && getComputedStyle(n).display !== "none" ? n.textContent.trim() : "", aria: s.querySelector(".chk-sec-h").getAttribute("aria-expanded"),
-      salvo: !!JSON.parse(localStorage.getItem("flow_chk_fechadas") || "{}")[s.dataset.sec], sid: s.dataset.sec,
-      chev: getComputedStyle(s.querySelector(".chk-sec-h .ux-ic")).transform, chevAberta: getComputedStyle(secs[1].querySelector(".chk-sec-h .ux-ic")).transform };
+    const secs = [...document.querySelectorAll("#view .chk-sec[data-sanf]")], s = secs[0];
+    s.querySelector(".sanf-h").click();
+    const n = s.querySelector(".sanf-n");
+    return { nSec: secs.length, fechou: s.classList.contains("fechada"), linhasSomem: getComputedStyle(s.querySelector(".sanf-l")).display === "none",
+      conta: n && getComputedStyle(n).display !== "none" ? n.textContent.trim() : "", aria: s.querySelector(".sanf-h").getAttribute("aria-expanded"),
+      salvo: !!JSON.parse(localStorage.getItem("flow_chk_fechadas") || "{}")[s.dataset.sanf], sid: s.dataset.sanf,
+      chev: getComputedStyle(s.querySelector(".sanf-h .ux-ic")).transform, chevAberta: getComputedStyle(secs[1].querySelector(".sanf-h .ux-ic")).transform };
   });
   checa(s1.nSec >= 2, `${L}: seções não viraram sanfona (${s1.nSec})`);
   checa(s1.fechou && s1.linhasSomem, `${L}: clicar no subtítulo não recolheu`);
@@ -109,12 +109,12 @@ for (const largura of [1280, 390]) {
   await pag.waitForTimeout(300);   // fim do giro do chevron
   await pag.screenshot({ path: join(PRINTS, `checklists-${largura}-sanfona.png`) });
   // estado volta depois de redesenhar a tela
-  const persiste = await pag.evaluate((sid) => { viewChecklists(); return document.querySelector(`#view .chk-sec[data-sec="${sid}"]`).classList.contains("fechada"); }, s1.sid);
+  const persiste = await pag.evaluate((sid) => { viewChecklists(); return document.querySelector(`#view .chk-sec[data-sanf="${sid}"]`).classList.contains("fechada"); }, s1.sid);
   checa(persiste, `${L}: a seção recolhida abriu de novo ao redesenhar`);
   const todas = await pag.evaluate(() => {
-    const bt = (t) => [...document.querySelectorAll("#view .chk-sanf-acoes button")].find((b) => b.textContent.trim() === t);
+    const bt = (t) => [...document.querySelectorAll("#view .sanf-acoes button")].find((b) => b.textContent.trim() === t);
     bt("Recolher tudo").click();
-    const secs = [...document.querySelectorAll("#view .chk-sec[data-sec]")];
+    const secs = [...document.querySelectorAll("#view .chk-sec[data-sanf]")];
     const recolheu = secs.every((s) => s.classList.contains("fechada"));
     // impressão com tudo recolhido: a folha traz todas as tarefas
     window.print = () => {}; chkImprimir();
