@@ -83,9 +83,10 @@ function merge3(base,mine,theirs){
 }
 /* ---- Diferença do salvar, em modo sombra (#393, parte de #86) ----
    Cada gravação ainda manda o `dados` inteiro (MB em restaurante com um ano de livro de estoque). A virada para mandar só
-   o que mudou depende da função do banco em supabase/salvar-parcial.sql (rascunho, NÃO aplicada), que reaplica este
-   patch. Até lá o app só MEDE: a cada gravação boa calcula o patch entre a base (o que a nuvem tinha) e o que foi
-   enviado, sem enviá-lo, e soma o tamanho no aparelho (difMedir). O envio continua idêntico.
+   o que mudou usa a função do banco em supabase/salvar-parcial.sql (aplicada em 21/12/2026), que reaplica este patch,
+   e só acontece com a chave ligada no aparelho (parcialLigado, ver "Salvar parcial: a virada" abaixo). Desligada, o
+   app só MEDE: a cada gravação boa calcula o patch entre a base (o que a nuvem tinha) e o que foi enviado e soma o
+   tamanho no aparelho (difMedir).
    Formato v1, recursivo:
      {t:'set',v}              troca o valor inteiro (folha, lista sem id, tipo mudou, lista que não dá para remendar)
      {t:'del'}                a chave sumiu do objeto
@@ -191,7 +192,7 @@ function difMedir(base,enviado){try{
 /* A medida do dia no aparelho. No primeiro uso de um dia novo, o dia anterior vai para app_erros (uma vez). */
 function difMedDia(dia){
   let m=null;try{m=JSON.parse(localStorage.getItem(difMedChave()));}catch(_){}
-  if(m&&m.dia&&m.dia!==dia&&(m.n||(m.base&&m.base.n))){errRegistrar('Medida do salvar parcial (modo sombra) '+m.dia,DIF_MED_ORIGEM,JSON.stringify(m));m=null;}
+  if(m&&m.dia&&m.dia!==dia&&(m.n||(m.base&&m.base.n)||(m.parcial&&m.parcial.n))){errRegistrar('Medida do salvar parcial (modo sombra) '+m.dia,DIF_MED_ORIGEM,JSON.stringify(m));m=null;}
   if(!m||m.dia!==dia){m={dia,n:0,kbInteiro:0,kbPatch:0,kbPatchMax:0,msSoma:0,msMax:0,setGrande:{},ult:[]};
     try{localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}} // o dia anterior já foi: não manda de novo
   return m;}
@@ -268,17 +269,70 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
   const pilha=JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString(),erro:f.msg});
   if(f.fundo)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(f.n>1?' ('+f.n+' vezes)':''),'salvar-fundo',pilha);
   else errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
+/* ---- Salvar parcial: a virada (#475, #86) ----
+   Com a chave ligada NESTE aparelho (?parcial=1 na URL liga, ?parcial=0 desliga; fica no localStorage), o cloudCommit
+   manda só a diferença contra CLOUD_BASE pela função flow_salvar_parcial, com o SHA-256 do jsonbTexto do resultado
+   esperado. A função trava em atualizado_em = CLOUD_TS, aplica o patch e só grava se a impressão digital bater.
+   parcialTentar devolve:
+     {r:'ok',ts}  gravou; o cloudCommit segue o caminho de sucesso de hoje
+     {r:'trava'}  outra gravação entrou no meio: o mesmo caminho de hoje para 0 linhas (relê e mescla pela merge3)
+     {r:'rede'}   caiu sem resposta, ou 5xx (pode ter gravado): erro, e o envio entra em "em dúvida" (#391)
+     {r:'inteiro'} qualquer outra coisa: manda o JSON inteiro como hoje, na mesma tentativa. Sem base ou versão,
+                  gravação em dúvida pendente, nada mudou, patch do tamanho do inteiro, sem crypto.subtle, base
+                  divergente da nuvem ('divergente', nada gravado), erro 4xx (ex.: a função não existe).
+   A medida do dia (salvar-medida) ganha o bloco parcial: n (chamadas), ok, trava, div, erro, rede, msHash (soma e
+   máximo do diferenca + jsonbTexto + SHA-256 no aparelho). */
+const PARCIAL_CHAVE='flow_salvar_parcial';
+function parcialLigado(){try{
+  const m=/[?&]parcial=([01])(?:&|$)/.exec(location.search||'');
+  if(m){if(m[1]==='1')localStorage.setItem(PARCIAL_CHAVE,'1');else localStorage.removeItem(PARCIAL_CHAVE);}
+  return localStorage.getItem(PARCIAL_CHAVE)==='1';}catch(_){return false;}}
+function parcialMedir(campo,ms){try{
+  const m=difMedDia(new Date().toISOString().slice(0,10)),r=v=>Math.round(v*10)/10;
+  const p=m.parcial=m.parcial||{n:0,ok:0,trava:0,div:0,erro:0,rede:0,msHash:0,msHashMax:0};
+  p.n++;p[campo]=(p[campo]||0)+1;
+  if(ms!=null){p.msHash=r(p.msHash+ms);p.msHashMax=Math.max(p.msHashMax,r(ms));}
+  localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}}
+async function parcialTentar(enviado,chamar,kpis){ // chamar(args) → sb.rpc('flow_salvar_parcial',args) (o teste passa outro)
+  const base=CLOUD_BASE,ts=CLOUD_TS;
+  if(!base||!ts||!ORG||_CLOUD_TALVEZ.length)return {r:'inteiro'};
+  let p,hash,ms;
+  try{const t0=performance.now();
+    p=diferenca(base,enviado);
+    if(!p||p.t!=='obj')return {r:'inteiro'};
+    const tamP=JSON.stringify(p).length;
+    if(tamP>=16*1024&&tamP>=JSON.stringify(enviado).length)return {r:'inteiro'};
+    hash=await flowHash(enviado);ms=performance.now()-t0;
+    if(!hash)return {r:'inteiro'};
+  }catch(_){return {r:'inteiro'};}
+  let res;
+  try{res=await chamar({p_org:ORG.id,p_ts:ts,p_patch:{v:'1',p},p_hash:hash,p_kpis:kpis});}
+  catch(e){parcialMedir('rede',ms);return {r:'rede',e};}
+  const {data,error,status}=res||{};
+  if(error||!data){
+    if(!status||status>=500){parcialMedir('rede',ms);return {r:'rede',e:error||'sem resposta',status};}
+    parcialMedir('erro',ms);return {r:'inteiro'};}
+  if(data.r==='ok'&&data.ts){parcialMedir('ok',ms);return {r:'ok',ts:data.ts};}
+  if(data.r==='trava'){parcialMedir('trava',ms);return {r:'trava'};}
+  parcialMedir('div',ms);return {r:'inteiro'};}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
     // envia uma CÓPIA: o DB continua mudando enquanto a gravação está em voo, e a base nova tem de ser o que foi de fato
     // para a nuvem, não o DB de quando a resposta voltar (senão as mudanças do meio passam por "já salvas" e se perdem)
     const enviado=_cloneDB(DB);
-    let q=sb.from('organizacoes').update({dados:enviado,kpis:kpisResumo()}).eq('id',ORG.id);
-    if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
     const t0=performance.now();
-    let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){talvezAnotar(enviado);salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
-    const {data,error,status}=res;
-    if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
+    let data=null;
+    // #475: com a chave ligada, tenta mandar só a diferença; em qualquer dúvida cai no envio inteiro abaixo
+    const pr=parcialLigado()?await parcialTentar(enviado,args=>sb.rpc('flow_salvar_parcial',args),kpisResumo()):{r:'inteiro'};
+    if(pr.r==='rede'){talvezAnotar(enviado);salvarFalhaReg('gravar',pr.e,performance.now()-t0,att+1,pr.status);return 'error';}
+    if(pr.r==='ok')data={atualizado_em:pr.ts};
+    else if(pr.r==='inteiro'){
+      let q=sb.from('organizacoes').update({dados:enviado,kpis:kpisResumo()}).eq('id',ORG.id);
+      if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
+      let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){talvezAnotar(enviado);salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+      const {error,status}=res;data=res.data;
+      if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
+    }                                                                // 'trava': data fica null e cai no caminho de 0 linhas
     if(data){const baseAnt=CLOUD_BASE;CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;talvezZerar();salvarFalhaEnviar();
       if(typeof difMedir==='function')setTimeout(()=>{difMedir(baseAnt,enviado);baseConferirAgendar();},0); // #393/#475: só mede, depois da gravação; nada muda no envio
       return 'saved';}
