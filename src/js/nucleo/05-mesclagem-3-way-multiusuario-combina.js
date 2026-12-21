@@ -132,6 +132,45 @@ function difAplicar(base,p){ // reaplica o patch (o mesmo que a função do banc
     (Array.isArray(base)?base:[]).forEach(x=>{const c=String(x&&x.id);if(del.has(c))return;if(c in put){out.push(put[c]);usado.add(c);}else out.push(x);});
     (p.put||[]).forEach(x=>{if(!usado.has(String(x.id)))out.push(x);});return out;}
   return base;}
+/* ---- Texto do jsonb e impressão digital do salvar parcial (#475) ----
+   O banco só aplica o patch se o resultado for exatamente o que o app quis gravar: o app manda o SHA-256 do resultado
+   esperado e a função do banco compara com o SHA-256 do que montou. Base diferente da nuvem ou patch mal aplicado
+   dão impressão diferente, e aí nada é gravado (o app manda o JSON inteiro, como hoje). Para as duas impressões
+   baterem, jsonbTexto(v) escreve o valor do jeito que o Postgres escreve dados::text: chaves ordenadas pelo tamanho
+   em bytes e depois pelos bytes, ", " e ": " entre os itens, números por extenso (sem expoente) e o resto como o
+   JSON.stringify. Conferido byte a byte contra o dados real do maior restaurante (5,2 milhões de caracteres) em 21/12.
+   Chave com undefined não entra (o envio também a descarta). Nada chama isto no envio ainda. */
+const _JT_NASCII=/[^\x00-\x7f]/,_jtEnc=(typeof TextEncoder!=='undefined')?new TextEncoder():null;
+function _jtBytes(s){let n=0;for(const car of s){const c=car.codePointAt(0);n+=c<0x80?1:c<0x800?2:c<0x10000?3:4;}return n;}
+function _jtChave(a,b){ // ordem do jsonb: tamanho em bytes UTF-8, depois os bytes (= a ordem dos code points)
+  if(!_JT_NASCII.test(a)&&!_JT_NASCII.test(b))return a.length-b.length||(a<b?-1:a>b?1:0);
+  const d=_jtBytes(a)-_jtBytes(b);if(d)return d;
+  const ca=Array.from(a,car=>car.codePointAt(0)),cb=Array.from(b,car=>car.codePointAt(0));
+  for(let i=0;i<Math.min(ca.length,cb.length);i++)if(ca[i]!==cb[i])return ca[i]-cb[i];
+  return ca.length-cb.length;}
+function _jtNum(n){
+  if(!isFinite(n))return 'null';
+  let s=String(n);if(s==='-0')s='0';
+  if(s.indexOf('e')<0)return s;
+  const neg=s[0]==='-';if(neg)s=s.slice(1);                       // expoente → por extenso, como o numeric do Postgres
+  const pe=s.split('e'),e=+pe[1],pm=pe[0].split('.'),alg=pm[0]+(pm[1]||''),pos=pm[0].length+e;
+  const out=pos<=0?'0.'+'0'.repeat(-pos)+alg:pos>=alg.length?alg+'0'.repeat(pos-alg.length):alg.slice(0,pos)+'.'+alg.slice(pos);
+  return (neg?'-':'')+out;}
+function jsonbTexto(v){
+  if(v===null)return 'null';
+  const t=typeof v;
+  if(t==='number')return _jtNum(v);
+  if(t==='boolean')return v?'true':'false';
+  if(t==='string')return JSON.stringify(v);
+  if(Array.isArray(v)){let o='[';for(let i=0;i<v.length;i++){if(i)o+=', ';const x=v[i];o+=(x===undefined||typeof x==='function')?'null':jsonbTexto(x);}return o+']';}
+  const ks=Object.keys(v).filter(k=>v[k]!==undefined&&typeof v[k]!=='function');
+  if(ks.length>1)ks.sort(_jtChave);
+  let o='{';for(let i=0;i<ks.length;i++){if(i)o+=', ';o+=JSON.stringify(ks[i])+': '+jsonbTexto(v[ks[i]]);}
+  return o+'}';}
+async function flowHash(v){ // SHA-256 (hex) do jsonbTexto; null se o navegador não tem crypto.subtle (aí vai o JSON inteiro)
+  try{if(typeof crypto==='undefined'||!crypto.subtle||!_jtEnc)return null;
+    const b=await crypto.subtle.digest('SHA-256',_jtEnc.encode(jsonbTexto(v)));
+    return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');}catch(_){return null;}}
 /* Medida no aparelho: soma do dia (gravações, KB do inteiro e do patch, tempo do cálculo, quais chaves caíram em 'set'
    grande) e as 10 últimas gravações. No primeiro salvamento bom de um dia novo, o dia anterior vai para app_erros com
    origem 'salvar-medida' (uma linha por aparelho e dia); o Flow Observa ignora essa origem. Nunca atrapalha o salvar. */

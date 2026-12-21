@@ -139,3 +139,20 @@ test('Flow Observa: a medida não conta como erro no report nem nos alertas', ()
   const v = vigiar({ agora, orgs: ORGS, erros: muitas, ia: [], usoHoje: [{ org_id: 'o-b', criado_em: new Date(agora - 60000).toISOString() }], destaque: null, limites: LIMITES_PADRAO, recentes: [] });
   assert.deepEqual(v.alertas, []);
 });
+
+// Impressão digital do salvar parcial (#475): jsonbTexto escreve igual ao dados::text do Postgres. Os textos esperados
+// abaixo seguem o formato do Postgres; quem confere contra o banco de verdade (Postgres 17, inclusive com o dado real de
+// um restaurante) é o ensaio tools/testes/salvar-parcial-sql.mjs, que precisa de Docker.
+test('jsonbTexto: ordem das chaves do jsonb (tamanho em bytes, depois bytes), espaços e números por extenso', () => {
+  assert.equal(J(`jsonbTexto({b:1,aa:2,a:[1e-7,1e21,'x',null,true],c:{}})`), '{"a": [0.0000001, 1000000000000000000000, "x", null, true], "b": 1, "c": {}, "aa": 2}');
+  assert.equal(J(`jsonbTexto({'é':1,z:2,ab:3})`), '{"z": 2, "ab": 3, "é": 1}');   // "é" tem 2 bytes: vem com as de 2
+  assert.equal(J(`jsonbTexto([-0,0.1+0.2,-1.5e-8,{x:undefined,y:1}])`), '[0, 0.30000000000000004, -0.000000015, {"y": 1}]');
+  assert.equal(J(`jsonbTexto('aspas " barra \\\\ e controle \\u0001')`), '"aspas \\" barra \\\\ e controle \\u0001"');
+});
+
+test('jsonbTexto: o texto da demo inteira não depende da ordem em que as chaves foram criadas', () => {
+  const t1 = J('jsonbTexto(JSON.parse(__DEMO))');
+  const t2 = J('jsonbTexto(jsonb(JSON.parse(__DEMO)))');
+  assert.equal(t1, t2);
+  assert.equal(JSON.stringify(JSON.parse(t1)).length > 1000, true);
+});
