@@ -143,6 +143,7 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 - **Nenhuma folha leva rodapé** ("Flow by Lidera", "Gerado em…", usuário).
 - `imprimirTela()` clona a tela atual e limpa botões, filtros e inputs.
 - Para ver a folha sem abrir o diálogo: `window.print=()=>{}` e olhar o `#printArea`.
+- **Relatório novo para levar ou enviar é PDF gerado no aparelho (decisão 0003):** passa por `src/js/nucleo/relatorio-pdf.js` (jsPDF + autotable, carregado só no clique), a partir dos dados e não do HTML. Sem rodapé; o número da página fica no cabeçalho. Folha `print-only` só nas que já existem.
 
 ## Regras de negócio por módulo
 
@@ -261,7 +262,7 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 - **Cadastro de usuários:** `criar-cliente`, `criar-membro`.
 - **Anexos:** `anexos-limpar` (limpeza agendada).
 - **Google Agenda e Meet:** reuniões da Gestão de Projetos.
-- **Bibliotecas por CDN:** supabase-js, pdf.js (DANFE e Plano de Guerra) e xlsx.
+- **Bibliotecas por CDN:** supabase-js, pdf.js (DANFE e Plano de Guerra), xlsx e jsPDF + autotable (relatórios em PDF, decisão 0003, carregadas só no clique).
 
 ## O que nunca fazer
 
