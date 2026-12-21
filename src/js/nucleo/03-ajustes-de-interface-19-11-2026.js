@@ -320,7 +320,6 @@ function uxFinTop(){const el=document.getElementById('topActions');if(!el)return
   if(finTab==='lanc'&&podeFinNota())h=`<button class="btn btn-primary" onclick="lancarModal()">${icoPlus} Lançar</button>`;
   else if(finTab==='pagar')h=`<button class="btn btn-primary" onclick="finAddConta('contasPagar')">${icoPlus} Nova conta</button>`;
   else if(finTab==='receber')h=`<button class="btn btn-primary" onclick="finAddConta('contasReceber')">${icoPlus} Nova conta a receber</button>`;
-  else if(finTab==='equilibrio')h=periodoSeletor({moveis:true});
   else if(finTab==='permuta')h=`<button class="btn btn-primary" onclick="permutaLancar('',false)">${icoPlus} Compra em permuta</button>`;
   // sem atalho "Folha de pagamento" no topo (03/12/2026): era redundante, a Folha já está no menu (dentro do Financeiro e em RH)
   el.innerHTML=h;}
