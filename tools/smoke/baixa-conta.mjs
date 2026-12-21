@@ -67,6 +67,7 @@ async function rodar(largura) {
   checa(e.forma === "Boleto", `${largura}: a forma prevista da conta mudou (${e.forma})`);
   checa(e.lData === c0.venc, `${largura}: o DRE saiu do vencimento (${e.lData} ≠ ${c0.venc})`);
   checa(e.caixa === ontem, `${largura}: o Fluxo de Caixa não conta na data do pagamento (${e.caixa})`);
+  await pag.evaluate(() => cpSitSet("contasPagar", "todas")); await pag.waitForTimeout(300);   // #491: a conta paga sai de "Em aberto"; a lista de Todas mostra a forma efetiva
   checa(/pago: PIX em/.test(await pag.locator("body").innerText()), `${largura}: a lista não mostra a forma efetiva`);
 
   // 2) no modal da conta: mostra a efetiva, desfazer limpa e volta ao vencimento

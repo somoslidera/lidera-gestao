@@ -41,20 +41,20 @@ flowchart LR
   m_cardapio_producao -->|87| m_compras_estoque
   m_financeiro -->|44| m_nucleo
   m_financeiro -->|16| m_cardapio_producao
-  m_financeiro -->|37| m_compras_estoque
+  m_financeiro -->|38| m_compras_estoque
   m_financeiro -->|12| m_addons
   m_inicio -->|19| m_nucleo
   m_inicio -->|15| m_cardapio_producao
   m_inicio -->|10| m_financeiro
   m_inicio -->|13| m_configuracoes
-  m_equipe -->|14| m_nucleo
+  m_equipe -->|16| m_nucleo
   m_equipe -->|11| m_compras_estoque
   m_compras_estoque -->|63| m_nucleo
   m_compras_estoque -->|41| m_cardapio_producao
   m_compras_estoque -->|28| m_financeiro
   m_compras_estoque -->|11| m_addons
   m_relatorios -->|10| m_nucleo
-  m_relatorios -->|11| m_financeiro
+  m_relatorios -->|16| m_financeiro
   m_relatorios -->|10| m_configuracoes
   m_configuracoes -->|40| m_nucleo
   m_configuracoes -->|29| m_financeiro
@@ -72,7 +72,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 |---|---|---:|
 | `nucleo` | `cardapio-producao` | 13 |
 | `nucleo` | `financeiro` | 34 |
-| `nucleo` | `inicio` | 5 |
+| `nucleo` | `inicio` | 4 |
 | `nucleo` | `equipe` | 6 |
 | `nucleo` | `compras-estoque` | 33 |
 | `nucleo` | `configuracoes` | 5 |
@@ -87,7 +87,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `financeiro` | `nucleo` | 44 |
 | `financeiro` | `cardapio-producao` | 16 |
 | `financeiro` | `inicio` | 4 |
-| `financeiro` | `compras-estoque` | 37 |
+| `financeiro` | `compras-estoque` | 38 |
 | `financeiro` | `relatorios` | 2 |
 | `financeiro` | `configuracoes` | 3 |
 | `financeiro` | `addons` | 12 |
@@ -97,7 +97,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `inicio` | `financeiro` | 10 |
 | `inicio` | `compras-estoque` | 9 |
 | `inicio` | `configuracoes` | 13 |
-| `equipe` | `nucleo` | 14 |
+| `equipe` | `nucleo` | 16 |
 | `equipe` | `financeiro` | 1 |
 | `equipe` | `compras-estoque` | 11 |
 | `equipe` | `configuracoes` | 1 |
@@ -112,8 +112,8 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `compras-estoque` | `consultoria` | 5 |
 | `relatorios` | `nucleo` | 10 |
 | `relatorios` | `cardapio-producao` | 4 |
-| `relatorios` | `financeiro` | 11 |
-| `relatorios` | `inicio` | 6 |
+| `relatorios` | `financeiro` | 16 |
+| `relatorios` | `inicio` | 5 |
 | `relatorios` | `compras-estoque` | 2 |
 | `relatorios` | `configuracoes` | 10 |
 | `relatorios` | `addons` | 2 |
