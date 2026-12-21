@@ -88,7 +88,7 @@ body.dark .empty svg{opacity:.4}
 .folhapg{width:100%;border-collapse:collapse;table-layout:fixed;border:0}
 .folhapg>thead>tr>td,.folhapg>tfoot>tr>td{height:11mm;border:0!important;padding:0!important;background:none!important}
 .folhapg>tbody>tr>td{padding:0 10mm!important;border:0!important;vertical-align:top;background:none!important;height:auto!important;text-align:left;white-space:normal}
-.pg-logo{height:11mm;margin:0 0 3mm}.pg-logo img{display:block;height:100%;max-width:45mm;object-fit:contain}
+.pg-nome{font-weight:800;font-size:13px;line-height:1.2;margin:0 0 3mm;color:#000}
 .folhapg-rel>thead>tr>td,.folhapg-rel>tfoot>tr>td{height:12mm}
 .folhapg-rel-l>thead>tr>td,.folhapg-rel-l>tfoot>tr>td{height:10mm}
 .folhapg-ct>tbody>tr>td{padding:0 12mm!important}
