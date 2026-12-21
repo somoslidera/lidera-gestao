@@ -119,11 +119,13 @@ test('registro com id: tipo diferente de um lado (objeto contra valor): vence o 
   assert.deepEqual(m3(base, mine, theirs).insumos.i1, { id: 'i1', a: 2 });
 });
 
-test('lista de registros com id: união por id, na ordem meus primeiro, depois os dele', () => {
+// Ordem mudou em 21/12/2026 (#86): antes, meus primeiro e depois os dele. Agora a ordem da nuvem (dele) primeiro e
+// depois os que só eu tenho, para a gravação seguinte à mescla ser um remendo pequeno, não a lista inteira.
+test('lista de registros com id: união por id, na ordem dele (a nuvem) primeiro, depois os que só eu tenho', () => {
   const base = [{ id: 'a', v: 1 }, { id: 'b', v: 1 }];
   const mine = [{ id: 'a', v: 2 }, { id: 'b', v: 1 }, { id: 'c', v: 1 }];
   const theirs = [{ id: 'b', v: 3 }, { id: 'd', v: 1 }];                                 // ele apagou a (eu mexi: fica) e mudou b
-  assert.deepEqual(m3(base, mine, theirs), [{ id: 'a', v: 2 }, { id: 'b', v: 3 }, { id: 'c', v: 1 }, { id: 'd', v: 1 }]);
+  assert.deepEqual(m3(base, mine, theirs), [{ id: 'b', v: 3 }, { id: 'd', v: 1 }, { id: 'a', v: 2 }, { id: 'c', v: 1 }]);
 });
 
 test('lista de registros com id: dois mexeram no mesmo id, vence o meu', () => {
