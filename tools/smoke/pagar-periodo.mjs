@@ -8,6 +8,7 @@
 //
 //   python3 ../preview_build.py && node pagar-periodo.mjs
 import { chromium } from "playwright";
+import { fixarRelogio, HOJE } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -37,6 +38,7 @@ const checa = (cond, msg) => { if (!cond) falhas.push(msg); };
 async function rodar(largura) {
   const mob = largura < 600;
   const ctx = await nav.newContext(mob ? { viewport: { width: largura, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: largura, height: 900 } });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
@@ -48,7 +50,7 @@ async function rodar(largura) {
   const rot = async () => (await pag.locator(".fin-nav .msel-btn .v").innerText()).trim();
   const escolhe = async (nome) => { await pag.locator(".fin-nav .msel-btn").click(); await pag.waitForTimeout(250); await pag.locator(".fin-nav .msel-it", { hasText: nome }).first().click(); await pag.waitForTimeout(350); };
   const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-  const hoje = new Date(); const mesDe = (d) => `${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+  const hoje = new Date(HOJE); const mesDe = (d) => `${MESES[d.getMonth()]} de ${d.getFullYear()}`;
   const ant = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), prox = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
 
   /* ---------- 01 navegador de período ---------- */
