@@ -20,7 +20,10 @@ if (iso && !/^\d{4}-\d{2}-\d{2}$/.test(iso)) { console.error(`_relogio: SMOKE_HO
 // 10h no fuso do computador, como o mock.mjs (meio do dia: sem virar o dia por fuso).
 export const HOJE = RELOGIO_REAL ? new Date() : new Date(iso + "T10:00:00");
 export const HOJE_ISO = RELOGIO_REAL ? new Date().toLocaleDateString("sv-SE") : iso;
-export async function fixarRelogio(ctx) {
+// { andando: true }: começa em HOJE e o relógio anda (clock.install). Use quando a tela espera o tempo passar
+// (rolagem, animação, debounce por Date.now): com setFixedTime o Date.now() fica parado e a espera nunca termina.
+export async function fixarRelogio(ctx, { andando = false } = {}) {
   if (RELOGIO_REAL) return;
-  await ctx.clock.setFixedTime(HOJE);
+  if (andando) await ctx.clock.install({ time: HOJE });
+  else await ctx.clock.setFixedTime(HOJE);
 }
