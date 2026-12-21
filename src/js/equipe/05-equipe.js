@@ -61,7 +61,7 @@ function editMembro(id){if(!(DB.equipe||[]).some(x=>x&&x.id===id))return toast('
     </div>
     <div id="mb_sub_box" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
       <div style="font-size:12px;font-weight:600;color:var(--muted)">Dentro de Estoque & Compras e do Financeiro, o que pode fazer</div>
-      <div style="font-size:11.5px;color:var(--soft);margin:2px 0 8px">Vale quando a área está marcada acima. "Lançamento de nota" libera o botão de lançar nota também para quem não tem o Financeiro. Os itens "Financeiro:" separam quem lança a nota (fiscal) de quem define boletos e dá baixa (financeiro); desmarque "todas as abas" para o membro ver no Financeiro apenas a aba Lançamentos (sem visão geral, contas, fluxo, DRE, conciliação e parâmetros).</div>
+      <div style="font-size:11.5px;color:var(--soft);margin:2px 0 8px">Vale quando a área está marcada acima. "Lançamento de nota" libera o botão de lançar nota no Estoque e em Financeiro › Lançamentos, mesmo sem o item "Financeiro: lançar notas e despesas". Os itens "Financeiro:" separam quem lança a nota (fiscal) de quem define boletos e dá baixa (financeiro); desmarque "todas as abas" para o membro ver no Financeiro apenas a aba Lançamentos (sem visão geral, contas, fluxo, DRE, conciliação e parâmetros).</div>
       <div id="mb_sub" style="display:grid;grid-template-columns:1fr 1fr;gap:7px 16px">${ESTOQUE_SUBS.map(([k,l])=>`<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer"><input type="checkbox" data-sub="${k}" ${(m.sub?!!m.sub[k]:k!=='ideal_editar')?'checked':''} onchange="membroTogglePerm()" style="width:15px;height:15px;accent-color:var(--navy)"> ${l}</label>`).join('')}</div>
     </div>
   </div>
