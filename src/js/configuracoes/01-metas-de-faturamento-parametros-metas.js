@@ -147,6 +147,13 @@ const dreOpen=new Set();   // centros começam recolhidos: o DRE abre em 7 linha
 function dreToggleCentro(id){if(dreOpen.has(id))dreOpen.delete(id);else dreOpen.add(id);viewDRE();}
 const dreCollapsed=new Set();
 function dreToggle(g){if(dreCollapsed.has(g))dreCollapsed.delete(g);else dreCollapsed.add(g);viewDRE();}
+/* Recolher tudo / Expandir tudo (#489): botões do componente de sanfona (sanfonaAcoesHTML), com o estado nos mesmos conjuntos da tela.
+   Lista: receita e os 5 centros. Planilha: as linhas recolhíveis (plTodas). Só na memória da tela, nada vai para a base. */
+function dreTodos(fechar){const ids=reguaCentros().map(c=>c.id);let n=0;const pr=dreCollapsed.has('__rec__');
+  if(fechar){if(!pr){dreCollapsed.add('__rec__');n++;}ids.forEach(id=>{if(dreOpen.delete(id))n++;});}
+  else{if(pr){dreCollapsed.delete('__rec__');n++;}ids.forEach(id=>{if(!dreOpen.has(id)){dreOpen.add(id);n++;}});}
+  viewDRE();return n;}
+sanfonaGancho('dre-lista',dreTodos);sanfonaGancho('dre-planilha',fechar=>plTodas(fechar));
 /* ----- A.H. % · análise horizontal (#316) -----
    Só exibição: lê os mesmos números que a tela já mostra e nunca grava no DB. A escolha liga/desliga fica no aparelho (flow_ah).
    Variação = (atual − anterior) / |anterior|. Anterior zerado ou ausente: "—" (nunca infinito nem 0%).
@@ -220,7 +227,7 @@ function drePlanilha(){
   L.push({l:'margem',nome:'Margem líquida (% da receita)',v:mg,tot:totRec?r2(soma(vLuc)/totRec*100):null,cls:'fxp-saldo fxp-fim',fmt:'pct',semAh:true});
   const vazio=!D.some(x=>x.tem);
   $('#view').innerHTML=dreCabHTML(per,'planilha')+(vazio?`<div class="card card-pad">${emptyState('Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`
-    :`<div class="card card-pad" style="max-width:none"><div class="section-head"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Cada período com as mesmas regras do DRE mensal: competência, taxas de recebimento calculadas e centros da referência PLL. Despesas em negativo.</div></div></div>${plTabelaHTML(cols,L,{visao:agr,rotNm:'Valores em R$'})}</div>`);
+    :`<div class="card card-pad" style="max-width:none"><div class="section-head"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Cada período com as mesmas regras do DRE mensal: competência, taxas de recebimento calculadas e centros da referência PLL. Despesas em negativo.</div></div>${sanfonaAcoesHTML('dre-planilha')}</div>${plTabelaHTML(cols,L,{visao:agr,rotNm:'Valores em R$'})}</div>`);
   $('#view').insertAdjacentHTML('afterbegin',grafSubabasHTML('dre'));if(current==='financeiro'&&finTab==='dre')$('#view').insertAdjacentHTML('afterbegin',finTabsHTML());
 }
 function viewDRE(){
@@ -250,7 +257,7 @@ function viewDRE(){
   ${dreCabHTML(per,'lista')}
   ${!temLanc?`<div class="card card-pad">${emptyState(per.agr==='mes'?'Sem lançamentos neste mês':'Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`:`
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
-    <div class="card"><div class="card-pad" style="padding-bottom:6px"><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real ${per.agr==='mes'?'do mês':'do período'}, receitas e despesas lançadas</div></div>
+    <div class="card"><div class="card-pad" style="padding-bottom:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real ${per.agr==='mes'?'do mês':'do período'}, receitas e despesas lançadas</div></div>${sanfonaAcoesHTML('dre-lista')}</div>
       <table class="dre-table${ah?' dre-ah':''}"><tbody>
         <tr style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td>${ah?'<td class="num ah-c" style="padding:4px 6px;white-space:nowrap" title="Variação contra o mês anterior">A.H. %</td>':''}<td class="num" style="padding:4px 13px">% receita</td>${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
         ${(function(){const colR=dreCollapsed.has('__rec__');return `<tr class="grp" onclick="dreToggle('__rec__')" style="cursor:pointer"><td><span style="display:inline-block;width:12px;color:var(--muted)">${colR?'▸':'▾'}</span> Receita Bruta</td><td class="num">${fmtBRL(rec)}</td>${tdAH(rec,aRec,1)}<td class="num" style="color:var(--soft)">${rec?'100%':'—'}</td>${mob?'':'<td></td>'}</tr>`

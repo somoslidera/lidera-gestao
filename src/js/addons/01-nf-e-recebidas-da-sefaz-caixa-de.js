@@ -556,6 +556,13 @@ function fluxoSetModo(v){if(!FLUXO_MODOS.some(([k])=>k===v))return;try{localStor
 function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');const on=!FLUXO_PL_ABERTOS.has(k);if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
   document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(tr=>{if(tr.getAttribute('data-k')===k)tr.classList.toggle('on',on);});
   document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});}
+/* Recolher tudo / Expandir tudo da planilha (#489): mexe em todas as linhas recolhíveis que estão na tela (data-g), no mesmo conjunto
+   do clique de cada uma. Serve a DRE e o Fluxo em planilha; devolve quantas mudaram de estado. */
+function plTodas(fechar){let n=0;document.querySelectorAll('#view .fxp-box .fxp-tab tr[data-g]').forEach(tr=>{const k=tr.getAttribute('data-g'),on=!fechar;
+  if(FLUXO_PL_ABERTOS.has(k)!==on)n++;if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
+  document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(x=>{if(x.getAttribute('data-k')===k)x.classList.toggle('on',on);});
+  document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});});return n;}
+sanfonaGancho('fluxo-planilha',plTodas);
 const FXP_POR_FOLHA=8;   // na impressão, a planilha sai em blocos de 8 períodos, cada um repetindo a coluna de nomes
 /* tabela em planilha compartilhada (#316): Fluxo e DRE desenham pelo mesmo código. cols = [{k,cab,tit}], L = linhas
    {l,nome,v:{k:valor},tot,cls,k?,pai?,sinal?,bom?,a?:{k:valor para a A.H.},fmt?}. o={visao,rotNm,total} */
@@ -568,7 +575,7 @@ function plTabelaHTML(cols,L,o){const visao=o.visao;
       const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
       return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>${ah?ahCel(ln,c):''}`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
   const porFolha=ah?5:FXP_POR_FOLHA,blocos=[];for(let i=0;i<cols.length;i+=porFolha)blocos.push(cols.slice(i,i+porFolha));
-  return `<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
+  return `${o.tela?sanfonaAcoesHTML(o.tela):''}<div class="fxp-box no-print">${tabela(cols,true,true)}</div>
     <div class="print-only fxp-pr">${blocos.map((b,i)=>tabela(b,i===blocos.length-1,false)).join('')}</div>`;}
 function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   if(!movs.length)return `<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`;
@@ -597,7 +604,7 @@ function fluxoPlanilhaHTML(movs,accs,acc0,visao){
       ordPt(Object.keys(G.subs)).forEach(sn=>L.push({l:t+'-s',nome:sn,v:mapa(c=>G.subs[sn][c.k]||0),tot:soma(G.subs[sn]),cls:'fxp-sub',pai:k,bom:t==='ent'?1:-1}));});}
   L.push({l:'sal',nome:'Saldo do período',v:vSal,tot:r2(soma(vEnt)-soma(vSai)),cls:'fxp-saldo fxp-sep',sinal:1,bom:1});
   L.push({l:'acc',nome:'Saldo acumulado',v:vAcc,tot:vAcc[cols[cols.length-1].k],cls:'fxp-saldo fxp-fim',sinal:1,bom:1});
-  return plTabelaHTML(cols,L,{visao});}
+  return plTabelaHTML(cols,L,{visao,tela:'fluxo-planilha'});}
 /* #464: os avisos do Fluxo de Caixa saíram do miolo da página (empurravam a tabela) e vão para a região de avisos (#toastRoot).
    Cada um tem título que diz o assunto sozinho, ação e X que lembra por aparelho (a chave leva quantidade e total: mudou, volta).
    FX_AV guarda o que vale agora, para o aviso sumir quando a pendência acaba ou a pessoa sai da aba. Na folha impressa os mesmos
