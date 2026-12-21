@@ -540,21 +540,24 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .lc-fcol-h b{font-size:14px}
 .lc-fcol-s{font-size:12px;color:var(--muted);margin-top:2px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
 .lc-fcol-b{display:flex;flex-direction:column;gap:8px;padding:0 8px 10px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-/* Checklists (#222): a lista rola por dentro a partir de 641 px (chkListaAltura); subtítulos de seção são sanfonas */
+/* Checklists (#222): a lista rola por dentro a partir de 641 px (chkListaAltura); subtítulos de seção são sanfonas (nucleo/09) */
 .chk-card{max-width:940px}
 .chk-lista.chk-rola{overflow-y:auto;overscroll-behavior:contain;margin:0 -10px;padding:0 10px 4px}
-.chk-sanf-acoes{display:flex;gap:6px;justify-content:flex-end;margin:-6px 0 4px}
-.chk-sec{margin-top:12px}
-.chk-sec-h{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;background:var(--card);border:0;padding:4px 2px;margin-bottom:4px;cursor:pointer;font:inherit;text-align:left;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;border-radius:6px}
-.chk-sec-h:hover .chk-sec-t{color:var(--ink)}
-.chk-sec-h:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
-.chk-sec-h .ux-ic{width:16px;height:16px;flex:none;color:var(--soft);transition:transform .15s}
-.chk-sec.fechada .chk-sec-h .ux-ic{transform:rotate(-90deg)}
-.chk-sec.fechada .chk-sec-l{display:none}
-.chk-sec-n{display:none;margin-left:auto;color:var(--soft);font-weight:600;letter-spacing:0;text-transform:none;font-size:12px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.chk-sec.fechada .chk-sec-n{display:inline}
-.chk-lista.chk-rola .chk-sec-h{position:sticky;top:0;z-index:1}
-@media(max-width:640px){.chk-sec-h{min-height:44px}.chk-sanf-acoes{justify-content:flex-start;margin:0 0 4px}}
+/* Sanfona de lista agrupada (#375, nucleo/09): o subtítulo do grupo recolhe e expande as linhas. Impressão: sempre tudo aberto. */
+.sanf-acoes{display:flex;gap:6px;justify-content:flex-end;margin:-6px 0 4px}
+.sanf,.chk-sec{margin-top:12px}
+.sanf-h{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;background:var(--card);border:0;padding:4px 2px;margin-bottom:4px;cursor:pointer;font:inherit;text-align:left;color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;border-radius:6px}
+.sanf-h:hover .sanf-t{color:var(--ink)}
+.sanf-h:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.sanf-h .ux-ic{width:16px;height:16px;flex:none;color:var(--soft);transition:transform .15s}
+.sanf.fechada .sanf-h .ux-ic{transform:rotate(-90deg)}
+.sanf.fechada .sanf-l{display:none}
+.sanf-n{display:none;margin-left:auto;color:var(--soft);font-weight:600;letter-spacing:0;text-transform:none;font-size:12px;font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.sanf.fechada .sanf-n{display:inline}
+.sanf-tot{margin-left:8px;color:var(--ink)}
+.chk-lista.chk-rola .sanf-h{position:sticky;top:0;z-index:1}
+@media(max-width:640px){.sanf-h{min-height:44px}.sanf-acoes{justify-content:flex-start;margin:0 0 4px}}
+@media print{.sanf.fechada .sanf-l{display:block!important}.sanf-n{display:none!important}.sanf-acoes{display:none!important}.sanf-h .ux-ic{display:none}}
 .lc-fcol-vazio{font-size:12.5px;color:var(--soft);padding:10px 6px}
 .lc-fcol-mais{font-size:12.5px;padding:4px 6px}
 .lc-fc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;gap:6px}
