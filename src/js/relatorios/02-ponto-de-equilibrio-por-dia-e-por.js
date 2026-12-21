@@ -116,7 +116,17 @@ function peCmvUsadoHTML(R,t){const c=peCmvUsado(R,t);
     +' A Meta Base pelo equilíbrio, no Dashboard, usa o CMV do último mês fechado. Por isso os dois valores podem ser diferentes para o mesmo período.';
   return `<div class="pe-cmv" data-pe-cmv="${c.fonte}">CMV usado: <b>${esc(c.nome)}</b> ${c.pct==null?'—':fmtPct(c.pct)}${c.periodo?` <span class="pe-cmv-per">(${esc(c.periodo)})</span>`:''}${c.caiu?` <span class="chip soft">sem ${esc((PE_FONTE_NOME[c.escolhida]||'CMV').replace(/^CMV /,''))} no período</span>`:''} ${dicaHTML(dica,{titulo:'CMV usado no equilíbrio'})}</div>`;}
 /* Financeiro → Ponto de equilíbrio: o relatório completo */
-function finEquilibrio(){const R=periodoRange();const t=totaisGerais(R);const P=peDias(R,t);const ms=peMeses(R.ate,12);_peG={P,ms};
+/* Período da aba (#487): o MESMO navegador de período das outras abas do Financeiro (‹ Dezembro de 2026 ▾ ›, no canto do cabeçalho
+   dos indicadores), que vale também para Lançamentos, Contas a Pagar/Receber e Fluxo. Antes a aba usava o seletor do Dashboard (periodo).
+   Converte finRange() no formato do totaisGerais: nm = meses do período (fixos e folha escalam por ele); mês inteiro vale 1,
+   período quebrado vale dias÷30 (como "Últimos 30 dias"). Acima de PE_MAX_DIAS o início é puxado para a frente (o dia a dia
+   passa de 800 dias não desenha) e a tela diz que cortou. */
+const PE_MAX_DIAS=731;
+function peRange(){const r=finRange();let de=r.de,corte=false;
+  if(finDiasEntre(de,r.ate)+1>PE_MAX_DIAS){de=diasSoma(r.ate,-(PE_MAX_DIAS-1));corte=true;}
+  const mi=finPerMesesInteiros(de,r.ate),dias=finDiasEntre(de,r.ate)+1;
+  return {de,ate:r.ate,label:finPerRotulo(),nm:mi||dias/30,movel:!mi,corte};}
+function finEquilibrio(){const R=peRange();const t=totaisGerais(R);const P=peDias(R,t);const ms=peMeses(R.ate,12);_peG={P,ms};
   const pe=P.pePer,ok=P.ok&&isFinite(pe)&&pe>0,gpct=ok?P.fat/pe*100:0,cor=gpct>=100?'var(--green)':gpct>=80?'var(--amber)':'var(--red)';
   const kpi=(rot,val,sub,c,dica)=>`<div class="kpi"><div class="k-lbl">${rot}${dica?' '+dicaHTML(dica,{titulo:rot}):''}</div><div class="k-val"${c?` style="color:${c}"`:''}>${val}</div><div class="k-sub" style="color:var(--soft)">${sub}</div></div>`;
   const kpis=kpiSecHTML(`<div class="kpi-grid fin-ind">
@@ -124,11 +134,12 @@ function finEquilibrio(){const R=periodoRange();const t=totaisGerais(R);const P=
     ${kpi('Equilíbrio por dia',ok&&isFinite(P.peDia)?fmtBRL(P.peDia):'—',`${P.nAb} dia${P.nAb===1?'':'s'} de funcionamento`,'','Custo fixo do período dividido pelos dias de funcionamento (Parâmetros › Metas de faturamento: dias da semana e feriados fechados), dividido pela margem de contribuição. Dia fechado não leva custo fixo.')}
     ${kpi('Dias no vermelho',P.contados?`${P.vermelhos} de ${P.contados}`:'—',P.semVenda?`${P.semVenda} dia${P.semVenda>1?'s':''} sem venda lançada (fora da conta)`:'dias com venda lançada',P.contados?(P.vermelhos?'var(--red)':'var(--green)'):'','Dia no vermelho: a venda do dia × margem de contribuição não pagou o custo fixo do dia. Dia de funcionamento sem venda lançada fica fora da conta, porque pode ser lançamento que falta.')}
     ${kpi('Resultado acumulado',ok?peSinal(P.resAcum):'—',`margem de contribuição ${ok?fmtPct(P.mcPct):'—'}`,ok?peCorRes(P.resAcum):'','Soma do resultado de cada dia até hoje: venda × margem de contribuição − custo fixo do dia. No período fechado, é a venda × margem − todo o custo fixo.')}
-  </div>`,{cls:'fin-ind-sec fin-ind-larga'});
+  </div>`,{cls:'fin-ind-sec fin-ind-larga',extra:finPeriodoHTML()});
   const linhasDow=[1,2,3,4,5,6,0].map(i=>P.dow[i]).map(d=>`<tr data-pe-linha="${d.i}"><td data-ord-v="${(d.i+6)%7+1}">${d.nome}${d.aberto?'':' <span class="chip soft">fechado</span>'}</td><td class="num mob-hide">${d.n||'—'}</td><td class="num">${d.n?fmtBRL(d.recMed):'—'}</td><td class="num" style="color:${d.n?peCorRes(d.resMed):'inherit'}">${d.n?peSinal(d.resMed):'—'}</td><td class="num" style="color:${d.vermelhos?'var(--red)':'inherit'}">${d.n?`${d.vermelhos} (${fmtN(d.pctVerm,0)}%)`:'—'}</td><td class="num mob-hide" style="color:${d.n?peCorRes(d.resTot):'inherit'}">${d.n?peSinal(d.resTot):'—'}</td></tr>`).join('');
   const temMeses=ms.some(m=>m.fat>0||m.pe);
   return `${kpis}
   <div class="pe-rel">
+    <div class="pe-cmv" data-pe-per>Período: <b>${esc(R.label)}</b> (${fmtDataBR(R.de)} a ${fmtDataBR(R.ate)})${R.corte?' <span class="chip soft">cortado nos últimos 24 meses</span>':''}</div>
     ${peCmvUsadoHTML(R,t)}
     <div class="card card-pad pe-bloco">
       <div class="section-head"><div><div class="ttl">Dia a dia</div><div class="desc">${R.label} · venda de cada dia contra o equilíbrio do dia (linha tracejada)</div></div></div>
