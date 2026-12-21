@@ -101,6 +101,7 @@ export function carregar(opcoes = {}) {
     scrollTo() {}, scrollBy() {}, focus() {}, blur() {}, alert() {}, confirm: () => false, prompt: () => null, open() {}, print() {},
     Notification: undefined, supabase: undefined, XLSX: undefined, pdfjsLib: undefined,
   };
+  Object.assign(sandbox, opcoes.globais || {});                 // ex.: {TextEncoder, crypto} para o salvar parcial (#475)
   sandbox.window = sandbox; sandbox.self = sandbox; sandbox.globalThis = sandbox;
   const ctx = vm.createContext(sandbox);
   const erros = [];
