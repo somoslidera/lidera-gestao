@@ -21,9 +21,12 @@ function _mergeArr(base,mine,theirs){ // arrays de {id}: união por id (só-meu/
     if(iM&&iT)pick[k]=_eq(mi[k],b[k])?th[k]:_eq(th[k],b[k])?mi[k]:_mergeRegistro(b[k],mi[k],th[k]);
     else if(iM&&!iT){if(!(iB&&_eq(mi[k],b[k])))pick[k]=mi[k];}      // ele apagou e eu não mexi → some; senão mantém o meu
     else if(!iM&&iT){if(!(iB&&_eq(th[k],b[k])))pick[k]=th[k];}});   // eu apaguei e ele não mexeu → some; senão mantém o dele
+  // ordem: a da nuvem (dele) primeiro, depois o que só eu tenho. A nuvem vira a base da próxima gravação; com os meus
+  // novos no fim, a diferença dessa gravação é um remendo pequeno. Na ordem antiga (meus primeiro) a lista inteira ia
+  // como 'set' depois de toda mescla em que os dois lados incluíram registros (#86, medida de 20/12/2026).
   const out=[],seen=new Set();
-  (mine||[]).forEach(x=>{const k=x&&x.id!=null&&String(x.id);if(k&&(k in pick)&&!seen.has(k)){out.push(pick[k]);seen.add(k);}});
   (theirs||[]).forEach(x=>{const k=x&&x.id!=null&&String(x.id);if(k&&(k in pick)&&!seen.has(k)){out.push(pick[k]);seen.add(k);}});
+  (mine||[]).forEach(x=>{const k=x&&x.id!=null&&String(x.id);if(k&&(k in pick)&&!seen.has(k)){out.push(pick[k]);seen.add(k);}});
   return out;
 }
 /* listas sem id (ex.: itens da ordem de produção): se só um lado mexeu, vale esse lado; se os dois mexeram, parte do meu,
@@ -139,14 +142,56 @@ function difMedir(base,enviado){try{
   const t0=performance.now();const p=diferenca(base,enviado);const ms=performance.now()-t0;
   const kbI=JSON.stringify(enviado).length/1024,kbP=p?JSON.stringify(p).length/1024:0;
   const dia=new Date().toISOString().slice(0,10);
-  let m=null;try{m=JSON.parse(localStorage.getItem(difMedChave()));}catch(_){}
-  if(m&&m.dia&&m.dia!==dia&&m.n){errRegistrar('Medida do salvar parcial (modo sombra) '+m.dia,DIF_MED_ORIGEM,JSON.stringify(m));m=null;}
-  if(!m||m.dia!==dia)m={dia,n:0,kbInteiro:0,kbPatch:0,kbPatchMax:0,msSoma:0,msMax:0,setGrande:{},ult:[]};
+  const m=difMedDia(dia);
   const r=v=>Math.round(v*10)/10;
   m.n++;m.kbInteiro=r(m.kbInteiro+kbI);m.kbPatch=r(m.kbPatch+kbP);m.kbPatchMax=Math.max(m.kbPatchMax,r(kbP));m.msSoma=r(m.msSoma+ms);m.msMax=Math.max(m.msMax,r(ms));
-  if(p&&p.t==='obj')Object.keys(p.k).forEach(c=>{const q=p.k[c];if(q.t==='set'&&JSON.stringify(q.v).length>50*1024)m.setGrande[c]=(m.setGrande[c]||0)+1;});
+  if(p&&p.t==='obj')Object.keys(p.k).forEach(c=>{const q=p.k[c];if(q.t==='set'&&JSON.stringify(q.v).length>50*1024){m.setGrande[c]=(m.setGrande[c]||0)+1;
+    const mot=c+':'+_difArrMotivo(base[c],enviado[c]);m.setMotivo=m.setMotivo||{};m.setMotivo[mot]=(m.setMotivo[mot]||0)+1;}});
   m.ult=m.ult.concat([[Math.round(kbI),r(kbP),Math.round(ms)]]).slice(-10);
   localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}}
+/* A medida do dia no aparelho. No primeiro uso de um dia novo, o dia anterior vai para app_erros (uma vez). */
+function difMedDia(dia){
+  let m=null;try{m=JSON.parse(localStorage.getItem(difMedChave()));}catch(_){}
+  if(m&&m.dia&&m.dia!==dia&&(m.n||(m.base&&m.base.n))){errRegistrar('Medida do salvar parcial (modo sombra) '+m.dia,DIF_MED_ORIGEM,JSON.stringify(m));m=null;}
+  if(!m||m.dia!==dia){m={dia,n:0,kbInteiro:0,kbPatch:0,kbPatchMax:0,msSoma:0,msMax:0,setGrande:{},ult:[]};
+    try{localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}} // o dia anterior já foi: não manda de novo
+  return m;}
+/* Por que uma lista caiu em 'set' (só para a medida): a lista de {id} não deu para remendar. */
+function _difArrMotivo(base,atual){try{
+  if(!Array.isArray(atual)||!Array.isArray(base))return 'tipo';
+  if(!atual.length)return 'vazia';
+  if(atual.some(x=>!_isRec(x)||x.id==null)||base.some(x=>!_isRec(x)||x.id==null))return 'sem-id';
+  if(!_difIds(atual)||!_difIds(base))return 'id-repetido';
+  const ids=_difIds(atual),idsB=_difIds(base),fica=base.filter(x=>ids.has(String(x.id)));
+  for(let i=0;i<atual.length;i++){const c=String(atual[i].id);if(i<fica.length){if(String(fica[i].id)!==c)return 'ordem';}else if(idsB.has(c))return 'ordem';}
+  return 'outro';}catch(_){return 'erro';}}
+/* ---- Conferência da base, em modo sombra (#475, item 2 do "Antes de aplicar") ----
+   O salvar parcial manda só a diferença contra CLOUD_BASE e o banco a aplica sobre o dados da versão CLOUD_TS. Só é
+   seguro se CLOUD_BASE for exatamente aquela versão. Uma vez por dia e aparelho, depois de uma gravação boa, com a aba
+   visível e rede boa, o app relê a nuvem e compara. Se outra gravação entrou no meio (atualizado_em mudou), não
+   compara e tenta de novo mais tarde (até 3 vezes no dia). O resultado entra na medida do dia (salvar-medida):
+   base.n (comparou), ok, dif (diferente, com as chaves de 1º nível que diferem), mudou, erro. Só lê; nada grava. */
+const BASE_CONF_TENTATIVAS=3;
+function baseConferirAgendar(){try{
+  if(!CLOUD||!sb||!ORG||!CLOUD_TS||!CLOUD_BASE)return;
+  const dia=new Date().toISOString().slice(0,10),m=difMedDia(dia),b=m.base||{};
+  if(b.n||(b.tent||0)>=BASE_CONF_TENTATIVAS)return;              // já comparou hoje, ou desistiu
+  if(document.visibilityState!=='visible'||navigator.onLine===false)return;
+  const c=navigator.connection||{};if(c.saveData||(c.effectiveType&&c.effectiveType!=='4g'))return; // baixa o dados inteiro
+  clearTimeout(window._baseConfT);window._baseConfT=setTimeout(()=>baseConferir(),5000);}catch(_){}}
+async function baseConferir(ler){ // ler(orgId) → {data,error}; o padrão lê pelo sb (o teste passa outro)
+  ler=ler||(id=>sb.from('organizacoes').select('atualizado_em,dados').eq('id',id).maybeSingle());
+  if(!CLOUD||!ORG||!CLOUD_TS||!CLOUD_BASE||_CLOUD_VOO||document.visibilityState!=='visible')return;
+  const org=ORG.id,ts=CLOUD_TS,base=CLOUD_BASE,dia=new Date().toISOString().slice(0,10);
+  const anota=f=>{try{if(!ORG||ORG.id!==org)return;const m=difMedDia(dia);m.base=m.base||{n:0,ok:0,dif:0,mudou:0,erro:0,tent:0};
+    m.base.tent=(m.base.tent||0)+1;f(m.base);localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}};
+  let res;try{res=await ler(org);}catch(_){anota(b=>{b.erro++;});return;}
+  if(!res||res.error||!res.data){anota(b=>{b.erro++;});return;}
+  if(res.data.atualizado_em!==ts){anota(b=>{b.mudou++;});return;} // outra gravação entrou: comparar não diz nada
+  const nuvem=res.data.dados||{};
+  if(_igualDado(base,nuvem)){anota(b=>{b.n++;b.ok++;});return;}
+  let chaves=[];try{const p=diferenca(nuvem,base);chaves=p&&p.t==='obj'?Object.keys(p.k).slice(0,8):['(raiz)'];}catch(_){}
+  anota(b=>{b.n++;b.dif++;b.chaves=chaves;});}
 /* ===== Falha ao salvar na nuvem: registro (#255) =====
    Antes, uma gravação que falhava só mostrava "Sem conexão · salvo neste aparelho" e não deixava rastro: não dava para
    saber se foi rede, tempo esgotado, login vencido ou tamanho. Agora cada falha guarda no aparelho a mensagem e o
@@ -196,7 +241,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
     const {data,error,status}=res;
     if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
     if(data){const baseAnt=CLOUD_BASE;CLOUD_TS=data.atualizado_em;CLOUD_BASE=enviado;talvezZerar();salvarFalhaEnviar();
-      if(typeof difMedir==='function')setTimeout(()=>difMedir(baseAnt,enviado),0); // #393: só mede, depois da gravação; nada muda no envio
+      if(typeof difMedir==='function')setTimeout(()=>{difMedir(baseAnt,enviado);baseConferirAgendar();},0); // #393/#475: só mede, depois da gravação; nada muda no envio
       return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
     const t1=performance.now();
