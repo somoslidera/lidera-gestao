@@ -1,6 +1,7 @@
 -- Salvar só o que mudou (#86, desenho em #393) · RASCUNHO de 19/12/2026, conferência por SHA-256 em 21/12/2026
--- ✗ NÃO APLICADO. Aplicar só com o OK do Founder (Adventure) e do responsável técnico da Lidera, depois de ensaio em
---   transação revertida e da medida do modo sombra (#393) mostrar o ganho real. Nenhum app chama estas funções ainda.
+-- ✓ APLICADO em produção em 21/12/2026 ~09h58 (ordem do Founder, responsável técnico; ensaio 10/10 no #475).
+--   Conferido no pg_proc: flow_salvar_parcial é invoker e só authenticated/service_role executam. Nenhum app chama
+--   estas funções ainda: a virada no cloudCommit vem em PR próprio, desligada por padrão.
 -- Rodar de novo é seguro: create or replace.
 --
 -- POR QUÊ
