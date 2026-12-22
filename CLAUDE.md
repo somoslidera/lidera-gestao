@@ -257,7 +257,7 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 
 - **Supabase:** Postgres, Auth, Storage (anexos) e Edge Functions.
 - **Leitor de notas por IA:** Edge Function `ler-nota` (Gemini). Exige usuário logado.
-- **Flow API v1:** Edge Function `flow-api` (`POST /v1/vendas`, `GET /v1/fichas`, `GET /v1/resumo`), com token por restaurante. Reenviar a mesma `chave` substitui a venda do dia. O `/v1/resumo` é soma simples, não o DRE.
+- **Flow API v1:** Edge Function `flow-api` (`POST /v1/vendas`, `GET /v1/fichas`, `GET /v1/resumo`), com token por restaurante. Reenviar a mesma `chave` substitui a venda do dia. `/v1/vendas` aceita `itens` (baixa de estoque), `receitas` (receita do dia por forma de pagamento) ou os dois; só com `receitas` não cria lote em `vendasPendentes` (#379). O `/v1/resumo` é soma simples, não o DRE.
 - **NF-e Sefaz:** `nfe-sync` + automação de consulta.
 - **PDVs e ERPs de venda:** `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook`.
 - **Bancos:** `banco-sync` (API direta e OFX).
