@@ -431,7 +431,7 @@ function saveLancamento(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!
   syncTaxaLanc(l);save();closeModal();finRedesenhar();toast('Lançamento atualizado');}
 function lancFiltrados(ym){
   const fl=lancFiltro, ativo=fl.data||fl.grupo||fl.sub||fl.desc||fl.nf||fl.fornecedor||fl.forma;
-  const base=finRangeAtivo()?(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte):lancMes(ym);
+  const base=(finRangeAtivo()?(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte):lancMes(ym)).filter(l=>finVeReceita()||grupoTipo(l.grupo)!=='receita');
   const ls=base.filter(l=>
     (!fl.data||l.data===fl.data)&&
     (!fl.grupo||l.grupo===fl.grupo)&&
@@ -504,7 +504,8 @@ function finLancFeitos(){
   const grupos=ordPt(Object.keys(DB.categorias));
   const formas=ordPt(DB.formasPagamento||[]);
   if(podeFinNota())setTimeout(lancAbaContar,60);
-  return `${finIndHTML([{rot:'Receitas',val:fmtBRL(d.recTot),cor:'var(--green)',sub:'lançadas no período'},{rot:'Despesas',val:fmtBRL(d.despTot),cor:'var(--red)',sub:'lançadas no período'},{rot:'Resultado',val:fmtBRL(d.resultado),cor:d.resultado>=0?'var(--green)':'var(--red)',sub:'receitas − despesas'}],{extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
+  const ind=[{rot:'Receitas',val:fmtBRL(d.recTot),cor:'var(--green)',sub:'lançadas no período'},{rot:'Despesas',val:fmtBRL(d.despTot),cor:'var(--red)',sub:'lançadas no período'},{rot:'Resultado',val:fmtBRL(d.resultado),cor:d.resultado>=0?'var(--green)':'var(--red)',sub:'receitas − despesas'}].filter(x=>finVeReceita()||x.rot==='Despesas');   // membro restrito: sem receita nem resultado
+  return `${finIndHTML(ind,{extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
     <div class="section-head"><div><div class="ttl">Lançamentos Realizados</div><div class="desc">Receitas e despesas, alimentam o DRE, o Fluxo de Caixa e o Dashboard</div></div></div>
     ${datasAnoAviso()}
     ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do lançamento…'),campos:['data','grupo','sub','fornecedor','nf','forma']})}
