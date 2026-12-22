@@ -168,10 +168,9 @@ function baixaModal(ctx){BAIXA_CTX=ctx;const r=ctx.conta?contaBaixaResumo(ctx.co
     <div class="gp-mini" style="margin-bottom:14px">${fmtBRL(r.valor)}${r.prev.length?' · forma prevista: '+esc(r.prev.join(', ')):''}</div>
     <div class="grid-3 bx-campos" style="align-items:end">
       <div class="field"><label>Valor ${pg}</label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" id="bx_valor" inputmode="numeric" value="${fmtMoneyInput(r.valor)}" ${r.editavel?'oninput="moneyMask(this)"':'disabled title="Com mais de uma parcela, o valor é a soma: dê baixa uma a uma para mudar"'}></div></div>
-      <div class="field"><label>Forma de ${pgto}</label><select class="input" id="bx_forma">${lista.map(f=>`<option value="${esc(f)}" ${f===prev?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
-      <div class="field"><label>Data do ${pgto}</label><input type="date" class="input" id="bx_data" value="${h}" max="${h}"></div>
+      <div class="field"><label>Forma de ${pgto} ${dicaHTML('A forma prevista no lançamento não muda: só esta baixa guarda a forma real.',{titulo:'Forma de '+pgto})}</label><select class="input" id="bx_forma">${lista.map(f=>`<option value="${esc(f)}" ${f===prev?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+      <div class="field"><label>Data do ${pgto} ${dicaHTML('Pode ser um dia passado. A baixa entra no Fluxo de Caixa nesta data e com este valor.',{titulo:'Data do '+pgto})}</label><input type="date" class="input" id="bx_data" value="${h}" max="${h}"></div>
     </div>
-    <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Entra no Fluxo de Caixa nesta data e com este valor (a data pode ser um dia passado). A forma prevista no lançamento não muda.</div>
   </div>
   <div class="modal-foot"><button class="btn btn-ghost" onclick="baixaFechar()">Cancelar</button><button class="btn btn-primary" id="bx_ok" onclick="baixaConfirmar()">${r.rec?'Confirmar recebimento':'Confirmar pagamento'}</button></div>`,false,true);}
 function baixaVoltar(){const c=BAIXA_CTX;BAIXA_CTX=null;if(c&&c.volta==='detalhe'){const g=(window._liqG||[]).find(x=>x.key===liqDetKey);if(g&&podeFinPagto())return liqDetalheRender(g);}
