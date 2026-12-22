@@ -17,6 +17,7 @@
 //
 //   python3 ../preview_build.py && node filtros-presos.mjs
 import { chromium } from "playwright";
+import { fixarRelogio } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -276,7 +277,7 @@ async function conferirTela(pag, T, largura, completo, esperaSolta) {
 }
 
 async function rodar(largura, altura, completo, telas, escuro, soltasEsperadas) {
-  const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, hasTouch: largura <= 640, deviceScaleFactor: 1 });
+  const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, hasTouch: largura <= 640, deviceScaleFactor: 1 }); await fixarRelogio(ctx, { andando: true });  // data fixa (#450), relógio andando: a rolagem espera o tempo passar
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
@@ -306,7 +307,7 @@ async function rodar(largura, altura, completo, telas, escuro, soltasEsperadas) 
 let baixas = 0;
 async function janelaBaixa() {
   const T = TELAS.find((t) => t.chave === "lista-compras"), id = "janela baixa (768×700), Lista de Compras";
-  const ctx = await nav.newContext({ viewport: { width: 768, height: 700 }, deviceScaleFactor: 1 });
+  const ctx = await nav.newContext({ viewport: { width: 768, height: 700 }, deviceScaleFactor: 1 }); await fixarRelogio(ctx, { andando: true });  // data fixa (#450), relógio andando: a rolagem espera o tempo passar
   const pag = await ctx.newPage(); const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   await pag.goto(`${BASE}/`, { waitUntil: "load" }); // demo: mock padrão (a Lista de Compras tem indicadores presos e vários fornecedores)

@@ -327,7 +327,7 @@ function viewChecklists(){
          <label style="font-size:11px;color:var(--soft);display:flex;flex-direction:column;gap:3px;text-transform:uppercase;letter-spacing:.4px">Colunas de controle<select class="input" style="min-width:190px" onchange="chkPeriodo=this.value;viewChecklists()"><option value="mensal" ${chkPeriodo!=='semanal'?'selected':''}>Mensal (1–31)</option><option value="semanal" ${chkPeriodo==='semanal'?'selected':''}>Semanal (Seg–Dom)</option></select></label>
        </div>`}
      </div>
-     ${!chkEdit&&(cl.secoes||[]).length>1?`<div class="chk-sanf-acoes"><button type="button" class="btn btn-ghost btn-sm" onclick="chkSanfTodas(true)">Recolher tudo</button><button type="button" class="btn btn-ghost btn-sm" onclick="chkSanfTodas(false)">Expandir tudo</button></div>`:''}
+     ${!chkEdit&&(cl.secoes||[]).length>1?`${sanfonaAcoesHTML('chk')}`:''}
      <div class="chk-lista">
      ${(cl.secoes||[]).map(sec=>chkSecaoHTML(cl,sec)).join('')}
      ${chkEdit?`<button class="btn btn-ghost btn-sm" style="margin-top:16px" onclick="chkAddSecao('${cl.id}')">${icoPlus} Adicionar seção</button>`:''}
@@ -356,15 +356,8 @@ const chkSnapCriadas=new Set();   // checklists criadas durante a edição (Nova
 function chkEditCancelar(){
   if(!chkEditMudou()){chkSnap=null;chkSnapCriadas.clear();chkEdit=false;viewChecklists();return;}
   uxConfirma({titulo:'Descartar as mudanças?',texto:'Tudo o que você mudou nas checklists desde que clicou em Editar tarefas volta a ser como era.',sim:'Descartar mudanças',nao:'Continuar editando',perigo:true},chkEditRestaurar);}
-/* Sanfonas: o subtítulo da seção recolhe e expande as tarefas dele. Aberto/fechado fica no aparelho (flow_chk_fechadas, pelo id
-   da seção). A folha impressa sai sempre com tudo, porque é montada dos dados, não da tela. */
-const CHK_CHEV='<path d="m6 9 6 6 6-6"/>';
-function chkFechadas(){try{const v=JSON.parse(localStorage.getItem('flow_chk_fechadas'));return v&&typeof v==='object'?v:{};}catch(e){return {};}}
-function chkFechadasGrava(v){try{localStorage.setItem('flow_chk_fechadas',JSON.stringify(v));}catch(e){}}
-function chkSanf(sid,btn){const f=chkFechadas(),sec=btn.closest('.chk-sec'),fechar=!sec.classList.contains('fechada');
-  if(fechar)f[sid]=1;else delete f[sid];chkFechadasGrava(f);sec.classList.toggle('fechada',fechar);btn.setAttribute('aria-expanded',String(!fechar));}
-function chkSanfTodas(fechar){const f=chkFechadas();document.querySelectorAll('#view .chk-sec[data-sec]').forEach(sec=>{const sid=sec.dataset.sec;
-  if(fechar)f[sid]=1;else delete f[sid];sec.classList.toggle('fechada',fechar);const b=sec.querySelector('.chk-sec-h');if(b)b.setAttribute('aria-expanded',String(!fechar));});chkFechadasGrava(f);}
+/* Sanfonas: o subtítulo da seção recolhe e expande as tarefas dele, pelo componente do núcleo (sanfonaHTML, nucleo/09; tela 'chk',
+   estado no aparelho em flow_chk_fechadas, pelo id da seção). A folha impressa sai sempre com tudo, porque é montada dos dados. */
 /* Rolagem por dentro (como o Funil da Lista de Compras): a partir de 641 px, título, setores e filtro ficam parados e só a lista
    rola. A lista ganha a altura que sobra da área visível. No celular a página continua rolando, com os setores presos. */
 function chkListaAltura(){const v=document.getElementById('view'),l=v&&v.querySelector(':scope>.chk-card .chk-lista');if(!l)return;
@@ -388,11 +381,7 @@ function chkSecaoHTML(cl,sec){
      <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="chkAddTarefa('${cl.id}','${sec.id}')">${icoPlus} Adicionar tarefa</button>
    </div>`;
   // fora da edição o subtítulo é a sanfona (na edição fica tudo aberto, para editar)
-  const fechada=!!chkFechadas()[sec.id],n=(sec.tarefas||[]).length;
-  return `<div class="chk-sec${fechada?' fechada':''}" data-sec="${esc(sec.id)}">
-     <button type="button" class="chk-sec-h" aria-expanded="${!fechada}" onclick="chkSanf('${esc(sec.id)}',this)">${UX_SVG(CHK_CHEV)}<span class="chk-sec-t">${esc(sec.titulo)}</span><span class="chk-sec-n">${n} ${n===1?'item':'itens'}</span></button>
-     <div class="chk-sec-l">${linhas}</div>
-   </div>`;
+  return sanfonaHTML({tela:'chk',id:sec.id,titulo:sec.titulo,n:(sec.tarefas||[]).length,cls:'chk-sec',corpo:linhas});
 }
 function chkCycle(tid,btn){
   const r=chkReg(chkSel,chkDate),cur=r.st[tid]||'',nx=CHK_ORDER[(CHK_ORDER.indexOf(cur)+1)%CHK_ORDER.length];

@@ -42,7 +42,7 @@ function cpListaHTML(key,parc,all,noPer,okB){okB=okB||(()=>true);const isPagar=k
       texto:'Seguem sem baixa e ficam fora do período escolhido. Volte o período para regularizar.',acoes:[{rotulo:'Ver as atrasadas',primaria:true,fn:()=>finVerAtrasadas(tpA)}],
       ignorar:'aparelho',chave:'cpAntes:'+tpA+':'+PR.de+':'+a.n+':'+(+a.v).toFixed(2),vale:()=>current==='financeiro'&&finTab===tpA&&liqAtrasadasAntes(tpA,finRange().de).n>0}):''}
     <div class="comp-row mob-head" style="grid-template-columns:${gU};font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 2px 4px"><span>Origem</span><span>Descrição</span><span>Vencimento</span><span>Valor</span><span>Categoria</span><span>Situação</span><span></span></div>
-    ${itens.length?itens.map(linha).join(''):`<div style="font-size:13px;color:var(--soft);padding:10px 0 6px">Nenhuma conta ${isPagar?'a pagar':'a receber'} ${rng?'neste período':'neste mês'}${finFiltroAtivo()?' com esses filtros':''}.</div>`}
+    ${itens.length?itens.map(linha).join(''):`<div style="font-size:13px;color:var(--soft);padding:10px 0 6px">Nenhuma conta ${cpSit(key)==='pagas'?(isPagar?'paga':'recebida'):cpSit(key)==='aberto'?'em aberto':(isPagar?'a pagar':'a receber')} ${rng?'neste período':'neste mês'}${finFiltroAtivo()?' com esses filtros':''}.${cpSit(key)==='aberto'?` <a class="gp-link" onclick="cpSitSet('${key}','todas')">Ver também as ${isPagar?'pagas':'recebidas'}</a>`:''}</div>`}
     <button class="btn btn-ghost btn-sm" onclick="finAddConta('${key}')" style="margin-top:10px">${icoPlus} Nova conta</button>
     <details class="ux-ajuda"><summary>O que significam as etiquetas</summary><div style="font-size:11.5px;color:var(--soft);margin-top:10px;line-height:1.6">${isPagar?`${etq('nota')} já está no DRE desde a data da nota: dar baixa move só o Fluxo de Caixa. ${etq('fixo')} e ${etq('manual')} ainda não estão no DRE: entram no DRE e no Fluxo quando você marca como <b>pago</b>.`:`${etq('vendas')} e ${etq('nota')} já estão no DRE: dar baixa move só o Fluxo de Caixa. ${etq('manual')} ainda não está no DRE: entra no DRE e no Fluxo quando você marca como <b>recebido</b>.`}</div></details>`;}
 function finAddConta(key){DB.fin[key]=DB.fin[key]||[];const r=FIN_TEMPLATES[key]();if(!r.id)r.id=uid();DB.fin[key].push(r);cpMostrar.add(r.id);save();viewFinanceiro();contaModal(key,DB.fin[key].length-1);}
@@ -148,19 +148,27 @@ function finBuscaInfoHTML(k,n,onde){const q=(finBuscaQ[k]||'').trim();if(!q)retu
 /* números e listas do Contas a Pagar/Receber no período, já com os filtros e a pesquisa */
 function cpDados(key){const isPagar=key==='contasPagar',cf=isPagar?'pago':'recebido';const ym=curYM();
   const all=DB.fin[key]||[];const PR=finRange(),rng=finRangeAtivo();const noPer=c=>!c.vencimento||(rng?(c.vencimento>=PR.de&&c.vencimento<=PR.ate):ymOf(c.vencimento)===ym);
-  const q=(finBuscaQ[key]||'').trim();const okB=q?(c=>buscaOk(buscaAlvoConta(key,c),q)):(()=>true);
+  const q=(finBuscaQ[key]||'').trim();const sit=cpSit(key),sitOk=f=>sit==='todas'||(sit==='pagas'?!!f:!f);const okB=c=>sitOk(!!c[cf])&&(!q||buscaOk(buscaAlvoConta(key,c),q));
   const noMes=all.filter(c=>c&&noPer(c)&&finFiltroOk(c)&&okB(c));
   const total=noMes.reduce((s,c)=>s+(c.valor||0),0);
   const aberto=noMes.filter(c=>!c[cf]).reduce((s,c)=>s+(c.valor||0),0);
   const feito=noMes.filter(c=>c[cf]).reduce((s,c)=>s+(c.valor||0),0);
-  let parc=liqDoPeriodo(isPagar?'pagar':'receber',PR.de,PR.ate,true).filter(x=>finFiltroOk(x.lanc));let n=0;
+  let parc=liqDoPeriodo(isPagar?'pagar':'receber',PR.de,PR.ate,true).filter(x=>finFiltroOk(x.lanc)&&sitOk(!!x.liq.pago));let n=0;
   if(q){const fica=new Set();liqAgrupar(parc).forEach(g=>{if(buscaOk(buscaAlvoG(g),q)){n++;g.itens.forEach(x=>fica.add(x));}});parc=parc.filter(x=>fica.has(x));n+=noMes.length;}   /* a pesquisa olha a LINHA (a nota agrupada), como a pessoa vê */
   const pAberto=parc.filter(x=>!x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
   const pFeito=parc.filter(x=>x.liq.pago).reduce((s,x)=>s+liqCobr(x.liq),0);
-  return {isPagar,all,noPer,okB,parc,q,n,rng,total:+(total+pAberto+pFeito).toFixed(2),aberto:+(aberto+pAberto).toFixed(2),feito:+(feito+pFeito).toFixed(2)};}
-function cpKpisHTML(key,d){const isPagar=d.isPagar;const onde=d.q?'pela pesquisa':d.rng?'no período':'no mês';
-  return finIndItensHTML([{rot:'Total',val:fmtBRL(d.total),sub:onde},{rot:isPagar?'A pagar':'A receber',val:fmtBRL(d.aberto),cor:isPagar?'var(--red)':'var(--amber)',sub:'em aberto'},{rot:isPagar?'Pago':'Recebido',val:fmtBRL(d.feito),cor:'var(--green)',sub:'com baixa'}]);}
+  return {isPagar,all,noPer,okB,parc,q,n,rng,sit,total:+(total+pAberto+pFeito).toFixed(2),aberto:+(aberto+pAberto).toFixed(2),feito:+(feito+pFeito).toFixed(2)};}
+function cpKpisHTML(key,d){const isPagar=d.isPagar;const onde=(d.q?'pela pesquisa':d.rng?'no período':'no mês')+' · '+cpSitRot(d.sit,d.isPagar).toLowerCase();
+  return finIndItensHTML([{rot:d.sit==='todas'?'Total':'Total ('+cpSitRot(d.sit,d.isPagar).toLowerCase()+')',val:fmtBRL(d.total),sub:onde},{rot:isPagar?'A pagar':'A receber',val:fmtBRL(d.aberto),cor:isPagar?'var(--red)':'var(--amber)',sub:'em aberto'},{rot:isPagar?'Pago':'Recebido',val:fmtBRL(d.feito),cor:'var(--green)',sub:'com baixa'}]);}
 function cpBuscaInfoHTML(key,d){return finBuscaInfoHTML(key,d.n,finPerRotulo());}
+/* Situação da lista (#491): Em aberto (padrão) · Pagas/Recebidas · Todas. A escolha fica por pessoa e aparelho (flow_cp_sit_<id>_<lista>), nunca no banco.
+   Vale para a lista, a pesquisa e os indicadores do topo (que somam só o que a situação mostra). Conta recém-criada fica à vista até sair da tela (cpMostrar). */
+function cpSitChave(key){return 'flow_cp_sit_'+String((PERFIL&&PERFIL.id)||DONO_UID||'local')+'_'+key;}
+function cpSit(key){try{const v=localStorage.getItem(cpSitChave(key));if(v==='pagas'||v==='todas'||v==='aberto')return v;}catch(e){}return 'aberto';}
+function cpSitRot(sit,isPagar){return sit==='pagas'?(isPagar?'Pagas':'Recebidas'):sit==='todas'?'Todas':'Em aberto';}
+function cpSitHTML(key){const isP=key==='contasPagar',a=cpSit(key);
+  return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="gp-mini" style="font-weight:600">Situação</span>${subabasHTML([['aberto',cpSitRot('aberto',isP)],['pagas',cpSitRot('pagas',isP)],['todas',cpSitRot('todas',isP)]],a,k=>`cpSitSet('${key}','${k}')`,{rot:'Situação das contas',cls:'cp-sit'})}</div>`;}
+function cpSitSet(key,v){try{localStorage.setItem(cpSitChave(key),v);}catch(e){}const el=document.getElementById('cpSit');if(el)el.innerHTML=cpSitHTML(key);finBuscaAplica(key);}
 function finContas(key){
   const isPagar=key==='contasPagar';
   if(isPagar&&gerarRecorrentesMes(curYM()))save();
@@ -170,6 +178,7 @@ function finContas(key){
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${isPagar&&bolPode()?`<button class="btn btn-ghost btn-sm" onclick="bolBuscarModal()" title="Leia o boleto com o leitor de código de barras, com a câmera ou cole a linha digitável: o Flow acha de qual parcela ele é">▥ Ler boleto</button>`:''}<button class="btn btn-ghost btn-sm" onclick="cpImprimirModal('${isPagar?'pagar':'receber'}')" title="Lista de um dia ou período para imprimir ou salvar em PDF">🖨️ ${isPagar?'Imprimir pagamentos':'Imprimir recebimentos'}</button></div></div>
     ${isPagar?pagtoPendAviso():''}
     ${finBarraHTML({busca:finBuscaHTML(key,ehMobile()?'Pesquisar nota, valor, data…':isPagar?'Pesquisar por fornecedor, nota, valor, data, parcela, categoria…':'Pesquisar por cliente, descrição, valor, data, parcela, categoria…')})}
+    <div id="cpSit" class="no-print" style="margin:2px 0 8px">${cpSitHTML(key)}</div>
     <div id="cpInfo">${cpBuscaInfoHTML(key,d)}</div>
     <div id="cpLista">${cpListaHTML(key,d.parc,d.all,d.noPer,d.okB)}</div>
   </div>`;

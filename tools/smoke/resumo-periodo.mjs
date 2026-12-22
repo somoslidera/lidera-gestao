@@ -1,6 +1,7 @@
 // Resumo Receitas/Despesas/Resultado de Lançamentos (#374): mês inteiro escolhido como período dá o mesmo que o filtro de mês. 1280 e 390 px.
 //   python3 ../preview_build.py && node resumo-periodo.mjs
 import { chromium } from "playwright";
+import { fixarRelogio } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -39,6 +40,7 @@ const resumoTela = (pag) => pag.evaluate(() => [...document.querySelectorAll("#v
 for (const w of [1280, 390]) {
   const mob = w < 600;
   const ctx = await nav.newContext({ viewport: { width: w, height: mob ? 844 : 900 }, hasTouch: mob, isMobile: mob });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
