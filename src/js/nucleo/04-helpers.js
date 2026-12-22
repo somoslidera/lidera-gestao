@@ -73,9 +73,10 @@ function ntfSwipeInit(){if(window._ntfSwipe)return;window._ntfSwipe=1;let st=nul
 function notifQuando(iso){if(!iso)return '';const d=new Date(iso);const dif=(Date.now()-d.getTime())/60000;if(dif<1)return 'agora';if(dif<60)return Math.round(dif)+' min';if(dif<60*24)return Math.round(dif/60)+' h';return fmtDataBR(iso.slice(0,10))+' '+iso.slice(11,16);}
 /* Imprime (ou salva em PDF) a tela atual: clona o conteúdo, troca campos por texto e põe cabeçalho com restaurante, tela, período e data */
 /* ---- apoio das impressões ---- */
-/* logo da organização (#154) pequena no topo da folha, de conta.logo; sem logo a folha sai como sempre (sem iniciais). Nenhuma folha leva rodapé. */
-function folhaLogoHTML(){let lg='';try{lg=orgLogo({dados:DB});}catch(e){}return lg?`<div class="pg-logo"><img src="${esc(lg)}" alt=""></div>`:'';}
-function pgWrap(html,tipo){return '<table class="folhapg'+(tipo?' folhapg-'+tipo:'')+'"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>'+folhaLogoHTML()+html+'</td></tr></tbody></table>';}
+/* Cabeçalho das folhas impressas (#485): só o NOME do restaurante em texto, nunca o logo (logo de cliente é variável e estraga a impressão; ele segue dentro do app). Folha que já traz o nome como título (.rel-rest ou um título só com o nome) não ganha segunda linha. Nenhuma folha leva rodapé. */
+function folhaNomeHTML(html){const n=(typeof footNome==='function'?footNome():'')||'Restaurante';if(html&&(String(html).indexOf('rel-rest')>=0||String(html).indexOf('>'+esc(n)+'<')>=0))return '';return `<div class="pg-nome">${esc(n)}</div>`;}
+function folhaLogoHTML(){return folhaNomeHTML('');}   /* nome antigo, mantido p/ a ficha técnica */
+function pgWrap(html,tipo){return '<table class="folhapg'+(tipo?' folhapg-'+tipo:'')+'"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>'+folhaNomeHTML(html)+html+'</td></tr></tbody></table>';}
 function prLimpo(t){return (t||'').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}️‍]/gu,'').replace(/\s+/g,' ').trim();}
 /* tira da cópia o que só serve na tela: ajuda recolhida, avisos que pedem um clique, filtros sem escolha */
 function prEnxuga(clone){
