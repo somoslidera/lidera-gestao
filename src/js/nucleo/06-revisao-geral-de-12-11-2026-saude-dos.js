@@ -104,7 +104,10 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   texto:'O botão "Editar dados do negócio" saiu do menu. Agora os dados do negócio ficam em Configurações → Dados do negócio, numa página só, com uma seção embaixo da outra e um Salvar em cada uma. Para abrir, toque na engrenagem ao lado do nome do restaurante, no fim do menu. Preencher é opcional, e o que você já tinha preenchido continua lá.',
   rotulo:'Abrir Dados do negócio',pode:()=>rotaPodeTela('conta'),ir:()=>dnAbrir()},
   {id:'2026-12-01-metas-nomes',ate:'2027-01-31',titulo:'Metas de faturamento com nomes novos',
-  texto:'As três metas agora se chamam Meta Base (antes mínima), Meta de Referência (antes realista, a que o Dashboard acompanha) e Super Meta (antes desafiadora). Os valores não mudaram. E o mês que começa sem meta já vem com a do último mês que tem meta, marcada "repetida de", até alguém editar.',
+  texto:'As três metas agora se chamam Meta Piso (antes mínima), Meta Alvo (antes realista, a que o Dashboard acompanha) e Super Meta (antes desafiadora). Os valores não mudaram. E o mês que começa sem meta já vem com a do último mês que tem meta, marcada "repetida de", até alguém editar.',
+  rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}},
+  {id:'2026-12-22-metas-piso-alvo',ate:'2027-02-15',titulo:'Metas: Meta Piso e Meta Alvo',
+  texto:'A Meta Base agora se chama Meta Piso e a Meta de Referência agora se chama Meta Alvo. A Super Meta continua com o mesmo nome. Só o nome mudou: os valores e as contas são os mesmos.',
   rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste

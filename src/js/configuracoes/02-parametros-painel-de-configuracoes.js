@@ -19,7 +19,7 @@ const PRM_SECOES=[
  {id:'recebimento',nome:'Meios de recebimento',desc:'Bandeiras, taxas e prazo do dinheiro',chaves:'bandeira cartao credito debito pix dinheiro voucher taxa prazo recebimento maquininha receita bruta liquida'},
  {id:'formas',nome:'Formas de pagamento',desc:'Opções do menu Forma nos lançamentos',chaves:'forma pagamento lancamento pix boleto transferencia dinheiro fiscal financeiro separar quem define pagamento juros multa desconto'},
  {id:'categorias',nome:'Categorias',desc:'Grupos e subcategorias do DRE',chaves:'categoria grupo subcategoria dre receita despesa cmv utilidades pessoal'},
- {id:'metasfat',nome:'Metas de faturamento',desc:'Meta Base, Meta de Referência e Super Meta por mês',chaves:'meta faturamento base referencia super minimo realista desafiador dias trabalhados funcionamento compra semanal'},
+ {id:'metasfat',nome:'Metas de faturamento',desc:'Meta Piso, Meta Alvo e Super Meta por mês',chaves:'meta faturamento piso alvo base referencia super minimo realista desafiador dias trabalhados funcionamento compra semanal'},
  {id:'metas',nome:'Referências',desc:'CMV alvo, ponto de equilíbrio e a régua PLL',chaves:'referencia cmv alvo ponto de equilibrio margem pll lucro regua'},
  {id:'contas',nome:'Contas bancárias',desc:'Saldos que alimentam a Visão Geral',chaves:'conta banco saldo caixa bancaria'},
  {id:'estoque',nome:'Estoque e PDV',desc:'Armazéns, automações e sistema de vendas',chaves:'estoque armazem cozinha pdv vuca automatico compras vendas desperdicio contagem'},

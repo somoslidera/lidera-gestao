@@ -167,7 +167,7 @@ const neutro125 = (pag) => pag.evaluate(() => {
   document.querySelectorAll(".dsh-lblw").forEach((e) => e.replaceWith(...e.childNodes));
   // Dica dos gráficos (#376): as barras do Dashboard trocaram o <title> nativo do SVG pela dica própria; o <title> (invisível) sai das DUAS páginas.
   document.querySelectorAll("#view .dsh-chart title").forEach((e) => e.remove());
-  // Meta Base: Manual · Equilíbrio (#400): o alternador no rodapé do card da Meta é novo; sai das DUAS páginas (na main não tira nada).
+  // Meta Piso: Manual · Equilíbrio (#400): o alternador no rodapé do card da Meta é novo; sai das DUAS páginas (na main não tira nada).
   // Sem meta lançada, o rodapé do card só existe para o alternador: sai junto, se ficar vazio.
   document.querySelectorAll("#view .dsh-mb-alt").forEach((e) => { const pai = e.parentElement; e.remove(); if (pai && pai.classList.contains("dsh-pe-base") && !pai.textContent.trim()) pai.remove(); });
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
