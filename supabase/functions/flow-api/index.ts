@@ -14,6 +14,10 @@
 //   POST /v1/vendas        -> vendas por prato vindas do PDV (qualquer sistema): {data, itens:[{codigo|nome, qtd}], receitas:[{forma, valor}], chave}
 //                             'itens' e/ou 'receitas': só 'receitas' grava a receita do dia, sem lote e sem baixa de estoque
 //                             o Flow casa com a ficha técnica (código no PDV, vínculo salvo ou nome) e dá baixa no estoque
+//                             'servico' (opcional, >= 0): total BRUTO da taxa de serviço do dia (a gorjeta do salão). O total pago de 'receitas'
+//                             já inclui essa taxa e fica como está; a API lança uma DESPESA em Mão-de-Obra › Taxa de Serviço =
+//                             servico × pct / 100, com pct = fin.servicoRepassePct (padrão 90; faixa 0–100; 0 não lança). A despesa leva
+//                             a mesma 'chave': reenviar a chave troca receita e despesa juntas. A resposta traz 'servicoRepasse' (valor lançado)
 //   GET  /v1/fichas        -> pratos (fichas técnicas) com código no PDV, para o integrador mapear
 //
 // Autenticação: header  Authorization: Bearer <TOKEN>   (ou ?token=<TOKEN>)
@@ -95,6 +99,13 @@ function validarVendas(b: any, hoje: string): any {
   b = b && typeof b === "object" ? b : {};
   const data = String(b.data || hoje).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Informe 'data' no formato YYYY-MM-DD." };
+  // 'servico' opcional: ausente (ou null) = como antes; presente tem de ser número >= 0, em centavos.
+  let servico = 0;
+  if (b.servico !== undefined && b.servico !== null) {
+    const bruto = typeof b.servico === "number" || (typeof b.servico === "string" && b.servico.trim() !== "") ? Number(b.servico) : NaN;
+    if (!isFinite(bruto) || bruto < 0) return { erro: "'servico' deve ser um número maior ou igual a zero (total bruto da taxa de serviço do dia)." };
+    servico = Math.round(bruto * 100) / 100;
+  }
   const itensIn = Array.isArray(b.itens) ? b.itens : [];
   const itens = itensIn.map((it: any) => ({
     codigo: String(it?.codigo ?? it?.sku ?? it?.id ?? "").trim().slice(0, 40),
@@ -108,12 +119,12 @@ function validarVendas(b: any, hoje: string): any {
     return { erro: "Envie 'itens' com {codigo ou nome, qtd} e/ou 'receitas' com {forma, valor} maior que zero." };
   }
   const chave = b.chave ? String(b.chave).slice(0, 80) : "";
-  return { data, itens, receitas, chave };
+  return { data, itens, receitas, chave, servico };
 }
 
 // Aplica a venda no dados do restaurante (pode rodar de novo em conflito de gravação: parte sempre do dados lido).
 function aplicarVendas(d: any, b: any, v: any, uid: () => string): any {
-  const { data, itens, receitas, chave } = v;
+  const { data, itens, receitas, chave, servico } = v;
   const norm = (x: any) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   let nLanc = 0, loteStatus = itens.length ? "novo" : "sem_lote";
   let lote: any = null;
@@ -134,18 +145,64 @@ function aplicarVendas(d: any, b: any, v: any, uid: () => string): any {
       if (d._apiChaves.length > 600) d._apiChaves = d._apiChaves.slice(-600);
     } else d.vendasPendentes.push(lote);
   }
-  // Reenviar a MESMA chave troca a receita daquele dia (não duplica), com ou sem itens.
-  if (chave) d.lancamentos = d.lancamentos.filter((l: any) => l.apiChave !== chave);
+  // Reenviar a MESMA chave atualiza a receita daquele dia (não duplica) SEM recriar: o lançamento da mesma forma/meio
+  // mantém id, conciliação (conc, concPartes) e baixas. Forma que sumiu no reenvio é removida; forma nova é criada.
+  const anteriores: any[] = chave ? d.lancamentos.filter((l: any) => l.apiChave === chave) : [];
+  const usados = new Set<any>();
+  const casar = (pred: (l: any) => boolean) => { const p = anteriores.find((l: any) => !usados.has(l) && pred(l)); if (p) usados.add(p); return p; };
+  const temBaixa = (l: any) => !!(l.conc || (Array.isArray(l.concPartes) && l.concPartes.length) || (Array.isArray(l.liquidacoes) && l.liquidacoes.some((q: any) => q && (q.pago || q.conc))));
+  // Valor mudou: com baixa/conciliação o lançamento fica como está (só o valor e um aviso visível); sem elas, as parcelas
+  // são zeradas e o app recalcula pelo prazo do meio (liqAplicada:false), se o lançamento nasceu com essa marca.
+  const atualizar = (l: any, valor: number, desc: string) => {
+    if (Math.round((Number(l.valor) || 0) * 100) !== Math.round(valor * 100)) {
+      if (temBaixa(l)) { if (l.apiValorAnterior == null) l.apiValorAnterior = Number(l.valor) || 0; }
+      else if (l.liqAplicada === true) { delete l.liquidacoes; l.liqAplicada = false; }
+      l.valor = valor;
+    }
+    l.data = data;
+    l.descricao = desc + (l.apiValorAnterior != null && temBaixa(l) ? " · valor mudou após conciliar (era " + Number(l.apiValorAnterior).toFixed(2).replace(".", ",") + ")" : "");
+  };
+  const novos: any[] = [];
   for (const r of receitas) {
     const valor = Math.round((Number(r.valor) || 0) * 100) / 100; if (!(valor > 0)) continue;
     const nome = String(r.forma || "Outras Receitas").trim().slice(0, 40) || "Outras Receitas";
     let meio = d.fin.meios.find((m: any) => norm(m.nome) === norm(nome));
     if (!meio) { meio = { id: "mr" + uid(), nome, tipo: "Outros", taxa: 0, prazo: 0, fromApi: true }; d.fin.meios.push(meio); }
-    const l: any = { id: uid(), data, grupo: "Receita", sub: meio.nome, descricao: "Vendas " + (b.pdv ? b.pdv + " " : "") + data, valor, forma: meio.nome, meioId: meio.id, fornecedor: "", fromApi: true };
+    const desc = "Vendas " + (b.pdv ? b.pdv + " " : "") + data;
+    const ant = chave ? casar((l: any) => !l.servicoRepasse && l.meioId === meio.id) : null;
+    if (ant) {
+      atualizar(ant, valor, desc); ant.sub = meio.nome; ant.forma = meio.nome;
+      if (Number(r.pedidos) > 0) ant.nPedidos = Number(r.pedidos); else delete ant.nPedidos;
+      nLanc++; continue;
+    }
+    // liqAplicada:false = o app aplica o prazo/taxa do meio uma vez (só lançamentos novos da API; os antigos não têm a chave)
+    const l: any = { id: uid(), data, grupo: "Receita", sub: meio.nome, descricao: desc, valor, forma: meio.nome, meioId: meio.id, fornecedor: "", fromApi: true, liqAplicada: false };
     if (chave) l.apiChave = chave; if (Number(r.pedidos) > 0) l.nPedidos = Number(r.pedidos);
-    d.lancamentos.push(l); nLanc++;
+    novos.push(l); nLanc++;
   }
-  return { lote, loteStatus, nLanc };
+  // Taxa de serviço: a receita fica inteira; o repasse à equipe vira despesa (à vista, na data do dia, sem parcela:
+  // o DRE lê pela competência e o Fluxo de Caixa lê a saída no mesmo dia). Forma "Dinheiro" existe nas duas pontas.
+  let servicoRepasse = 0;
+  const pctIn = d.fin.servicoRepassePct;
+  const pctNum = pctIn === undefined || pctIn === null || (typeof pctIn === "string" && pctIn.trim() === "") ? NaN : Number(pctIn);
+  const pct = isFinite(pctNum) && pctNum >= 0 && pctNum <= 100 ? pctNum : 90;
+  if (servico > 0 && pct > 0) {
+    const valor = Math.round(Math.round(servico * 100) * pct / 100) / 100;
+    if (valor > 0) {
+      const desc = "Taxa de serviço repassada à equipe · " + (b.pdv ? b.pdv + " " : "") + data;
+      const ant = chave ? casar((l: any) => !!l.servicoRepasse) : null;
+      if (ant) atualizar(ant, valor, desc);
+      else {
+        const l: any = { id: uid(), data, grupo: "Mão-de-Obra", sub: "Taxa de Serviço", descricao: desc, valor, forma: "Dinheiro", fornecedor: "", fromApi: true, servicoRepasse: true };
+        if (chave) l.apiChave = chave;
+        novos.push(l);
+      }
+      servicoRepasse = valor;
+    }
+  }
+  if (chave) d.lancamentos = d.lancamentos.filter((l: any) => l.apiChave !== chave || usados.has(l));
+  for (const l of novos) d.lancamentos.push(l);
+  return { lote, loteStatus, nLanc, servicoRepasse };
 }
 /*</LOGICA>*/
 
@@ -196,7 +253,7 @@ Deno.serve(async (req) => {
       const ok = await salvar(org.id, (d: any) => { res = aplicarVendas(d, b, v, uid); });
       if (!ok) return erro("Não foi possível gravar (tente de novo).", 409);
       return json({
-        ok: true, lote: res.lote ? res.lote.id : null, loteStatus: res.loteStatus, itens: v.itens.length, receitas: res.nLanc,
+        ok: true, lote: res.lote ? res.lote.id : null, loteStatus: res.loteStatus, itens: v.itens.length, receitas: res.nLanc, servicoRepasse: res.servicoRepasse,
         aviso: res.lote
           ? "As baixas de estoque acontecem quando o restaurante abre o Flow; itens sem ficha vinculada ficam aguardando na aba Baixa por vendas."
           : "Só a receita do dia foi gravada. Sem 'itens', nenhuma baixa de estoque é criada.",

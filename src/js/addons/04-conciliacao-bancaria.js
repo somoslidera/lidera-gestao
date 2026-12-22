@@ -127,7 +127,7 @@ function concRegra(desc){const rg=(DB.fin&&DB.fin.concRegras)||{};return rg[conc
 /* ----- receita com PDV integrado: a venda já entra pelo PDV, então a entrada do banco só pode ser CASADA com ela.
    Lançar a mesma entrada pelo extrato duplicaria a receita. Vale a partir do dia da primeira venda que o PDV trouxe:
    antes disso (ou com a integração marcada para começar depois) o extrato continua podendo lançar receita. ----- */
-const CONC_PDV_MARCAS=['fromSuitable','fromTakeat','fromCardapioWeb','fromMpi','fromDeeliv','fromInstadelivery','fromPdvLegal'];
+const CONC_PDV_MARCAS=['fromSuitable','fromTakeat','fromCardapioWeb','fromMpi','fromDeeliv','fromInstadelivery','fromPdvLegal','fromApi'];
 function concPdvDesde(){let d='';(DB.lancamentos||[]).forEach(l=>{if(l&&l.data&&CONC_PDV_MARCAS.some(k=>l[k])&&(!d||l.data<d))d=l.data;});return d;}
 function concPdvNome(){return String((DB.fin&&DB.fin.pdvNome)||'PDV');}
 function concPdvTrava(t,d){if(d===undefined)d=concPdvDesde();return !!d&&!!t&&+t.valor>0&&String(t.data||'')>=d;}
