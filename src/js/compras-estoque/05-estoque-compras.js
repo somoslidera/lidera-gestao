@@ -13,6 +13,48 @@ function lmQtdNaUnidade(r,ins){const q=+r.qtd||0;if(!(q>0)||!ins)return null;con
   if(emb)return q*emb.qtd;
   if(!ru||ru===ins.uni)return q;
   return null;}                                                          // ex.: nota em UN, produto em kg e sem embalagem
+/* ----- #259: custo por unidade que foge do costume do produto (só AVISA; nunca muda valor, nunca bloqueia) -----
+   Sintoma típico de embalagem errada (caixa com 12 lançada como 1 unidade). Compara o custo por unidade base desta
+   entrada com a MEDIANA das entradas anteriores do produto; sem entradas, com o preço de cadastro (o de antes da nota).
+   Abaixo de CUSTO_FORA_MIN× ou acima de CUSTO_FORA_MAX× abre UMA confirmação com todos os itens. Constantes fáceis de calibrar. */
+const CUSTO_FORA_MIN=0.4,CUSTO_FORA_MAX=2.5,CUSTO_FORA_HIST=10;
+function custoForaMediana(v){const a=(v||[]).map(Number).filter(x=>x>0&&isFinite(x)).sort((x,y)=>x-y);if(!a.length)return 0;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+/* pura: custo desta entrada, custos das entradas anteriores (do mais antigo ao mais novo) e preço de cadastro (0 = não tem).
+   Devolve null (sem aviso) ou {ref,fonte,razao,acima,vezes}; vezes é sempre ≥ 1 ("10× abaixo" = razão 0,1). */
+function custoForaDecide(custo,hist,cad){custo=+custo;if(!(custo>0)||!isFinite(custo))return null;
+  const h=(hist||[]).map(Number).filter(x=>x>0&&isFinite(x)).slice(-CUSTO_FORA_HIST);
+  const ref=h.length?custoForaMediana(h):(+cad>0?+cad:0);if(!(ref>0))return null;
+  const razao=custo/ref;if(razao>=CUSTO_FORA_MIN&&razao<=CUSTO_FORA_MAX)return null;
+  const acima=razao>CUSTO_FORA_MAX;return {ref,fonte:h.length?'historico':'cadastro',razao,acima,vezes:acima?razao:1/razao};}
+/* custos das entradas anteriores do produto no livro (desfeita/estornada já não está no livro; bonificação tem custo 0).
+   `excluirRefs` = lançamentos desta nota, que na edição não contam como "anteriores". */
+function custoForaHist(ins,excluirRefs){const ex=new Set(excluirRefs||[]);
+  return estMovs().filter(m=>m.insumoId===ins.id&&m.tipo==='entrada'&&!m.gratis&&+m.custo>0&&!(m.origem==='lanc'&&ex.has(m.refId))).map(m=>+m.custo);}
+function custoForaConvTxt(r,ins,qi){const emb=insEmbDe(r,ins),q=+r.qtd||0;
+  if(emb&&emb.qtd>0&&Math.abs(qi-q*emb.qtd)<1e-6)return '1 '+emb.nome+' = '+fmtN(emb.qtd,emb.qtd%1?3:0)+' '+uSym(ins.uni);
+  return fmtN(q,q%1?3:0)+' '+String(r._uCom||r.uni||'un').toLowerCase()+' = '+fmtN(qi,qi%1?3:0)+' '+uSym(ins.uni);}
+/* itens do rascunho da nota (nova ou edição) cujo custo por unidade foge do costume. Edição: só item cujo custo mudou. */
+function lmCustoForaLinhas(){if(lmGratis()||!estCfg().entradas)return [];
+  const edit=(typeof lmEdit!=='undefined'&&lmEdit&&lmEdit.ids)||[];const out=[];
+  (lancDraft||[]).forEach((r,i)=>{if(!lmLinhaOk(r)||r.embOk||!r.insumoId||grupoSemEstoque(r.grupo))return;
+    const ins=DB.insumos[r.insumoId];if(!ins||!estEstocavel(ins))return;
+    const valor=lmTotalLinha(r),qi=lmQtdNaUnidade(r,ins);if(!(valor>0)||!(qi>0))return;const custo=valor/qi;
+    if(r.custoOk&&Math.abs(+r.custoOk.custo-custo)<=Math.max(5e-5,custo*0.001))return;   // já confirmado com este custo
+    if(r._id){const m=estMovs().find(x=>x.origem==='lanc'&&x.refId===r._id&&x.tipo==='entrada'&&!x.gratis&&x.insumoId===ins.id);
+      if(m&&Math.abs(+m.custo-custo)<=Math.max(5e-5,custo*0.001))return;}   // edição que não mexeu no custo
+    const f=custoForaDecide(custo,custoForaHist(ins,edit),custoUnitCompra(ins));
+    if(f)out.push(Object.assign({r,i,ins,custo,qi},f));});
+  return out;}
+function lmCustoForaOk(){const xs=lmCustoForaLinhas();if(!xs.length)return true;
+  const lista=xs.slice(0,8).map(x=>{const u=uSym(x.ins.uni);
+    return `<li style="flex-direction:column;align-items:stretch;gap:2px"><b style="white-space:normal">${esc(x.ins.nome)}</b><span>costuma ${fmtBRLp(x.ref)}/${u} · nesta nota ${fmtBRLp(x.custo)}/${u} (<b>${fmtN(x.vezes,x.vezes<10?1:0)}× ${x.acima?'acima':'abaixo'}</b>)</span><span class="gp-mini">${esc(custoForaConvTxt(x.r,x.ins,x.qi))}</span></li>`;}).join('')+(xs.length>8?`<li><span>e mais ${xs.length-8}</span></li>`:'');
+  const um=xs.length===1;
+  uxConfirma({aviso:true,semFundo:true,titulo:um?'O custo deste item foge do costume':'O custo de '+xs.length+' itens foge do costume',
+    texto:`O custo por unidade ${um?'ficou bem diferente do normal':'ficou bem diferente do normal em cada um'}. A embalagem está certa?<ul class="ux-conf-lista" style="max-height:260px">${lista}</ul>`,
+    sim:'Registrar assim mesmo',nao:'Voltar e corrigir'},
+    ()=>{const por=quemSou(),em=new Date().toISOString(),itens=xs.map(x=>x.ins.nome);xs.forEach(x=>{x.r.custoOk={por,em,itens,custo:+x.custo.toFixed(4),ref:+x.ref.toFixed(4)};});lancarModalSalvar();},
+    ()=>{const el=$('#lm_rows');const row=el&&el.children[xs[0].i];if(row&&row.scrollIntoView)row.scrollIntoView({block:'center',behavior:'smooth'});});
+  return false;}
 function embDatalist(){return `<datalist id="emb_dl">${EMB_SUGESTOES.map(x=>`<option value="${x}"></option>`).join('')}</datalist>`;}
 /* ===================== PORCIONADOS NO ESTOQUE (cliente piloto, reunião de 23/11/2026) =====================
    Contar, pedir, produzir e comprar em porções; a necessidade de compra do bruto soma o que falta dos porcionados feitos dele. */
