@@ -127,3 +127,86 @@ t('receita com valor zero ou inválido no meio das boas é ignorada', () => {
   assert.equal(r.nLanc, 1);
   assert.deepEqual(receitaDo(d, 'demo-6'), [['Dinheiro', 30]]);
 });
+
+// ---- taxa de serviço: a receita fica inteira, o repasse à equipe vira despesa ----
+const despesaServico = (d, chave) => d.lancamentos.filter((l) => l.apiChave === chave && l.grupo === 'Mão-de-Obra').map((l) => [l.sub, l.valor]);
+const bodyServ = (extra) => ({ data: '2026-12-20', chave: 'srv-1', pdv: 'Caixa', receitas: [{ forma: 'PIX', valor: 1100 }], ...extra });
+
+t('servico com o percentual padrão (90): despesa de 90% em Mão-de-Obra › Taxa de Serviço', () => {
+  const d = restaurante();
+  const r = chamar(d, bodyServ({ servico: 100 }));
+  assert.equal(r.erro, undefined);
+  assert.equal(r.servicoRepasse, 90);
+  assert.deepEqual(despesaServico(d, 'srv-1'), [['Taxa de Serviço', 90]]);
+  assert.deepEqual(receitaDo(d, 'srv-1').filter(([s]) => s === 'PIX'), [['PIX', 1100]], 'a receita não muda');
+  const l = d.lancamentos.find((x) => x.grupo === 'Mão-de-Obra');
+  assert.equal(l.data, '2026-12-20');
+  assert.equal(l.forma, 'Dinheiro');
+  assert.equal(l.liquidacoes, undefined, 'à vista: sem parcela');
+  assert.match(l.descricao, /^Taxa de serviço repassada à equipe · Caixa 2026-12-20$/);
+  assert.equal(r.nLanc, 1, 'nLanc continua contando só receitas');
+});
+
+t('servico com fin.servicoRepassePct customizado', () => {
+  const d = restaurante(); d.fin.servicoRepassePct = 85;
+  const r = chamar(d, bodyServ({ servico: 100.5 }));
+  assert.equal(r.servicoRepasse, 85.43); // 100,50 × 85% = 85,425 → centavos
+  d.fin.servicoRepassePct = '70';
+  assert.equal(chamar(d, bodyServ({ servico: 200 })).servicoRepasse, 140);
+  d.fin.servicoRepassePct = 100;
+  assert.equal(chamar(d, bodyServ({ servico: 200 })).servicoRepasse, 200);
+});
+
+t('percentual 0 não lança despesa; ausente ou inválido volta ao padrão 90', () => {
+  const d = restaurante(); d.fin.servicoRepassePct = 0;
+  const r = chamar(d, bodyServ({ servico: 100 }));
+  assert.equal(r.servicoRepasse, 0);
+  assert.deepEqual(despesaServico(d, 'srv-1'), []);
+  for (const ruim of [null, '', 'abc', -5, 101, NaN]) {
+    const e = restaurante(); e.fin.servicoRepassePct = ruim;
+    assert.equal(chamar(e, bodyServ({ servico: 100 })).servicoRepasse, 90, String(ruim));
+  }
+});
+
+t('reenviar a mesma chave troca receita e despesa, sem duplicar', () => {
+  const d = restaurante();
+  chamar(d, bodyServ({ servico: 100 }));
+  const r = chamar(d, bodyServ({ servico: 120 }));
+  assert.equal(r.servicoRepasse, 108);
+  assert.deepEqual(despesaServico(d, 'srv-1'), [['Taxa de Serviço', 108]]);
+  assert.equal(receitaDo(d, 'srv-1').length, 2, 'uma receita + a despesa com a mesma chave');
+  chamar(d, bodyServ({})); // reenvio sem servico: a despesa antiga sai
+  assert.deepEqual(despesaServico(d, 'srv-1'), []);
+  assert.equal(d.lancamentos.find((l) => l.id === 'manual').valor, 10);
+});
+
+t('servico inválido: erro 400 claro', () => {
+  for (const s of [-1, 'abc', '', NaN, Infinity, true, [], {}]) {
+    const v = L.validarVendas(bodyServ({ servico: s }), HOJE);
+    assert.match(v.erro, /servico/, JSON.stringify(s));
+  }
+  const v = L.validarVendas(bodyServ({ servico: '12,5' }), HOJE);
+  assert.match(v.erro, /servico/, 'vírgula decimal não é aceita: a API recebe número');
+});
+
+t('servico aceita número ou texto numérico e arredonda a centavos', () => {
+  assert.equal(L.validarVendas(bodyServ({ servico: '10.126' }), HOJE).servico, 10.13);
+  assert.equal(L.validarVendas(bodyServ({ servico: 0 }), HOJE).servico, 0);
+  const d = restaurante();
+  assert.equal(chamar(d, bodyServ({ servico: 0 })).servicoRepasse, 0);
+  assert.deepEqual(despesaServico(d, 'srv-1'), []);
+});
+
+t('servico sozinho, sem receitas nem itens, continua sendo erro', () => {
+  const v = L.validarVendas({ data: '2026-12-20', servico: 50 }, HOJE);
+  assert.match(v.erro, /itens/); assert.match(v.erro, /receitas/);
+});
+
+t('servico ausente: comportamento igual ao de hoje', () => {
+  const d = restaurante();
+  const r = chamar(d, bodyServ({}));
+  assert.equal(r.servicoRepasse, 0);
+  assert.equal(r.v.servico, 0);
+  assert.equal(d.lancamentos.filter((l) => l.grupo === 'Mão-de-Obra').length, 0);
+  assert.equal(chamar(restaurante(), bodyServ({ servico: null })).servicoRepasse, 0);
+});
