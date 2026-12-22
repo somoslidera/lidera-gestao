@@ -251,6 +251,7 @@ function sepAtivo(){return !!(DB&&DB.fin&&DB.fin.sepFiscalFin);}
 function podeFinPagto(){return pode('fin_pagto');}
 function podeFinNota(){return pode('fin_nota');}
 function finSoLanc(){return !!MEMBRO_PERMS&&!pode('fin_completo');}   // membro restrito: Financeiro mostra só a aba Lançamentos (e o DRE, se a área DRE estiver liberada)
+function finVeReceita(){return !finSoLanc();}   // receita é do financeiro completo e da gestão (pedido de cliente, 21/12/2026): o membro restrito vê só as despesas em Lançamentos
 function finTabsPermitidas(tabs){if(!finSoLanc())return tabs;const ok=['lanc'];if(MEMBRO_PERMS.includes('dre'))ok.push('dre');return tabs.filter(t=>ok.includes(t[0]));}
 /* abre o DRE de verdade: área DRE marcada, ou Financeiro com todas as abas (mesma regra de finTabsPermitidas) */
 function podeAbrirDre(){return podeArea('dre')||(podeArea('financeiro')&&!finSoLanc());}
