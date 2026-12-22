@@ -42,7 +42,7 @@ function banco(dados, { modoRpc = 'ok' } = {}) {
     CLOUD_BASE=_cloneDB(srv.dados);DB=_cloneDB(srv.dados);localStorage.removeItem(difMedChave());
   })()`);
 }
-const ligar = (sim = true) => a.avaliar(sim ? `localStorage.setItem('flow_salvar_parcial','1')` : `localStorage.removeItem('flow_salvar_parcial')`);
+const ligar = (sim = true) => a.avaliar(sim ? `localStorage.removeItem('flow_salvar_parcial')` : `localStorage.setItem('flow_salvar_parcial','0')`);
 const srv = () => J('{dados:__srv.dados,ts:__srv.ts,rpc:__srv.rpc.length,upd:__srv.upd}');
 const igualNuvem = () => a.avaliar('_igualDado(__srv.dados,DB)');
 const medP = () => J('(JSON.parse(localStorage.getItem(difMedChave()))||{}).parcial||null');
@@ -54,7 +54,7 @@ function restaurante() {
 }
 const lancar = (id, q) => a.avaliar(`DB.estoqueMov.push({id:'${id}',insumoId:'i1',q:${q},obs:'nova'});DB.insumos.i1.estoqueAtual+=${q};`);
 
-test('chave desligada (padrão): manda o JSON inteiro, como hoje, e não chama a função', async () => {
+test('chave desligada no aparelho (?parcial=0): manda o JSON inteiro, como hoje, e não chama a função', async () => {
   banco(restaurante()); ligar(false);
   lancar('n1', 2);
   assert.equal(await a.avaliar('__commit()'), 'saved');
@@ -160,10 +160,13 @@ test('resposta 5xx no remendo (pode ter gravado) → erro e "em dúvida", sem en
   assert.equal(a.avaliar('_CLOUD_TALVEZ.length'), 1);
 });
 
-test('chave pela URL: ?parcial=1 liga e ?parcial=0 desliga neste aparelho', () => {
-  ligar(false);
-  a.ctx.location.search = '?parcial=1'; assert.equal(a.avaliar('parcialLigado()'), true);
-  a.ctx.location.search = ''; assert.equal(a.avaliar('parcialLigado()'), true, 'fica ligado depois');
+test('chave: ligada por padrão; ?parcial=0 desliga neste aparelho e ?parcial=1 volta ao padrão', () => {
+  a.avaliar(`localStorage.removeItem('flow_salvar_parcial')`);
+  a.ctx.location.search = ''; assert.equal(a.avaliar('parcialLigado()'), true, 'sem marca = ligado');
   a.ctx.location.search = '?x=2&parcial=0'; assert.equal(a.avaliar('parcialLigado()'), false);
-  a.ctx.location.search = '';
+  a.ctx.location.search = ''; assert.equal(a.avaliar('parcialLigado()'), false, 'fica desligado depois');
+  a.ctx.location.search = '?parcial=1'; assert.equal(a.avaliar('parcialLigado()'), true);
+  a.ctx.location.search = ''; assert.equal(a.avaliar('parcialLigado()'), true, 'volta ao padrão');
+  a.avaliar(`localStorage.setItem('flow_salvar_parcial','1')`);
+  assert.equal(a.avaliar('parcialLigado()'), true, "marca '1' antiga (piloto) continua ligada");
 });
