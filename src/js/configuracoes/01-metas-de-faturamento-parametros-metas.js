@@ -217,8 +217,9 @@ function dreMetaReceita(rec,per){rec=+rec||0;if(!per||per.agr!=='mes'||!(rec>0))
   const base=m&&+m.minimo>0?+m.minimo:0;   // abaixo da Meta de Referência: âmbar se bateu a Meta Base, vermelho se nem ela
   return {pp:(rec-meta)/meta*100,rs:rec-meta,un:'%',cor:rec>=meta?'var(--green)':(base&&rec>=base?'var(--amber)':'var(--red)')};}
 function dreSinal(v,d){const t=fmtN(Math.abs(v),d);return (t==='0'||t==='0,0'||t==='0,00'?'':v>0?'+':'−')+t;}
-function dreMetaTxt(m){return {pp:dreSinal(m.pp,1)+(m.un==='%'?'%':' p.p.'),rs:(m.rs>0.004?'+':m.rs<-0.004?'−':'')+fmtBRL(Math.abs(m.rs))};}
-function dreMetaHTML(m){if(!m)return '<span class="ah ah-nd dre-meta-nd" data-meta="">—</span>';const t=dreMetaTxt(m);
+function dreMetaTxt(m,curto){const r=Math.abs(m.rs);   // curto (celular): reais inteiros, para a coluna caber nos 390 px
+  return {pp:dreSinal(m.pp,1)+(m.un==='%'?'%':' p.p.'),rs:(m.rs>0.004?'+':m.rs<-0.004?'−':'')+(curto?'R$\u00a0'+fmtN(Math.round(r),0):fmtBRL(r))};}
+function dreMetaHTML(m){if(!m)return '<span class="ah ah-nd dre-meta-nd" data-meta="">—</span>';const t=dreMetaTxt(m,ehMobile());
   return `<span class="dre-meta" data-meta="${m.pp.toFixed(4)}" data-meta-rs="${m.rs.toFixed(2)}" style="color:${m.cor}"><b>${t.pp}</b><small>${t.rs}</small></span>`;}
 /* ----- DRE por período (#316): mesmas visões do Fluxo ----- */
 /* Ver por Dia · Semana · Mês · Trimestre · Semestre · Ano, e Lista (um período, como sempre foi o do mês) ou Planilha (períodos lado a lado,
@@ -318,7 +319,7 @@ function viewDRE(){
   ${!temLanc?`<div class="card card-pad">${emptyState(per.agr==='mes'?'Sem lançamentos neste mês':'Sem lançamentos neste período','Registre receitas e despesas em Financeiro › Lançamentos para gerar o DRE.','go(&#39;financeiro&#39;)')}</div>`:`
   <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px" class="dash-grid">
     <div class="card"><div class="card-pad" style="padding-bottom:6px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><div class="ttl">Demonstrativo de Resultado (DRE)</div><div class="desc">Resultado real ${per.agr==='mes'?'do mês':'do período'}, receitas e despesas lançadas</div></div>${sanfonaAcoesHTML('dre-lista',dreTodos)}</div>
-      <table class="dre-table${ah||meta?' dre-ah':''}"><tbody>
+      <table class="dre-table${ah||meta?' dre-ah':''}${meta?' dre-mt':''}"><tbody>
         <tr style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)"><td style="padding:4px 13px"></td><td class="num" style="padding:4px 13px">R$</td>${ah?'<td class="num ah-c" style="padding:4px 6px;white-space:nowrap" title="Variação contra o mês anterior">A.H. %</td>':''}<td class="num" style="padding:4px 13px">% receita</td>${meta?'<td class="num dre-meta-c" style="padding:4px 8px;white-space:nowrap" title="Realizado menos a meta da régua PLL: pontos percentuais e reais">Dif. meta</td>':''}${mob?'':'<td class="num" style="padding:4px 13px;white-space:nowrap">Ref. PLL</td>'}</tr>
         ${(function(){const colR=dreCollapsed.has('__rec__');return `<tr class="grp" onclick="dreToggle('__rec__')" style="cursor:pointer"><td><span style="display:inline-block;width:12px;color:var(--muted)">${colR?'▸':'▾'}</span> Receita Bruta</td><td class="num">${fmtBRL(rec)}</td>${tdAH(rec,aRec,1)}<td class="num" style="color:var(--soft)">${rec?'100%':'—'}</td>${tdM(dreMetaReceita(rec,per))}${mob?'':'<td></td>'}</tr>`
           +(colR?'':recGrupos.map(g=>Object.entries(d.receita[g]).map(([s,v])=>`<tr class="ind"><td>${esc(s)}</td><td class="num">${fmtBRL(v)}</td>${tdAH(v,aRecSub(g,s),1)}<td class="num" style="color:var(--soft)">${pctTxt(v)}</td>${tdM(null)}${mob?'':'<td></td>'}</tr>`).join('')).join(''));})()}
