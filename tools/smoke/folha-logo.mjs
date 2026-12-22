@@ -1,7 +1,7 @@
-// Teste da logo da organização na folha impressa (#154, parte 2 da #79): as folhas de #printArea (ficha do preparado,
-// contagem física, posição do estoque e relatório da tela) mostram a logo de conta.logo pequena no topo, antes do conteúdo;
-// sem logo a folha sai como antes (sem logo e sem iniciais); nenhuma folha ganha rodapé; a página Dados do negócio grava a
-// logo em conta.logo; os cartões de unidades e a Gestão de Projetos mostram o avatar. Roda contra o _site/ (sem banco).
+// Folhas impressas sem logo (#485, desfaz a parte de impressão da #154): toda folha de #printArea (ficha técnica, ficha do
+// preparado, contagem física, posição do estoque, relatório da tela, desperdício) sai com o NOME do restaurante em texto e
+// SEM nenhum <img> / .pg-logo, mesmo com conta.logo cadastrada; nenhuma folha ganha rodapé; o logo segue dentro do app
+// (Dados do negócio grava em conta.logo, avatar nos cartões). Roda contra o _site/ (sem banco).
 //
 //   python3 ../preview_build.py && node folha-logo.mjs
 import { chromium } from "playwright";
@@ -61,11 +61,10 @@ async function folha(pag, chamada) {
     try { new Function(c)(); } catch (e) { r.erro = String(e); }
     const pa = document.getElementById("printArea") || document.getElementById("chkPrintArea");
     if (!pa) return Object.assign(r, { html: "" });
-    const logo = pa.querySelector(".pg-logo img");
-    const primeiro = (() => { const td = pa.querySelector("tbody td"); return td ? td.firstElementChild : null; })();
-    const rb = logo ? logo.getBoundingClientRect() : null;
-    return Object.assign(r, { html: pa.innerHTML.length, temLogo: !!logo, src: logo ? logo.getAttribute("src").slice(0, 22) : "", logoPrimeiro: !!(logo && primeiro && primeiro.contains(logo)),
-      logos: pa.querySelectorAll(".pg-logo").length, rodape: /Flow by Lidera|Gerado em/.test(pa.textContent), tfootVazio: [...pa.querySelectorAll("tfoot")].every((t) => t.textContent.trim() === "") });
+    const nome = (DB.conta && DB.conta.restaurante) || "";
+    return Object.assign(r, { html: pa.innerHTML.length, nome, temNome: !!nome && pa.textContent.includes(nome),
+      imgs: pa.querySelectorAll("img").length, logos: pa.querySelectorAll(".pg-logo").length,
+      rodape: /Flow by Lidera|Gerado em/.test(pa.textContent), tfootVazio: [...pa.querySelectorAll("tfoot")].every((t) => t.textContent.trim() === "") });
   }, chamada);
 }
 
@@ -74,38 +73,44 @@ async function sessao(largura) {
   const s = await abrir(largura); const { pag } = s;
   const prep = await pag.evaluate(() => (Object.values(DB.insumos).find((i) => i && i.tipo === "preparado" && (i.comps || []).length) || {}).id);
   checa(prep, `${rot}: o preview não tem preparado com ingredientes`);
+  const ficha = await pag.evaluate(() => Object.keys(DB.fichas)[0]);
+  checa(ficha, `${rot}: o preview não tem ficha técnica`);
   const chamadas = {
+    "ficha técnica": `draftFichaId='${ficha}'; imprimirFicha()`,
     "ficha do preparado": `imprimirPreparado('${prep}')`,
     "contagem física": `imprimirContagem()`,
     "posição do estoque": `go('estoque'); estPosImprimir()`,
     "relatório da tela": `go('dashboard'); imprimirTela()`,
+    "desperdício": `imprimirDesperdicio()`,
   };
-  const dedo = {};
-  // com logo (a do preview)
+  // com logo cadastrada (a do preview) a folha NÃO leva logo e leva o nome
   checa(await pag.evaluate(() => /^data:image\//.test(DB.conta.logo || "")), `${rot}: o preview devia ter logo em conta.logo`);
+  checa(await pag.evaluate(() => !!(DB.conta.restaurante || "").trim()), `${rot}: o preview devia ter o nome do restaurante`);
   for (const [nome, c] of Object.entries(chamadas)) {
     await pag.waitForTimeout(150);
     const f = await folha(pag, c);
-    dedo[nome] = f;
     checa(!f.erro && f.html, `${rot}: ${nome} não montou a folha (${JSON.stringify(f)})`);
-    checa(f.temLogo && f.logos === 1 && f.logoPrimeiro && /^data:image\//.test(f.src), `${rot}: ${nome} sem a logo no topo (${JSON.stringify(f)})`);
+    checa(f.temNome, `${rot}: ${nome} sem o nome do restaurante (${JSON.stringify(f)})`);
+    checa(f.imgs === 0 && f.logos === 0, `${rot}: ${nome} ainda leva logo/imagem (${JSON.stringify(f)})`);
     checa(!f.rodape && f.tfootVazio, `${rot}: ${nome} ganhou rodapé (${JSON.stringify(f)})`);
     await pag.waitForTimeout(1600);   // deixa o afterprint de segurança limpar a folha
   }
-  // tamanho pequeno: no máximo 15 mm de altura
-  await pag.evaluate(([c]) => { window.print = () => {}; new Function(c)(); }, [chamadas["contagem física"]]);
-  const mm = await pag.evaluate(() => { document.getElementById("printArea").style.cssText = "display:block;position:absolute;width:794px"; const i = document.querySelector("#printArea .pg-logo"); return i ? i.getBoundingClientRect().height * 25.4 / 96 : 0; });
-  checa(mm > 4 && mm <= 15, `${rot}: logo da folha com ${mm.toFixed(1)} mm de altura (devia ser pequena)`);
-  await pag.waitForTimeout(1600);
-
-  // sem logo: a folha sai como antes
+  // sem logo cadastrada: igual
   await pag.evaluate(() => { DB.conta.logo = ""; });
   for (const [nome, c] of Object.entries(chamadas)) {
     const f = await folha(pag, c);
-    checa(f.html && !f.temLogo && f.logos === 0, `${rot}: ${nome} sem logo cadastrada devia sair como antes (${JSON.stringify(f)})`);
+    checa(f.html && f.temNome && f.imgs === 0 && f.logos === 0, `${rot}: ${nome} sem logo cadastrada (${JSON.stringify(f)})`);
     await pag.waitForTimeout(1600);
   }
   await pag.evaluate((l) => { DB.conta.logo = l; }, LOGO_FICT);
+
+  // emulateMedia print: a folha visível na impressão não mostra imagem e mostra o nome
+  await pag.evaluate(() => { window.print = () => {}; imprimirContagem(); });
+  await pag.emulateMedia({ media: "print" });
+  const imp = await pag.evaluate(() => { const pa = document.getElementById("printArea"); const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none"; }; return { imgs: [...pa.querySelectorAll("img")].filter(vis).length, nome: pa.textContent.includes(DB.conta.restaurante) }; });
+  checa(imp.imgs === 0 && imp.nome, `${rot}: em media print a folha tem logo ou não tem o nome (${JSON.stringify(imp)})`);
+  await pag.emulateMedia({ media: "screen" });
+  await pag.waitForTimeout(1600);
 
   // Dados do negócio grava em conta.logo
   await pag.evaluate(() => dnAbrir()); await pag.waitForTimeout(300);
