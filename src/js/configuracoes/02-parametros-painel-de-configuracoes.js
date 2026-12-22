@@ -22,7 +22,7 @@ const PRM_SECOES=[
  {id:'metasfat',nome:'Metas de faturamento',desc:'Meta Base, Meta de Referência e Super Meta por mês',chaves:'meta faturamento base referencia super minimo realista desafiador dias trabalhados funcionamento compra semanal'},
  {id:'metas',nome:'Referências',desc:'CMV alvo, ponto de equilíbrio e a régua PLL',chaves:'referencia cmv alvo ponto de equilibrio margem pll lucro regua'},
  {id:'contas',nome:'Contas bancárias',desc:'Saldos que alimentam a Visão Geral',chaves:'conta banco saldo caixa bancaria'},
- {id:'estoque',nome:'Estoque e PDV',desc:'Armazéns, automações e sistema de vendas',chaves:'estoque armazem cozinha pdv vuca automatico compras vendas desperdicio contagem'},
+ {id:'estoque',nome:'Estoque e PDV',desc:'Armazéns, automações e sistema de vendas',chaves:'estoque taxa servico gorjeta repasse equipe armazem cozinha pdv vuca automatico compras vendas desperdicio contagem'},
  {id:'bancos',nome:'Bancos e conciliação',desc:'Santander, Bradesco e OFX: extrato que bate com o Flow',chaves:'banco conciliacao conciliar extrato santander bradesco ofx api certificado client id'}];
 let paramSec=(function(){try{return localStorage.getItem('flow_param_sec')||'impostos';}catch(e){return 'impostos';}})(),paramBusca='';
 function prmIr(sec){paramSec=sec;try{localStorage.setItem('flow_param_sec',sec);}catch(e){}finTab='param';viewFinanceiro();}
@@ -110,6 +110,17 @@ function prmContasHTML(){return `<div class="card card-pad" style="max-width:620
     <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Contas bancárias</div><div class="desc">Saldo atual de cada conta ou caixa</div></div></div>
     ${finList('contasBancarias',[{f:'nome',ph:'Conta',w:'1.4fr'},{f:'saldo',type:'money',w:'130px'}])}
     ${prmOnde(['Visão Geral (saldo em conta e saldo projetado)'])}</div>`;}
+/* Taxa de serviço (gorjeta do salão) repassada à equipe: a API de vendas (POST /v1/vendas, campo servico) lança uma despesa
+   em Mão-de-Obra › Taxa de Serviço de servico × pct / 100. Padrão 90; só admin/consultor da Lidera altera. */
+function servicoPctDe(){const v=(DB.fin||{}).servicoRepassePct;const n=(v===undefined||v===null||v==='')?NaN:+v;return isFinite(n)&&n>=0&&n<=100?n:90;}
+function prmServicoSet(v){if(!souLidera()){toast('Só a Lidera altera a taxa de serviço repassada');return;}
+  const n=parseFloat((''+v).replace(',','.'));
+  if(!isFinite(n)||n<0||n>100){toast('Informe um percentual de 0 a 100');const i=$('#prm_servico_pct');if(i)i.value=servicoPctDe();return;}
+  const r=Math.round(n*100)/100;DB.fin=DB.fin||{};DB.fin.servicoRepassePct=r;save();const i=$('#prm_servico_pct');if(i)i.value=r;toast('Taxa de serviço repassada: '+r+'%');}
+function prmServicoHTML(){const lid=souLidera();const pct=servicoPctDe();
+  return `<div class="field"><label>Taxa de serviço repassada à equipe (%) ${dicaHTML('Quando o sistema de vendas informa o total da taxa de serviço do dia, o Flow lança como despesa (Mão-de-Obra › Taxa de Serviço) esta parte do valor, que vai para a equipe. A receita do dia continua inteira. Padrão: 90%. Com 0%, nenhuma despesa é lançada.',{titulo:'Taxa de serviço repassada'})}</label>
+    ${lid?`<input class="input" id="prm_servico_pct" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="${pct}" onchange="prmServicoSet(this.value)">`
+      :`<div class="prm-kv"><span>Percentual atual</span><b>${pct}%</b></div><div class="gp-mini">Só a Lidera altera este percentual.</div>`}</div>`;}
 function prmEstoqueHTML(){const c=estCfg();const arms=estArmazens();const auto=[c.entradas?'compras':'',c.vendas?'vendas':'',c.perdas?'desperdícios':''].filter(Boolean);
   return `<div class="prm-grid">
     <div class="card card-pad">
@@ -124,7 +135,8 @@ function prmEstoqueHTML(){const c=estCfg();const arms=estArmazens();const auto=[
     <div class="card card-pad">
       <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Sistema de vendas (PDV)</div><div class="desc">De onde vêm as vendas por prato</div></div></div>
       <div class="field"><label>Nome do PDV <span class="hint">opcional</span></label><input class="input" value="${esc((DB.fin&&DB.fin.pdvNome)||'')}" placeholder="Ex.: Vuca, Consumer, Saipos…" onchange="DB.fin.pdvNome=this.value.trim();save()"></div>
+      ${prmServicoHTML()}
       <div class="prm-exemplo">As vendas chegam por planilha (Estoque → Baixa por vendas), pela API do Flow ou pela integração com a Suitable abaixo. O Flow casa cada item com a ficha técnica pelo <b>código no PDV</b>; o que não casar você vincula uma vez.</div>
-      ${prmOnde(['Estoque (baixa por vendas)','Fichas técnicas (código no PDV)','API do Flow'])}
+      ${prmOnde(['Estoque (baixa por vendas)','Fichas técnicas (código no PDV)','API do Flow','DRE (Mão-de-Obra › Taxa de Serviço)'])}
     </div>
     ${suitableCardHTML()}${takeatCardHTML()}${cardapiowebCardHTML()}${mpiCardHTML()}${deelivCardHTML()}${pdvlCardHTML()}${instadeliveryCardHTML()}${nfeCardHTML()}</div>`;}

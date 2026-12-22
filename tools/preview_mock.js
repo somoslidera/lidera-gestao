@@ -107,6 +107,7 @@
     /* ---------- base: tira o que a demo simples tinha só no mês atual (o histórico é refeito aqui) ---------- */
     DB.lancamentos=[];DB.desperdicios=[];DB.cmvRegistros=[];DB.estoqueMov=[];DB.contagens=[];DB.vendasBaixa=[];DB.producoes=[];DB.transferencias=[];DB.requisicoes=[];DB.notificacoes=[];
     f.contasPagar=[];f.contasReceber=[];f.recGerados={};
+    f.servicoRepassePct=85;                                      // Parâmetros › Estoque e PDV › taxa de serviço repassada (padrão 90; 85 mostra um valor próprio)
     f.diasTrabalho=[0,1,2,3,4,5,6];                              // self-service aberto todos os dias (almoço)
     f.fornecedores=Object.keys(FORN).map(function(k){return {id:'forn-'+k,nome:FORN[k],contato:''};});
     f.canais=[{id:'ifood',nome:'iFood',taxa:27,mix:8},{id:'proprio',nome:'Delivery próprio',taxa:0,mix:4}];
