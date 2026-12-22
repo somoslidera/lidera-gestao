@@ -103,3 +103,16 @@ test('BUG DOCUMENTADO: dbDaOrg sem insumos e com fin que não é objeto: o fin d
   const r = dbDaOrg({ dados: { fin: 'lixo' } });
   assert.equal(r.fin, 'lixo');
 });
+
+test('normData: lançamento da API com liqAplicada:false ganha o prazo do meio uma vez; o antigo (sem a chave) não muda', () => {
+  const db = dbDaDemo(a);
+  db.fin.meios = [{ id: 'mcc', nome: 'Cartão de Crédito', tipo: 'Crédito', taxa: 0, prazo: 30 }];
+  const base = { grupo: 'Receita', sub: 'Cartão de Crédito', forma: 'Cartão de Crédito', meioId: 'mcc', valor: 300, data: '2026-12-01', fromApi: true };
+  db.lancamentos = [{ ...base, id: 'novo', liqAplicada: false }, { ...base, id: 'antigo' }];
+  const [um, dois] = normRodadas(db);
+  const novo = um.lancamentos.find((l) => l.id === 'novo'), antigo = um.lancamentos.find((l) => l.id === 'antigo');
+  assert.strictEqual(novo.liqAplicada, true);
+  assert.equal(novo.liquidacoes.length, 1); assert.equal(novo.liquidacoes[0].data, '2026-12-31'); assert.equal(novo.liquidacoes[0].pago, false);
+  assert.equal(antigo.liquidacoes, undefined); assert.equal('liqAplicada' in antigo, false);
+  assert.deepStrictEqual(dois.lancamentos.find((l) => l.id === 'novo'), novo, 'segunda rodada não reaplica');
+});

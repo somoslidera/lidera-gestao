@@ -145,16 +145,40 @@ function aplicarVendas(d: any, b: any, v: any, uid: () => string): any {
       if (d._apiChaves.length > 600) d._apiChaves = d._apiChaves.slice(-600);
     } else d.vendasPendentes.push(lote);
   }
-  // Reenviar a MESMA chave troca a receita daquele dia (não duplica), com ou sem itens.
-  if (chave) d.lancamentos = d.lancamentos.filter((l: any) => l.apiChave !== chave);
+  // Reenviar a MESMA chave atualiza a receita daquele dia (não duplica) SEM recriar: o lançamento da mesma forma/meio
+  // mantém id, conciliação (conc, concPartes) e baixas. Forma que sumiu no reenvio é removida; forma nova é criada.
+  const anteriores: any[] = chave ? d.lancamentos.filter((l: any) => l.apiChave === chave) : [];
+  const usados = new Set<any>();
+  const casar = (pred: (l: any) => boolean) => { const p = anteriores.find((l: any) => !usados.has(l) && pred(l)); if (p) usados.add(p); return p; };
+  const temBaixa = (l: any) => !!(l.conc || (Array.isArray(l.concPartes) && l.concPartes.length) || (Array.isArray(l.liquidacoes) && l.liquidacoes.some((q: any) => q && (q.pago || q.conc))));
+  // Valor mudou: com baixa/conciliação o lançamento fica como está (só o valor e um aviso visível); sem elas, as parcelas
+  // são zeradas e o app recalcula pelo prazo do meio (liqAplicada:false), se o lançamento nasceu com essa marca.
+  const atualizar = (l: any, valor: number, desc: string) => {
+    if (Math.round((Number(l.valor) || 0) * 100) !== Math.round(valor * 100)) {
+      if (temBaixa(l)) { if (l.apiValorAnterior == null) l.apiValorAnterior = Number(l.valor) || 0; }
+      else if (l.liqAplicada === true) { delete l.liquidacoes; l.liqAplicada = false; }
+      l.valor = valor;
+    }
+    l.data = data;
+    l.descricao = desc + (l.apiValorAnterior != null && temBaixa(l) ? " · valor mudou após conciliar (era " + Number(l.apiValorAnterior).toFixed(2).replace(".", ",") + ")" : "");
+  };
+  const novos: any[] = [];
   for (const r of receitas) {
     const valor = Math.round((Number(r.valor) || 0) * 100) / 100; if (!(valor > 0)) continue;
     const nome = String(r.forma || "Outras Receitas").trim().slice(0, 40) || "Outras Receitas";
     let meio = d.fin.meios.find((m: any) => norm(m.nome) === norm(nome));
     if (!meio) { meio = { id: "mr" + uid(), nome, tipo: "Outros", taxa: 0, prazo: 0, fromApi: true }; d.fin.meios.push(meio); }
-    const l: any = { id: uid(), data, grupo: "Receita", sub: meio.nome, descricao: "Vendas " + (b.pdv ? b.pdv + " " : "") + data, valor, forma: meio.nome, meioId: meio.id, fornecedor: "", fromApi: true };
+    const desc = "Vendas " + (b.pdv ? b.pdv + " " : "") + data;
+    const ant = chave ? casar((l: any) => !l.servicoRepasse && l.meioId === meio.id) : null;
+    if (ant) {
+      atualizar(ant, valor, desc); ant.sub = meio.nome; ant.forma = meio.nome;
+      if (Number(r.pedidos) > 0) ant.nPedidos = Number(r.pedidos); else delete ant.nPedidos;
+      nLanc++; continue;
+    }
+    // liqAplicada:false = o app aplica o prazo/taxa do meio uma vez (só lançamentos novos da API; os antigos não têm a chave)
+    const l: any = { id: uid(), data, grupo: "Receita", sub: meio.nome, descricao: desc, valor, forma: meio.nome, meioId: meio.id, fornecedor: "", fromApi: true, liqAplicada: false };
     if (chave) l.apiChave = chave; if (Number(r.pedidos) > 0) l.nPedidos = Number(r.pedidos);
-    d.lancamentos.push(l); nLanc++;
+    novos.push(l); nLanc++;
   }
   // Taxa de serviço: a receita fica inteira; o repasse à equipe vira despesa (à vista, na data do dia, sem parcela:
   // o DRE lê pela competência e o Fluxo de Caixa lê a saída no mesmo dia). Forma "Dinheiro" existe nas duas pontas.
@@ -165,11 +189,19 @@ function aplicarVendas(d: any, b: any, v: any, uid: () => string): any {
   if (servico > 0 && pct > 0) {
     const valor = Math.round(Math.round(servico * 100) * pct / 100) / 100;
     if (valor > 0) {
-      const l: any = { id: uid(), data, grupo: "Mão-de-Obra", sub: "Taxa de Serviço", descricao: "Taxa de serviço repassada à equipe · " + (b.pdv ? b.pdv + " " : "") + data, valor, forma: "Dinheiro", fornecedor: "", fromApi: true, servicoRepasse: true };
-      if (chave) l.apiChave = chave;
-      d.lancamentos.push(l); servicoRepasse = valor;
+      const desc = "Taxa de serviço repassada à equipe · " + (b.pdv ? b.pdv + " " : "") + data;
+      const ant = chave ? casar((l: any) => !!l.servicoRepasse) : null;
+      if (ant) atualizar(ant, valor, desc);
+      else {
+        const l: any = { id: uid(), data, grupo: "Mão-de-Obra", sub: "Taxa de Serviço", descricao: desc, valor, forma: "Dinheiro", fornecedor: "", fromApi: true, servicoRepasse: true };
+        if (chave) l.apiChave = chave;
+        novos.push(l);
+      }
+      servicoRepasse = valor;
     }
   }
+  if (chave) d.lancamentos = d.lancamentos.filter((l: any) => l.apiChave !== chave || usados.has(l));
+  for (const l of novos) d.lancamentos.push(l);
   return { lote, loteStatus, nLanc, servicoRepasse };
 }
 /*</LOGICA>*/
