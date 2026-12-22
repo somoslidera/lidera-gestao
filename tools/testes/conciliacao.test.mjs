@@ -592,9 +592,16 @@ test('PDV integrado: toda integração conta (a marca que cada uma deixa no lan�
     novo([vendaPdv('p1', '2027-01-02', 700, marca)], TXP);
     assert.equal(J("concPdvTrava(concTx('depois'))"), true, marca);
   }
-  assert.equal(J('CONC_PDV_MARCAS.length'), 7);
+  assert.equal(J('CONC_PDV_MARCAS.length'), 8);
   novo([{ ...vendaPdv('p1', '2027-01-02', 700), fromPdvLegal: undefined, fromBanco: 'x' }], TXP);
   assert.equal(J("concPdvTrava(concTx('depois'))"), false, 'receita lançada pelo banco ou à mão não liga a trava');
+});
+
+test('PDV integrado: venda que entrou pela API (fromApi) também liga a trava', () => {
+  novo([vendaPdv('a1', '2027-01-02', 700, 'fromApi', { apiChave: 'dia-2027-01-02' })], TXP);
+  assert.equal(J('concPdvDesde()'), '2027-01-02');
+  assert.deepEqual(TXP.map((t) => J(`concPdvTrava(concTx('${t.id}'))`)), [false, true, true, false]);
+  assert.doesNotMatch(linhaHTML('depois'), /concLancar\(/);
 });
 
 test('PDV integrado: Lançar é recusado com aviso e não abre a janela; nada é criado', () => {

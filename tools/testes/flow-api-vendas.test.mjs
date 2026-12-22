@@ -210,3 +210,92 @@ t('servico ausente: comportamento igual ao de hoje', () => {
   assert.equal(d.lancamentos.filter((l) => l.grupo === 'Mão-de-Obra').length, 0);
   assert.equal(chamar(restaurante(), bodyServ({ servico: null })).servicoRepasse, 0);
 });
+
+// ---- reenvio da mesma chave preserva a conciliação (id, conc, concPartes, baixas) ----
+const doDia = (d, chave) => d.lancamentos.filter((l) => l.apiChave === chave);
+
+t('lançamento novo da API nasce com liqAplicada:false (receita) e a despesa de serviço não ganha a chave', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k1', servico: 100, receitas: [{ forma: 'PIX', valor: 100 }] });
+  const [rec, svc] = [doDia(d, 'k1').find((l) => !l.servicoRepasse), doDia(d, 'k1').find((l) => l.servicoRepasse)];
+  assert.strictEqual(rec.liqAplicada, false);
+  assert.equal('liqAplicada' in svc, false);
+  assert.equal('liqAplicada' in d.lancamentos.find((l) => l.id === 'manual'), false, 'lançamento antigo não é tocado');
+});
+
+t('reenvio com o mesmo valor mantém id, conc, concPartes e baixas', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k2', servico: 100, receitas: [{ forma: 'PIX', valor: 100 }, { forma: 'Cartão de Crédito', valor: 300 }] });
+  const pix = doDia(d, 'k2').find((l) => l.sub === 'PIX'), cc = doDia(d, 'k2').find((l) => l.sub === 'Cartão de Crédito'), svc = doDia(d, 'k2').find((l) => l.servicoRepasse);
+  const ids = [pix.id, cc.id, svc.id];
+  pix.conc = { tx: 'tx1', data: '2026-12-21' };
+  cc.concPartes = [{ tx: 'tx2', data: '2026-12-21', valor: 100 }];
+  cc.liqAplicada = true; cc.liquidacoes = [{ data: '2027-01-19', valor: 294, pago: true, conc: { tx: 'tx3', data: '2027-01-19' } }];
+  svc.conc = { tx: 'tx4', data: '2026-12-21' };
+  chamar(d, { data: '2026-12-20', chave: 'k2', servico: 100, receitas: [{ forma: 'PIX', valor: 100 }, { forma: 'Cartão de Crédito', valor: 300 }] });
+  const dep = doDia(d, 'k2');
+  assert.equal(dep.length, 3, 'não duplica');
+  assert.deepEqual(dep.map((l) => l.id).sort(), ids.slice().sort(), 'ids preservados');
+  assert.deepEqual(dep.find((l) => l.sub === 'PIX').conc, { tx: 'tx1', data: '2026-12-21' });
+  assert.equal(dep.find((l) => l.sub === 'Cartão de Crédito').concPartes[0].tx, 'tx2');
+  assert.equal(dep.find((l) => l.sub === 'Cartão de Crédito').liquidacoes[0].pago, true);
+  assert.equal(dep.find((l) => l.servicoRepasse).conc.tx, 'tx4');
+  assert.equal(dep.find((l) => l.sub === 'PIX').apiValorAnterior, undefined);
+});
+
+t('valor mudou, já conciliado: mantém id e conc, guarda o valor anterior e avisa na descrição', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k3', receitas: [{ forma: 'PIX', valor: 100 }] });
+  const pix = doDia(d, 'k3')[0]; const id = pix.id; pix.conc = { tx: 'tx1', data: '2026-12-21' };
+  chamar(d, { data: '2026-12-20', chave: 'k3', receitas: [{ forma: 'PIX', valor: 120 }] });
+  const dep = doDia(d, 'k3');
+  assert.equal(dep.length, 1); assert.equal(dep[0].id, id); assert.equal(dep[0].valor, 120);
+  assert.equal(dep[0].conc.tx, 'tx1'); assert.equal(dep[0].apiValorAnterior, 100);
+  assert.match(dep[0].descricao, /valor mudou após conciliar \(era 100,00\)/);
+});
+
+t('valor mudou com parcela já paga: mantém as parcelas (não apaga a baixa)', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k4', receitas: [{ forma: 'Cartão de Crédito', valor: 300 }] });
+  const cc = doDia(d, 'k4')[0]; cc.liqAplicada = true; cc.liquidacoes = [{ data: '2027-01-19', valor: 294, pago: true }];
+  chamar(d, { data: '2026-12-20', chave: 'k4', receitas: [{ forma: 'Cartão de Crédito', valor: 310 }] });
+  const dep = doDia(d, 'k4')[0];
+  assert.equal(dep.valor, 310); assert.equal(dep.liquidacoes[0].pago, true); assert.equal(dep.apiValorAnterior, 300);
+});
+
+t('valor mudou sem baixa nem conc: zera as parcelas e o app recalcula (liqAplicada:false)', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k5', receitas: [{ forma: 'Cartão de Crédito', valor: 300 }] });
+  const cc = doDia(d, 'k5')[0]; const id = cc.id; cc.liqAplicada = true; cc.liquidacoes = [{ data: '2027-01-19', valor: 294, pago: false }];
+  chamar(d, { data: '2026-12-20', chave: 'k5', receitas: [{ forma: 'Cartão de Crédito', valor: 350 }] });
+  const dep = doDia(d, 'k5')[0];
+  assert.equal(dep.id, id); assert.equal(dep.valor, 350); assert.equal(dep.liquidacoes, undefined); assert.strictEqual(dep.liqAplicada, false);
+  assert.equal(dep.apiValorAnterior, undefined);
+});
+
+t('forma nova entra, forma que sumiu sai, as outras mantêm id', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k6', receitas: [{ forma: 'PIX', valor: 100 }, { forma: 'Dinheiro', valor: 50 }] });
+  const pixId = doDia(d, 'k6').find((l) => l.sub === 'PIX').id;
+  chamar(d, { data: '2026-12-20', chave: 'k6', receitas: [{ forma: 'PIX', valor: 100 }, { forma: 'iFood', valor: 70 }] });
+  const dep = doDia(d, 'k6');
+  assert.deepEqual(dep.map((l) => l.sub).sort(), ['PIX', 'iFood']);
+  assert.equal(dep.find((l) => l.sub === 'PIX').id, pixId);
+  assert.strictEqual(dep.find((l) => l.sub === 'iFood').liqAplicada, false);
+});
+
+t('serviço some no reenvio: a despesa sai; volta depois: nasce nova', () => {
+  const d = restaurante();
+  chamar(d, { data: '2026-12-20', chave: 'k7', servico: 100, receitas: [{ forma: 'PIX', valor: 100 }] });
+  chamar(d, { data: '2026-12-20', chave: 'k7', receitas: [{ forma: 'PIX', valor: 100 }] });
+  assert.equal(doDia(d, 'k7').some((l) => l.servicoRepasse), false);
+});
+
+t('reenvio de lançamento antigo (sem liqAplicada) continua sem a chave', () => {
+  const d = restaurante();
+  d.lancamentos.push({ id: 'velho', data: '2026-12-20', grupo: 'Receita', sub: 'PIX', valor: 100, forma: 'PIX', meioId: 'm1', fromApi: true, apiChave: 'k8' });
+  chamar(d, { data: '2026-12-20', chave: 'k8', receitas: [{ forma: 'PIX', valor: 130 }] });
+  const dep = doDia(d, 'k8');
+  assert.equal(dep.length, 1); assert.equal(dep[0].id, 'velho'); assert.equal(dep[0].valor, 130);
+  assert.equal('liqAplicada' in dep[0], false);
+});
