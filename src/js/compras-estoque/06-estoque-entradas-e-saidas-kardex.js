@@ -96,9 +96,27 @@ function estExplodir(fichaOuPrep,porcoes,acc,seen){acc=acc||{};seen=seen||new Se
     else acc[id]=(acc[id]||0)+qb/(TO_BASE[ins.uni]||1);});
   return acc;}
 /* consumo médio diário (saídas reais dos últimos N dias) e cobertura */
+/* O que conta como consumo no livro (#159): saída com sinal negativo que não seja ajuste (contagem) nem transferência (requisição entre armazéns).
+   Cobertura por item e Dias de estoque usam esta mesma regra, então os dois números sempre batem. */
+function estMovConsome(m){return m.q<0&&m.tipo!=='ajuste'&&m.tipo!=='transf';}
 function estConsumo(insumoId,dias){dias=dias||30;const de=diasSoma(hojeISO(),-dias);let s=0,temMov=false;
-  estMovs().forEach(m=>{if(m.insumoId!==insumoId||m.data<de)return;temMov=true;if(m.q<0&&m.tipo!=='ajuste'&&m.tipo!=='transf')s+=-m.q;});
+  estMovs().forEach(m=>{if(m.insumoId!==insumoId||m.data<de)return;temMov=true;if(estMovConsome(m))s+=-m.q;});
   return {diario:s/dias,total:s,temMov};}
+/* Indicadores de saúde da Posição (#159). Janela e mínimos em constantes: o dono vê a conta completa na dica do card. */
+const EST_DIAS_JANELA=30;          // consumo médio dos últimos 30 dias (mesma janela da coluna Cobertura)
+const EST_DIAS_HIST_MIN=7;         // com menos de 7 dias de movimento o Flow não estima: mostra "—"
+const EST_CONTAGEM_PRAZO_DIAS=7;   // contagem física com mais de 7 dias vira alerta "contagem atrasada"
+/* a conta pura (testável): valor em estoque ÷ consumo médio diário a custo. Sem histórico suficiente ou sem consumo, não estima. */
+function estDiasEstoqueCalc(valor,consumoJanela,histDias,janela){janela=janela||EST_DIAS_JANELA;const diario=(+consumoJanela||0)/janela;
+  if(!(histDias>=EST_DIAS_HIST_MIN))return {dias:null,motivo:'curto',diario,valor};
+  if(!(diario>0))return {dias:null,motivo:'semConsumo',diario,valor};
+  return {dias:(+valor||0)/diario,motivo:'',diario,valor};}
+/* valor atual dos itens do CMV ÷ consumo médio diário (a custo) dos últimos 30 dias dos mesmos itens */
+function estDiasEstoque(valorCMV){const h=hojeISO();const de=diasSoma(h,-EST_DIAS_JANELA);let cons=0,prim='';
+  estMovs().forEach(m=>{const ins=DB.insumos[m.insumoId];if(!ins||!estEstocavel(ins)||!ehInsumoCMV(ins)||!estMovConsome(m))return;
+    if(!prim||m.data<prim)prim=m.data;if(m.data<de)return;cons+=(+m.valor>0?+m.valor:Math.abs(m.q)*(+m.custo||0));});
+  const hist=prim?gpDias(prim,h)+1:0;   // dias de movimento de consumo no livro, contando hoje
+  const r=estDiasEstoqueCalc(valorCMV,cons,hist);r.consumo=cons;r.hist=hist;return r;}
 function estUltimoMov(insumoId){let u='';estMovs().forEach(m=>{if(m.insumoId===insumoId&&m.data>u)u=m.data;});return u;}
 function estCobertura(ins){const c=estConsumo(ins.id,30);if(!(c.diario>0))return null;return (+ins.estoqueAtual||0)/c.diario;}
 function estInfoProduto(ins){const cob=estCobertura(ins);const ult=estUltimoMov(ins.id);const h=hojeISO();
@@ -522,7 +540,9 @@ function estAlertasHTML(items,chips){const h=hojeISO();const abaixo=items.filter
   if(rupt)partes.push(`<span style="color:var(--amber);font-weight:600" title="Pelo consumo dos últimos 30 dias, o saldo acaba em até 7 dias">${rupt} com ruptura prevista em 7 dias</span>`);
   if(parados)partes.push(`<span style="color:var(--soft)" title="Com saldo, mas sem nenhuma movimentação há mais de 30 dias">${parados} parado(s) há 30 dias</span>`);
   if(pend)partes.push(`<a onclick="estoqueTab='vendas';viewEstoque()" style="color:var(--amber);font-weight:600;cursor:pointer">${pend} item(ns) do PDV sem ficha vinculada</a>`);
-  partes.push(ult?`última contagem <b>${fmtDataBR(ult.data)}</b> · divergência <b style="color:${Math.abs(ult.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(ult.totalDif)}</b>`:`<a onclick="estoqueTab='contar';viewEstoque()" style="color:var(--gold);font-weight:600;cursor:pointer">nenhuma contagem física ainda</a>`);
+  const dCont=ult?Math.max(0,gpDias(ult.data,h)||0):0,atrasada=!!ult&&dCont>EST_CONTAGEM_PRAZO_DIAS;const hA=dCont===0?'hoje':'há '+dCont+(dCont===1?' dia':' dias');
+  const divTxt=ult?` · divergência <b style="color:${Math.abs(ult.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(ult.totalDif)}</b>`:'';
+  partes.push(ult?(atrasada?`<a data-cont-atrasada="${dCont}" onclick="estoqueTab='contar';viewEstoque()" style="color:var(--amber);font-weight:600;cursor:pointer" title="A última contagem física foi em ${fmtDataBR(ult.data)}. O prazo é de ${EST_CONTAGEM_PRAZO_DIAS} dias. Clique para abrir a Contagem física.">contagem atrasada: ${hA}</a>${divTxt}`:`<span data-cont-prazo="${dCont}">última contagem <b>${fmtDataBR(ult.data)}</b> (${hA})${divTxt}</span>`):`<a onclick="estoqueTab='contar';viewEstoque()" style="color:var(--gold);font-weight:600;cursor:pointer">nenhuma contagem física ainda</a>`);
   const cfg=estCfg();const auto=[cfg.entradas?'compras':'',cfg.vendas?'vendas':'',cfg.perdas?'desperdícios':''].filter(Boolean);
   return `<div class="card card-pad no-print" id="estPosStatus" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:14px;font-size:12.5px">
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">${partes.join('<span style="color:var(--line)">|</span>')}${chips||''}</div>
