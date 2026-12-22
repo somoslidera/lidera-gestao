@@ -110,7 +110,7 @@ async function app(largura) {
   checa(pg.tela === "conta" && pg.aba === "negocio" && pg.on === "Dados do negócio", `${rot}: a engrenagem não abriu Configurações → Dados do negócio (${JSON.stringify(pg)})`);
   checa(pg.n === 16 && !pg.slides, `${rot}: esperava 16 seções numa página, sem slides (${pg.n})`);
   if (cel(largura)) checa(!pg.gaveta, `${rot}: a gaveta do menu ficou aberta por cima da página`);
-  checa(pg.hash === "#/configuracoes", `${rot}: endereço ${pg.hash}`);
+  checa(pg.hash === "#/configuracoes/dados-do-negocio", `${rot}: endereço ${pg.hash}`);
 
   // preenchida com o restaurante fictício (o que a anamnese gravou aparece)
   const vals = await pag.evaluate(() => {
