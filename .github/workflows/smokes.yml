@@ -31,7 +31,8 @@ concurrency:
 
 jobs:
   # A suíte é dividida em 4 partes, cada uma numa máquina do GitHub ao mesmo tempo (~22 min -> ~7 min).
-  # As 4 partes juntas cobrem todos os smokes (tools/smoke/rodar.mjs --parte=i/4). Repo público: sem custo.
+  # As 4 partes juntas cobrem todos os smokes (tools/smoke/rodar.mjs --parte=i/4), repartidos pelo TEMPO de cada
+  # um (tools/smoke/_partes.mjs + _duracoes.json), não em ordem alfabética. Repo público: sem custo.
   partes:
     name: smokes ${{ matrix.parte }}/4
     runs-on: ubuntu-latest
@@ -59,11 +60,27 @@ jobs:
           cache: npm
           cache-dependency-path: tools/smoke/package-lock.json
 
-      - name: Playwright (versão do package.json) e Chromium
+      - name: Instalar as dependências do smoke
         working-directory: tools/smoke
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+        run: npm ci
+
+      # Navegador em cache entre rodadas (#356). A chave leva a versão do Playwright do package-lock: trocar a versão
+      # muda a chave e baixa de novo. Cache ausente ou corrompido não quebra: o "playwright install" abaixo baixa o
+      # que faltar. As bibliotecas do sistema (apt) não entram no cache: o --with-deps continua instalando.
+      - name: Versão do Playwright (chave do cache)
+        id: pw
+        working-directory: tools/smoke
+        run: echo "versao=$(node -p "require('./node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache do navegador
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.versao }}
+
+      - name: Chromium (usa o cache quando ele existe)
+        working-directory: tools/smoke
+        run: npx playwright install --with-deps chromium
 
       - name: Rodar os smokes (decide pelo código de saída)
         env:
