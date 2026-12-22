@@ -113,7 +113,7 @@ function peCmvUsado(R,t){const fonte=t.cmvEqFonteUsada||'lanc',escolhida=t.cmvEq
 function peCmvUsadoHTML(R,t){const c=peCmvUsado(R,t);
   const dica=`O equilíbrio desta aba usa o CMV do próprio período, pela fonte escolhida em Parâmetros › Referências › CMV do ponto de equilíbrio (hoje: ${PE_FONTE_NOME[c.escolhida]||'CMV'}).`
     +(c.caiu?` Como essa fonte não tem valor neste período, a conta usou o ${c.nome}.`:'')
-    +' A Meta Base pelo equilíbrio, no Dashboard, usa o CMV do último mês fechado. Por isso os dois valores podem ser diferentes para o mesmo período.';
+    +' A Meta Piso pelo equilíbrio, no Dashboard, usa o CMV do último mês fechado. Por isso os dois valores podem ser diferentes para o mesmo período.';
   return `<div class="pe-cmv" data-pe-cmv="${c.fonte}">CMV usado: <b>${esc(c.nome)}</b> ${c.pct==null?'—':fmtPct(c.pct)}${c.periodo?` <span class="pe-cmv-per">(${esc(c.periodo)})</span>`:''}${c.caiu?` <span class="chip soft">sem ${esc((PE_FONTE_NOME[c.escolhida]||'CMV').replace(/^CMV /,''))} no período</span>`:''} ${dicaHTML(dica,{titulo:'CMV usado no equilíbrio'})}</div>`;}
 /* Financeiro → Ponto de equilíbrio: o relatório completo */
 /* Período da aba (#487): o MESMO navegador de período das outras abas do Financeiro (‹ Dezembro de 2026 ▾ ›, no canto do cabeçalho

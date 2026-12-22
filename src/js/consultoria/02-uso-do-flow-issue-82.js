@@ -182,7 +182,7 @@ async function adminCarregarOrgs(){   // lista leve (view organizacoes_admin: s�
   try{const r=await sb.from('organizacoes_admin').select('*').order('nome',{ascending:true});if(!r.error&&Array.isArray(r.data))return r.data;}catch(e){}
   try{return (await sb.from('organizacoes').select('*').order('nome',{ascending:true})).data||[];}catch(e){return [];}}
 /* Resumo do restaurante (organizacoes.kpis). v2 (#52, visão Números da Gestão): além do que já havia (fat, cmv teórico, real da última
-   contagem fechada, lucro, nf, ni), leva vendas e ticket (totaisGerais), a Meta de Referência do mês, o valor do estoque, o alvo de CMV do
+   contagem fechada, lucro, nf, ni), leva vendas e ticket (totaisGerais), a Meta Alvo do mês, o valor do estoque, o alvo de CMV do
    cliente, o mês (AAAA-MM) e o bloco ant: faturamento do mês anterior inteiro (fat) e até o mesmo dia do mês (fatAte, a comparação justa
    com um mês em andamento), CMV teórico e o real da contagem fechada anterior. Tudo sai das funções que o app já usa; nada é estimado. */
 function kpisDe(dados){return withDB((dados&&dados.insumos)?dados:emptyDB(),()=>{const t=totaisGerais();const regs=cmvRegsFechadas().sort((a,b)=>(b.data||'').localeCompare(a.data||''));
