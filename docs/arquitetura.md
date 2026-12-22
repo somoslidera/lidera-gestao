@@ -76,6 +76,7 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `nucleo` | `equipe` | 6 |
 | `nucleo` | `compras-estoque` | 33 |
 | `nucleo` | `configuracoes` | 5 |
+| `nucleo` | `addons` | 1 |
 | `nucleo` | `consultoria` | 12 |
 | `cardapio-producao` | `nucleo` | 54 |
 | `cardapio-producao` | `financeiro` | 6 |

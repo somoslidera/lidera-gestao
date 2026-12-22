@@ -270,7 +270,8 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
   if(f.fundo)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(f.n>1?' ('+f.n+' vezes)':''),'salvar-fundo',pilha);
   else errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
 /* ---- Salvar parcial: a virada (#475, #86) ----
-   Com a chave ligada NESTE aparelho (?parcial=1 na URL liga, ?parcial=0 desliga; fica no localStorage), o cloudCommit
+   Ligado por padrão em todo aparelho (22/12/2026). ?parcial=0 na URL desliga NESTE aparelho (grava '0' no
+   localStorage) e ?parcial=1 apaga a marca e volta ao padrão. Ligado, o cloudCommit
    manda só a diferença contra CLOUD_BASE pela função flow_salvar_parcial, com o SHA-256 do jsonbTexto do resultado
    esperado. A função trava em atualizado_em = CLOUD_TS, aplica o patch e só grava se a impressão digital bater.
    parcialTentar devolve:
@@ -285,8 +286,8 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
 const PARCIAL_CHAVE='flow_salvar_parcial';
 function parcialLigado(){try{
   const m=/[?&]parcial=([01])(?:&|$)/.exec(location.search||'');
-  if(m){if(m[1]==='1')localStorage.setItem(PARCIAL_CHAVE,'1');else localStorage.removeItem(PARCIAL_CHAVE);}
-  return localStorage.getItem(PARCIAL_CHAVE)==='1';}catch(_){return false;}}
+  if(m){if(m[1]==='0')localStorage.setItem(PARCIAL_CHAVE,'0');else localStorage.removeItem(PARCIAL_CHAVE);}
+  return localStorage.getItem(PARCIAL_CHAVE)!=='0';}catch(_){return false;}}
 function parcialMedir(campo,ms){try{
   const m=difMedDia(new Date().toISOString().slice(0,10)),r=v=>Math.round(v*10)/10;
   const p=m.parcial=m.parcial||{n:0,ok:0,trava:0,div:0,erro:0,rede:0,msHash:0,msHashMax:0};
