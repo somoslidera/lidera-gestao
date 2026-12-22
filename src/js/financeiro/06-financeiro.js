@@ -435,7 +435,7 @@ function syncContaLanc(key,conta){
 }
 function contaToggle(key,i,volta){if(!podeFinPagto())return toast('Só quem tem a permissão "definir pagamentos" dá baixa');const row=DB.fin[key][i];if(!row)return;const cf=key==='contasPagar'?'pago':'recebido';
   if(!row[cf]){if(!row.id)row.id=uid();return baixaModal({conta:{key,id:row.id},volta:volta||'lista'});}   // dar baixa: pergunta como e quando (#25)
-  row[cf]=false;delete row.pagoEm;delete row.pagoForma;delete row.pagoPor;syncContaLanc(key,row);save();viewFinanceiro();if(volta==='conta')contaModal(key,i);}
+  row[cf]=false;delete row.pagoEm;delete row.pagoForma;delete row.pagoPor;if(row.valorPrev!=null){row.valor=row.valorPrev;delete row.valorPrev;}syncContaLanc(key,row);save();viewFinanceiro();if(volta==='conta')contaModal(key,i);}
 function contaSetGrupo(key,i,g){const row=DB.fin[key][i];row.grupo=g;const subs=(DB.categorias[g]||{subs:[]}).subs;if(!subs.includes(row.sub))row.sub=subs[0]||'';
   if(row[key==='contasPagar'?'pago':'recebido'])syncContaLanc(key,row);save();viewFinanceiro();}
 function contaResync(key,i){const row=DB.fin[key][i];if(row[key==='contasPagar'?'pago':'recebido'])syncContaLanc(key,row);finTouch();}

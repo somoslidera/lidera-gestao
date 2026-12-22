@@ -333,6 +333,7 @@ body.dark .alert-red{color:#F2A8A1}
 .money-wrap{position:relative}
 .money-wrap .money-pre{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft);font-weight:600;font-size:13px;pointer-events:none}
 .money-wrap .money-inp{padding-left:36px;text-align:left}
+.bx-campos .input{height:44px;box-sizing:border-box}   /* baixa: valor, forma e data na mesma altura (texto, select e date têm alturas nativas diferentes) */
 
 /* campos numéricos sem as setinhas (spinner) */
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}

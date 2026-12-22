@@ -132,35 +132,46 @@ function baixaDe(lancId,idx){const m=DB.baixas;if(!m||typeof m!=='object')return
 function baixaChave(l){return nfKey(l.nfe)?'nf|'+nfKey(l.nfe)+'|'+(l.fornecedor||'').trim().toLowerCase():'id|'+l.id;}
 function baixaApagar(ids,idx){const m=DB.baixas;if(!m||typeof m!=='object')return;const s=new Set(ids);
   Object.keys(m).forEach(k=>{const r=m[k];if(!r||(+r.idx||0)!==(+idx||0)||!(r.ids||[]).some(id=>s.has(id)))return;r.ids=r.ids.filter(id=>!s.has(id));if(!r.ids.length)delete m[k];});BAIXA_IX=null;}
-function baixaDesfazer(ids,idx){ids.forEach(id=>{const l=(DB.lancamentos||[]).find(x=>x.id===id);const q=l&&(l.liquidacoes||[])[idx];if(q){q.pago=false;q.pagoEm='';if(q.conc)delete q.conc.pg;}});baixaApagar(ids,idx);}   // parcela conciliada que é reaberta deixa de ser "paga pela conciliação": a tela de conciliação avisa em A conferir
-function baixaAplicar(alvos,forma,data){const m=baixaMapa();let n=0;
+function baixaDesfazer(ids,idx){const aj=new Map();ids.forEach(id=>{const b=baixaDe(id,idx);if(b&&b.ajuste)aj.set(id,b.ajuste);});
+  ids.forEach(id=>{const l=(DB.lancamentos||[]).find(x=>x.id===id);const q=l&&(l.liquidacoes||[])[idx];if(q){q.pago=false;q.pagoEm='';if(q.conc)delete q.conc.pg;
+    const a=aj.get(id);if(a){['juros','desconto'].forEach(k=>{if(+a[k])q[k]=+a[k];else delete q[k];});}}});baixaApagar(ids,idx);}   // parcela conciliada que é reaberta deixa de ser "paga pela conciliação": a tela de conciliação avisa em A conferir
+/* valor pago diferente do cobrado (#25, 22/12/2026): só com uma parcela de um lançamento. A diferença vira juros (pagou a mais) ou desconto
+   (pagou a menos) na parcela, que o refazer da nota preserva (liqExtrasDe). O DRE segue no valor da nota; o Fluxo usa liqCobr. O registro da
+   baixa guarda juros/desconto de antes em "ajuste" para o desfazer devolver. */
+function baixaAplicar(alvos,forma,data,valorPago){const m=baixaMapa();let n=0;
   alvos.forEach(a=>{const ls=a.ids.map(id=>(DB.lancamentos||[]).find(x=>x.id===id)).filter(l=>l&&(l.liquidacoes||[])[a.idx]);if(!ls.length)return;
+    let ajuste=null;if(valorPago!=null&&alvos.length===1&&ls.length===1){const q=ls[0].liquidacoes[a.idx];if(!q.pago&&Math.abs(valorPago-liqCobr(q))>=0.005){
+      ajuste={juros:+q.juros||0,desconto:+q.desconto||0};const d=+(valorPago-(+q.valor||0)-(+q.multa||0)).toFixed(2);
+      delete q.juros;delete q.desconto;if(d>0)q.juros=d;else if(d<0)q.desconto=-d;}}
     let mexeu=false;ls.forEach(l=>{const q=l.liquidacoes[a.idx];if(!q.pago){q.pago=true;q.pagoEm=data;mexeu=true;}});if(!mexeu)return;
-    baixaApagar(ls.map(l=>l.id),a.idx);const r={id:uid(),k:baixaChave(ls[0]),idx:a.idx,ids:ls.map(l=>l.id),forma,data,por:quemSou(),em:hojeISO()};m[r.id]=r;n++;});
+    baixaApagar(ls.map(l=>l.id),a.idx);const r={id:uid(),k:baixaChave(ls[0]),idx:a.idx,ids:ls.map(l=>l.id),forma,data,por:quemSou(),em:hojeISO()};if(ajuste)r.ajuste=ajuste;m[r.id]=r;n++;});
   BAIXA_IX=null;return n;}
 function baixaResumo(alvos){let valor=0,rec=false;const prev=new Set(),nomes=[];
   alvos.forEach(a=>{const ls=a.ids.map(id=>(DB.lancamentos||[]).find(x=>x.id===id)).filter(Boolean);ls.forEach(l=>{const q=(l.liquidacoes||[])[a.idx];if(q&&!q.pago)valor+=liqCobr(q);if(l.forma)prev.add(l.forma);if(grupoTipo(l.grupo)==='receita')rec=true;});
     if(ls[0]){const n=(ls[0].liquidacoes||[]).length;nomes.push(liqNome(ls[0])+(n>1?' · '+(a.idx+1)+'/'+n:''));}});
-  return {valor:+valor.toFixed(2),rec,prev:[...prev],titulo:alvos.length>1?alvos.length+(rec?' recebimentos':' pagamentos'):(nomes[0]||'')};}
+  const editavel=alvos.length===1&&alvos[0].ids.length===1;
+  return {valor:+valor.toFixed(2),rec,prev:[...prev],editavel,titulo:alvos.length>1?alvos.length+(rec?' recebimentos':' pagamentos'):(nomes[0]||'')};}
 /* Conta de custo fixo/manual (DB.fin.contasPagar/contasReceber): não é refeita como a parcela, então forma e data ficam na própria conta
    (pagoEm, pagoForma, pagoPor). O lançamento espelho (syncContaLanc) segue no vencimento para o DRE e leva caixaEm para o Fluxo. */
 function contaBaixaRow(c){const arr=((DB.fin||{})[c.key])||[];const i=arr.findIndex(x=>x&&x.id===c.id);return i<0?null:{row:arr[i],i};}
 function contaBaixaResumo(c){const x=contaBaixaRow(c),rec=c.key!=='contasPagar';if(!x)return {valor:0,rec,prev:[],titulo:''};
-  return {valor:+(+x.row.valor||0).toFixed(2),rec,prev:x.row.forma?[x.row.forma]:[],titulo:x.row.descricao||'(sem descrição)'};}
-function contaBaixaAplicar(c,forma,data){const x=contaBaixaRow(c);if(!x)return 0;const cf=c.key==='contasPagar'?'pago':'recebido';if(x.row[cf])return 0;
+  return {valor:+(+x.row.valor||0).toFixed(2),rec,prev:x.row.forma?[x.row.forma]:[],editavel:true,titulo:x.row.descricao||'(sem descrição)'};}
+function contaBaixaAplicar(c,forma,data,valorPago){const x=contaBaixaRow(c);if(!x)return 0;const cf=c.key==='contasPagar'?'pago':'recebido';if(x.row[cf])return 0;
+  if(valorPago!=null&&Math.abs(valorPago-(+x.row.valor||0))>=0.005){x.row.valorPrev=+x.row.valor||0;x.row.valor=valorPago;}
   x.row[cf]=true;x.row.pagoEm=data;x.row.pagoForma=forma;x.row.pagoPor=quemSou();syncContaLanc(c.key,x.row);return 1;}
 function baixaModal(ctx){BAIXA_CTX=ctx;const r=ctx.conta?contaBaixaResumo(ctx.conta):baixaResumo(ctx.alvos);const h=hojeISO();
   const prev=r.prev.length===1?r.prev[0]:'';const formas=formasDoLado(r.rec?'receber':'pagar',prev);
-  const lista=[...new Set([prev,...formas].filter(Boolean))];const pg=r.rec?'recebido':'pago';
+  const lista=[...new Set([prev,...formas].filter(Boolean))];const pg=r.rec?'recebido':'pago',pgto=r.rec?'recebimento':'pagamento';
   modal(`<div class="modal-head"><h3>${r.rec?'Registrar recebimento':'Registrar pagamento'}</h3><button class="x" onclick="baixaFechar()">${icoX}</button></div>
   <div class="modal-body">
     <div style="font-size:15px;font-weight:700;margin-bottom:4px;overflow-wrap:anywhere">${esc(r.titulo)}</div>
     <div class="gp-mini" style="margin-bottom:14px">${fmtBRL(r.valor)}${r.prev.length?' · forma prevista: '+esc(r.prev.join(', ')):''}</div>
-    <div class="grid-2">
-      <div class="field"><label>Como foi ${pg}</label><select class="input" id="bx_forma">${lista.map(f=>`<option value="${esc(f)}" ${f===prev?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
-      <div class="field"><label>Data em que foi ${pg} <span class="hint">pode ser um dia passado</span></label><input type="date" class="input" id="bx_data" value="${h}" max="${h}"></div>
+    <div class="grid-3 bx-campos" style="align-items:end">
+      <div class="field"><label>Valor ${pg}</label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" id="bx_valor" inputmode="numeric" value="${fmtMoneyInput(r.valor)}" ${r.editavel?'oninput="moneyMask(this)"':'disabled title="Com mais de uma parcela, o valor é a soma: dê baixa uma a uma para mudar"'}></div></div>
+      <div class="field"><label>Forma de ${pgto}</label><select class="input" id="bx_forma">${lista.map(f=>`<option value="${esc(f)}" ${f===prev?'selected':''}>${esc(f)}</option>`).join('')}</select></div>
+      <div class="field"><label>Data do ${pgto}</label><input type="date" class="input" id="bx_data" value="${h}" max="${h}"></div>
     </div>
-    <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Entra no Fluxo de Caixa nesta data. A forma prevista no lançamento não muda.</div>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Entra no Fluxo de Caixa nesta data e com este valor (a data pode ser um dia passado). A forma prevista no lançamento não muda.</div>
   </div>
   <div class="modal-foot"><button class="btn btn-ghost" onclick="baixaFechar()">Cancelar</button><button class="btn btn-primary" id="bx_ok" onclick="baixaConfirmar()">${r.rec?'Confirmar recebimento':'Confirmar pagamento'}</button></div>`,false,true);}
 function baixaVoltar(){const c=BAIXA_CTX;BAIXA_CTX=null;if(c&&c.volta==='detalhe'){const g=(window._liqG||[]).find(x=>x.key===liqDetKey);if(g&&podeFinPagto())return liqDetalheRender(g);}
@@ -168,10 +179,11 @@ function baixaVoltar(){const c=BAIXA_CTX;BAIXA_CTX=null;if(c&&c.volta==='detalhe
   if(c&&c.volta==='conta'&&c.conta){const x=contaBaixaRow(c.conta);if(x)return contaModal(c.conta.key,x.i);}closeModal();}
 function baixaFechar(){baixaVoltar();}
 function baixaConfirmar(){const c=BAIXA_CTX;if(!c)return closeModal();const forma=($('#bx_forma')||{}).value||'',data=($('#bx_data')||{}).value||'';
-  if(!forma)return toast('Escolha como foi pago');if(!data)return toast('Informe a data do pagamento');
+  if(!forma)return toast('Escolha a forma de pagamento');if(!data)return toast('Informe a data do pagamento');
+  const vi=$('#bx_valor');const valorPago=vi&&!vi.disabled?moneyVal('bx_valor'):null;if(valorPago!=null&&!(valorPago>0))return toast('Informe o valor pago');
   if(data>hojeISO())return toast('A data do pagamento não pode ser no futuro');
   if(dataForaDoComum(data))return toast('Data '+fmtDataBR(data)+' fora do comum: confira o ano',6000);
-  const n=c.conta?contaBaixaAplicar(c.conta,forma,data):baixaAplicar(c.alvos,forma,data);if(c.volta==='ben')BEN_SEL=new Set();
+  const n=c.conta?contaBaixaAplicar(c.conta,forma,data,valorPago):baixaAplicar(c.alvos,forma,data,valorPago);if(c.volta==='ben')BEN_SEL=new Set();
   save();viewFinanceiro();baixaVoltar();
   toast(n>1?n+' baixas registradas, entraram no Fluxo de Caixa em '+fmtDataBR(data):'Baixado ('+forma+' em '+fmtDataBR(data)+'), entrou no Fluxo de Caixa',5000);}
 function liqTodas(){const out=[];(DB.lancamentos||[]).forEach(l=>liqDe(l).forEach(x=>out.push(x)));return out;}
