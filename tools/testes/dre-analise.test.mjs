@@ -71,7 +71,7 @@ test('centro usa o teto da régua do restaurante e o CMV usa o CMV alvo (dreCent
   });
 });
 
-test('receita: só no mês, contra a Meta de Referência; fora do mês ou sem meta é null', () => {
+test('receita: só no mês, contra a Meta Alvo; fora do mês ou sem meta é null', () => {
   const ym = MESES_DEMO[2];
   const db = dbDaDemo(a);
   db.fin.metasFat = { [ym.slice(0, 4)]: { ipca: '', meses: { [ym]: { minimo: 80000, realista: 100000, desafiador: 120000 } } } };
@@ -79,7 +79,7 @@ test('receita: só no mês, contra a Meta de Referência; fora do mês ou sem me
     const mes = `{agr:'mes',ym:'${ym}'}`;
     const acima = J(`dreMetaReceita(110000,${mes})`);
     assert.ok(perto(acima.pp, 10)); assert.ok(perto(acima.rs, 10000)); assert.equal(acima.un, '%'); assert.equal(acima.cor, 'var(--green)');
-    const entre = J(`dreMetaReceita(90000,${mes})`);   // abaixo da Referência, acima da Meta Base
+    const entre = J(`dreMetaReceita(90000,${mes})`);   // abaixo da Meta Alvo, acima da Meta Piso
     assert.ok(perto(entre.pp, -10)); assert.equal(entre.cor, 'var(--amber)');
     assert.equal(J(`dreMetaReceita(70000,${mes})`).cor, 'var(--red)');
     assert.equal(J(`dreMetaReceita(110000,{agr:'tri',ym:'${ym}'})`), null);
@@ -89,7 +89,7 @@ test('receita: só no mês, contra a Meta de Referência; fora do mês ou sem me
   });
 });
 
-test('receita: só a Meta Base cadastrada não vira meta (a decisão é a Meta de Referência)', () => {
+test('receita: só a Meta Piso cadastrada não vira meta (a decisão é a Meta Alvo)', () => {
   const ym = MESES_DEMO[2];
   const db = dbDaDemo(a);
   db.fin.metasFat = { [ym.slice(0, 4)]: { ipca: '', meses: { [ym]: { minimo: 80000 } } } };

@@ -5,7 +5,7 @@
 //  - 1280 px, Lista: 3 opções (sem A.V.: a coluna "% da receita" já é a A.V.); Meta acrescenta a coluna "Dif. meta";
 //  - 390 px: Lista com 3 opções, Meta cabe sem rolagem lateral; planilha não existe;
 //  - Meta: centros = realizado − teto (p.p. da receita e reais), cor de dreCentroStatus; lucro contra a meta de lucro; receita bruta contra a
-//    Meta de Referência no mês; subcategorias "—"; os números da tela batem com o cálculo feito aqui no Node a partir do dreDe;
+//    Meta Alvo no mês; subcategorias "—"; os números da tela batem com o cálculo feito aqui no Node a partir do dreDe;
 //  - a escolha fica no aparelho (sobrevive a recarregar); o Gráfico não tem alternador; o Fluxo de caixa segue com o botão A.H. de sempre;
 //  - Expandir/Recolher (#489) continua funcionando com a análise ligada.
 //
@@ -102,8 +102,8 @@ async function rodar(largura) {
   checa(lista.nSubs > 3 && lista.subsTodasNd, `${L}/lista: subcategorias deveriam mostrar "—" (${lista.nSubs} linhas)`);
   checa(lista.lucro && lista.espLucro && perto(lista.lucro.pp, lista.espLucro.pp, 0.0001) && perto(lista.lucro.rs, lista.espLucro.rs), `${L}/lista: lucro ${JSON.stringify(lista.lucro)} ≠ ${JSON.stringify(lista.espLucro)}`);
   checa(lista.lucro && lista.lucro.cor === (lista.espLucro.pp >= 0 ? lista.corVerde : lista.corVerm), `${L}/lista: cor do lucro errada`);
-  if (lista.metaRef > 0) checa(lista.receita && perto(lista.receita.rs, lista.rec - lista.metaRef) && perto(lista.receita.pp, (lista.rec - lista.metaRef) / lista.metaRef * 100, 0.0001), `${L}/lista: receita bruta contra a Meta de Referência: ${JSON.stringify(lista.receita)}`);
-  else checa(!lista.receita, `${L}/lista: mês sem Meta de Referência deveria mostrar "—" na receita`);
+  if (lista.metaRef > 0) checa(lista.receita && perto(lista.receita.rs, lista.rec - lista.metaRef) && perto(lista.receita.pp, (lista.rec - lista.metaRef) / lista.metaRef * 100, 0.0001), `${L}/lista: receita bruta contra a Meta Alvo: ${JSON.stringify(lista.receita)}`);
+  else checa(!lista.receita, `${L}/lista: mês sem Meta Alvo deveria mostrar "—" na receita`);
   checa(await semRolagem(pag) <= 1, `${L}/lista com Meta: rolagem lateral de ${await semRolagem(pag)}px`);
   // A coluna cabe na tela (nada cortado à direita)
   const corte = await pag.evaluate(() => { const t = document.querySelector(".dre-table"), r = t.getBoundingClientRect(); const c = t.closest(".card").getBoundingClientRect(); return { dir: r.right, cartao: c.right, larg: innerWidth }; });
@@ -197,7 +197,7 @@ async function rodar(largura) {
     checa(await semRolagem(pag) <= 1, `${L}/planilha Meta: rolagem lateral na página`);
     await pag.screenshot({ path: join(PRINTS, `dre-analise-planilha-meta-${largura}.png`) });
 
-    // Receita bruta contra a Meta de Referência só no mês: em Trimestre vira "—"
+    // Receita bruta contra a Meta Alvo só no mês: em Trimestre vira "—"
     await pag.locator('.dre-agr button[data-dreagr="tri"]').click(); await espera(pag, 400);
     const recTri = await pag.evaluate(() => [...document.querySelectorAll('#view .fxp-box tr[data-fxp-l="rec"] td[data-fxp-metac]')].map((c) => /—/.test(c.textContent)));
     checa(recTri.length > 0 && recTri.every(Boolean), `${L}/planilha trimestre: a receita bruta fora do mês deveria ser "—"`);

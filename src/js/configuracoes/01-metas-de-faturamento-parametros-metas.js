@@ -192,7 +192,7 @@ function ahBtnHTML(){const on=ahOn();return `<div class="pill-filter ah-tog" rol
    aparelho (flow_dre_analise). A lista não tem A.V. (a coluna "% da receita" já é a A.V. dela). O Fluxo de caixa segue com o botão A.H. (flow_ah).
    Meta = Régua PLL (reguaCentros/reguaLucro; o CMV usa o CMV alvo do restaurante), a mesma de dreCentroStatus.
    Diferença do centro = realizado − teto: pontos percentuais da receita e reais (realizado − teto × receita); positivo = gastou acima da meta.
-   Lucro = realizado − meta de lucro (positivo = verde). Receita bruta: só no mês, contra a Meta de Referência (diferença em % da meta e em reais);
+   Lucro = realizado − meta de lucro (positivo = verde). Receita bruta: só no mês, contra a Meta Alvo (diferença em % da meta e em reais);
    sem receita no período, sem meta do mês ou fora do mês: "—". Subcategoria não tem meta: "—". */
 const DRE_ANALISES=[['nenhuma','Nenhuma'],['ah','A.H.'],['av','A.V.'],['meta','Meta']];
 const DRE_AN_DICA={ah:'Variação de cada período contra o anterior',av:'Quanto cada linha pesa na receita do período',meta:'Diferença entre o realizado e a meta de cada centro (régua PLL)'};
@@ -214,7 +214,7 @@ function dreMetaCentro(c,total,rec){total=+total||0;rec=+rec||0;if(!(rec>0))retu
 function dreMetaLucro(lucro,rec){lucro=+lucro||0;rec=+rec||0;if(!(rec>0))return null;const meta=reguaLucro(),p=lucro/rec*100;
   return {pp:p-meta,rs:lucro-meta*rec/100,un:'pp',cor:p-meta>=0?'var(--green)':'var(--red)'};}
 function dreMetaReceita(rec,per){rec=+rec||0;if(!per||per.agr!=='mes'||!(rec>0))return null;const m=metaMesCru(per.ym),meta=m&&+m.realista>0?+m.realista:0;if(!meta)return null;
-  const base=m&&+m.minimo>0?+m.minimo:0;   // abaixo da Meta de Referência: âmbar se bateu a Meta Base, vermelho se nem ela
+  const base=m&&+m.minimo>0?+m.minimo:0;   // abaixo da Meta Alvo: âmbar se bateu a Meta Piso, vermelho se nem ela
   return {pp:(rec-meta)/meta*100,rs:rec-meta,un:'%',cor:rec>=meta?'var(--green)':(base&&rec>=base?'var(--amber)':'var(--red)')};}
 function dreSinal(v,d){const t=fmtN(Math.abs(v),d);return (t==='0'||t==='0,0'||t==='0,00'?'':v>0?'+':'−')+t;}
 function dreMetaTxt(m,curto){const r=Math.abs(m.rs);   // curto (celular): reais inteiros, para a coluna caber nos 390 px
