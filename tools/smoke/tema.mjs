@@ -171,8 +171,8 @@ const neutro125 = (pag) => pag.evaluate(() => {
   // Sem meta lançada, o rodapé do card só existe para o alternador: sai junto, se ficar vazio.
   document.querySelectorAll("#view .dsh-mb-alt").forEach((e) => { const pai = e.parentElement; e.remove(); if (pai && pai.classList.contains("dsh-pe-base") && !pai.textContent.trim()) pai.remove(); });
   // a barra de filtros presa (thf-barra) volta a ser comum: sem a classe, sem top, sem o fundo estendido
-  // Custos Fixos arquivado (CUSTOS_FIXOS_ARQUIVADO): o subitem do Financeiro sai do menu de propósito; some das DUAS páginas,
-  // senão a main de comparação (que ainda o tem) difere em 2 elementos. Depois que a main tiver o arquivamento, esta linha não tira nada.
+  // Custos Fixos religado (22/12/2026): o subitem do Financeiro volta ao menu; some das DUAS páginas, senão a main de comparação
+  // (ainda sem ele) difere em 2 elementos. Depois que a main tiver a volta, esta linha pode sair.
   document.querySelectorAll('.nav-sa[data-sub="financeiro:custosfixos"]').forEach((e) => e.remove());
   // Barra de busca e filtros marcada (#306, 19/12/2026): no celular a barra da Posição vira, de propósito, uma faixa fina e presa
   // (busca + botão "Filtros", com os filtros recolhidos), e a altura da tela cai junto (a barra ia a 240 px, fica em 44 px).
@@ -426,7 +426,7 @@ if (LIGADOS) for (const largura of LARGURAS) {
 // Em cada aparência (Atual e as 3 direções), nas telas principais: todo KPI (NUM_SEL) e todo número de tabela
 // (td.num) usa a fonte do token --font-num; e nenhum texto que é só número (valor, %, quantidade) sai em serifa.
 const TELAS_FONTE = [["dashboard", () => go("dashboard")], ["financeiro", () => { finTab = "visao"; go("financeiro"); }], ["dre", () => { finTab = "dre"; go("financeiro"); }],
-  ["fluxo", () => { finTab = "fluxo"; go("financeiro"); }], ["posicao", () => { estoqueTab = "contagem"; go("estoque"); }],
+  ["fluxo", () => { finTab = "fluxo"; go("financeiro"); }], ["custos-fixos", () => { finTab = "custosfixos"; go("financeiro"); }], ["posicao", () => { estoqueTab = "contagem"; go("estoque"); }],
   ["lista-de-compras", () => { estoqueTab = "compras"; go("estoque"); }], ["cmv", () => go("cmv")], ["folha", () => go("folha")], ["engenharia", () => go("engenharia")],
   ["desperdicio", () => go("desperdicio")], ["buffet", () => go("buffet")], ["fichas", () => go("fichas")]];
 let numsFonte = 0;
