@@ -2,7 +2,7 @@
 //  - sem escolha, o computador abre em Dia (como antes) e o celular já abre por Semana;
 //  - num período que cobre todo o histórico do mock, cada mês (e cada semana, de segunda a domingo) soma exatamente o que a
 //    visão Dia mostra naquele mês/semana: entradas, saídas, saldo do período e o saldo acumulado no fim do grupo; a linha
-//    "Total do período" bate com o total da visão Dia (os números da visão Dia são lidos da tabela em 1280 px);
+//    "Total do período" bate com o total da visão Dia (os números da visão Dia são lidos na própria página: tabela em 1280 px, cartões em 390 px);
 //  - ▸ abre o detalhe do grupo (os mesmos movimentos, com a contagem do grupo) e ▾ recolhe;
 //  - a escolha fica lembrada no aparelho depois de recarregar;
 //  - imprimir (imprimirTela → #printArea) sai na visão escolhida, com o detalhe só dos grupos abertos;
@@ -38,9 +38,6 @@ const nav = await chromium.launch();
 await mkdir(PRINTS, { recursive: true });
 function checa(cond, msg) { if (!cond) falhas.push(msg); }
 const perto = (a, b) => Math.abs(a - b) < 0.005;
-
-// referência da visão Dia (lida da tabela em 1280 px), por mês e por semana
-let REF = null;
 
 async function abrirFluxo(pag) {
   await pag.evaluate(() => { finTab = "fluxo"; go("financeiro"); });
@@ -79,26 +76,48 @@ async function rodar(largura) {
   checa(padrao === (mob ? "semana" : "dia"), `${largura}: visão padrão "${padrao}" (esperado ${mob ? "semana" : "dia"})`);
   if (!mob) checa(await pag.locator("table.fx-tab").count() === 0, `${largura}: a visão Dia não pode mostrar a tabela agrupada`);
 
-  // 2) referência da visão Dia (1280): soma por mês e por semana, acumulado no fim de cada grupo
-  if (!mob) {
-    REF = await pag.evaluate(() => {
-      const n = (t) => { t = (t || "").replace(/\s/g, ""); if (!t || t === "—") return 0; const neg = /[-−]/.test(t); const v = parseFloat(t.replace(/[^\d,]/g, "").replace(",", ".")) || 0; return neg ? -v : v; };
+  // 2) referência da visão Dia, lida NA MESMA página que depois confere Semana e Mês (#511: antes a referência vinha só da
+  //    página de 1280 px e era comparada com a página de 390 px — duas cargas diferentes do mock; se uma delas lia um estado
+  //    diferente, o vermelho parecia bug de dinheiro). No celular a visão Dia são cartões; no computador, a tabela.
+  //    Lê duas vezes, 400 ms entre elas, e só segue quando as duas leituras são iguais (tela terminou de desenhar).
+  const lerDia = () => pag.evaluate((mobile) => {
+    const n = (t) => { t = (t || "").replace(/\s/g, ""); if (!t || t === "—") return 0; const neg = /[-−]/.test(t); const v = parseFloat(t.replace(/[^\d,]/g, "").replace(",", ".")) || 0; return neg ? -v : v; };
+    const m = {}, s = {}; let dia = "", tot = { ent: 0, sai: 0, acc: 0, qtd: 0 };
+    const seg = (iso) => { const d = new Date(iso + "T12:00:00"); return diasSoma(iso, -((d.getDay() + 6) % 7)); };
+    const soma = (dia, e, sa, ac) => {
+      for (const [mapa, k] of [[m, "m" + dia.slice(0, 7)], [s, "s" + seg(dia)]]) { const g = mapa[k] || (mapa[k] = { ent: 0, sai: 0, acc: 0, qtd: 0 }); g.ent += e; g.sai += sa; g.acc = ac; g.qtd++; }
+      tot.ent += e; tot.sai += sa; tot.acc = ac; tot.qtd++;
+    };
+    if (mobile) {
+      const cs = [...document.querySelectorAll("#view div")].filter((d) => d.style.borderRadius === "12px" && /Saldo após/.test(d.textContent) && d.children.length >= 3);
+      for (const c of cs) {
+        const topo = c.children[0], d = (topo.children[0].textContent.match(/(\d{2})\/(\d{2})\/(\d{4})/) || []);
+        if (!d.length) continue;
+        const v = topo.children[1].textContent;
+        const valor = Math.abs(n(v));
+        soma(`${d[3]}-${d[2]}-${d[1]}`, /^\s*\+/.test(v) ? valor : 0, /^\s*\+/.test(v) ? 0 : valor, n(c.querySelector("b").textContent));
+      }
+    } else {
       const t = [...document.querySelectorAll("#view table")].find((x) => x.tHead && /^Dia/.test(x.tHead.textContent.trim()));
-      const m = {}, s = {}; let dia = "", tot = { ent: 0, sai: 0, acc: 0, qtd: 0 };
-      const seg = (iso) => { const d = new Date(iso + "T12:00:00"); return diasSoma(iso, -((d.getDay() + 6) % 7)); };
       for (const tr of t.tBodies[0].rows) {
         const c = tr.children; if (c.length < 6) continue;
         const d = (c[0].textContent.match(/(\d{2})\/(\d{2})\/(\d{4})/) || []); if (d.length) dia = `${d[3]}-${d[2]}-${d[1]}`;
-        const e = n(c[2].textContent), sa = n(c[3].textContent), ac = n(c[4].textContent);
-        for (const [mapa, k] of [[m, "m" + dia.slice(0, 7)], [s, "s" + seg(dia)]]) { const g = mapa[k] || (mapa[k] = { ent: 0, sai: 0, acc: 0, qtd: 0 }); g.ent += e; g.sai += sa; g.acc = ac; g.qtd++; }
-        tot.ent += e; tot.sai += sa; tot.acc = ac; tot.qtd++;
+        soma(dia, n(c[2].textContent), n(c[3].textContent), n(c[4].textContent));
       }
-      return { mes: m, semana: s, tot };
-    });
-    checa(REF.tot.qtd > 20, `${largura}: visão Dia com poucos movimentos no mock (${REF.tot.qtd})`);
-    checa(Object.keys(REF.mes).length >= 3, `${largura}: o mock deveria ter movimentos em 3 meses ou mais (${Object.keys(REF.mes).length})`);
-    await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; const b = document.querySelector(".fx-bar"); if (b) b.scrollIntoView({ block: "start" }); }); await pag.screenshot({ path: join(PRINTS, `fluxo-agrupa-dia-${largura}.png`) });
+    }
+    return { mes: m, semana: s, tot };
+  }, mob);
+  if (mob) { await pag.locator('.fx-visao button[data-fxv="dia"]').click(); await pag.waitForTimeout(300); }
+  let REF = await lerDia();
+  for (let t = 0; t < 10; t++) {
+    await pag.waitForTimeout(400);
+    const de = await lerDia();
+    if (JSON.stringify(de) === JSON.stringify(REF)) break;
+    REF = de;   // a tela ainda mexia: lê de novo
   }
+  checa(REF.tot.qtd > 20, `${largura}: visão Dia com poucos movimentos no mock (${REF.tot.qtd})`);
+  checa(Object.keys(REF.mes).length >= 3, `${largura}: o mock deveria ter movimentos em 3 meses ou mais (${Object.keys(REF.mes).length})`);
+  if (!mob) { await pag.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; const b = document.querySelector(".fx-bar"); if (b) b.scrollIntoView({ block: "start" }); }); await pag.screenshot({ path: join(PRINTS, `fluxo-agrupa-dia-${largura}.png`) }); }
 
   // 3) Semana e Mês: grupos somam a visão Dia
   for (const v of ["semana", "mes"]) {
