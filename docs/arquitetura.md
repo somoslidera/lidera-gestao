@@ -56,11 +56,11 @@ flowchart LR
   m_relatorios -->|10| m_nucleo
   m_relatorios -->|16| m_financeiro
   m_relatorios -->|10| m_configuracoes
-  m_configuracoes -->|40| m_nucleo
+  m_configuracoes -->|42| m_nucleo
   m_configuracoes -->|29| m_financeiro
-  m_configuracoes -->|17| m_addons
+  m_configuracoes -->|19| m_addons
   m_configuracoes -->|11| m_consultoria
-  m_addons -->|36| m_nucleo
+  m_addons -->|37| m_nucleo
   m_addons -->|75| m_financeiro
   m_addons -->|25| m_compras_estoque
   m_consultoria -->|47| m_nucleo
@@ -117,15 +117,15 @@ No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas 
 | `relatorios` | `compras-estoque` | 2 |
 | `relatorios` | `configuracoes` | 10 |
 | `relatorios` | `addons` | 2 |
-| `configuracoes` | `nucleo` | 40 |
+| `configuracoes` | `nucleo` | 42 |
 | `configuracoes` | `cardapio-producao` | 9 |
 | `configuracoes` | `financeiro` | 29 |
 | `configuracoes` | `inicio` | 3 |
 | `configuracoes` | `compras-estoque` | 8 |
 | `configuracoes` | `relatorios` | 3 |
-| `configuracoes` | `addons` | 17 |
+| `configuracoes` | `addons` | 19 |
 | `configuracoes` | `consultoria` | 11 |
-| `addons` | `nucleo` | 36 |
+| `addons` | `nucleo` | 37 |
 | `addons` | `cardapio-producao` | 2 |
 | `addons` | `financeiro` | 75 |
 | `addons` | `compras-estoque` | 25 |
