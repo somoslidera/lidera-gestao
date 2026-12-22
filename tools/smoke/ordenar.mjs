@@ -502,7 +502,9 @@ async function varreduraPainel(largura) {
         const th = [...t.querySelectorAll("thead th")].find((c) => /ltimo acesso/.test(c.textContent)); th.click(); const c = +th.dataset.ordc, vs = __ot.linhas(t).map((tr) => __ot.cel(tr, c)).filter(Boolean).map((td) => td.getAttribute("data-ord-v"));
         th.click(); th.click(); return { vs, comAttr: vs.filter((v) => v != null).length }; });
       if (checa(u && u.comAttr === u.vs.length && u.vs.length >= 2, `painel ${L}: a coluna "Último acesso" do Uso não traz o instante para ordenar (${JSON.stringify(u)})`)) {
-        const ts = u.vs.filter(Boolean).map((v) => Date.parse(v)); checa(ts.every((x, i) => !isNaN(x) && (!i || ts[i - 1] <= x)), `painel ${L}: "Último acesso" ↑ não ficou em ordem de tempo (${u.vs.join(" ¦ ")})`);
+        // a ordenação do app compara data e hora ao MINUTO (ordData ignora segundos; empate fica na ordem da tela). Os dados "de hoje" do mock
+        // (preview_simulacao.js, usoMock) nascem de Date.now() e podem cair no mesmo minuto com segundos trocados (#511/run 50960535796): confere ao minuto.
+        const ts = u.vs.filter(Boolean).map((v) => Math.floor(Date.parse(v) / 60000)); checa(ts.every((x, i) => !isNaN(x) && (!i || ts[i - 1] <= x)), `painel ${L}: "Último acesso" ↑ não ficou em ordem de tempo (${u.vs.join(" ¦ ")})`);
         checa(u.vs.slice(ts.length).every((v) => v === ""), `painel ${L}: quem nunca acessou não ficou no fim`); }
       checa(est.tabelas >= 1, `painel ${L}: nenhuma tabela do Uso ordenou`);
     }
