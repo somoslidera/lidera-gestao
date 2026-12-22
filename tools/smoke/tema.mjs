@@ -167,6 +167,11 @@ const neutro125 = (pag) => pag.evaluate(() => {
   document.querySelectorAll(".dsh-lblw").forEach((e) => e.replaceWith(...e.childNodes));
   // Dica dos gráficos (#376): as barras do Dashboard trocaram o <title> nativo do SVG pela dica própria; o <title> (invisível) sai das DUAS páginas.
   document.querySelectorAll("#view .dsh-chart title").forEach((e) => e.remove());
+  // Indicadores de saúde da Posição (#159): o card "Dias de estoque" e a classe kpi7 (7 cartões = 4+3) são novos, e a faixa de alertas
+  // ganha o "(há N dias)" da última contagem (num <span> que na main não existe). Saem das DUAS páginas; o resto continua tendo de bater.
+  // Sem o card, a grade volta a ter a classe da main: com CMV real (kpi7 → kpi5 kpi6); sem ele, só kpi5 (o kpi6 passou a valer com 6 cartões).
+  document.querySelectorAll("#view [data-pos-dias]").forEach((e) => { const g = e.parentElement; e.remove(); if (g) g.classList.contains("kpi7") ? g.classList.remove("kpi7") : g.classList.remove("kpi6"); });
+  document.querySelectorAll("#view [data-cont-prazo]").forEach((e) => { e.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s*\((hoje|há [^)]*)\)/, ""); }); e.replaceWith(...e.childNodes); });
   // Meta Piso: Manual · Equilíbrio (#400): o alternador no rodapé do card da Meta é novo; sai das DUAS páginas (na main não tira nada).
   // Sem meta lançada, o rodapé do card só existe para o alternador: sai junto, se ficar vazio.
   document.querySelectorAll("#view .dsh-mb-alt").forEach((e) => { const pai = e.parentElement; e.remove(); if (pai && pai.classList.contains("dsh-pe-base") && !pai.textContent.trim()) pai.remove(); });
@@ -205,6 +210,9 @@ async function compararModo(largura, modo) {
     for (const p of [a.pag, b.pag]) await p.evaluate(() => { window.__semTopoToque = true; const st = document.createElement("style"); st.textContent = "#rotaSetas,.topbar .tt-wrap{visibility:hidden!important}"; document.head.appendChild(st); });
   for (const tela of TELAS) {
     await irPara(a.pag, tela); await irPara(b.pag, tela); await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
+    // #159: tirar o card novo muda a altura da Posição depois do primeiro neutro125, e o observador da barra presa a prende de novo (só aqui);
+    // repetir a neutralização nas DUAS páginas, idempotente, solta a barra outra vez. Nada é afrouxado: a mesma limpeza roda nas duas.
+    await neutro125(a.pag); await neutro125(b.pag); await a.pag.waitForTimeout(100);
     const ra = await retrato(a.pag), rb = await retrato(b.pag);
     const nome = `desligado ${largura} ${modo} ${tela}`;
     checa(ra.tema === null, `${nome}: body ganhou data-tema="${ra.tema}"`);
