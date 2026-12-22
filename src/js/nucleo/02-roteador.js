@@ -243,7 +243,7 @@ window.addEventListener('popstate',e=>{try{
 function normData(){
   DB.fin=DB.fin||{};const f=DB.fin;
   // vendas importadas do PDV (Suitable): a Edge Function não conhece as regras dos meios; o app aplica aqui
-  try{let mudou=0;(DB.lancamentos||[]).forEach(l=>{if(l&&l.fromSuitable&&!l.liqAplicada){delete l.liquidacoes;aplicarLiquidacoes(l,{});l.liqAplicada=true;mudou++;}});if(mudou&&typeof CLOUD!=='undefined'&&CLOUD)setTimeout(()=>{try{save();}catch(e){}},2500);}catch(e){}
+  try{let mudou=0;(DB.lancamentos||[]).forEach(l=>{if(l&&((l.fromSuitable&&!l.liqAplicada)||(l.fromApi&&l.liqAplicada===false))){delete l.liquidacoes;aplicarLiquidacoes(l,{});l.liqAplicada=true;mudou++;}});if(mudou&&typeof CLOUD!=='undefined'&&CLOUD)setTimeout(()=>{try{save();}catch(e){}},2500);}catch(e){}
   if(!Array.isArray(DB.estoqueMov))DB.estoqueMov=[];if(!Array.isArray(DB.contagens))DB.contagens=[];if(!Array.isArray(DB.vendasBaixa))DB.vendasBaixa=[];
   if(!Array.isArray(DB.producoes))DB.producoes=[];if(!Array.isArray(DB.ordensProducao))DB.ordensProducao=[];if(!Array.isArray(DB.transferencias))DB.transferencias=[];if(!Array.isArray(DB.requisicoes))DB.requisicoes=[];if(!Array.isArray(DB.vendasPendentes))DB.vendasPendentes=[];if(!DB.pdvMapa||typeof DB.pdvMapa!=='object')DB.pdvMapa={};
   try{revendaNormalizar();}catch(e){}
