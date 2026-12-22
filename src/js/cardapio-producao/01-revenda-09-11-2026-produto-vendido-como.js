@@ -188,10 +188,10 @@ function custosEstruturais(){const f=DB.fin;let t=0;
   (f.veiculos||[]).forEach(v=>t+=(v.parcela||0)+((v.ipvaAnual||0)/12)+((v.seguroAnual||0)/12)+(v.combustivel||0));
   const mk=f.marketing||{};t+=(mk.agencia||0)+((mk.canais||[]).reduce((s,c)=>s+(c.valor||0),0))+((mk.brindeUnit||0)*(mk.brindeQtd||0));
   return t;}
-/* Custos Fixos ARQUIVADO (04/12/2026): a aba saiu do Financeiro e o cadastro deixou de gerar contas a pagar e de entrar nos cálculos
-   (ponto de equilíbrio, resultado estimado). Os cadastros continuam guardados em DB.fin.custosFixos, intactos, e as contas já geradas
-   ficam em Contas a Pagar. Para religar, troque para false. Todo cálculo lê por custosFixosAtivos(), nunca DB.fin.custosFixos direto. */
-const CUSTOS_FIXOS_ARQUIVADO=true;
+/* Custos Fixos: arquivado em 04/12/2026 (#235) e religado em 22/12/2026 a pedido da Lidera (fazia falta no Contas a Pagar).
+   Com a chave em false a aba volta ao Financeiro, o cadastro gera as contas CUSTO FIXO do mês e entra no ponto de equilíbrio,
+   no resultado estimado e no DRE. Para arquivar de novo, true. Todo cálculo lê por custosFixosAtivos(), nunca DB.fin.custosFixos direto. */
+const CUSTOS_FIXOS_ARQUIVADO=false;
 function custosFixosAtivos(){return CUSTOS_FIXOS_ARQUIVADO?[]:(DB.fin.custosFixos||[]);}
 function custosFixosTotais(){
   const desp=custosFixosAtivos().reduce((s,d)=>s+(d.valor||0),0);

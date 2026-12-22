@@ -109,7 +109,7 @@ function metaBaseChave(){return 'flow_meta_base_'+String((PERFIL&&PERFIL.id)||DO
 function metaBaseModo(){try{return localStorage.getItem(metaBaseChave())==='eq'?'eq':'manual';}catch(e){return 'manual';}}
 function metaBaseSet(v){try{if(v==='eq')localStorage.setItem(metaBaseChave(),'eq');else localStorage.removeItem(metaBaseChave());}catch(e){}if(current==='dashboard')viewDashboard();}
 function metaBaseAltHTML(modo,extra){return `<div class="dsh-mb-alt no-print"><span>Meta Base</span><div class="visoes" role="group" aria-label="De onde vem a Meta Base">${[['manual','Manual'],['eq','Equilíbrio']].map(([k,l])=>`<button type="button" class="${modo===k?'on':''}" aria-pressed="${modo===k}" data-mb="${k}" onclick="metaBaseSet('${k}')">${l}</button>`).join('')}</div>${extra||''}</div>`;}
-const PE_TXT_SEM_FIXOS='Nenhuma despesa fixa encontrada no período (lançamentos, contas a pagar ou folha). Registre as despesas para o Flow calcular quanto você precisa vender.';
+const PE_TXT_SEM_FIXOS='Nenhuma despesa fixa encontrada no período (lançamentos, contas a pagar, folha ou custos fixos). Registre as despesas para o Flow calcular quanto você precisa vender.';
 const PE_TXT_SEM_MARGEM='A margem de contribuição está zerada ou negativa: CMV, impostos, taxas e comissões consomem toda a receita.';
 const PE_FONTE_NOME={real:'CMV real',lanc:'CMV lançado',teorico:'CMV teórico das fichas',manual:'CMV digitado em Parâmetros'};
 /* o último mês fechado antes do último mês do período (Mês atual → mês anterior); CMV real dele (com contagem), senão o lançado;
