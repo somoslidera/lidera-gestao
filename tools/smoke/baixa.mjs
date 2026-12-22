@@ -72,7 +72,8 @@ async function rodar(largura) {
   checa(await pag.evaluate(() => DB.lancamentos.find((x) => x.id === "bx1").forma) === "Boleto", `${largura}: forma prevista do lançamento mudou`);
 
   // 2) detalhe mostra prevista x efetiva
-  const abreDet = () => pag.evaluate(() => { const l = DB.lancamentos.find((x) => x.id === "bx1"); bolIrPara(l.liquidacoes[0].data);
+  const abreDet = () => pag.evaluate(() => { try { localStorage.setItem(cpSitChave("contasPagar"), "todas"); } catch (e) {}   // #491: a parcela paga sai de "Em aberto"
+    const l = DB.lancamentos.find((x) => x.id === "bx1"); bolIrPara(l.liquidacoes[0].data);
     const i = (window._liqG || []).findIndex((g) => g.ids.includes("bx1") && g.idx === 0); if (i >= 0) liqDetalhe(i); return i; });
   checa(await abreDet() >= 0, `${largura}: não achei a parcela na lista`);
   await pag.waitForTimeout(300);
