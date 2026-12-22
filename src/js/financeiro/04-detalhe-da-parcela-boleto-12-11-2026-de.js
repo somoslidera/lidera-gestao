@@ -192,7 +192,16 @@ function liqEntreDatas(de,ate){return liqTodas().filter(x=>x.data&&x.data>=de&&x
 function saldoContas(){return ((DB.fin&&DB.fin.contasBancarias)||[]).reduce((s,c)=>s+(+c.saldo||0),0);}
 /* Saldo REAL: abertura + só o que foi efetivamente pago/recebido até a data.
    Parcela vencida e nao quitada nao sai do saldo, porque o dinheiro ainda esta la. */
-function saldoEm(dataISO){return +(liqTodas().filter(x=>x.data&&x.data<=dataISO&&x.pago)
+/* #492 (decisão 0004): cada conta pode ter a data do seu saldo inicial (campo opcional `data`, AAAA-MM-DD).
+   Enquanto ALGUMA conta estiver sem data, vale a regra de sempre (soma tudo, sem corte) e o Fluxo avisa "Saldo inicial sem data".
+   Com TODAS datadas, o caixa começa na data mais recente (saldoCorte): saldo em D = saldos iniciais + baixas depois do corte, até D;
+   antes do corte não há saldo (saldoEm devolve null e o Fluxo mostra "—"). Conta existente fica com a data vazia: nada é inferido. */
+function contaDataOk(c){return /^\d{4}-\d{2}-\d{2}$/.test((c&&c.data)||'');}
+function saldoInicialSemData(){const cs=(DB.fin&&DB.fin.contasBancarias)||[];return cs.length>0&&cs.some(c=>!contaDataOk(c));}
+function saldoDatas(){const cs=(DB.fin&&DB.fin.contasBancarias)||[];return cs.length&&!saldoInicialSemData()?[...new Set(cs.map(c=>c.data))].sort():[];}
+function saldoCorte(){const d=saldoDatas();return d.length?d[d.length-1]:'';}
+function saldoEm(dataISO){const corte=saldoCorte();if(corte&&dataISO<corte)return null;
+  return +(liqTodas().filter(x=>x.data&&x.data<=dataISO&&x.pago&&(!corte||x.data>corte))
   .reduce((s,x)=>s+(grupoTipo(x.lanc.grupo)==='receita'?x.valor:-x.valor),saldoContas())).toFixed(2);}
 /* Tudo que ainda vai acontecer: nao pago, incluindo vencido (continua a pagar) */
 function liqEmAberto(ate){return liqTodas().filter(x=>!x.pago&&x.data&&x.data<=ate);}

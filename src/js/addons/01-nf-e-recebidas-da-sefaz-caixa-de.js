@@ -598,9 +598,11 @@ function fluxoPlanilhaHTML(movs,accs,acc0,visao){
   const r2=v=>+(+v||0).toFixed(2);
   const soma=o=>r2(cols.reduce((s,c)=>s+(o[c.k]||0),0));
   const mapa=f=>Object.fromEntries(cols.map(c=>[c.k,r2(f(c))]));
+  const mapaN=f=>Object.fromEntries(cols.map(c=>{const v=f(c);return [c.k,v==null?null:r2(v)];}));   // #492: antes da data do saldo, "—"
+
   // linhas: l = papel (para o smoke), v = valor por coluna, tot = coluna Total, k = categoria recolhível, pai = categoria da subcategoria
   const L=[];
-  const vIni=mapa(c=>c.ini),vEnt=mapa(c=>c.ent),vSai=mapa(c=>c.sai),vSal=mapa(c=>c.ent-c.sai),vAcc=mapa(c=>c.acc);
+  const vIni=mapaN(c=>c.ini),vEnt=mapa(c=>c.ent),vSai=mapa(c=>c.sai),vSal=mapa(c=>c.ent-c.sai),vAcc=mapaN(c=>c.acc);
   L.push({l:'ini',nome:'Saldo inicial',v:vIni,tot:vIni[cols[0].k],cls:'fxp-saldo',sinal:1,bom:1});
   for(const [t,rot] of [['ent','Entradas'],['sai','Saídas']]){
     const vt=t==='ent'?vEnt:vSai;
@@ -620,8 +622,10 @@ function fluxoAvVale(k){return current==='financeiro'&&finTab==='fluxo'&&!!FX_AV
 function fluxoAvisos(d){const pl=(n,um,mais)=>n+' '+(n===1?um:mais),pr=[];
   const vT=+d.vencidas.reduce((s,x)=>s+x.valor,0).toFixed(2),sT=+d.semData.reduce((s,x)=>s+x.valor,0).toFixed(2);
   const vR=d.vencidas.filter(x=>grupoTipo(x.lanc.grupo)==='receita').length,vP=d.vencidas.length-vR;
-  FX_AV={saldo:!d.abertura,neg:!!d.furou,venc:d.vencidas.length,semData:d.semData.length};
+  FX_AV={saldoData:!!d.semDataSaldo,saldo:!d.abertura,neg:!!d.furou,venc:d.vencidas.length,semData:d.semData.length};
   /* ordem: do menos ao mais urgente. A pilha mostra os últimos e recolhe os primeiros na etiqueta "+N avisos" */
+  if(d.semDataSaldo){const t='Saldo inicial sem data',x='O acumulado pode incluir movimentos que já estão no saldo do banco. Informe a data do saldo de cada conta em Parâmetros › Contas bancárias.';pr.push(t+'. '+x);
+    avisoDaTela({id:'avFxSaldoData',classe:'fx-av fx-saldodata-aviso',tipo:'atencao',fixo:true,titulo:t,texto:x,acoes:[{rotulo:'Informar data',primaria:true,fn:()=>prmIr('contas')}],ignorar:'aparelho',chave:'fxSaldoData',vale:()=>fluxoAvVale('saldoData')});}
   if(!d.abertura){const t='Fluxo de Caixa sem saldo inicial',x='Sem o saldo das contas o acumulado não representa o seu caixa real. Informe o saldo em Parâmetros › Contas bancárias.';pr.push(t+'. '+x);
     avisoDaTela({id:'avFxSaldo',classe:'fx-av fx-saldo-aviso',tipo:'atencao',fixo:true,titulo:t,texto:x,acoes:[{rotulo:'Informar saldo',primaria:true,fn:()=>prmIr('contas')}],ignorar:'aparelho',chave:'fxSaldo',vale:()=>fluxoAvVale('saldo')});}
   if(d.semData.length){const ls=[...new Map(d.semData.map(x=>[x.lanc.id,x.lanc])).values()];
@@ -646,10 +650,15 @@ function finFluxo(){
     .sort((a,b)=>(a.data||'').localeCompare(b.data||'')
       || ((grupoTipo(b.lanc.grupo)==='receita')-(grupoTipo(a.lanc.grupo)==='receita')));  // entradas antes das saídas no mesmo dia
   // acumulado parte do saldo real na véspera do primeiro movimento
-  const acc0=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;let acc=acc0;
-  let menor={v:acc,d:movs.length?movs[0].data:hoje};
-  // saldo acumulado depois de cada movimento: o mesmo nas três visões
-  const accs=movs.map(x=>{const rec=grupoTipo(x.lanc.grupo)==='receita';acc=+(acc+(rec?x.valor:-x.valor)).toFixed(2);if(acc<menor.v)menor={v:acc,d:x.data};return acc;});
+  const corte=saldoCorte(),semDataSaldo=saldoInicialSemData();   // #492: com todas as contas datadas, o caixa só fecha a partir do corte
+  const acc0=movs.length?saldoEm(diasSoma(movs[0].data,-1)):saldoHoje;let acc=acc0,pend=0;
+  let menor=acc==null?{v:Infinity,d:hoje}:{v:acc,d:movs.length?movs[0].data:hoje};
+  // saldo acumulado depois de cada movimento: o mesmo nas três visões. Até o corte da data do saldo: null (mostra "—");
+  // o que ainda está em aberto e vence até o corte (pend) continua a sair do caixa e entra na conta quando ela começa
+  const accs=movs.map(x=>{const s=(grupoTipo(x.lanc.grupo)==='receita'?1:-1)*x.valor;
+    if(acc==null){if(corte&&x.data<=corte){if(!x.pago)pend=+(pend+s).toFixed(2);return null;}acc=+(saldoEm(diasSoma(x.data,-1))+pend).toFixed(2);}
+    acc=+(acc+s).toFixed(2);if(acc<menor.v)menor={v:acc,d:x.data};return acc;});
+  const fxAcc=v=>v==null?'—':fmtBRL(v),fxAccCor=v=>v==null?'var(--soft)':v>=0?'var(--green)':'var(--red)';
   let diaAnt='';
   const linhaHTML=(x,i)=>{
     const l=x.lanc, rec=grupoTipo(l.grupo)==='receita';
@@ -671,7 +680,7 @@ function finFluxo(){
         ${info?`<div style="font-size:11px;color:var(--soft);margin-top:2px">${info}</div>`:''}</td>
       <td class="num" style="color:var(--green);white-space:nowrap">${rec?fmtBRL(x.valor):'—'}</td>
       <td class="num" style="color:var(--red);white-space:nowrap">${rec?'—':fmtBRL(x.valor)}</td>
-      <td class="num" style="font-weight:700;white-space:nowrap;color:${acc>=0?'var(--green)':'var(--red)'}">${fmtBRL(acc)}</td>
+      <td class="num" style="font-weight:700;white-space:nowrap;color:${fxAccCor(acc)}">${fxAcc(acc)}</td>
       <td class="num" style="white-space:nowrap">${prev?`<button class="icon-btn" onclick="liqTogglePago('${l.id}',${x.idx})" title="Marcar como ${rec?'recebido':'pago'}" style="width:auto;padding:0 9px;font-size:11px">○ baixar</button>`:`<span class="tag tag-green" style="font-size:9px">✓ baixado</span>`}</td>
     </tr>`;};
   const rows=movs.map(linhaHTML).join('');
@@ -687,7 +696,7 @@ function finFluxo(){
       <div style="font-size:14px;font-weight:600;margin-top:3px">${esc(l.descricao||'(sem descrição)')}</div>
       ${info?`<div style="font-size:11.5px;color:var(--soft);margin-top:2px">${info}</div>`:''}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
-        <div style="font-size:12px;color:var(--muted)">Saldo após: <b style="color:${accM>=0?'var(--green)':'var(--red)'}">${fmtBRL(accM)}</b></div>
+        <div style="font-size:12px;color:var(--muted)">Saldo após: <b style="color:${fxAccCor(accM)}">${fxAcc(accM)}</b></div>
         ${prev?`<button class="btn btn-ghost btn-sm" onclick="liqTogglePago('${l.id}',${x.idx})">○ Dar baixa</button>`:`<span class="tag tag-green">✓ baixado</span>`}
       </div></div>`;};
   const visao=fluxoVisao(),mob=ehMobile();
@@ -700,7 +709,7 @@ function finFluxo(){
       const rec=grupoTipo(x.lanc.grupo)==='receita';if(rec)u.ent+=x.valor;else u.sai+=x.valor;u.acc=accs[i];u.its.push(i);
       if(!x.pago){u.prev++;if(x.data<hoje)u.venc++;}});
     const totE=+gs.reduce((s,g)=>s+g.ent,0).toFixed(2),totS=+gs.reduce((s,g)=>s+g.sai,0).toFixed(2);
-    const cor=v=>v>=0?'var(--green)':'var(--red)';
+    const cor=v=>v==null?'var(--soft)':v>=0?'var(--green)':'var(--red)';
     const ahOnG=ahOn();   // A.H. % (#316): cada linha contra a anterior da lista (a 1ª: "—")
     const ahTd=(a,b,bom)=>ahOnG?`<td class="num" style="white-space:nowrap">${ahHTML(ahPct(a,b),bom)}</td>`:'';
     grupos=gs.map((g,gi)=>{const ent=+g.ent.toFixed(2),sai=+g.sai.toFixed(2),sal=+(ent-sai).toFixed(2),on=FLUXO_ABERTOS.has(g.k),n=g.its.length;
@@ -712,13 +721,13 @@ function finFluxo(){
         <td class="num" style="color:var(--green);white-space:nowrap">${ent?fmtBRL(ent):'—'}</td>${ahTd(ent,gi?+gs[gi-1].ent.toFixed(2):null,1)}
         <td class="num" style="color:var(--red);white-space:nowrap">${sai?fmtBRL(sai):'—'}</td>${ahTd(sai,gi?+gs[gi-1].sai.toFixed(2):null,-1)}
         <td class="num" style="white-space:nowrap;color:${cor(sal)}">${fmtBRL(sal)}</td>${ahTd(sal,gi?+(gs[gi-1].ent-gs[gi-1].sai).toFixed(2):null,1)}
-        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(g.acc)}">${fmtBRL(g.acc)}</td></tr>
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(g.acc)}">${fxAcc(g.acc)}</td></tr>
       <tr class="fx-det${on?' on':''}"><td colspan="${ahOnG?8:5}">${det}</td></tr>`;}).join('')
       +`</tbody><tfoot><tr class="total fx-tot"><td style="font-weight:700">Total do período</td>
         <td class="num" style="color:var(--green);font-weight:700;white-space:nowrap">${fmtBRL(totE)}</td>${ahOnG?'<td></td>':''}
         <td class="num" style="color:var(--red);font-weight:700;white-space:nowrap">${fmtBRL(totS)}</td>${ahOnG?'<td></td>':''}
         <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(totE-totS)}">${fmtBRL(+(totE-totS).toFixed(2))}</td>${ahOnG?'<td></td>':''}
-        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fmtBRL(accs[accs.length-1])}</td></tr></tfoot>`;}
+        <td class="num" style="font-weight:700;white-space:nowrap;color:${cor(accs[accs.length-1])}">${fxAcc(accs[accs.length-1])}</td></tr></tfoot>`;}
   const ah1=ahOn()&&visao!=='dia';   // na lista por dia não há período para comparar
   const visaoRot={dia:'por dia',semana:'por semana (segunda a domingo)',mes:'por mês',tri:'por trimestre',sem:'por semestre',ano:'por ano'}[visao];
   const modo=fluxoModo(),graf=grafVista('fluxo')==='grafico';   // sub-aba Gráfico (#318): troca só a tabela pelo gráfico
@@ -729,12 +738,13 @@ function finFluxo(){
   const futuros=movs.filter(x=>!x.pago);
   const aReceber=futuros.filter(x=>grupoTipo(x.lanc.grupo)==='receita').reduce((s,x)=>s+x.valor,0);
   const aPagar=futuros.filter(x=>grupoTipo(x.lanc.grupo)!=='receita').reduce((s,x)=>s+x.valor,0);
-  const saldoFim=+(saldoHoje+aReceber-aPagar).toFixed(2);
+  const saldoFim=saldoHoje==null?null:+(saldoHoje+aReceber-aPagar).toFixed(2);
   const furou=menor.v<0;
   const larga=modo==='planilha'||graf;
-  return grafSubabasHTML('fluxo')+finIndHTML([{rot:'Saldo hoje',val:fmtBRL(saldoHoje),cor:saldoHoje>=0?'var(--green)':'var(--red)',sub:'nas contas'},{rot:'A receber',val:fmtBRL(aReceber),cor:'var(--green)',sub:'previsto, sem baixa'},{rot:'A pagar',val:fmtBRL(aPagar),cor:'var(--red)',sub:'previsto, sem baixa'},{rot:rng?'Saldo em '+fmtDataBR(finAte):'Saldo em '+fluxoJanela+' dias',val:fmtBRL(saldoFim),cor:saldoFim>=0?'var(--green)':'var(--red)',sub:'hoje + receber − pagar'}],{extra:finPeriodoHTML('fluxo'),larga})+`<div class="card card-pad fin-tela" style="max-width:${larga?'none':'1220px'}">
+  return grafSubabasHTML('fluxo')+finIndHTML([{rot:'Saldo hoje',val:fxAcc(saldoHoje),cor:fxAccCor(saldoHoje),sub:'nas contas'},{rot:'A receber',val:fmtBRL(aReceber),cor:'var(--green)',sub:'previsto, sem baixa'},{rot:'A pagar',val:fmtBRL(aPagar),cor:'var(--red)',sub:'previsto, sem baixa'},{rot:rng?'Saldo em '+fmtDataBR(finAte):'Saldo em '+fluxoJanela+' dias',val:fxAcc(saldoFim),cor:fxAccCor(saldoFim),sub:'hoje + receber − pagar'}],{extra:finPeriodoHTML('fluxo'),larga})+`<div class="card card-pad fin-tela" style="max-width:${larga?'none':'1220px'}">
     <div class="section-head"><div><div class="ttl">Fluxo de Caixa</div><div class="desc">Cada entrada e saída, na data em que o dinheiro se move. Diferente do DRE, que mostra quando o fato aconteceu.</div></div></div>
-    ${fluxoAvisos({abertura,furou,menor,vencidas,semData})}
+    ${fluxoAvisos({abertura,furou,menor,vencidas,semData,semDataSaldo})}
+    ${corte&&accs.some(a=>a==null)?`<div class="fx-nota-corte" style="font-size:12px;color:var(--muted);margin:2px 0 10px">O saldo das contas só fecha a partir de <b>${fmtDataBR(corte)}</b>: antes disso o acumulado aparece como "—".</div>`:''}
     ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do movimento…'),campos:['grupo','sub','fornecedor','nf','forma']})}
     ${barra}
     ${graf?fluxoGraficoHTML(movs,visao):modo==='planilha'?fluxoPlanilhaHTML(movs,accs,acc0,visao)
@@ -745,7 +755,7 @@ function finFluxo(){
       ?(cards||`<div style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</div>`)
       :`<div class="scroll-x"><table><thead><tr><th style="min-width:96px">Dia</th><th>Lançamento</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Acumulado</th><th class="num">Situação</th></tr></thead>
     <tbody>${rows||`<tr><td colspan="6" style="color:var(--soft);text-align:center;padding:14px">Nada previsto no período.</td></tr>`}</tbody></table></div>`}
-    <div style="font-size:11.5px;color:var(--soft);margin-top:10px">Saldo inicial das contas: <b>${fmtBRL(abertura)}</b>. O <b>saldo hoje</b> conta só o que teve baixa. As linhas em cinza são <b>previstas</b>.</div>
+    <div style="font-size:11.5px;color:var(--soft);margin-top:10px">Saldo inicial das contas: <b>${fmtBRL(abertura)}</b>${corte?' em '+fmtDataBR(corte):''}. O <b>saldo hoje</b> conta só o que teve baixa. As linhas em cinza são <b>previstas</b>.</div>
   </div>`;
 }
 function parseDataISO(v){if(v==null||v==='')return '';
