@@ -26,7 +26,7 @@ function periodoSeletor(cfg){cfg=cfg||{};const moveis=cfg.dash||cfg.moveis||peri
   </div>`;}
 /* Ponto de equilíbrio do período (#400): fixos do período ÷ (1 − variáveis %). b = bases do totaisGerais (faturamento, imposto,
    taxas, comissões, custos fixos, folha, provisões, CMV teórico). cmvUsar={pct,fonte} troca o CMV % (ex.: o do último mês fechado,
-   na Meta Base do Dashboard); sem ele, vale a fonte escolhida para o ponto de equilíbrio (DB.fin.peCmvFonte), como no card do arco. */
+   na Meta Piso do Dashboard); sem ele, vale a fonte escolhida para o ponto de equilíbrio (DB.fin.peCmvFonte), como no card do arco. */
 function equilibrioCalc(R,b,cmvUsar){
   const {faturamento,impostoRS,taxaCartaoRS,comissaoRS,fixosBase,folha,provisoesRS,cmv}=b;const mix=mixDelivery()/100;
   // CMV usado no PONTO DE EQUILÍBRIO (escolhível): real (padrão) · lançamentos · valor digitado · teórico (fallback)

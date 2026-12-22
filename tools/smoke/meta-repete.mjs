@@ -5,7 +5,7 @@
 // novo; mês anterior vazio copia do último mês com meta (até 12 meses atrás, sem preencher os do meio); sem nenhum
 // mês com meta não inventa nada; janeiro repete a de dezembro do ano anterior; editar tira a marca, e uma aba
 // antiga que edite sem apagar a marca também a derruba (a marca só vale com os valores copiados).
-// #137: Mínima/Realista/Desafiadora viram Meta Base / Meta de Referência / Super Meta no Dashboard, em Parâmetros e na busca
+// #137: Mínima/Realista/Desafiadora viram Meta Piso / Meta Alvo / Super Meta no Dashboard, em Parâmetros e na busca
 // de Parâmetros; nenhum nome antigo sobra como nome de meta (na tela e no index.html). As chaves gravadas não mudam.
 // Em 1280 e 390 px (com toque), sem rolagem lateral e sem erro de JS. Roda contra o _site/ (sem banco).
 //
@@ -41,7 +41,7 @@ const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "o
 const ymAnt = (ym) => { const [y, m] = ym.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; };
 const curto = (ym) => MESES[+ym.slice(5, 7) - 1] + "/" + ym.slice(2, 4);
 const NOMES_VELHOS = /\bm[íi]nim[oa]\b|\brealista\b|\bdesafiador[a]?\b/i;
-const NOMES_NOVOS = ["Meta Base", "Meta de Referência", "Super Meta"];
+const NOMES_NOVOS = ["Meta Piso", "Meta Alvo", "Super Meta"];
 
 // --- conferência no código: nenhum nome antigo como rótulo de meta no index.html (#137) ---
 {

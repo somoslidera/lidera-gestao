@@ -81,7 +81,7 @@ async function rodar(largura) {
     toast("Sem conexão com a nuvem agora. Tente de novo em instantes.", 9000);
     verAviso(); telaAvisoNovidades();
     aviso({ id: "avTesteErro", tipo: "erro", fixo: true, titulo: "O certificado digital vence em 5 dias.", texto: "Depois dessa data as notas da Sefaz param de chegar no Flow. Renove o e-CNPJ com a certificadora e envie o arquivo novo para a Lidera." });
-    aviso({ id: "avTeste7", tipo: "info", titulo: "Metas de faturamento com nomes novos", texto: "Meta Base, Meta de Referência e Super Meta.", acoes: [{ rotulo: "Ver as metas", primaria: true, fn() {} }] });
+    aviso({ id: "avTeste7", tipo: "info", titulo: "Metas de faturamento com nomes novos", texto: "Meta Piso, Meta Alvo e Super Meta.", acoes: [{ rotulo: "Ver as metas", primaria: true, fn() {} }] });
     viewFinanceiro();   // a tela redesenha com a pilha cheia: o aviso das notas pendentes volta
   });
   await pag.waitForTimeout(600);
