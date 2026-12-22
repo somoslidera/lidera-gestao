@@ -45,7 +45,8 @@ async function rodar(largura) {
     if (i < 0) throw new Error("a Demo não tem conta de custo fixo no mês"); const c = DB.fin.contasPagar[i]; c.pago = false; c.forma = "Boleto"; delete c.pagoEm; delete c.pagoForma; rmContaLanc(c.id); save(); viewFinanceiro();
     return { id: c.id, venc: c.vencimento, i }; });
   const estado = () => pag.evaluate((id) => { const c = DB.fin.contasPagar.find((x) => x.id === id); const l = DB.lancamentos.find((x) => x.fromConta === id);
-    return { pago: !!c.pago, pagoEm: c.pagoEm || "", pagoForma: c.pagoForma || "", forma: c.forma, lData: l ? l.data : null, caixa: l ? liqDe(l)[0].data : null }; }, c0.id);
+    return { pago: !!c.pago, pagoEm: c.pagoEm || "", pagoForma: c.pagoForma || "", forma: c.forma, valor: +c.valor || 0, lValor: l ? +l.valor : null, lData: l ? l.data : null, caixa: l ? liqDe(l)[0].data : null }; }, c0.id);
+  const v0 = (await estado()).valor;
   const btnLista = () => pag.locator(`[onclick="contaToggle('contasPagar',${c0.i})"]`).first();
 
   // 1) clique real no "○ Pago" da lista: abre o modal com a forma prevista e a data de hoje
@@ -60,11 +61,18 @@ async function rodar(largura) {
   await pag.click("#bx_ok"); await pag.waitForTimeout(200);
   checa(!(await estado()).pago, `${largura}: aceitou data no futuro`);
   await pag.fill("#bx_data", ontem);
+  checa(await pag.locator("#bx_valor").inputValue() === await pag.evaluate((v) => fmtMoneyInput(v), v0), `${largura}: o valor não veio preenchido com o da conta`);
+  const vPago = +(v0 + 50).toFixed(2);
+  await pag.fill("#bx_valor", await pag.evaluate((v) => fmtMoneyInput(v), vPago));   // valor pago diferente (juros do atraso, por exemplo)
+  await pag.evaluate(() => document.activeElement && document.activeElement.blur());   // o anel de foco mexe 2 px na borda
+  const tops = await pag.$$eval(".modal .grid-3 .input", (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  checa(largura < 600 || (tops.length === 3 && Math.max(...tops) - Math.min(...tops) <= 1), `${largura}: valor, forma e data não estão na mesma altura (${tops})`);
   await pag.screenshot({ path: join(PRINTS, `baixa-conta-${largura}.png`) });
   await pag.click("#bx_ok"); await pag.waitForTimeout(300);
   let e = await estado();
   checa(e.pago && e.pagoEm === ontem && e.pagoForma === "PIX", `${largura}: a conta não ficou paga com PIX em ontem: ${JSON.stringify(e)}`);
   checa(e.forma === "Boleto", `${largura}: a forma prevista da conta mudou (${e.forma})`);
+  checa(e.valor === vPago && e.lValor === vPago, `${largura}: o valor pago não foi para a conta e o espelho (${e.valor}/${e.lValor} ≠ ${vPago})`);
   checa(e.lData === c0.venc, `${largura}: o DRE saiu do vencimento (${e.lData} ≠ ${c0.venc})`);
   checa(e.caixa === ontem, `${largura}: o Fluxo de Caixa não conta na data do pagamento (${e.caixa})`);
   await pag.evaluate(() => cpSitSet("contasPagar", "todas")); await pag.waitForTimeout(300);   // #491: a conta paga sai de "Em aberto"; a lista de Todas mostra a forma efetiva
@@ -76,6 +84,7 @@ async function rodar(largura) {
   await pag.locator(".modal-foot button", { hasText: "Desfazer a baixa" }).click(); await pag.waitForTimeout(300);
   e = await estado();
   checa(!e.pago && !e.pagoEm && !e.pagoForma && e.lData === null, `${largura}: desfazer não limpou: ${JSON.stringify(e)}`);
+  checa(e.valor === v0, `${largura}: desfazer não voltou o valor previsto (${e.valor} ≠ ${v0})`);
 
   // 3) baixa pelo modal da conta: abre o modal de baixa e, ao confirmar, volta à conta
   await pag.locator(".modal-foot button", { hasText: "Marcar como paga" }).click(); await pag.waitForTimeout(200);

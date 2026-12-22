@@ -55,8 +55,10 @@ async function rodar(largura) {
   checa(await pag.locator("#bx_forma").count() === 1, `${largura}: modal de baixa não abriu`);
   checa(await pag.locator("#bx_forma").inputValue() === "Boleto", `${largura}: forma prevista não veio marcada`);
   checa(await pag.locator("#bx_data").inputValue() === await pag.evaluate(() => hojeISO()), `${largura}: data padrão não é hoje`);
+  checa(await pag.locator("#bx_valor").inputValue() === "100,00", `${largura}: valor da parcela não veio preenchido`);
   await pag.selectOption("#bx_forma", "PIX");
   await pag.fill("#bx_data", ontem);
+  await pag.fill("#bx_valor", "105,00");   // pagou com atraso: R$ 5 de juros
   await pag.screenshot({ path: join(PRINTS, `baixa-${largura}.png`) });
   // data no futuro é recusada
   await pag.fill("#bx_data", await pag.evaluate(() => diasSoma(hojeISO(), 3)));
@@ -68,6 +70,7 @@ async function rodar(largura) {
   checa(e.q[0].pago && e.q[0].pagoEm === ontem, `${largura}: parcela não ficou paga em ontem (${e.q[0].pagoEm})`);
   checa(e.b && e.b.forma === "PIX" && e.b.data === ontem, `${largura}: registro da baixa errado: ${JSON.stringify(e.b)}`);
   checa(e.caixa === ontem, `${largura}: Fluxo de Caixa não conta na data do pagamento (${e.caixa})`);
+  checa(e.q[0].juros === 5 && !e.q[0].desconto && e.q[0].valor === 100, `${largura}: valor pago a mais não virou juros: ${JSON.stringify(e.q[0])}`);
   checa(!e.q[1].pago, `${largura}: 2a parcela foi baixada junto`);
   checa(await pag.evaluate(() => DB.lancamentos.find((x) => x.id === "bx1").forma) === "Boleto", `${largura}: forma prevista do lançamento mudou`);
 
@@ -91,6 +94,7 @@ async function rodar(largura) {
   await pag.locator(".modal-foot button", { hasText: "Desfazer a baixa" }).click(); await pag.waitForTimeout(300);
   e = await estado("bx1");
   checa(!e.q[0].pago && !e.q[0].pagoEm && !e.b, `${largura}: desfazer não limpou: ${JSON.stringify(e)}`);
+  checa(!e.q[0].juros && !e.q[0].desconto, `${largura}: desfazer não tirou os juros da baixa: ${JSON.stringify(e.q[0])}`);
   checa(e.caixa === e.q[0].data, `${largura}: desfeita, a parcela não voltou ao vencimento no Fluxo`);
 
   // 5) baixa pelo detalhe: o botão abre o modal e, ao confirmar, volta ao detalhe
@@ -103,6 +107,7 @@ async function rodar(largura) {
   await pag.evaluate(() => baixaModal({ alvos: [{ ids: ["bx2"], idx: 0 }, { ids: ["bx3"], idx: 0 }], volta: "lista" }));
   await pag.waitForTimeout(200);
   checa(/2 pagamentos/.test(await pag.locator(".modal").innerText()), `${largura}: título do lote errado`);
+  checa(await pag.locator("#bx_valor").isDisabled(), `${largura}: no lote o valor (soma) deveria ficar travado`);
   const outra = await pag.evaluate(() => [...document.querySelectorAll("#bx_forma option")].map((o) => o.value).find((v) => !/^(PIX|Boleto|Dinheiro)$/.test(v)));
   await pag.selectOption("#bx_forma", outra); await pag.fill("#bx_data", ontem); await pag.click("#bx_ok"); await pag.waitForTimeout(300);
   for (const id of ["bx2", "bx3"]) { const x = await estado(id); checa(x.q[0].pago && x.b && x.b.forma === outra && x.caixa === ontem, `${largura}: lote não baixou ${id}`); }
