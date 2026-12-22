@@ -314,8 +314,8 @@
     [['Internet e telefone',189,'Utilidades','Telefonia / Internet',8],['Dedetização',280,'Terceiros','Limpeza / Higiene',12],['Sistema do PDV',199,'Terceiros','Informática / TI',5],['IPTU (parcela)',420,'Despesas Prediais','IPTU',20]]
       .forEach(function(a,i){f.custosFixos.push({id:'mock-cf-'+(i+1),nome:a[0],valor:a[1],grupo:a[2],sub:a[3],diaVenc:a[4],desde:YM0,forma:'Boleto'});});
 
-    /* Custos Fixos foi arquivado (CUSTOS_FIXOS_ARQUIVADO no index.html) e o app não gera mais as contas do mês. A Demo mostra o que
-       um cliente de verdade tem: as contas CUSTO FIXO criadas antes do arquivamento continuam em Contas a Pagar (mesmo formato de gerarRecorrentesMes). */
+    /* contas CUSTO FIXO de cada mês da Demo, no mesmo formato (e com as mesmas chaves recGerados) de gerarRecorrentesMes: com Custos Fixos
+       religado (CUSTOS_FIXOS_ARQUIVADO=false), o app acha o mês atual já gerado e não duplica. */
     function contasFixasMes(ym){f.contasPagar=f.contasPagar||[];f.recGerados=f.recGerados||{};var last=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
       (f.custosFixos||[]).forEach(function(c){var src='cf_'+c.id,k=src+'|'+ym;if(!(c.diaVenc>0)||f.recGerados[k]||(c.desde&&ym<c.desde)||(c.ate&&ym>c.ate))return;
         f.contasPagar.push({id:uid(),descricao:c.nome||'Custo fixo',grupo:c.grupo||'Despesas Gerais',sub:c.sub||'',vencimento:ym+'-'+pad2(Math.min(last,Math.max(1,c.diaVenc))),valor:c.valor||0,pago:false,fromRec:src,mesRef:ym,forma:c.forma||''});

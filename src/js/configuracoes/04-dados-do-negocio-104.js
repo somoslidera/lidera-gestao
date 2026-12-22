@@ -161,7 +161,7 @@ const DN_SECOES=[
      fTxt('fin.operadorasCartao.'+i+'.operadora','Operadora','','Ex.: Maquininha 1')
      +`<div class="grid-2">`+fNum('fin.operadorasCartao.'+i+'.taxaDebito','Taxa débito','%')+fNum('fin.operadorasCartao.'+i+'.taxaCredito','Taxa crédito','%')+`</div>`,'fin.operadorasCartao',i)).join(''):dnNada('Nenhuma operadora.'))
    +dnBtnAdd('fin.operadorasCartao',{operadora:'',taxaDebito:0,taxaCredito:0},'Adicionar operadora');}},
- {id:'outros-fixos',g:'Marketing e vendas',t:'Outros custos fixos',d:'Outros custos fixos mensais.',dica:'Só o que não foi listado nas outras seções.',ctx:'Qualquer outro custo fixo mensal que não foi listado.',campos:[],listas:[{p:'fin.custosFixos',f:x=>!x.auto}],body:()=>{
+ {id:'outros-fixos',g:'Marketing e vendas',t:'Outros custos fixos',d:'Outros custos fixos mensais.',dica:'Só o que não foi listado nas outras seções.',ctx:'Qualquer outro custo fixo mensal que não foi listado. Eles aparecem em Financeiro → Custos Fixos (as linhas que as seções acima geram sozinhas ficam só lá).',campos:[],listas:[{p:'fin.custosFixos',f:x=>!x.auto}],body:()=>{
    const a=dnV('fin.custosFixos')||[];const its=a.map((c,i)=>({c,i})).filter(x=>x.c&&!x.c.auto);
    return (its.length?its.map(({c,i},n)=>subBox('Custo '+(n+1),
      `<div class="grid-2">`+fTxt('fin.custosFixos.'+i+'.nome','Descrição','','Ex.: Manutenção predial')+fMoney('fin.custosFixos.'+i+'.valor','Valor mensal')+`</div>`,'fin.custosFixos',i)).join(''):dnNada('Nenhum custo extra.'))
