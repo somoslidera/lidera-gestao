@@ -32,7 +32,8 @@ function custoForaHist(ins,excluirRefs){const ex=new Set(excluirRefs||[]);
   return estMovs().filter(m=>m.insumoId===ins.id&&m.tipo==='entrada'&&!m.gratis&&+m.custo>0&&!(m.origem==='lanc'&&ex.has(m.refId))).map(m=>+m.custo);}
 function custoForaConvTxt(r,ins,qi){const emb=insEmbDe(r,ins),q=+r.qtd||0;
   if(emb&&emb.qtd>0&&Math.abs(qi-q*emb.qtd)<1e-6)return '1 '+emb.nome+' = '+fmtN(emb.qtd,emb.qtd%1?3:0)+' '+uSym(ins.uni);
-  return fmtN(q,q%1?3:0)+' '+String(r._uCom||r.uni||'un').toLowerCase()+' = '+fmtN(qi,qi%1?3:0)+' '+uSym(ins.uni);}
+  const un=String(r._uCom||r.uni||'un').toLowerCase();if(Math.abs(qi-q)<1e-6&&(un===String(ins.uni).toLowerCase()||un===uSym(ins.uni).toLowerCase()))return 'Entrada de '+fmtN(qi,qi%1?3:0)+' '+uSym(ins.uni)+' no estoque';
+  return fmtN(q,q%1?3:0)+' '+un+' = '+fmtN(qi,qi%1?3:0)+' '+uSym(ins.uni);}
 /* itens do rascunho da nota (nova ou edição) cujo custo por unidade foge do costume. Edição: só item cujo custo mudou. */
 function lmCustoForaLinhas(){if(lmGratis()||!estCfg().entradas)return [];
   const edit=(typeof lmEdit!=='undefined'&&lmEdit&&lmEdit.ids)||[];const out=[];
