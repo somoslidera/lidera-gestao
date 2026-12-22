@@ -7,6 +7,8 @@ const CMV_FECHA_PADRAO='anterior';   // mês que a contagem dos 3 primeiros dias
 const CMV_FECHA_DIAS=3;
 function cmvUltimoDiaMes(ym){const p=ym.split('-');return ym+'-'+String(new Date(+p[0],+p[1],0).getDate()).padStart(2,'0');}
 function cmvContData(c){return c.fechaMes?cmvUltimoDiaMes(c.fechaMes):c.data;}
+/* chave do grupo "parciais do mesmo dia e armazém" (#407): usa a data efetiva (cmvContData), a mesma do CMV real. Parcial lançada no dia 1 depois de fechar o mês anterior fica num grupo à parte da que já fechava */
+function cmvContChave(c){return cmvContData(c)+'|'+(c.arm||EST_ARM_PRINCIPAL);}
 /* regra única de "parciais do mesmo dia": o item contado em duas parciais vale o da última (dup avisa), o "mantido" entra pelo livro.
    Usada pelo CMV real (cmvContagemDias) e pela lista da Contagem física (estContGrupos): as duas telas sempre batem. cs vem em ordem de hora */
 function cmvContMescla(cs){const cont={},livro={},dup={};

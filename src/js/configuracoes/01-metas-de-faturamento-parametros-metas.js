@@ -1,8 +1,8 @@
 /* ===== METAS DE FATURAMENTO (Parâmetros › Metas) =====
    fin.metasFat[ano] = { meses:{ 'AAAA-MM': {minimo, realista, desafiador} } }  ·  fin.diasTrabalho = [1..6] (0=dom)
-   Nomes na tela (#137, 01/12/2026): minimo = Meta Base, realista = Meta de Referência, desafiador = Super Meta. Só o rótulo mudou: as chaves gravadas são as mesmas.
+   Nomes na tela (#137, 01/12/2026): minimo = Meta Piso, realista = Meta Alvo, desafiador = Super Meta. Só o rótulo mudou: as chaves gravadas são as mesmas.
    As três metas são digitadas (27/10/2026: mínimo deixou de ser ano anterior × IPCA). A receita do mesmo mês do ano anterior aparece só como referência de consulta. */
-const META_NOME={minimo:'Meta Base',realista:'Meta de Referência',desafiador:'Super Meta'};
+const META_NOME={minimo:'Meta Piso',realista:'Meta Alvo',desafiador:'Super Meta'};
 const DIAS_TRAB_PADRAO=[1,2,3,4,5,6];
 function diasTrabalho(){DB.fin=DB.fin||{};const d=DB.fin.diasTrabalho;return (Array.isArray(d)&&d.length)?d.map(Number):DIAS_TRAB_PADRAO.slice();}
 /* ===== FERIADOS (Parâmetros › Metas de faturamento, 06/11/2026) =====

@@ -1,10 +1,10 @@
-// Teste da Meta Base pelo ponto de equilíbrio (#400), no card "Meta de faturamento" do Dashboard.
-// Alternador "Meta Base: Manual · Equilíbrio", com Manual como padrão (o card fica como antes: os mesmos marcos, valores
-// e textos, sem nada do equilíbrio). Em Equilíbrio, o marco da Meta Base vira "Equilíbrio" com o valor = fixos do período
+// Teste da Meta Piso pelo ponto de equilíbrio (#400), no card "Meta de faturamento" do Dashboard.
+// Alternador "Meta Piso: Manual · Equilíbrio", com Manual como padrão (o card fica como antes: os mesmos marcos, valores
+// e textos, sem nada do equilíbrio). Em Equilíbrio, o marco da Meta Piso vira "Equilíbrio" com o valor = fixos do período
 // ÷ (1 − variáveis %), com o CMV % do último mês fechado (real da contagem; sem ele, o lançado; sem os dois, a fonte do
 // ponto de equilíbrio), conferido aqui por uma conta independente; a faixa de cor, o "batida" e a meta do card (sem Meta de
 // Referência) usam esse valor; mexer no CMV do mês atual não muda nada, mexer no do mês anterior muda; a dica diz a conta
-// e o CMV usado; restaurante sem metas ganha Meta Base em Equilíbrio; sem despesa fixa aparece a mesma mensagem do ponto
+// e o CMV usado; restaurante sem metas ganha Meta Piso em Equilíbrio; sem despesa fixa aparece a mesma mensagem do ponto
 // de equilíbrio; escolha por pessoa (duas pessoas, dois modos) e guardada ao recarregar; funciona com o "Comparar com".
 // Em 1280 e 390 px, claro e escuro, sem rolagem lateral e sem erro de JS. Roda contra o _site/ (sem banco).
 //
@@ -93,13 +93,13 @@ async function computador() {
   const { pag, erros } = await abrir(ctx);
   const L = "1280";
 
-  // 1) Manual é o padrão e o card é o de antes: Meta Base digitada, nada do equilíbrio
+  // 1) Manual é o padrão e o card é o de antes: Meta Piso digitada, nada do equilíbrio
   const man = await pag.evaluate(leCard);
   const MT = await pag.evaluate(() => metaPeriodo(periodoRange()));
-  checa(man && man.alt === "Manual*|Equilíbrio", `${L}: alternador "Meta Base: Manual · Equilíbrio" ausente ou fora do padrão Manual (${man && man.alt})`);
+  checa(man && man.alt === "Manual*|Equilíbrio", `${L}: alternador "Meta Piso: Manual · Equilíbrio" ausente ou fora do padrão Manual (${man && man.alt})`);
   checa(man && !man.temEq && !man.dica, `${L}: em Manual o card mostra algo do equilíbrio`);
-  checa(man && (!MT.minimo || (man.origem === "manual" && /^definida$/.test(man.origemTxt.trim()))), `${L}: em Manual o card não diz que a Meta Base é a definida (${man && man.origemTxt})`);
-  checa(man && man.leg[0] && man.leg[0].n === "Meta Base" && num(man.leg[0].v) === MT.minimo, `${L}: em Manual o 1º marco não é a Meta Base digitada (${JSON.stringify(man && man.leg[0])} × ${MT.minimo})`);
+  checa(man && (!MT.minimo || (man.origem === "manual" && /^definida$/.test(man.origemTxt.trim()))), `${L}: em Manual o card não diz que a Meta Piso é a definida (${man && man.origemTxt})`);
+  checa(man && man.leg[0] && man.leg[0].n === "Meta Piso" && num(man.leg[0].v) === MT.minimo, `${L}: em Manual o 1º marco não é a Meta Piso digitada (${JSON.stringify(man && man.leg[0])} × ${MT.minimo})`);
   checa(man && num(man.n) === arr(MT.realista || MT.minimo), `${L}: meta do card em Manual ${man && man.n} ≠ ${MT.realista}`);
 
   // 2) Equilíbrio: o marco vale F ÷ (1 − V/100), com o CMV real do mês anterior
@@ -107,15 +107,15 @@ async function computador() {
   const eq = await pag.evaluate(leCard);
   const c1 = await pag.evaluate(contaEq, "real");
   checa(eq.alt === "Manual|Equilíbrio*", `${L}: o alternador não marcou Equilíbrio (${eq.alt})`);
-  checa(eq.origem === "eq" && /^CMV real \w{3}\/\d{2}$/.test(eq.origemTxt.trim()) && /^R\$\s[\d.]+$/.test(eq.leg[0].v.trim()), `${L}: em Equilíbrio o card não diz de onde vem a Meta Base (${eq.origemTxt})`);
+  checa(eq.origem === "eq" && /^CMV real \w{3}\/\d{2}$/.test(eq.origemTxt.trim()) && /^R\$\s[\d.]+$/.test(eq.leg[0].v.trim()), `${L}: em Equilíbrio o card não diz de onde vem a Meta Piso (${eq.origemTxt})`);
   checa(c1.F > 0 && c1.cmv > 0, `${L}: o mock não tem fixos ou CMV real no mês anterior (${JSON.stringify(c1)})`);
-  checa(eq.leg[0] && eq.leg[0].n === "Equilíbrio", `${L}: o marco da Meta Base não se chama "Equilíbrio" (${eq.leg[0] && eq.leg[0].txt})`);
+  checa(eq.leg[0] && eq.leg[0].n === "Equilíbrio", `${L}: o marco da Meta Piso não se chama "Equilíbrio" (${eq.leg[0] && eq.leg[0].txt})`);
   checa(eq.leg[0] && num(eq.leg[0].v) === arr(c1.eq), `${L}: Equilíbrio ${eq.leg[0] && eq.leg[0].v} ≠ arredondado de ${c1.F.toFixed(2)} ÷ (1 − ${c1.V.toFixed(2)}%) = ${c1.eq.toFixed(2)}`);
   checa(Math.abs(c1.eq - c1.arco) > 1, `${L}: o mock não distingue o CMV do mês anterior do CMV do período (${c1.eq} = ${c1.arco})`);
   checa(/CMV real/.test(eq.fonte) && /CMV real de \w+ de \d{4}/.test(eq.dica) && /Despesas fixas/.test(eq.dica) && /variáveis/.test(eq.dica), `${L}: a dica/fonte não mostra a conta e o CMV real usado (${eq.fonte} · ${eq.dica})`);
   checa(/Despesas fixas/.test(eq.barDica), `${L}: a dica da barra não mostra a conta do equilíbrio`);
-  checa(eq.leg.slice(1).map((x) => num(x.v)).join() === man.leg.slice(1).map((x) => num(x.v)).join(), `${L}: Meta de Referência/Super Meta mudaram em Equilíbrio (${JSON.stringify(eq.leg)})`);
-  checa(num(eq.n) === MT.realista, `${L}: com Meta de Referência, a meta do card mudou em Equilíbrio (${eq.n})`);
+  checa(eq.leg.slice(1).map((x) => num(x.v)).join() === man.leg.slice(1).map((x) => num(x.v)).join(), `${L}: Meta Alvo/Super Meta mudaram em Equilíbrio (${JSON.stringify(eq.leg)})`);
+  checa(num(eq.n) === MT.realista, `${L}: com Meta Alvo, a meta do card mudou em Equilíbrio (${eq.n})`);
   await pag.screenshot({ path: join(PRINTS, "meta-base-eq-1280.png") });
 
   // 3) CMV do mês ATUAL não mexe no Equilíbrio; o do mês anterior mexe (sem contagem, cai no lançado e diz)
@@ -138,17 +138,17 @@ async function computador() {
   checa(num(eqT.leg[0].v) === arr(cT.eq) && num(eqT.leg[0].v) === arr(cT.arco), `${L}: sem CMV no mês anterior, o Equilíbrio ${eqT.leg[0].v} ≠ o do ponto de equilíbrio ${cT.arco.toFixed(2)}`);
   checa(/do período/.test(eqT.fonte) && /sem CMV real nem lançado/.test(eqT.dica), `${L}: sem CMV no mês anterior, o card não diz qual fonte usou (${eqT.fonte} · ${eqT.dica})`);
 
-  // 4) sem Meta de Referência: a meta do card é o equilíbrio; "batida" e a cor usam ele (Mês anterior, Meta Base digitada alta)
+  // 4) sem Meta Alvo: a meta do card é o equilíbrio; "batida" e a cor usam ele (Mês anterior, Meta Piso digitada alta)
   await pag.selectOption(periodoSel, "mesAnterior"); await pag.waitForTimeout(250);
   await pag.evaluate(() => { const R = periodoRange(); const ym = R.de.slice(0, 7); const cfg = metasAno(ym.slice(0, 4)); cfg.meses[ym] = { minimo: 9000000, realista: "", desafiador: "" }; });
   await redesenha(pag);
   const bt = await pag.evaluate(leCard); const cB = await pag.evaluate(contaEq, "arco");
-  checa(cB.fat > num(bt.n) && Math.abs(num(bt.n) - num(bt.leg[0].v)) < 0.011, `${L}: sem Meta de Referência, a meta do card (${bt.n}) não é o equilíbrio (${bt.leg[0] && bt.leg[0].v}) ou o faturamento ${cB.fat} não passou dele`);
-  checa(/Meta Base \(equilíbrio\) batida/.test(bt.frase) && /Meta Base \(equilíbrio\)/.test(bt.desc), `${L}: equilíbrio batido sem o texto "Meta Base (equilíbrio) batida" (${bt.frase} · ${bt.desc})`);
+  checa(cB.fat > num(bt.n) && Math.abs(num(bt.n) - num(bt.leg[0].v)) < 0.011, `${L}: sem Meta Alvo, a meta do card (${bt.n}) não é o equilíbrio (${bt.leg[0] && bt.leg[0].v}) ou o faturamento ${cB.fat} não passou dele`);
+  checa(/Meta Piso \(equilíbrio\) batida/.test(bt.frase) && /Meta Piso \(equilíbrio\)/.test(bt.desc), `${L}: equilíbrio batido sem o texto "Meta Piso (equilíbrio) batida" (${bt.frase} · ${bt.desc})`);
   checa(/green/.test(bt.cor), `${L}: equilíbrio batido e a barra não ficou verde (${bt.cor})`);
   await modo(pag, "manual");
   const btM = await pag.evaluate(leCard);
-  checa(num(btM.n) === 9000000 && !/batida/.test(btM.frase) && !/green/.test(btM.cor), `${L}: em Manual a Meta Base digitada não voltou (${btM.n} · ${btM.frase} · ${btM.cor})`);
+  checa(num(btM.n) === 9000000 && !/batida/.test(btM.frase) && !/green/.test(btM.cor), `${L}: em Manual a Meta Piso digitada não voltou (${btM.n} · ${btM.frase} · ${btM.cor})`);
   await modo(pag, "eq");
 
   // 5) com o "Comparar com" ligado, o card continua certo e sem erro
@@ -167,7 +167,7 @@ async function computador() {
   const outra = await pag.evaluate(() => { const ant = PERFIL; PERFIL = Object.assign({}, PERFIL || {}, { id: "pessoa-2-smoke" }); viewDashboard(); const a = document.querySelector(".dsh-mb-alt button.on").dataset.mb; metaBaseSet("eq"); metaBaseSet("manual"); PERFIL = Object.assign({}, PERFIL, { id: "pessoa-3-smoke" }); metaBaseSet("eq"); PERFIL = Object.assign({}, PERFIL, { id: "pessoa-2-smoke" }); viewDashboard(); const b = document.querySelector(".dsh-mb-alt button.on").dataset.mb; PERFIL = ant; viewDashboard(); return { a, b, eu: document.querySelector(".dsh-mb-alt button.on").dataset.mb }; });
   checa(outra.a === "manual" && outra.b === "manual" && outra.eu === "eq", `${L}: a escolha não é por pessoa (${JSON.stringify(outra)})`);
 
-  // 7) restaurante sem metas: Manual pede para definir; Equilíbrio já tem Meta Base
+  // 7) restaurante sem metas: Manual pede para definir; Equilíbrio já tem Meta Piso
   await pag.selectOption(periodoSel, "mesAtual"); await pag.waitForTimeout(250);
   await pag.evaluate(() => { DB.fin.metasFat = {}; });
   await modo(pag, "manual");
@@ -175,7 +175,7 @@ async function computador() {
   checa(/Sem meta de faturamento/.test(sm.vazio) && /Defina/.test(sm.desc) && sm.alt === "Manual*|Equilíbrio", `${L}: sem metas, em Manual o card não pede para definir (${sm.vazio} · ${sm.desc})`);
   await modo(pag, "eq");
   const se = await pag.evaluate(leCard); const cS = await pag.evaluate(contaEq, "arco");
-  checa(!se.vazio && se.leg.length === 1 && se.leg[0].n === "Equilíbrio" && Math.abs(num(se.n) - num(se.leg[0].v)) < 0.011 && num(se.n) > 0, `${L}: sem metas, em Equilíbrio o card não tem a Meta Base (${se.n} · ${JSON.stringify(se.leg)} · ${se.vazio})`);
+  checa(!se.vazio && se.leg.length === 1 && se.leg[0].n === "Equilíbrio" && Math.abs(num(se.n) - num(se.leg[0].v)) < 0.011 && num(se.n) > 0, `${L}: sem metas, em Equilíbrio o card não tem a Meta Piso (${se.n} · ${JSON.stringify(se.leg)} · ${se.vazio})`);
   checa(cS.F > 0, `${L}: conta de conferência sem fixos`);
 
   // 8) sem despesa fixa: a mesma mensagem do ponto de equilíbrio, sem dividir por zero

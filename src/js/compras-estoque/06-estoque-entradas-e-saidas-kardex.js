@@ -833,19 +833,21 @@ function estContarHTML(){const cs=estContagens().filter(c=>setorPermitido(c.arm|
   </div>`;}
 /* Contagem física consolidada (#180): parciais do mesmo dia e armazém viram uma linha (mesma regra do CMV real, cmvContMescla) */
 function estContGrupos(cs){const por={};
-  cs.forEach(c=>{if(!c||!c.data||!Array.isArray(c.itens))return;const k=c.data+'|'+(c.arm||EST_ARM_PRINCIPAL);(por[k]=por[k]||[]).push(c);});
-  return Object.keys(por).sort().reverse().map(k=>{const ps=por[k].slice().sort((a,b)=>(a.em||'').localeCompare(b.em||''));
+  cs.forEach(c=>{if(!c||!c.data||!Array.isArray(c.itens))return;const k=cmvContChave(c);(por[k]=por[k]||[]).push(c);});
+  const gs=Object.keys(por).sort().reverse().map(k=>{const ps=por[k].slice().sort((a,b)=>(a.em||'').localeCompare(b.em||''));
     const {cont,dup}=cmvContMescla(ps);const itens=Object.values(cont);const ncm={};ps.forEach(c=>(c.naoContados||[]).forEach(x=>{ncm[(c.arm||EST_ARM_PRINCIPAL)+'|'+x.insumoId]=x;}));
     const nc=Object.keys(ncm).filter(k=>!cont[k]).map(k=>ncm[k]);
     const total=ps.length===1?ps[0].totalCont:(itens.every(x=>x.valorCont!=null)?estR(itens.reduce((s,x)=>s+(+x.valorCont||0),0),2):null);
     const c={id:ps[0].id,data:ps[0].data,arm:ps[0].arm,itens,naoContados:nc,obs:ps.length===1?ps[0].obs:'',totalDif:ps.length===1?ps[0].totalDif:estR(itens.reduce((s,x)=>s+(+x.valorDif||0),0),2),
       por:ps.length===1?ps[0].por:[...new Set(ps.map(x=>x.por).filter(Boolean))].join(', '),em:ps.length===1?ps[0].em:'',fechaMes:ps.find(x=>x.fechaMes)?ps.find(x=>x.fechaMes).fechaMes:''};
     if(total!=null)c.totalCont=total;
-    return {chave:k,c,ps,nDup:Object.keys(dup).length,dupIds:Object.keys(dup).map(x=>{const n=DB.insumos[x.split('|')[1]];return n?n.nome:'(removido)';})};});}
+    return {chave:k,c,ps,nDup:Object.keys(dup).length,dupIds:Object.keys(dup).map(x=>{const n=DB.insumos[x.split('|')[1]];return n?n.nome:'(removido)';})};});
+  gs.forEach(g=>{if(!g.c.fechaMes){const ir=gs.find(o=>o!==g&&o.c.fechaMes&&o.c.data===g.c.data&&(o.c.arm||EST_ARM_PRINCIPAL)===(g.c.arm||EST_ARM_PRINCIPAL));if(ir)g.irmaFecha=ir.c.fechaMes;}});   // #407: parcial do mesmo dia que já fecha o mês anterior
+  return gs.sort((a,b)=>b.c.data.localeCompare(a.c.data)||b.chave.localeCompare(a.chave));}
 function estContAcoesHTML(c,ps){const V=ps.length===1;
   return `${+c.data.slice(8,10)<=CMV_FECHA_DIAS&&!c.fechaMes&&pode('cmv')&&pode('contagem')?`<button class="btn btn-ghost btn-sm" data-cont-fecha onclick="cmvFechaMesPerguntar('${c.id}')" title="Usar esta contagem como estoque final do mês anterior no CMV real">Fechar mês anterior</button>`:''}<button class="icon-btn" title="${V?'Ver detalhes':'Ver detalhes da primeira parcial'}" onclick="estContagemVer('${c.id}')">${icoEdit}</button>${V&&pode('contagem')?`<button class="icon-btn" data-cont-del title="Excluir contagem" aria-label="Excluir contagem" onclick="estContagemDel('${c.id}')">${icoTrash}</button>`:''}`;}
 function estContCelulas(c,multi,V){return `${multi?`<td>${esc(estArmNome(c.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td style="font-size:12px;color:var(--muted)">${esc(c.por||'—')}${c.em?'<div class="gp-mini">'+c.em.slice(11,16)+'</div>':''}</td><td class="num">${estContItensTxt(c)}</td><td class="num">${c.itens.filter(x=>Math.abs(x.dif)>0.0005).length}</td>${V?`${estContTotalContTd(c)}<td class="num" style="color:var(--red)">${fmtBRL(c.itens.filter(x=>x.valorDif<0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="color:var(--green)">${fmtBRL(c.itens.filter(x=>x.valorDif>0).reduce((s,x)=>s+x.valorDif,0))}</td><td class="num" style="font-weight:700;color:${Math.abs(c.totalDif)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(c.totalDif)}</td>`:''}`;}
-function estContLinhaHTML(g,multi){const c=g.c,ps=g.ps,V=podeVerValores(),n=ps.length,fm=c.fechaMes?`<div class="gp-mini" style="color:var(--navy)">fecha ${esc(MESES_PT[+c.fechaMes.slice(5,7)-1].toLowerCase())}</div>`:'';
+function estContLinhaHTML(g,multi){const c=g.c,ps=g.ps,V=podeVerValores(),n=ps.length,fm=c.fechaMes?`<div class="gp-mini" style="color:var(--navy)">fecha ${esc(MESES_PT[+c.fechaMes.slice(5,7)-1].toLowerCase())}</div>`:(g.irmaFecha?`<div class="gp-mini" data-cont-irma style="color:var(--amber)">vale ${esc(MESES_PT[+c.data.slice(5,7)-1].toLowerCase())}; a outra contagem do dia fecha ${esc(MESES_PT[+g.irmaFecha.slice(5,7)-1].toLowerCase())}</div>`:'');
   const tag=n>1?`<button class="icon-btn" data-cont-abre="${esc(g.chave)}" aria-expanded="false" title="Mostrar as ${n} contagens parciais do dia" onclick="estContAbre(this)">▸</button> `:'';
   let h=`<tr data-cont-grupo="${esc(g.chave)}"><td style="white-space:nowrap">${tag}<b>${fmtDataBR(c.data)}</b>${n>1?`<div class="gp-mini">${n} parciais somadas</div>`:''}</td>${estContCelulas(c,multi,V)}<td style="font-size:12px;color:var(--muted)">${esc(c.obs||'')}${fm}</td><td style="white-space:nowrap">${estContAcoesHTML(c,ps)}</td></tr>`;
   if(n>1){
@@ -975,7 +977,9 @@ function cmvFechaMesPerguntar(id){const c=estContagens().find(x=>x.id===id);if(!
     ${op(antYM,'Fecha '+MESES_PT[ant.getMonth()]+' (estoque no fim do mês)')}${op(atu,'Fecha '+MESES_PT[+p[1]-1]+' (estoque deste mês)')}</div>
     <div class="modal-foot"><button class="btn btn-primary" onclick="cmvFechaMesAplicar('${id}')">Confirmar</button></div>`);}
 function cmvFechaMesAplicar(id){const c=estContagens().find(x=>x.id===id);const r=document.querySelector('[data-fecha-mes] input:checked');if(!c||!r)return;
-  estContagens().filter(x=>x.data===c.data&&(x.arm||EST_ARM_PRINCIPAL)===(c.arm||EST_ARM_PRINCIPAL)).forEach(x=>{if(r.value===c.data.slice(0,7))delete x.fechaMes;else x.fechaMes=r.value;});save();closeModal();viewEstoque();toast('Contagem fechando '+MESES_PT[+r.value.slice(5,7)-1]);}
+  const k=cmvContChave(c);   // #407: só as parciais do mesmo grupo (mesma data efetiva e armazém); a que já fechava outro mês não muda
+  cmvFechaMesAplicarPara(estContagens().filter(x=>cmvContChave(x)===k).map(x=>x.id),r.value);save();closeModal();viewEstoque();toast('Contagem fechando '+MESES_PT[+r.value.slice(5,7)-1]);}
+function cmvFechaMesAplicarPara(ids,ym){estContagens().filter(x=>ids.indexOf(x.id)>=0).forEach(x=>{if(ym===x.data.slice(0,7))delete x.fechaMes;else x.fechaMes=ym;});}
 function estContagemVer(id){const c=estContagens().find(x=>x.id===id);if(!c)return;const its=c.itens.slice().sort((a,b)=>a.valorDif-b.valorDif);const NC=Array.isArray(c.naoContados)?c.naoContados:[];const ncM=NC.filter(x=>x.trat!=='zerado'),ncZ=NC.filter(x=>x.trat==='zerado');
   const ncHTML=NC.length?`<div style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="font-weight:700;font-size:13.5px;color:var(--ink)">${NC.length===1?'1 item ficou':NC.length+' itens ficaram'} de fora da contagem</div>
     <div style="font-size:12px;color:var(--muted);margin:2px 0 6px">${ncZ.length?`<b>${ncZ.length} zerado(s)</b>: o saldo foi para 0 (estão na tabela acima). `:''}${ncM.length?`<b>${ncM.length} mantido(s)</b>: o saldo ficou como estava.`:''}</div>
