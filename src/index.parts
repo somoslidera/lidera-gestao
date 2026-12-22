@@ -49,6 +49,7 @@ js/cardapio-producao/05-mapa-do-buffet-nativo-usa-nossas-fichas.js
 js/compras-estoque/03-nota-sem-valor-bonificacao-e-troca.js
 js/nucleo/03-ajustes-de-interface-19-11-2026.js
 js/nucleo/08-ordenar-por-qualquer-cabecalho.js
+js/nucleo/09-sanfona-listas-agrupadas.js
 js/compras-estoque/04-controle-de-cmv-real-por-contagem.js
 js/compras-estoque/05-estoque-compras.js
 js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js

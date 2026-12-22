@@ -9,6 +9,7 @@
 //
 //   python3 ../preview_build.py && node equilibrio.mjs
 import { chromium } from "playwright";
+import { fixarRelogio } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -74,6 +75,7 @@ const conta = () => {
 
 async function computador() {
   const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const { pag, erros } = await abrir(ctx);
   let s = await pag.evaluate(le);
   checa(s.hash === "#/financeiro/ponto-de-equilibrio", "1280: endereço da aba = " + s.hash);
@@ -93,15 +95,35 @@ async function computador() {
   checa(c.diaOk && c.peDiaOk, "conta: resultado ou equilíbrio do dia fora da fórmula");
 
   // trocar o período redesenha (Últimos 3 meses = mais dias)
-  await pag.selectOption("#topActions select[aria-label='Período']", "ult3"); await pag.waitForTimeout(500);
+  // #487: o período é o navegador do Financeiro (‹ mês ▾ ›) no cabeçalho dos indicadores, não mais o seletor do Dashboard no topo
+  const nav0 = await pag.evaluate(() => ({ nav: !!document.querySelector("#view .kpi-sec .kpi-sec-cab .fin-per"), seletorTopo: !!document.querySelector("#topActions select"), per: (document.querySelector("#view [data-pe-per]") || {}).textContent }));
+  checa(nav0.nav && !nav0.seletorTopo, "1280: navegador de período no cabeçalho dos indicadores e sem seletor no topo: " + JSON.stringify(nav0));
+  checa(/^Período: /.test((nav0.per || "").trim()), "1280: linha 'Período: …' ausente: " + nav0.per);
+  const per = await pag.evaluate(() => {   // o período do Dashboard não manda mais na aba
+    const r = {}; setPeriodo("ult3"); finTab = "equilibrio"; viewFinanceiro(); r.dash = document.querySelector("#view [data-pe-per]").textContent; setPeriodo("mesAtual"); finTab = "equilibrio"; viewFinanceiro();
+    const fix = () => totaisGerais(peRange()).fixosPE; r.mes = fix();
+    finPerEscolhe("semana"); const Rs = peRange(); r.semana = fix(); r.nmSemana = Rs.nm; r.dias = Rs.dias;
+    finPerEscolhe("30"); r.d30 = fix(); r.nm30 = peRange().nm; r.barras30 = document.querySelectorAll("#view [data-pe-graf='dias'] [data-pe-dia]").length; r.lab30 = peRange().label;
+    finPerEscolhe("mes"); const m0 = peRange().label; finPerMover(-1); r.ant = peRange().label; r.antNm = peRange().nm; r.m0 = m0; r.antDe = peRange().de;
+    finPerEscolhe("12m"); r.nm12 = peRange().nm; r.bar12 = document.querySelectorAll("#view [data-pe-graf='dias'] [data-pe-dia]").length;
+    finPerEscolhe("tudo"); const R = peRange(); r.tudoDias = finDiasEntre(R.de, R.ate) + 1; r.corte = R.corte;
+    finPerEscolhe("mes"); return r; });
+  checa(!/3 meses/.test(per.dash) && /^Período: /.test(per.dash.trim()), "1280: o período do Dashboard vazou para a aba: " + per.dash);
+  checa(per.mes > 0 && per.semana > 0 && per.semana < per.mes && Math.abs(per.nmSemana - 7 / 30) < 1e-9, `período: a semana deveria ter fixos menores que o mês (${per.semana} × ${per.mes}) e nm 7/30`);
+  checa(per.d30 > 0 && Math.abs(per.nm30 - 1) < 1e-9 && per.lab30 === "Últimos 30 dias" && per.barras30 > 0 && per.barras30 <= 30, "período: últimos 30 dias " + JSON.stringify(per));
+  checa(per.ant !== per.m0 && per.antNm === 1 && per.antDe.endsWith("-01"), "período: a seta ‹ não foi para o mês anterior " + JSON.stringify(per));
+  checa(per.nm12 > 11 && per.nm12 < 13 && per.bar12 > 300, "período: últimos 12 meses " + JSON.stringify(per));
+  checa(per.tudoDias <= 731, "período: 'Todo o período' passou de 731 dias: " + per.tudoDias);
+  await pag.evaluate(() => { finPerEscolhe("ano"); }); await pag.waitForTimeout(500);   // ano inteiro: mais dias que o mês
   const s3 = await pag.evaluate(le);
-  checa(s3.barrasDia > s.barrasDia, `1280: últimos 3 meses com ${s3.barrasDia} barras, não mais que o mês (${s.barrasDia})`);
+  checa(s3.barrasDia > s.barrasDia, `1280: este ano com ${s3.barrasDia} barras, não mais que o mês (${s.barrasDia})`);
+  checa((await pag.evaluate(() => peRange().nm)) === 12, "1280: este ano devia valer 12 meses");
   await pag.screenshot({ path: join(PRINTS, "equilibrio-1280-3meses.png"), fullPage: true });
 
   // #408: a aba diz qual CMV usou, nos 4 tipos de fonte, com o mesmo nome do cartão da Meta (PE_FONTE_NOME)
   for (const fonte of ["lanc", "real", "teorico", "manual"]) {
-    const c = await pag.evaluate((fo) => { DB.fin.peCmvFonte = fo; if (fo === "manual") DB.fin.peCmvManual = 33.5; setPeriodo("mes"); finTab = "equilibrio"; viewFinanceiro();
-      const el = document.querySelector("#view [data-pe-cmv]"), R = periodoRange(), t = totaisGerais(R), u = peCmvUsado(R, t);
+    const c = await pag.evaluate((fo) => { DB.fin.peCmvFonte = fo; if (fo === "manual") DB.fin.peCmvManual = 33.5; finPerEscolhe("mes"); finTab = "equilibrio"; viewFinanceiro();
+      const el = document.querySelector("#view [data-pe-cmv]"), R = peRange(), t = totaisGerais(R), u = peCmvUsado(R, t);
       return { txt: el ? el.textContent.replace(/\s+/g, " ").trim() : "", marca: el && el.getAttribute("data-pe-cmv"), u, nome: PE_FONTE_NOME[u.fonte], pct: fmtPct(t.cmvEqPct), rot: R.label, dica: el ? (el.querySelector("[data-dica]") || { getAttribute: () => "" }).getAttribute("data-dica") : "" }; }, fonte);
     checa(c.txt.startsWith("CMV usado: " + c.nome + " " + c.pct), `fonte ${fonte}: texto da aba = "${c.txt}", esperado começar por "CMV usado: ${c.nome} ${c.pct}"`);
     checa(c.marca === c.u.fonte, `fonte ${fonte}: marca ${c.marca} ≠ fonte usada ${c.u.fonte}`);
@@ -125,6 +147,7 @@ async function computador() {
 }
 async function celular() {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const { pag, erros } = await abrir(ctx);
   const s = await pag.evaluate(le);
   checa(!s.lat, "390: rolagem lateral");
