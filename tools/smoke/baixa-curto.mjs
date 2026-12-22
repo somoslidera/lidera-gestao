@@ -51,7 +51,7 @@ async function rodar(largura, altura, toque) {
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/", { waitUntil: "load" });
+  await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   await pag.evaluate(() => {
     go("financeiro");
     const g = Object.keys(DB.categorias).find((x) => x !== "CMV" && grupoTipo(x) !== "receita");
