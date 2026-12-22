@@ -249,13 +249,15 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 - Mapeamento de colunas de planilha por `includes`: `'nf'` casaria com "Informações". Termos curtos só como cabeçalho inteiro.
 - O mesmo fornecedor com dois nomes separa listas de boletos, saldos de permuta e CNPJ. Ainda não há unificação.
 - Nunca rode varredura SQL pesada (`jsonb_array_elements` em todas as organizações) na produção. O banco é pequeno e trava. Auditoria de dados é feita offline, em cópia de backup.
+- Para medir a lógica do demo (restaurante fictício), instrumente uma **cópia temporária de um smoke** rodada pelo `tools/smoke/rodar.mjs`, ou use o `tools/serve.py`. Nunca um servidor estático improvisado: ele não carrega o demo (#450).
+- Smoke que confere dinheiro por período precisa de **relógio fixo**: o demo cresce com a data de hoje e a soma de arredondamentos diários pode passar da tolerância num dia e não no outro (#439). Use `fixarRelogio(ctx)` de `tools/smoke/_relogio.mjs` logo depois do `newContext` e `HOJE`/`HOJE_ISO` no lugar de `new Date()` no Node. `SMOKE_HOJE=AAAA-MM-DD` troca a data (padrão 2026-12-08); `SMOKE_HOJE=real` desliga o congelamento (#450).
 - O mesmo projeto Supabase também atende outros apps da Lidera. Mudança global de banco, de plano ou de autenticação afeta todos.
 
 ## Integrações (só os nomes; detalhes fora do repo)
 
 - **Supabase:** Postgres, Auth, Storage (anexos) e Edge Functions.
 - **Leitor de notas por IA:** Edge Function `ler-nota` (Gemini). Exige usuário logado.
-- **Flow API v1:** Edge Function `flow-api` (`POST /v1/vendas`, `GET /v1/fichas`, `GET /v1/resumo`), com token por restaurante. Reenviar a mesma `chave` substitui a venda do dia. O `/v1/resumo` é soma simples, não o DRE.
+- **Flow API v1:** Edge Function `flow-api` (`POST /v1/vendas`, `GET /v1/fichas`, `GET /v1/resumo`), com token por restaurante. Reenviar a mesma `chave` substitui a venda do dia. `/v1/vendas` aceita `itens` (baixa de estoque), `receitas` (receita do dia por forma de pagamento) ou os dois; só com `receitas` não cria lote em `vendasPendentes` (#379). O `/v1/resumo` é soma simples, não o DRE.
 - **NF-e Sefaz:** `nfe-sync` + automação de consulta.
 - **PDVs e ERPs de venda:** `suitable-sync`, `takeat-sync`, `cardapioweb-sync`, `mpi-sync`, `instadelivery-webhook`.
 - **Bancos:** `banco-sync` (API direta e OFX).

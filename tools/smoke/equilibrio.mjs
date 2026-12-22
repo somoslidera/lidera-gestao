@@ -9,6 +9,7 @@
 //
 //   python3 ../preview_build.py && node equilibrio.mjs
 import { chromium } from "playwright";
+import { fixarRelogio } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -74,6 +75,7 @@ const conta = () => {
 
 async function computador() {
   const ctx = await nav.newContext({ viewport: { width: 1280, height: 900 } });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const { pag, erros } = await abrir(ctx);
   let s = await pag.evaluate(le);
   checa(s.hash === "#/financeiro/ponto-de-equilibrio", "1280: endereço da aba = " + s.hash);
@@ -145,6 +147,7 @@ async function computador() {
 }
 async function celular() {
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const { pag, erros } = await abrir(ctx);
   const s = await pag.evaluate(le);
   checa(!s.lat, "390: rolagem lateral");

@@ -507,6 +507,10 @@
       if(dIns)DB.estoqueMovDesfeitos=[{id:'mock-mov-desfeito-1',data:HOJE,hora:'08:05',tipo:'ajuste',insumoId:dIns.id,q:-7,custo:estCustoAtual(dIns),valor:r3(7*estCustoAtual(dIns)),
         saldo:+dIns.estoqueAtual||0,arm:EST_ARM_PRINCIPAL,origem:'manual',refId:'',motivo:'Ajuste',obs:'lançado no produto errado',por:'Colaborador 7',desfeitoPor:'Sócio 1',desfeitoEm:emISO(HOJE,'08:20')}];}catch(e){}
 
+    /* #260: produto com saldo zero no Estoque principal e saldo na Cozinha quente e no Bar, para a Saída avisar o negativo e mostrar onde ele está */
+    DB.insumos['mock-creme-leite']={id:'mock-creme-leite',nome:'Creme de leite (saída demo)',cat:'Laticínios',grupo:'CMV',sub:'Laticínios',tipo:'pronto',uni:'un',preco:4.9,qtd:1,fornecedor:'',noEstoque:true};
+    try{estMov('entrada','mock-creme-leite',41,{custo:4.9,arm:'cozinha-quente',data:diasSoma(hojeISO(),-2),hora:'09:00',origem:'manual',motivo:'Compra',obs:'direto para a cozinha'});}catch(e){}
+
     /* limpa as marcas internas da simulação */
     Object.values(DB.insumos).forEach(function(i){delete i._f;delete i._p0;});
     void tomateSobe;

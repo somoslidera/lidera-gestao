@@ -14,6 +14,7 @@
 //
 //   python3 ../preview_build.py && node toque.mjs
 import { chromium } from "playwright";
+import { fixarRelogio } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -72,7 +73,7 @@ const medir = (pag, sel, texto) => pag.evaluate(async ([sel, texto]) => {
 
 async function rodar(largura, soReq) {
   const L = `${largura}px`, cel = largura < 600;
-  const ctx = await nav.newContext({ viewport: { width: largura, height: cel ? 844 : 900 }, hasTouch: cel });
+  const ctx = await nav.newContext({ viewport: { width: largura, height: cel ? 844 : 900 }, hasTouch: cel }); await fixarRelogio(ctx);  // relógio fixo (#450): mock e medidas não dependem de hoje
   const pag = await ctx.newPage();
   const erros = [];
   pag.on("pageerror", (e) => erros.push(String(e)));

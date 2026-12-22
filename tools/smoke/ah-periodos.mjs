@@ -10,6 +10,7 @@
 //
 //   python3 ../preview_build.py && node ah-periodos.mjs
 import { chromium } from "playwright";
+import { fixarRelogio } from "./_relogio.mjs";
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
@@ -49,6 +50,7 @@ const escolhe = async (pag, agr) => { await pag.locator(`.dre-agr button[data-dr
 async function rodar(largura) {
   const mob = largura < 600;
   const ctx = await nav.newContext(mob ? { viewport: { width: largura, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: largura, height: 900 } });
+  await fixarRelogio(ctx);  // relógio fixo (#450)
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));

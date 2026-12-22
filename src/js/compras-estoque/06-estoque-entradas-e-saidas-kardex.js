@@ -68,6 +68,7 @@ function estMov(tipo,insumoId,q,opts){opts=opts||{};const ins=DB.insumos[insumoI
   estAplicaSaldo(ins,arm,delta);
   const m={id:uid(),data:opts.data||hojeISO(),hora:opts.hora||new Date().toTimeString().slice(0,5),tipo,insumoId,q:estR(delta,3),custo:estR(custo,4),valor:estR(Math.abs(delta)*custo,2),saldo:ins.estoqueAtual,arm,saldoArm:estSaldoArm(ins,arm),origem:opts.origem||'manual',refId:opts.refId||'',motivo:opts.motivo||'',obs:opts.obs||''};
   const au=estAutor();if(au.por)m.por=au.por;if(au.porId)m.porId=au.porId;   // #187: quem lançou (o autor de quem chamou, sempre)
+  if(opts.negConf)m.negConf={por:au.por,em:new Date().toISOString()};   // #260: o aviso de saldo negativo foi visto e confirmado
   if(opts.armDe)m.armDe=opts.armDe;if(opts.armPara)m.armPara=opts.armPara;if(opts.gratis)m.gratis=true;
   estMovs().push(m);return m;}
 /* #187: quem lança ou desfaz um movimento. Membro da equipe = o nome dele; dono = nome da conta; Lidera/consultor no app do
@@ -567,7 +568,7 @@ function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInf
     </tbody></table></div>${movs.length>200?`<div style="font-size:11.5px;color:var(--soft);margin-top:6px">Mostrando as 200 mais recentes de ${movs.length}.</div>`:''}`
     :`<div style="font-size:13px;color:var(--soft);padding:10px 0">Nenhuma movimentação registrada. O saldo atual (${estQ(sal,u)}) veio da contagem manual.</div>`}
   </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal();viewEstoque()">Fechar</button></div>`,true);}
-function estOrigemTxt(m){const o={lanc:'Compra',nfe:'Nota XML',desp:'Desperdício',venda:'Vendas',contagem:'Contagem',manual:'Manual',transf:'Transferência',producao:'Produção',requisicao:'Requisição',pdv:'PDV'}[m.origem]||m.origem;return o+(m.motivo?' · '+m.motivo:'')+(m.obs?' · '+m.obs:'');}
+function estOrigemTxt(m){const o={lanc:'Compra',nfe:'Nota XML',desp:'Desperdício',venda:'Vendas',contagem:'Contagem',manual:'Manual',transf:'Transferência',producao:'Produção',requisicao:'Requisição',pdv:'PDV'}[m.origem]||m.origem;return o+(m.motivo?' · '+m.motivo:'')+(m.obs?' · '+m.obs:'')+(m.negConf?' · deixou o saldo negativo, confirmado'+(m.negConf.por?' por '+m.negConf.por:'')+(m.negConf.em?' em '+fmtDataBR(String(m.negConf.em).slice(0,10))+' '+new Date(m.negConf.em).toTimeString().slice(0,5):''):'');}
 function estMovDel(id){const arr=estMovs();const i=arr.findIndex(m=>m.id===id);if(i<0)return;const m=arr[i];if(m.origem!=='manual'&&m.origem!=='contagem')return toast('Desfaça pela origem (lançamento, desperdício, baixa, transferência ou produção)');
   if(!confirm('Desfazer esta movimentação?'))return;const ins=DB.insumos[m.insumoId];if(ins)estAplicaSaldo(ins,m.arm||EST_ARM_PRINCIPAL,-m.q);estDesfeitoReg(m);arr.splice(i,1);save();toast('Movimentação desfeita');}
 
@@ -584,6 +585,24 @@ function estMovOutrosHTML(ins,d){if(!d||d.tipo==='entrada')return '';const o=est
   const verbo=d.tipo==='ajuste'?'Este ajuste só muda':'Esta saída só baixa';
   return `<div class="em-outros" style="grid-column:1/-1;margin:-1px 0 2px;font-size:11.5px;line-height:1.35;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:5px 8px">⚠ Também tem ${o.map(x=>`<b>${estQ(x.v,u)}</b> em ${esc(x.nome)}`).join(' · ')}. ${verbo} <b>${esc(estArmNome(d.arm||EST_ARM_PRINCIPAL))}</b>.${o.filter(x=>setorPermitido(x.id)).slice(0,3).map(x=>` <a class="gp-link" style="font-size:11.5px" onclick="estMovUsarArm('${x.id}')">Usar ${esc(x.nome)}</a>`).join('')}</div>`;}
 function estMovUsarArm(id){if(!estMovDraft)return;estMovLer();estMovDraft.arm=id;estMovDraft.armManual=true;const a=$('#em_arm');if(a)a.value=id;estMovLinhas();}
+/* #260: Saída e Perda que deixam o armazém negativo avisam antes de gravar. Função pura: devolve, por produto, o saldo, quanto sai,
+   quanto fica e os outros armazéns com saldo. Entrada, Ajuste e os demais tipos nunca avisam. */
+function estSaidaNegativa(tipo,arm,itens){if(tipo!=='saida'&&tipo!=='perda')return [];
+  const multi=estMultiArm(),a=arm||EST_ARM_PRINCIPAL,soma={};
+  (itens||[]).forEach(x=>{const q=parseFloat(x.q);if(x.insumoId&&q>0)soma[x.insumoId]=(soma[x.insumoId]||0)+q;});
+  const out=[];Object.keys(soma).forEach(id=>{const ins=DB.insumos[id];if(!ins)return;
+    const saldo=multi?estSaldoArm(ins,a):(+ins.estoqueAtual||0),sai=estR(soma[id],3);
+    if(sai<=saldo+0.0005)return;
+    const outros=multi?estArmazens().filter(x=>x.id!==a&&estSaldoArm(ins,x.id)>0.0005).map(x=>({id:x.id,nome:x.nome,v:estSaldoArm(ins,x.id),troca:setorPermitido(x.id)})):[];
+    out.push({insumoId:id,nome:ins.nome,u:uSym(ins.uni),saldo,sai,fica:estR(saldo-sai,3),outros});});
+  return out;}
+function estNegConfirma(lista,tipo,arm){const multi=estMultiArm(),onde=multi?esc(estArmNome(arm||EST_ARM_PRINCIPAL)):'O estoque';
+  const trocas=[];lista.forEach(it=>it.outros.forEach(o=>{if(o.troca&&!trocas.some(t=>t.id===o.id))trocas.push(o);}));
+  const linhas=lista.map(it=>`<div style="margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.4;text-align:left"><b>${esc(it.nome)}</b><br>${multi?onde+' tem':'Saldo total:'} <b>${estQ(it.saldo,it.u)}</b>. ${tipo==='perda'?'Perdendo':'Saindo'} <b>${estQ(it.sai,it.u)}</b> fica <b style="color:var(--red)">−${estQ(Math.abs(it.fica),it.u)}</b>.${it.outros.length?`<br><span style="color:var(--muted)">O produto está em outro armazém? ${it.outros.map(o=>esc(o.nome)+': <b>'+estQ(o.v,it.u)+'</b>').join(' · ')}</span>`:''}</div>`).join('');
+  const bt=trocas.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${trocas.map(t=>`<button class="btn btn-ghost" style="font-size:12.5px" onclick="estNegTrocar('${esc(t.id)}')">Trocar para ${esc(t.nome)}</button>`).join('')}</div>`:'';
+  uxConfirma({aviso:true,titulo:(tipo==='perda'?'Perda':'Saída')+' deixa o estoque negativo',texto:`${linhas}${bt}`,sim:'Registrar assim mesmo',nao:'Voltar e corrigir'},
+    ()=>{if(estMovDraft){estMovDraft.negOk=true;estMovSalvar();}});}
+function estNegTrocar(id){const c=document.getElementById('uxConfirm');if(c)c.remove();estMovUsarArm(id);}
 function estArmNaObs(obs,arm){if(!obs||!estMultiArm())return null;const t=' '+lmNorm(obs)+' ';const a=arm||EST_ARM_PRINCIPAL;
   return estArmazens().find(x=>x.id!==a&&x.id!==EST_ARM_PRINCIPAL&&lmNorm(x.nome).length>=3&&t.includes(' '+lmNorm(x.nome)+' '))||null;}
 function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiArm();
@@ -668,9 +687,12 @@ function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal(
     if(aObs&&!d.obsArmOk){const onde=esc(estArmNome(arm||EST_ARM_PRINCIPAL)),qual=esc(aObs.nome);
       return uxConfirma({aviso:true,titulo:'Armazém diferente da observação',texto:`A observação fala em <b>${qual}</b>, mas ${tipo==='ajuste'?'o ajuste vai para':(tipo==='perda'?'a perda sai de':'a saída sai de')} <b>${onde}</b>. O saldo de ${qual} não muda.`,sim:'Registrar assim mesmo',nao:'Voltar e trocar'},
         ()=>{if(estMovDraft){estMovDraft.obsArmOk=true;estMovSalvar();}});}}
+  const neg=d.negOk?[]:estSaidaNegativa(tipo,arm,itens);
+  if(neg.length)return estNegConfirma(neg,tipo,arm);
+  const negIds=d.negOk?estSaidaNegativa(tipo,arm,itens).map(x=>x.insumoId):[];
   itens.forEach(x=>{const ins=DB.insumos[x.insumoId];const q=parseFloat(x.q);let m=null;
     if(tipo==='ajuste'){const atual=estMultiArm()?estSaldoArm(ins,arm||EST_ARM_PRINCIPAL):(+ins.estoqueAtual||0);const delta=estR(q-atual,3);if(!delta){igual++;return;}m=estMov('ajuste',ins.id,0,{delta,arm,origem:'manual',data:d.data,motivo:'Ajuste manual',obs:d.obs});}
-    else m=estMov(tipo,ins.id,q,{custo:tipo==='entrada'?(+x.custo||0):0,arm,origem:'manual',data:d.data,motivo:d.motivo||'',obs:d.obs});
+    else m=estMov(tipo,ins.id,q,{custo:tipo==='entrada'?(+x.custo||0):0,arm,origem:'manual',data:d.data,motivo:d.motivo||'',obs:d.obs,negConf:negIds.includes(ins.id)});
     if(m){n++;if(tipo==='entrada'){estCompraChegou(ins);lcChegou(ins);}}});
   if(!n)return toast(igual?'Os saldos já são esses':'Não foi possível registrar');
   estMovDraft=null;rascLimpar('mov');save();closeModal();viewEstoque();toast(EST_TIPOS[tipo][0]+' registrada em '+n+' produto'+(n===1?'':'s')+(igual?' · '+igual+' já estava(m) com esse saldo':''));}
