@@ -4,7 +4,7 @@
    sempre (buildDemoDados(DEMO_SPECS[0])) e chama flowPreviewMock.montar(), que completa essa demo com
    histórico desde janeiro (financeiro, folha e compras; o livro do estoque só nos últimos 3 meses): estoque pelo livro, fichas, financeiro, folha, buffet, desperdícios, checklists e
    notificações. Com ?demo=base o preview abre só a demo de sempre (os smokes antigos usam isso); com
-   ?vazio=1, a base vazia.
+   ?vazio=1, a base vazia. Com ?contagem=atrasada a última contagem física fica com 10 dias (alerta da Posição, #159).
 
    Regras:
    - Tudo determinístico: datas relativas a "hoje" e números de um gerador com semente fixa (nada de
@@ -384,6 +384,11 @@
         var fora=its.filter(function(i){return !grp.some(function(g){return g===i;});}).slice(0,1).map(function(i){return {insumoId:i.id,teorico:r3(estSaldoArm(i,arm)),trat:'mantido'};});
         DB.contagens.push({id:uid(),data:d,arm:arm,itens:itens,naoContados:fora,obs:'Parcial '+(k+1)+' do dia (categoria)',totalDif:0,totalCont:r2(itens.reduce(function(s,x){return s+x.valorCont;},0)),por:'Colaborador '+(k+3),em:emISO(d,pad2(8+k)+':15')});});})();
     contagem(HOJE,true);   // contagem de hoje: parte do estoque, com itens não contados (mantidos) e dois zerados
+    /* #159: com ?contagem=atrasada a última contagem física tem 10 dias (prazo é 7): a faixa da Posição mostra "contagem atrasada: há 10 dias".
+       Sem o parâmetro nada muda (a contagem é de hoje). Toda contagem mais nova que isso (a de hoje e, nos primeiros dias do mês, a de fim do mês passado) volta para essa data, com os ajustes dela; o resto do restaurante fica igual. */
+    if(typeof location!=='undefined'&&/[?&]contagem=atrasada(&|$)/.test(location.search)){var dAtr=diasSoma(HOJE,-10);
+      DB.contagens.forEach(function(c){if(c.data<=dAtr||c.data>HOJE)return;c.data=dAtr;c.em=emISO(dAtr,'09:40');
+        (DB.estoqueMov||[]).forEach(function(m){if(m.origem==='contagem'&&m.refId===c.id)m.data=dAtr;});});}
     /* #151: o mês de hoje também tem as duas contagens do CMV real (a inicial é a de fim do mês passado, a final é a de hoje),
        para o card CMV do Dashboard (Mês atual) mostrar o Real com as datas. Sem sorteio: não muda o resto do restaurante. */
     (function(){var co=DB.lancamentos.filter(function(l){return l.grupo==='CMV'&&ymDe(l.data)===YM&&l.data<=HOJE;}).reduce(function(s,l){return s+(+l.valor||0);},0);
