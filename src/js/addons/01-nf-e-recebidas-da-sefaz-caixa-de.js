@@ -57,6 +57,37 @@ function adminCertsModal(){
       +(it.some(c=>!certZapLink(c).temNumero)?`<div class="gp-mini" style="margin-top:8px">* Sem WhatsApp no cadastro do cliente (Clientes › Cadastro): o WhatsApp abre para você escolher o contato.</div>`:'')
     :'<div class="gp-mini">Nenhum certificado digital cadastrado nos clientes.</div>'}
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
+/* Saúde da NF-e (#435): Painel › Configurações › Saúde da NF-e. Uma linha por CNPJ integrado (inclusive o 2º CNPJ do mesmo restaurante),
+   com o sinal (bolinha colorida + nome do estado) calculado no servidor (ação 'saude' da nfe-sync, só admin; a régua mora em supabase/functions/nfe-sync/saude.mjs e não é repetida aqui).
+   O aviso no WhatsApp quando um CNPJ vira vermelho sai do servidor (job a cada 15 min), não desta tela: aqui só se lê. */
+let ADMIN_NFE_SAUDE=null;
+/* Sem emoji na interface (regra do dono): o estado é uma bolinha em CSS com a cor do tema E o nome por extenso ao lado (e no aria-label). */
+const NFE_SAUDE_NOME={verde:'Consultando',amarelo:'Atenção',vermelho:'Parou ou com erro',desligado:'Desligado'},NFE_SAUDE_COR={verde:'var(--green)',amarelo:'var(--amber)',vermelho:'var(--red)',desligado:'var(--muted)'},NFE_SAUDE_TAG={verde:'tag-green',amarelo:'tag-amber',vermelho:'tag-red',desligado:'tag-gray'},NFE_SAUDE_VAZIO={linhas:[],resumo:{verde:0,amarelo:0,vermelho:0,desligado:0}};
+function nfeSaudeSinal(sn){const n=NFE_SAUDE_NOME[sn]||sn;return `<span class="tag ${NFE_SAUDE_TAG[sn]||'tag-gray'}" data-nfe-estado role="img" aria-label="Estado: ${esc(n)}" style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:${NFE_SAUDE_COR[sn]||'var(--muted)'};flex:0 0 auto"></span>${esc(n)}</span>`;}
+async function nfeSaudeCarregar(forcar){if(window._nfeSaudeBusca||(ADMIN_NFE_SAUDE&&!forcar)||typeof sb==='undefined'||!sb&&!window.__MOCK_NFE)return;window._nfeSaudeBusca=1;
+  try{const r=await nfeFn({acao:'saude'});ADMIN_NFE_SAUDE=(r.data&&r.data.ok)?r.data:Object.assign({erro:true},NFE_SAUDE_VAZIO);}catch(e){ADMIN_NFE_SAUDE=Object.assign({erro:true},NFE_SAUDE_VAZIO);}
+  window._nfeSaudeBusca=0;if(typeof adminModo!=='undefined'&&adminModo==='config'&&typeof renderAdmin==='function'&&document.getElementById('admin_modo'))renderAdmin();}
+function nfeSaudeResumoTxt(){const d=ADMIN_NFE_SAUDE;if(!d){setTimeout(nfeSaudeCarregar,300);return 'Uma linha por CNPJ: consultando, atenção ou parou com erro';}
+  if(d.erro)return 'Não consegui ler a saúde da NF-e agora (a nfe-sync nova ainda não foi publicada?)';const r=d.resumo||{},n=(d.linhas||[]).length;
+  return n?n+' CNPJ'+(n>1?'s':'')+': '+r.vermelho+' com erro, '+r.amarelo+' em atenção, '+r.verde+' consultando'+(r.desligado?', '+r.desligado+' desligado'+(r.desligado>1?'s':''):''):'Nenhum CNPJ integrado à Sefaz';}
+function nfeSaudeQuando(l){if(!l.ultimo_sync)return 'nunca';const m=l.minutos==null?null:l.minutos;const rel=m==null?'':m<60?'há '+m+' min':m<2880?'há '+Math.floor(m/60)+' h':'há '+Math.floor(m/1440)+' dias';
+  return new Date(l.ultimo_sync).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(rel?' ('+rel+')':'');}
+function nfeSaudeLinha(l){const q=(t,v)=>`<span style="white-space:nowrap"><span class="gp-mini">${t}</span> <b>${v}</b></span>`;
+  return `<div class="nfe-saude-lin" data-nfe-cnpj="${esc(l.cnpj)}" data-nfe-sinal="${esc(l.sinal)}" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)">
+    <div style="flex:0 0 auto;min-width:132px">${nfeSaudeSinal(l.sinal)}</div>
+    <div style="flex:1 1 240px;min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${esc(l.org||'Cliente sem nome')}${l.rotulo?' <span class="tag tag-gray">'+esc(l.rotulo)+'</span>':''}${l.principal?'':' <span class="tag tag-navy">2º CNPJ</span>'}</div>
+      <div class="gp-mini">${esc(fmtCnpj(l.cnpj))}</div><div style="margin-top:4px;overflow-wrap:anywhere" data-nfe-motivo>${esc(l.motivo)}</div>
+      ${(l.motivos||[]).length>1?'<div class="gp-mini" style="margin-top:2px">'+l.motivos.slice(1).map(m=>esc(m.texto)).join(' · ')+'</div>':''}</div>
+    <div style="flex:1 1 220px;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px">${q('Última consulta',esc(nfeSaudeQuando(l)))}${q('Último cStat',esc(l.cstat||'—'))}${q('Aguardando XML',l.aguardando_xml||0)}${q('Última ciência',esc(l.ciencia_cstat||'—'))}${q('Certificado',l.cert_validade?fmtDataBR(l.cert_validade):'—')}</div></div>`;}
+function nfeSaudeModal(){
+  if(!ADMIN_NFE_SAUDE){modal(`<div class="modal-head"><h3>Saúde da NF-e</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">Carregando…</div>`,true);
+    nfeSaudeCarregar().then(()=>{if(ADMIN_NFE_SAUDE&&document.querySelector('#modalRoot .modal-overlay'))nfeSaudeModal();});return;}
+  const d=ADMIN_NFE_SAUDE,ls=d.linhas||[],r=d.resumo||{};
+  modal(`<div class="modal-head"><h3>Saúde da NF-e · um CNPJ por linha</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body" data-nfe-saude>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px"><b>Consultando:</b> consultou a Sefaz nas últimas 2 h, sem erro. <b>Atenção:</b> a Sefaz pediu espera (656), há nota esperando o XML por mais de 24 h ou a consulta atrasou. <b>Parou ou com erro:</b> erro de certificado ou SSL, resposta inesperada, certificado vencido ou nenhuma consulta há 3 h. <b>Desligado:</b> integração desligada de propósito, fora do aviso. Quando um CNPJ para ou volta ao normal, o grupo interno recebe um aviso no WhatsApp (uma vez por mudança).</p>
+    ${d.erro?'<div class="alert alert-amber" style="margin:0 0 10px">Não consegui ler a saúde da NF-e agora. A nfe-sync publicada ainda não tem esta consulta, ou o servidor não respondeu.</div>':`<div style="margin:0 0 6px;font-weight:600" data-nfe-resumo>${r.vermelho} com erro · ${r.amarelo} em atenção · ${r.verde} consultando${r.desligado?' · '+r.desligado+' desligado'+(r.desligado>1?'s':''):''}</div>`}
+    ${ls.length?ls.map(nfeSaudeLinha).join(''):(d.erro?'':'<div class="gp-mini">Nenhum CNPJ integrado à Sefaz nos clientes.</div>')}
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="ADMIN_NFE_SAUDE=null;nfeSaudeModal()">Atualizar</button><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
 function nfeAtivo(){return !!(DB.fin&&DB.fin.nfeSefaz&&nfeNuvem()&&podeFinNota());}
 /* #444: a integração pode ter sido criada fora da tela (linha em nfe_integracoes), e aí DB.fin.nfeSefaz nunca foi ligada: a caixa e o aviso do
    certificado sumiam com notas chegando. Ao abrir o Financeiro, se a chave está vazia, pergunta ao servidor UMA vez por sessão (e por restaurante):
