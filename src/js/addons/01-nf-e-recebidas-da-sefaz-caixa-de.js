@@ -57,6 +57,37 @@ function adminCertsModal(){
       +(it.some(c=>!certZapLink(c).temNumero)?`<div class="gp-mini" style="margin-top:8px">* Sem WhatsApp no cadastro do cliente (Clientes › Cadastro): o WhatsApp abre para você escolher o contato.</div>`:'')
     :'<div class="gp-mini">Nenhum certificado digital cadastrado nos clientes.</div>'}
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
+/* Saúde da NF-e (#435): Painel › Configurações › Saúde da NF-e. Uma linha por CNPJ integrado (inclusive o 2º CNPJ do mesmo restaurante),
+   com o sinal (bolinha colorida + nome do estado) calculado no servidor (ação 'saude' da nfe-sync, só admin; a régua mora em supabase/functions/nfe-sync/saude.mjs e não é repetida aqui).
+   O aviso no WhatsApp quando um CNPJ vira vermelho sai do servidor (job a cada 15 min), não desta tela: aqui só se lê. */
+let ADMIN_NFE_SAUDE=null;
+/* Sem emoji na interface (regra do dono): o estado é uma bolinha em CSS com a cor do tema E o nome por extenso ao lado (e no aria-label). */
+const NFE_SAUDE_NOME={verde:'Consultando',amarelo:'Atenção',vermelho:'Parou ou com erro',desligado:'Desligado'},NFE_SAUDE_COR={verde:'var(--green)',amarelo:'var(--amber)',vermelho:'var(--red)',desligado:'var(--muted)'},NFE_SAUDE_TAG={verde:'tag-green',amarelo:'tag-amber',vermelho:'tag-red',desligado:'tag-gray'},NFE_SAUDE_VAZIO={linhas:[],resumo:{verde:0,amarelo:0,vermelho:0,desligado:0}};
+function nfeSaudeSinal(sn){const n=NFE_SAUDE_NOME[sn]||sn;return `<span class="tag ${NFE_SAUDE_TAG[sn]||'tag-gray'}" data-nfe-estado role="img" aria-label="Estado: ${esc(n)}" style="display:inline-flex;align-items:center;gap:6px"><span aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:${NFE_SAUDE_COR[sn]||'var(--muted)'};flex:0 0 auto"></span>${esc(n)}</span>`;}
+async function nfeSaudeCarregar(forcar){if(window._nfeSaudeBusca||(ADMIN_NFE_SAUDE&&!forcar)||typeof sb==='undefined'||!sb&&!window.__MOCK_NFE)return;window._nfeSaudeBusca=1;
+  try{const r=await nfeFn({acao:'saude'});ADMIN_NFE_SAUDE=(r.data&&r.data.ok)?r.data:Object.assign({erro:true},NFE_SAUDE_VAZIO);}catch(e){ADMIN_NFE_SAUDE=Object.assign({erro:true},NFE_SAUDE_VAZIO);}
+  window._nfeSaudeBusca=0;if(typeof adminModo!=='undefined'&&adminModo==='config'&&typeof renderAdmin==='function'&&document.getElementById('admin_modo'))renderAdmin();}
+function nfeSaudeResumoTxt(){const d=ADMIN_NFE_SAUDE;if(!d){setTimeout(nfeSaudeCarregar,300);return 'Uma linha por CNPJ: consultando, atenção ou parou com erro';}
+  if(d.erro)return 'Não consegui ler a saúde da NF-e agora (a nfe-sync nova ainda não foi publicada?)';const r=d.resumo||{},n=(d.linhas||[]).length;
+  return n?n+' CNPJ'+(n>1?'s':'')+': '+r.vermelho+' com erro, '+r.amarelo+' em atenção, '+r.verde+' consultando'+(r.desligado?', '+r.desligado+' desligado'+(r.desligado>1?'s':''):''):'Nenhum CNPJ integrado à Sefaz';}
+function nfeSaudeQuando(l){if(!l.ultimo_sync)return 'nunca';const m=l.minutos==null?null:l.minutos;const rel=m==null?'':m<60?'há '+m+' min':m<2880?'há '+Math.floor(m/60)+' h':'há '+Math.floor(m/1440)+' dias';
+  return new Date(l.ultimo_sync).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+(rel?' ('+rel+')':'');}
+function nfeSaudeLinha(l){const q=(t,v)=>`<span style="white-space:nowrap"><span class="gp-mini">${t}</span> <b>${v}</b></span>`;
+  return `<div class="nfe-saude-lin" data-nfe-cnpj="${esc(l.cnpj)}" data-nfe-sinal="${esc(l.sinal)}" style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)">
+    <div style="flex:0 0 auto;min-width:132px">${nfeSaudeSinal(l.sinal)}</div>
+    <div style="flex:1 1 240px;min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${esc(l.org||'Cliente sem nome')}${l.rotulo?' <span class="tag tag-gray">'+esc(l.rotulo)+'</span>':''}${l.principal?'':' <span class="tag tag-navy">2º CNPJ</span>'}</div>
+      <div class="gp-mini">${esc(fmtCnpj(l.cnpj))}</div><div style="margin-top:4px;overflow-wrap:anywhere" data-nfe-motivo>${esc(l.motivo)}</div>
+      ${(l.motivos||[]).length>1?'<div class="gp-mini" style="margin-top:2px">'+l.motivos.slice(1).map(m=>esc(m.texto)).join(' · ')+'</div>':''}</div>
+    <div style="flex:1 1 220px;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12.5px">${q('Última consulta',esc(nfeSaudeQuando(l)))}${q('Último cStat',esc(l.cstat||'—'))}${q('Aguardando XML',l.aguardando_xml||0)}${q('Última ciência',esc(l.ciencia_cstat||'—'))}${q('Certificado',l.cert_validade?fmtDataBR(l.cert_validade):'—')}</div></div>`;}
+function nfeSaudeModal(){
+  if(!ADMIN_NFE_SAUDE){modal(`<div class="modal-head"><h3>Saúde da NF-e</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body">Carregando…</div>`,true);
+    nfeSaudeCarregar().then(()=>{if(ADMIN_NFE_SAUDE&&document.querySelector('#modalRoot .modal-overlay'))nfeSaudeModal();});return;}
+  const d=ADMIN_NFE_SAUDE,ls=d.linhas||[],r=d.resumo||{};
+  modal(`<div class="modal-head"><h3>Saúde da NF-e · um CNPJ por linha</h3><button class="x" onclick="closeModal()">${icoX}</button></div><div class="modal-body" data-nfe-saude>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px"><b>Consultando:</b> consultou a Sefaz nas últimas 2 h, sem erro. <b>Atenção:</b> a Sefaz pediu espera (656), há nota esperando o XML por mais de 24 h ou a consulta atrasou. <b>Parou ou com erro:</b> erro de certificado ou SSL, resposta inesperada, certificado vencido ou nenhuma consulta há 3 h. <b>Desligado:</b> integração desligada de propósito, fora do aviso. Quando um CNPJ para ou volta ao normal, o grupo interno recebe um aviso no WhatsApp (uma vez por mudança).</p>
+    ${d.erro?'<div class="alert alert-amber" style="margin:0 0 10px">Não consegui ler a saúde da NF-e agora. A nfe-sync publicada ainda não tem esta consulta, ou o servidor não respondeu.</div>':`<div style="margin:0 0 6px;font-weight:600" data-nfe-resumo>${r.vermelho} com erro · ${r.amarelo} em atenção · ${r.verde} consultando${r.desligado?' · '+r.desligado+' desligado'+(r.desligado>1?'s':''):''}</div>`}
+    ${ls.length?ls.map(nfeSaudeLinha).join(''):(d.erro?'':'<div class="gp-mini">Nenhum CNPJ integrado à Sefaz nos clientes.</div>')}
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="ADMIN_NFE_SAUDE=null;nfeSaudeModal()">Atualizar</button><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
 function nfeAtivo(){return !!(DB.fin&&DB.fin.nfeSefaz&&nfeNuvem()&&podeFinNota());}
 /* #444: a integração pode ter sido criada fora da tela (linha em nfe_integracoes), e aí DB.fin.nfeSefaz nunca foi ligada: a caixa e o aviso do
    certificado sumiam com notas chegando. Ao abrir o Financeiro, se a chave está vazia, pergunta ao servidor UMA vez por sessão (e por restaurante):
@@ -563,15 +594,18 @@ const FLUXO_MODOS=[['lista','Lista'],['planilha','Planilha']];
 const FLUXO_PL_ABERTOS=new Set();
 function fluxoModo(){if(ehMobile())return 'lista';let v='';try{v=localStorage.getItem('flow_fluxo_modo')||'';}catch(e){}return v==='planilha'?'planilha':'lista';}
 function fluxoSetModo(v){if(!FLUXO_MODOS.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_modo',v);}catch(e){}viewFinanceiro();}
-function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');const on=!FLUXO_PL_ABERTOS.has(k);if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
-  document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(tr=>{if(tr.getAttribute('data-k')===k)tr.classList.toggle('on',on);});
-  document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});}
+function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');if(FLUXO_PL_ABERTOS.has(k))FLUXO_PL_ABERTOS.delete(k);else FLUXO_PL_ABERTOS.add(k);plSincroniza();}
+/* Linhas em mais de um nível (DRE: Prime cost › CMV › subcategoria): a linha aparece só com TODOS os grupos acima dela abertos.
+   pai de cada grupo = data-k da linha do grupo (data-g). Vale para a tela e para o bloco de impressão. */
+function plAberta(ln,L){const pai={};L.forEach(x=>{if(x.k)pai[x.k]=x.pai||'';});let k=ln.pai,n=0;while(k&&n++<9){if(!FLUXO_PL_ABERTOS.has(k))return false;k=pai[k];}return true;}
+function plSincroniza(){document.querySelectorAll('#view .fxp-tab').forEach(t=>{const pai={};t.querySelectorAll('tr[data-g]').forEach(tr=>{pai[tr.getAttribute('data-g')]=tr.getAttribute('data-k')||'';});
+  t.querySelectorAll('tr.fxp-sub').forEach(tr=>{let k=tr.getAttribute('data-k'),on=true,n=0;while(k&&n++<9){if(!FLUXO_PL_ABERTOS.has(k)){on=false;break;}k=pai[k];}tr.classList.toggle('on',on);});
+  t.querySelectorAll('button.fx-tg').forEach(b=>b.setAttribute('aria-expanded',FLUXO_PL_ABERTOS.has(b.getAttribute('data-k'))?'true':'false'));});}
 /* Recolher tudo / Expandir tudo da planilha (#489): mexe em todas as linhas recolhíveis que estão na tela (data-g), no mesmo conjunto
    do clique de cada uma. Serve a DRE e o Fluxo em planilha; devolve quantas mudaram de estado. */
 function plTodas(fechar){let n=0;document.querySelectorAll('#view .fxp-box .fxp-tab tr[data-g]').forEach(tr=>{const k=tr.getAttribute('data-g'),on=!fechar;
-  if(FLUXO_PL_ABERTOS.has(k)!==on)n++;if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
-  document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(x=>{if(x.getAttribute('data-k')===k)x.classList.toggle('on',on);});
-  document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});});return n;}
+  if(FLUXO_PL_ABERTOS.has(k)!==on)n++;if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);});
+  plSincroniza();return n;}
 const FXP_POR_FOLHA=8;   // na impressão, a planilha sai em blocos de 8 períodos, cada um repetindo a coluna de nomes
 /* tabela em planilha compartilhada (#316): Fluxo e DRE desenham pelo mesmo código. cols = [{k,cab,tit}], L = linhas
    {l,nome,v:{k:valor},tot,cls,k?,pai?,sinal?,bom?,a?:{k:valor para a A.H.},fmt?}. o={visao,rotNm,total} */
@@ -585,7 +619,7 @@ function plTabelaHTML(cols,L,o){const visao=o.visao;
     if(an==='av')return `<td class="num fxp-ah" data-fxp-avc="${c.k}">${avHTML(avPct((ln.a||ln.v)[c.k],(o.rec||{})[c.k]))}</td>`;
     return `<td class="num fxp-ah fxp-meta" data-fxp-metac="${c.k}">${dreMetaHTML(ln.meta?ln.meta[c.k]:null)}</td>`;};
   const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"${ah?' data-fxp-ah="1"':''}${ext?` data-fxp-an="${an}"`:''}><thead><tr><th class="fxp-nm">${o.rotNm||'Valores em R$'}</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>${ext?`<th class="num fxp-ah${an==='meta'?' fxp-meta':''}" title="${extCab[1]}">${extCab[0]}</th>`:''}`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
-    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
+    <tbody>${L.map(ln=>{const aberto=ln.pai&&plAberta(ln,L);
       const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
       return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>${ext?extCel(ln,c):''}`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
   const porFolha=an==='meta'?4:ext?5:FXP_POR_FOLHA,blocos=[];for(let i=0;i<cols.length;i+=porFolha)blocos.push(cols.slice(i,i+porFolha));

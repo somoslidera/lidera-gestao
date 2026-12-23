@@ -633,6 +633,27 @@
       if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}if(!NFE_SEM_CHAVE)nfpLigar();})();   // &nfesemchave=1: integração ativa no servidor e chave vazia no Flow (#444)
   }
 
+  /* ?nfesaude=1 (Painel Lidera: Configurações › Saúde da NF-e, #435): a ação 'saude' da nfe-sync de mentira, com um CNPJ em cada estado
+     (verde, amarelo, vermelho e desligado, inclusive 2º CNPJ do mesmo restaurante). Dados fictícios; o sinal já vem pronto porque a régua mora no servidor (saude.mjs, testada à parte).
+     Se ?nfe= também está na URL, só acrescenta a ação 'saude' à nfe-sync de mentira que ele montou. */
+  if(/[?&]nfesaude=1(&|$)/.test(location.search)){
+    var nsAgo=function(m){return new Date(Date.now()-m*60000).toISOString();};
+    var nsL=function(org,cnpj,rot,princ,sinal,motivo,min,cstat,xml,cic,val,extra){var l={chave:org+'|'+cnpj,org_id:'o-'+org,org:org,cnpj:cnpj,apelido:rot,principal:princ,rotulo:rot,sinal:sinal,motivo:motivo,motivos:[{sinal:sinal,texto:motivo}],
+      cstat:cstat,minutos:min,ultimo_sync:min==null?null:nsAgo(min),ultimo_erro:null,aguardando_xml:xml,ciencia_cstat:cic,ciencia_em:cic?nsAgo(90):null,cert_validade:val,ativo:true};if(extra)for(var k in extra)l[k]=extra[k];return l;};
+    var nsLinhas=function(){var H=hojeISO();return [
+      nsL('Restaurante Demo A','11222333000181','Delivery',false,'vermelho','Nenhuma consulta há 5 h',300,'137',0,'135 Evento registrado',diasSoma(H,200)),
+      nsL('Restaurante Demo D','55666777000199','',true,'vermelho','Erro de certificado ou SSL: invalid peer certificate: UnknownIssuer',40,'',0,null,diasSoma(H,90),{ultimo_erro:'invalid peer certificate: UnknownIssuer'}),
+      nsL('Restaurante Demo B','22333444000155','',true,'amarelo','Sefaz pediu espera (cStat 656: consultas demais)',25,'656',0,'135 Evento registrado',diasSoma(H,150)),
+      nsL('Restaurante Demo C','33444555000133','',true,'amarelo','3 notas aguardando o XML há mais de 24 h',15,'138',3,'135 Evento registrado',diasSoma(H,60)),
+      nsL('Restaurante Demo A','11222333000100','Matriz',true,'verde','Consultou há 20 min, sem erro',20,'137',0,'135 Evento registrado',diasSoma(H,220)),
+      nsL('Restaurante Demo E','44555666000122','',true,'verde','Consultou há 35 min, sem erro',35,'138',0,'135 Evento registrado',diasSoma(H,300)),
+      nsL('Restaurante Demo E','44555666000200','Filial',false,'verde','Consultou há 35 min, sem erro',35,'137',0,null,diasSoma(H,310)),
+      nsL('Restaurante Demo F','66777888000111','',true,'desligado','Integração desligada: não está consultando a Sefaz',null,'',0,null,diasSoma(H,120),{ativo:false})];};
+    var nsAnt=window.__MOCK_NFE;
+    window.__MOCK_NFE=function(b){if(b&&b.acao==='saude'){var ls=nsLinhas(),r={verde:0,amarelo:0,vermelho:0,desligado:0};ls.forEach(function(l){r[l.sinal]++;});return {status:200,data:{ok:true,agora:new Date().toISOString(),resumo:r,linhas:ls}};}
+      return nsAnt?nsAnt(b):{status:400,data:{erro:'ação sem simulação no preview: '+(b&&b.acao)}};};
+  }
+
   /* ?pdv=deeliv: cartão "MPi Delivery · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
      da Edge Function deeliv-sync (status, sincronizar, diagnóstico). Nada vai para a API nem para o banco. */
   if(/[?&]pdv=deeliv(&|$)/.test(location.search)){var td=0;(function abrirDeeliv(){td++;

@@ -5,6 +5,7 @@
 // Ações (POST {acao, ...}):
 //   públicas, com o token do link:  link_info · cert_conferir · enviar
 //   só admin (JWT, perfis.papel = 'admin'):  link_criar · link_revogar · listar · conferir · anexo_ver · infisical · concluir
+//   (infisical: o nome do secret nunca sai do nome do arquivo; confere se já existe e devolve 409 ja_existe, só grava por cima com sobrescrever:true)
 //   (conferir: só contagens, para reler o estado depois de uma ação; nunca valor)
 //
 // Regra do repo: NENHUMA ação devolve segredo para a tela. O admin vê o resumo (o que não é secreto) e manda os
@@ -14,6 +15,7 @@
 // COFRE_INFISICAL_{CLIENT_ID,CLIENT_SECRET,PROJECT_ID,ENV,PATH}, COFRE_INFISICAL_URL.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { lerCertificado, EXT_PFX, EXT_CERT, EXT_KEY, type Arq } from './certificado.ts'
+import { slug, nomeMascarado, nomesCertificado, nomesGenericos, type Item } from './nomes.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -56,7 +58,6 @@ async function decifrar(dados: Uint8Array) {
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(dados.subarray(0, 12)) }, await chave(), new Uint8Array(dados.subarray(12))))
 }
 const txt = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max)
-const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'CAMPO'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -137,7 +138,8 @@ Deno.serve(async (req) => {
           await db.storage.from(BUCKET).remove(anexos.map((x: any) => x.path))
           return erro('Não conseguimos guardar o arquivo. Tente de novo.', 500)
         }
-        anexos.push({ nome: a.nome, mime: a.mime, tamanho: a.bytes.length, secreto: a.secreto, path })
+        // o nome do arquivo secreto não é gravado (o cliente pode ter posto a senha nele): fica só a extensão
+        anexos.push({ nome: a.secreto ? nomeMascarado(a.nome) : a.nome, mime: a.mime, tamanho: a.bytes.length, secreto: a.secreto, path })
       }
       const ins = await db.from('cofre_envios').insert({ id: envioId, org_id: link.org_id, link_id: link.id, tipo, sistema, resumo, cifrado, anexos })
       if (ins.error) {
@@ -218,7 +220,7 @@ Deno.serve(async (req) => {
         destino: destinoOk(),
         links: (links.data || []).map((l: any) => ({ ...l, restaurante: nome[l.org_id] || '' })),
         // anexos sem o caminho do arquivo
-        envios: (envios.data || []).map((e: any) => ({ ...e, restaurante: nome[e.org_id] || '', anexos: (e.anexos || []).map((a: any) => ({ nome: a.nome, mime: a.mime, tamanho: a.tamanho, secreto: a.secreto })) })),
+        envios: (envios.data || []).map((e: any) => ({ ...e, restaurante: nome[e.org_id] || '', anexos: (e.anexos || []).map((a: any) => ({ nome: a.secreto ? nomeMascarado(a.nome) : a.nome, mime: a.mime, tamanho: a.tamanho, secreto: a.secreto })) })),
       })
     }
 
@@ -245,26 +247,51 @@ Deno.serve(async (req) => {
         path: Deno.env.get('COFRE_INFISICAL_PATH') || '/',
       }
       if (!cfg.id || !cfg.segredo || !cfg.projeto) return erro('O cofre (Infisical) não está configurado na função.', 500)
-      const prefixo = slug(txt(b.prefixo, 40) || env.sistema || env.tipo)
       const seg = JSON.parse(new TextDecoder().decode(await decifrar(b64d(env.cifrado))))
-      const itens: { nome: string; valor: string }[] = []
-      for (const c of (env.resumo?.campos || [])) if (!c.secreto) itens.push({ nome: `${prefixo}_${slug(c.rotulo)}`, valor: c.valor })
-      for (const c of (seg.campos || [])) itens.push({ nome: `${prefixo}_${slug(c.rotulo)}`, valor: c.valor })
+      const naoSecretos = (env.resumo?.campos || []).filter((c: any) => !c.secreto).map((c: any) => ({ rotulo: c.rotulo, valor: c.valor }))
+      const anexosSec: { nome: string; b64: string }[] = []
       for (const a of (env.anexos || [])) {
         if (!a.secreto) continue
         const dl = await db.storage.from(BUCKET).download(a.path)
-        if (dl.error || !dl.data) return erro(`Arquivo "${a.nome}" indisponível.`, 500)
-        itens.push({ nome: `${prefixo}_${slug(a.nome)}_B64`, valor: b64e(await decifrar(new Uint8Array(await dl.data.arrayBuffer()))) })
+        if (dl.error || !dl.data) return erro('Um dos arquivos secretos está indisponível.', 500)
+        anexosSec.push({ nome: a.nome, b64: b64e(await decifrar(new Uint8Array(await dl.data.arrayBuffer()))) })
+      }
+      // O nome do secret NUNCA sai do nome do arquivo anexado. Certificado: CERT_A1_<ORG>_<CNPJ8>_… (dados do próprio
+      // certificado); o prefixo digitado na tela só vale para os outros tipos.
+      let itens: Item[]
+      if (env.tipo === 'certificado') {
+        const { data: org } = await db.from('organizacoes').select('nome').eq('id', env.org_id).maybeSingle()
+        const n = nomesCertificado(org?.nome || '', env.resumo?.certificado?.cnpj || '', [...naoSecretos, ...(seg.campos || [])], anexosSec)
+        if ('erro' in n) return erro(n.erro)
+        itens = n.itens
+      } else {
+        itens = nomesGenericos(slug(txt(b.prefixo, 40) || env.sistema || env.tipo), naoSecretos, seg.campos || [], anexosSec)
       }
       const login = await fetch(`${cfg.base}/api/v1/auth/universal-auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: cfg.id, clientSecret: cfg.segredo }) })
       const tok = (await login.json().catch(() => ({})))?.accessToken
       if (!tok) return erro('O cofre (Infisical) recusou o acesso da função.', 502)
+      const h = { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }
+      const urlSecret = (nome: string) => `${cfg.base}/api/v3/secrets/raw/${encodeURIComponent(nome)}`
+      // Antes de gravar qualquer coisa: o nome já existe no cofre? Sobrescrever apaga o par de outro envio (ou de outro
+      // restaurante). Nome que este próprio envio gravou antes ("Mandar de novo") pode ser regravado; o resto só com
+      // confirmação explícita (sobrescrever: true), e a tela mostra os nomes antes.
+      const meus = new Set<string>(env.infisical_nomes?.nomes || [])
+      const existem: string[] = [], achados = new Set<string>()
+      for (const it of itens) {
+        const q = new URLSearchParams({ workspaceId: cfg.projeto!, environment: cfg.env, secretPath: cfg.path, type: 'shared' })
+        const r = await fetch(`${urlSecret(it.nome)}?${q}`, { headers: h })
+        if (r.status === 404) continue
+        if (!r.ok) return erro(`Não conseguimos conferir se ${it.nome} já existe no cofre (${r.status}). Nada foi gravado.`, 502)
+        achados.add(it.nome)
+        if (!meus.has(it.nome)) existem.push(it.nome)
+      }
+      if (existem.length && b.sobrescrever !== true)
+        return json({ ok: false, codigo: 'ja_existe', existem, erro: `Estes nomes já existem no cofre e seriam sobrescritos: ${existem.join(', ')}. Nada foi gravado.` }, 409)
       const gravados: string[] = []
       for (const it of itens) {
         const corpo = { workspaceId: cfg.projeto, environment: cfg.env, secretPath: cfg.path, secretValue: it.valor, type: 'shared' }
-        const h = { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }
-        let r = await fetch(`${cfg.base}/api/v3/secrets/raw/${encodeURIComponent(it.nome)}`, { method: 'POST', headers: h, body: JSON.stringify(corpo) })
-        if (!r.ok) r = await fetch(`${cfg.base}/api/v3/secrets/raw/${encodeURIComponent(it.nome)}`, { method: 'PATCH', headers: h, body: JSON.stringify(corpo) })
+        const ja = achados.has(it.nome)
+        const r = await fetch(urlSecret(it.nome), { method: ja ? 'PATCH' : 'POST', headers: h, body: JSON.stringify(corpo) })
         if (!r.ok) return erro(`O cofre recusou ${it.nome} (${r.status}). Gravados antes dele: ${gravados.join(', ') || 'nenhum'}.`, 502)
         gravados.push(it.nome)
       }
@@ -275,7 +302,7 @@ Deno.serve(async (req) => {
     if (acao === 'concluir') {
       const paths = (env.anexos || []).map((a: any) => a.path).filter(Boolean)
       if (paths.length) await db.storage.from(BUCKET).remove(paths)
-      await db.from('cofre_envios').update({ status: 'concluido', cifrado: null, anexos: (env.anexos || []).map((a: any) => ({ nome: a.nome, mime: a.mime, tamanho: a.tamanho, secreto: a.secreto })), concluido_em: new Date().toISOString(), concluido_por: uid }).eq('id', env.id)
+      await db.from('cofre_envios').update({ status: 'concluido', cifrado: null, anexos: (env.anexos || []).map((a: any) => ({ nome: a.secreto ? nomeMascarado(a.nome) : a.nome, mime: a.mime, tamanho: a.tamanho, secreto: a.secreto })), concluido_em: new Date().toISOString(), concluido_por: uid }).eq('id', env.id)
       return json({ ok: true })
     }
 
