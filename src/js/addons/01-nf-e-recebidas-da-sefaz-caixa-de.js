@@ -563,15 +563,18 @@ const FLUXO_MODOS=[['lista','Lista'],['planilha','Planilha']];
 const FLUXO_PL_ABERTOS=new Set();
 function fluxoModo(){if(ehMobile())return 'lista';let v='';try{v=localStorage.getItem('flow_fluxo_modo')||'';}catch(e){}return v==='planilha'?'planilha':'lista';}
 function fluxoSetModo(v){if(!FLUXO_MODOS.some(([k])=>k===v))return;try{localStorage.setItem('flow_fluxo_modo',v);}catch(e){}viewFinanceiro();}
-function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');const on=!FLUXO_PL_ABERTOS.has(k);if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
-  document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(tr=>{if(tr.getAttribute('data-k')===k)tr.classList.toggle('on',on);});
-  document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});}
+function fluxoPlToggle(btn){const k=btn.getAttribute('data-k');if(FLUXO_PL_ABERTOS.has(k))FLUXO_PL_ABERTOS.delete(k);else FLUXO_PL_ABERTOS.add(k);plSincroniza();}
+/* Linhas em mais de um nível (DRE: Prime cost › CMV › subcategoria): a linha aparece só com TODOS os grupos acima dela abertos.
+   pai de cada grupo = data-k da linha do grupo (data-g). Vale para a tela e para o bloco de impressão. */
+function plAberta(ln,L){const pai={};L.forEach(x=>{if(x.k)pai[x.k]=x.pai||'';});let k=ln.pai,n=0;while(k&&n++<9){if(!FLUXO_PL_ABERTOS.has(k))return false;k=pai[k];}return true;}
+function plSincroniza(){document.querySelectorAll('#view .fxp-tab').forEach(t=>{const pai={};t.querySelectorAll('tr[data-g]').forEach(tr=>{pai[tr.getAttribute('data-g')]=tr.getAttribute('data-k')||'';});
+  t.querySelectorAll('tr.fxp-sub').forEach(tr=>{let k=tr.getAttribute('data-k'),on=true,n=0;while(k&&n++<9){if(!FLUXO_PL_ABERTOS.has(k)){on=false;break;}k=pai[k];}tr.classList.toggle('on',on);});
+  t.querySelectorAll('button.fx-tg').forEach(b=>b.setAttribute('aria-expanded',FLUXO_PL_ABERTOS.has(b.getAttribute('data-k'))?'true':'false'));});}
 /* Recolher tudo / Expandir tudo da planilha (#489): mexe em todas as linhas recolhíveis que estão na tela (data-g), no mesmo conjunto
    do clique de cada uma. Serve a DRE e o Fluxo em planilha; devolve quantas mudaram de estado. */
 function plTodas(fechar){let n=0;document.querySelectorAll('#view .fxp-box .fxp-tab tr[data-g]').forEach(tr=>{const k=tr.getAttribute('data-g'),on=!fechar;
-  if(FLUXO_PL_ABERTOS.has(k)!==on)n++;if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);
-  document.querySelectorAll('#view .fxp-tab tr.fxp-sub').forEach(x=>{if(x.getAttribute('data-k')===k)x.classList.toggle('on',on);});
-  document.querySelectorAll('#view .fxp-tab button.fx-tg').forEach(b=>{if(b.getAttribute('data-k')===k)b.setAttribute('aria-expanded',on?'true':'false');});});return n;}
+  if(FLUXO_PL_ABERTOS.has(k)!==on)n++;if(on)FLUXO_PL_ABERTOS.add(k);else FLUXO_PL_ABERTOS.delete(k);});
+  plSincroniza();return n;}
 const FXP_POR_FOLHA=8;   // na impressão, a planilha sai em blocos de 8 períodos, cada um repetindo a coluna de nomes
 /* tabela em planilha compartilhada (#316): Fluxo e DRE desenham pelo mesmo código. cols = [{k,cab,tit}], L = linhas
    {l,nome,v:{k:valor},tot,cls,k?,pai?,sinal?,bom?,a?:{k:valor para a A.H.},fmt?}. o={visao,rotNm,total} */
@@ -585,7 +588,7 @@ function plTabelaHTML(cols,L,o){const visao=o.visao;
     if(an==='av')return `<td class="num fxp-ah" data-fxp-avc="${c.k}">${avHTML(avPct((ln.a||ln.v)[c.k],(o.rec||{})[c.k]))}</td>`;
     return `<td class="num fxp-ah fxp-meta" data-fxp-metac="${c.k}">${dreMetaHTML(ln.meta?ln.meta[c.k]:null)}</td>`;};
   const tabela=(cs,comTotal,tela)=>`<table class="fxp-tab" data-ord="nao" data-thf="nao" data-fxp-visao="${visao}"${ah?' data-fxp-ah="1"':''}${ext?` data-fxp-an="${an}"`:''}><thead><tr><th class="fxp-nm">${o.rotNm||'Valores em R$'}</th>${cs.map(c=>`<th class="num" data-fxp-col="${c.k}" title="${esc(c.tit)}">${c.cab}</th>${ext?`<th class="num fxp-ah${an==='meta'?' fxp-meta':''}" title="${extCab[1]}">${extCab[0]}</th>`:''}`).join('')}${comTotal?'<th class="num fxp-totc">Total</th>':''}</tr></thead>
-    <tbody>${L.map(ln=>{const aberto=ln.pai&&FLUXO_PL_ABERTOS.has(ln.pai);
+    <tbody>${L.map(ln=>{const aberto=ln.pai&&plAberta(ln,L);
       const nome=ln.k&&tela?`<div class="fx-per"><button type="button" class="fx-tg" data-k="${esc(ln.k)}" aria-expanded="${FLUXO_PL_ABERTOS.has(ln.k)}" aria-label="Ver as subcategorias de ${esc(ln.nome)}" title="Ver as subcategorias" onclick="fluxoPlToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><span>${esc(ln.nome)}</span></div>`:esc(ln.nome);
       return `<tr class="${ln.cls}${aberto?' on':''}" data-fxp-l="${ln.l}"${ln.pai?` data-k="${esc(ln.pai)}"`:''}${ln.k?` data-g="${esc(ln.k)}"`:''}><td class="fxp-nm">${nome}</td>${cs.map(c=>`<td class="num">${num(ln.v[c.k],ln)}</td>${ext?extCel(ln,c):''}`).join('')}${comTotal?`<td class="num fxp-totc">${num(ln.tot,ln)}</td>`:''}</tr>`;}).join('')}</tbody></table>`;
   const porFolha=an==='meta'?4:ext?5:FXP_POR_FOLHA,blocos=[];for(let i=0;i<cols.length;i+=porFolha)blocos.push(cols.slice(i,i+porFolha));

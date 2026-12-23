@@ -110,13 +110,28 @@ test('dreMetaHTML: null vira "—"; com valor guarda o número cru e a cor', () 
   assert.match(h, /data-meta="5\.0000"/); assert.match(h, /data-meta-rs="500\.00"/); assert.match(h, /color:var\(--red\)/); assert.match(h, /\+5,0 p\.p\./);
 });
 
-test('planilha: linhas de receita, centros e lucro trazem a meta por período; subcategoria e margem não', () => {
+test('planilha: linhas de receita, prime cost, centros e lucro trazem a meta por período; subcategoria e margem não', () => {
   const r = J(`(function(){const per=agrPeriodo('${MESES_DEMO[2]}-01','mes');const {D,L}=drePlanilhaDados(per,3,true);
     return {ks:D.map(x=>x.p.k),L:L.map(ln=>({l:ln.l,meta:ln.meta?Object.keys(ln.meta):null}))};})()`);
   for (const ln of r.L) {
-    if (['rec', 'cen', 'lucro'].includes(ln.l)) assert.deepEqual(ln.meta, r.ks, ln.l);
+    if (['rec', 'pc', 'cen', 'lucro'].includes(ln.l)) assert.deepEqual(ln.meta, r.ks, ln.l);
     else assert.equal(ln.meta, null, ln.l);
   }
+});
+
+test('planilha: Prime cost = CMV + CMO por período, logo antes do CMV; CMV, CMO e as subcategorias deles ficam dentro dele', () => {
+  const r = J(`(function(){const per=agrPeriodo('${MESES_DEMO[2]}-01','mes');const {D,L}=drePlanilhaDados(per,3,true);
+    const pc=L.find(l=>l.l==='pc'),cmv=L.find(l=>l.k==='dre|c|cmv'),cmo=L.find(l=>l.k==='dre|c|cmo'),fixas=L.find(l=>l.k==='dre|c|fixas');
+    return {ks:D.map(x=>x.p.k),pc,cmv,cmo,fixas,iPc:L.indexOf(pc),iCmv:L.indexOf(cmv),nPc:L.filter(l=>l.l==='pc').length,
+      subsCmv:L.filter(l=>l.pai==='dre|c|cmv').map(l=>l.cls),teto:drePrimeCost(reguaCentros().map(c=>Object.assign({total:0,itens:[]},c))).max,
+      tetos:reguaCentros().filter(c=>c.id==='cmv'||c.id==='cmo').reduce((s,c)=>s+c.max,0)};})()`);
+  assert.equal(r.nPc, 1);
+  assert.equal(r.iPc, r.iCmv - 1, 'Prime cost logo antes do CMV');
+  for (const k of r.ks) assert.ok(Math.abs(r.pc.v[k] - (r.cmv.v[k] + r.cmo.v[k])) < 0.011, `${k}: ${r.pc.v[k]} ≠ ${r.cmv.v[k]} + ${r.cmo.v[k]}`);
+  assert.ok(Math.abs(r.pc.tot - (r.cmv.tot + r.cmo.tot)) < 0.011);
+  assert.equal(r.pc.k, 'dre|pc'); assert.equal(r.cmv.pai, 'dre|pc'); assert.equal(r.cmo.pai, 'dre|pc'); assert.equal(r.fixas.pai, undefined);
+  assert.ok(r.subsCmv.every((c) => /fxp-n3/.test(c)), 'subcategorias do CMV no nível 3');
+  assert.equal(r.teto, r.tetos, 'teto do Prime cost = teto CMV + teto CMO');
 });
 
 test('planilha: a diferença de cada centro bate com (total ÷ receita − teto) do mesmo período', () => {
