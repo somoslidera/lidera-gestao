@@ -8,7 +8,7 @@
 //   · procNFe  -> status 'nova' com a nota parseada (itens, unidades, impostos, duplicatas)
 //   · eventos  -> guardados na nota (cancelamento muda status para 'cancelada')
 // Regras da Sefaz: usar sempre o ultNSU devolvido; depois de 137 (nada novo) esperar 1 h; 656 = bloqueio de 1 h.
-// Ações (POST JSON {acao, orgId, cnpj?}): status | config | sync | lista | nota | lancada | ignorar | reabrir | manifestar | importar | cron | certs (admin: validade dos certificados)
+// Ações (POST JSON {acao, orgId, cnpj?}): status | config | sync | lista | nota | lancada | ignorar | reabrir | manifestar | importar | cron | certs (admin: validade dos certificados) | saude (admin ou cron: sinal 🟢🟡🔴 por CNPJ; com avisar:true e x-cron, avisa no WhatsApp quando muda, #435)
 // Mais de um CNPJ por restaurante (#320): cada CNPJ é uma linha em nfe_integracoes e cada nota guarda o seu
 // (nfe_recebidas.cnpj_dest). Chamada SEM cnpj (os fluxos do n8n de antes, telas antigas) vale o CNPJ principal,
 // o mais antigo do restaurante. A ciência sempre usa o certificado do CNPJ da própria nota.
@@ -16,11 +16,20 @@
 // Deploy: supabase functions deploy nfe-sync --project-ref fvcbxorfstqqeewocxkf --use-api --no-verify-jwt
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { classificar, contarAguardandoXml, decidirAvisos, textoAviso, resumo as resumoSaude, fmtCnpj as fmtCnpjSaude } from "./saude.mjs";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const CRON_SECRET = Deno.env.get("NFE_CRON_SECRET") || "";
+const AVISO_URL = Deno.env.get("OBSERVA_WEBHOOK_URL") || "";   // o mesmo fluxo do n8n que entrega o report do Flow Observa no WhatsApp interno (#435)
+const AVISO_LINK = Deno.env.get("OBSERVA_LINK") || "";
+async function enviarAviso(texto: string): Promise<{ ok: boolean; status: number; erro: string | null }> {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 45000);
+  try { const res = await fetch(AVISO_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }), signal: ctrl.signal });
+    const corpo = await res.text().catch(() => ""); return { ok: res.ok, status: res.status, erro: res.ok ? null : corpo.replace(/\s+/g, " ").slice(0, 300) || "sem corpo" };
+  } catch (e) { return { ok: false, status: 0, erro: String((e as Error)?.message || e).slice(0, 300) }; } finally { clearTimeout(t); }
+}
 const admin = createClient(SB_URL, SB_SERVICE, { auth: { persistSession: false } });
 
 const URL_DIST = "https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx";
@@ -310,6 +319,56 @@ Deno.serve(async (req) => {
       const fmtCnpj = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
       (nf.data || []).forEach((r: any) => add({ ...r, cnpj_uso: r.cnpj }, qtdNf[r.org_id] > 1 ? "Notas da Sefaz (" + (r.apelido || "CNPJ " + fmtCnpj(r.cnpj)) + ")" : "Notas da Sefaz")); (bc.data || []).forEach((r: any) => add(r, "Banco " + r.banco));
       return json({ ok: true, certs: out.sort((a, b) => a.dias - b.dias) });
+    }
+    if (acao === "saude") {   // painel de saúde da NF-e (#435): uma linha por CNPJ, com o sinal 🟢🟡🔴. Só admin da Lidera ou o cron
+      const cron = !!(CRON_SECRET && req.headers.get("x-cron") === CRON_SECRET);
+      let pode = cron;
+      if (!pode) { const auth = req.headers.get("Authorization") || ""; const t = auth.replace(/^Bearer\s+/i, "");
+        if (t) { const sbU = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } } }); const { data: { user: u } } = await sbU.auth.getUser(t);
+          if (u) { const { data: pf } = await admin.from("perfis").select("papel").eq("id", u.id).maybeSingle(); pode = !!(pf && pf.papel === "admin"); } } }
+      if (!pode) return json({ erro: "não autorizado" }, 401);
+      const agora = Date.now();
+      const [nf, rs, ci, orgs] = await Promise.all([
+        admin.from("nfe_integracoes").select("org_id, cnpj, apelido, cert_validade, ativo, ultimo_sync, ultimo_erro, log, criado_em").order("criado_em", { ascending: true }).order("cnpj", { ascending: true }),
+        admin.from("nfe_recebidas").select("org_id, cnpj_dest, recebido_em, dh_emi, ciencia_cstat").eq("status", "resumo").limit(20000),
+        admin.from("nfe_recebidas").select("org_id, cnpj_dest, ciencia_cstat, ciencia_em, atualizado_em").not("ciencia_cstat", "is", null).order("atualizado_em", { ascending: false }).limit(5000),
+        admin.from("organizacoes").select("id, nome"),
+      ]);
+      if (nf.error) throw new Error(nf.error.message);
+      const nome: Record<string, string> = {}; (orgs.data || []).forEach((o: any) => { nome[o.id] = o.nome; });
+      const principal: Record<string, string> = {}; (nf.data || []).forEach((r: any) => { if (!principal[r.org_id]) principal[r.org_id] = r.cnpj; });   // a mais antiga do restaurante
+      const qtd: Record<string, number> = {}; (nf.data || []).forEach((r: any) => { qtd[r.org_id] = (qtd[r.org_id] || 0) + 1; });
+      const chaveDe = (org: string, cnpj: string | null) => org + "|" + (cnpj || principal[org] || "");   // nota sem cnpj_dest é da principal (#320)
+      const resumos: Record<string, any[]> = {}; (rs.data || []).forEach((n: any) => { (resumos[chaveDe(n.org_id, n.cnpj_dest)] ||= []).push(n); });
+      const ultCiencia: Record<string, any> = {}; (ci.data || []).forEach((n: any) => { const k = chaveDe(n.org_id, n.cnpj_dest); if (!ultCiencia[k]) ultCiencia[k] = n; });
+      const linhas = (nf.data || []).map((r: any) => {
+        const chave = r.org_id + "|" + r.cnpj, aguard = contarAguardandoXml(resumos[chave] || [], agora);
+        const s = classificar(r, { agora, aguardandoXml: aguard });
+        const cc = ultCiencia[chave];
+        return { chave, org_id: r.org_id, org: nome[r.org_id] || "", cnpj: r.cnpj, apelido: r.apelido || "", principal: principal[r.org_id] === r.cnpj, rotulo: qtd[r.org_id] > 1 ? (r.apelido || "CNPJ " + fmtCnpjSaude(r.cnpj)) : "",
+          sinal: s.sinal, motivo: s.motivo, motivos: s.motivos, cstat: s.cstat, minutos: s.minutos, ultimo_sync: r.ultimo_sync || null, ultimo_erro: r.ultimo_erro ? String(r.ultimo_erro).slice(0, 300) : null,
+          aguardando_xml: aguard, ciencia_cstat: cc ? String(cc.ciencia_cstat).slice(0, 80) : null, ciencia_em: cc ? cc.ciencia_em : null, cert_validade: r.cert_validade ? String(r.cert_validade).slice(0, 10) : null, ativo: !!r.ativo };
+      });
+      const ordem: Record<string, number> = { vermelho: 0, amarelo: 1, verde: 2 };
+      linhas.sort((a: any, b: any) => ordem[a.sinal] - ordem[b.sinal] || String(a.org).localeCompare(String(b.org), "pt"));
+      const saida: any = { ok: true, agora: new Date(agora).toISOString(), resumo: resumoSaude(linhas), linhas };
+      if (body.avisar === true) {   // o aviso só sai pelo cron (x-cron): a tela do admin só lê. Uma mensagem por rodada, só para quem mudou
+        if (!cron) return json({ erro: "avisar só com x-cron" }, 401);
+        const st = await admin.from("nfe_integracoes").select("org_id, cnpj, saude_estado");
+        if (st.error) { saida.aviso = { enviou: false, motivo: "colunas saude_estado ainda não existem (supabase/nfe-saude.sql não aplicado)" }; return json(saida); }
+        const estados: Record<string, string> = {}; (st.data || []).forEach((r: any) => { if (r.saude_estado) estados[r.org_id + "|" + r.cnpj] = r.saude_estado; });
+        const { avisar, registrar } = decidirAvisos(linhas, estados);
+        const grava = (itens: { chave: string; para: string }[]) => Promise.all(itens.map((x) => { const [org, cnpj] = x.chave.split("|"); return admin.from("nfe_integracoes").update({ saude_estado: x.para, saude_em: new Date().toISOString() }).eq("org_id", org).eq("cnpj", cnpj); }));
+        await grava(registrar);
+        saida.aviso = { enviou: false, mudancas: avisar.length, registradas: registrar.length };
+        if (avisar.length) {
+          if (!AVISO_URL) { saida.aviso.motivo = "OBSERVA_WEBHOOK_URL não configurado: o estado não foi gravado, o aviso sai quando o destino existir"; return json(saida); }
+          const res = await enviarAviso(textoAviso(avisar, { link: AVISO_LINK || null }));
+          saida.aviso.enviou = res.ok; saida.aviso.status = res.status; if (!res.ok) saida.aviso.motivo = res.erro;
+          if (res.ok) await grava(avisar.map((a) => ({ chave: a.chave, para: a.para })));   // só grava o estado depois que a mensagem saiu: se falhou, tenta de novo na próxima rodada
+        }
+      }
+      return json(saida);
     }
     const orgId = String(body.orgId || "");
     if (!orgId) return json({ erro: "orgId obrigatório" }, 400);
