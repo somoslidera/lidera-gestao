@@ -36,6 +36,7 @@ input,select{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--lin
 .kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-all}
 .cofre{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px}
 .cofre input{max-width:260px}
+.cofre .nota{font-size:13px;color:var(--muted);padding:10px 0}
 .res{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:8px}
 .res.ok{background:#e8f5ee;color:var(--ok)}.res.err{background:#fdecea;color:var(--err)}
 .vazio{color:var(--muted);font-size:14px}
@@ -103,26 +104,37 @@ const DEMO_DB={
     {id:'e1',restaurante:'Restaurante Demo',tipo:'api',sistema:'PDV Legal',status:'recebido',criado_em:new Date(Date.now()-3600e3).toISOString(),
      resumo:{campos:[{rotulo:'Sistema',secreto:false,valor:'PDV Legal'},{rotulo:'Documentação',secreto:false,valor:'https://exemplo.invalid/docs'},{rotulo:'Identificador',secreto:false,valor:'12345'},{rotulo:'Chave',secreto:true,tamanho:32}]},
      anexos:[{nome:'tela-credenciais.png',mime:'image/png',tamanho:84211,secreto:false}]},
-    {id:'e2',restaurante:'Restaurante Demo',tipo:'certificado',sistema:'Certificado A1',status:'no_cofre',criado_em:new Date(Date.now()-2*864e5).toISOString(),infisical_nomes:{path:'/clientes/DEMO',nomes:['CERT_A1_SENHA','CERT_A1_CERTIFICADO_PFX_B64']},
+    {id:'e2',restaurante:'Restaurante Demo',tipo:'certificado',sistema:'Certificado A1',status:'no_cofre',criado_em:new Date(Date.now()-2*864e5).toISOString(),infisical_nomes:{path:'/clientes/DEMO',nomes:['CERT_A1_RESTAURANTE_DEMO_00000000_SENHA','CERT_A1_RESTAURANTE_DEMO_00000000_PFX_B64']},
      resumo:{campos:[{rotulo:'Senha',secreto:true,tamanho:10}],certificado:{titular:'RESTAURANTE DEMO LTDA',cnpj:'00000000000191',validade:new Date(Date.now()+200*864e5).toISOString(),vencido:false}},
-     anexos:[{nome:'certificado.pfx',mime:'application/x-pkcs12',tamanho:6120,secreto:true}]}]};
+     anexos:[{nome:'certificado-SENHA-fictícia123.pfx',mime:'application/x-pkcs12',tamanho:6120,secreto:true}]},
+    {id:'e3',restaurante:'Restaurante Demo Dois',tipo:'certificado',sistema:'Certificado A1',status:'recebido',criado_em:new Date(Date.now()-7200e3).toISOString(),
+     resumo:{campos:[{rotulo:'Senha',secreto:true,tamanho:8}],certificado:{titular:'RESTAURANTE DEMO DOIS LTDA',cnpj:'00000000000272',validade:new Date(Date.now()+300*864e5).toISOString(),vencido:false}},
+     anexos:[{nome:'cert-ficticio-senha999.p12',mime:'application/x-pkcs12',tamanho:5120,secreto:true}]}]};
 function demo(c){return new Promise((ok)=>setTimeout(()=>{
   if(c.acao==='listar')ok({ok:true,destino:!DEMO_SEM_DESTINO,...DEMO_DB});
   else if(c.acao==='conferir')ok({ok:true,destino:!DEMO_SEM_DESTINO,envios_com_conteudo:DEMO_DB.envios.filter((e)=>e.status!=='concluido').length,recebidos:DEMO_DB.envios.filter((e)=>e.status==='recebido').length,no_cofre:DEMO_DB.envios.filter((e)=>e.status==='no_cofre').length,concluidos:DEMO_DB.envios.filter((e)=>e.status==='concluido').length,links_ativos:DEMO_DB.links.filter((l)=>!l.revogado).length,arquivos_no_bucket:2});
   else if(c.acao==='link_criar')ok({ok:true,url:location.origin+location.pathname.replace(/admin\.html$/,'')+'#t='+'demo-'.padEnd(40,'x'),expira_em:new Date(Date.now()+(+c.dias||7)*864e5).toISOString(),restaurante:'Restaurante Demo'});
-  else if(c.acao==='infisical'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);const nomes=[c.prefixo+'_SISTEMA',c.prefixo+'_IDENTIFICADOR',c.prefixo+'_CHAVE'];e.status='no_cofre';e.infisical_nomes={path:'/clientes/DEMO',nomes};ok({ok:true,path:'/clientes/DEMO',nomes});}
+  else if(c.acao==='infisical'&&c.id==='e3'&&!c.sobrescrever)ok({ok:false,codigo:'ja_existe',existem:['CERT_A1_RESTAURANTE_DEMO_00000000_PFX_B64'],erro:'Estes nomes já existem no cofre e seriam sobrescritos. Nada foi gravado.'});
+  else if(c.acao==='infisical'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);const nomes=c.id==='e3'?['CERT_A1_RESTAURANTE_DEMO_DOIS_00000000_SENHA','CERT_A1_RESTAURANTE_DEMO_DOIS_00000000_PFX_B64']:[c.prefixo+'_SISTEMA',c.prefixo+'_IDENTIFICADOR',c.prefixo+'_CHAVE'];e.status='no_cofre';e.infisical_nomes={path:'/clientes/DEMO',nomes};ok({ok:true,path:'/clientes/DEMO',nomes});}
   else if(c.acao==='concluir'){const e=DEMO_DB.envios.find((x)=>x.id===c.id);e.status='concluido';e.anexos=e.anexos.map((a)=>a);ok({ok:true});}
   else if(c.acao==='anexo_ver')ok({ok:true,nome:'tela-credenciais.png',mime:'image/png',base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='});
   else ok({ok:true});
 },200));}
 
+// anexo secreto: o nome do arquivo pode ter a senha (o cliente escreve no nome); mostra só extensão e tamanho
+function nomeAnexo(a){
+  if(!a.secreto)return a.nome;
+  const m=String(a.nome||'').match(/\.([A-Za-z0-9]{1,6})$/);const ext=m?'.'+m[1].toLowerCase():'';
+  const t=+a.tamanho||0;const tam=t?(t>=1048576?(t/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(t/1024))+' KB'):'';
+  return 'arquivo secreto'+(ext?' '+ext:'')+(tam?' · '+tam:'');
+}
 function envHTML(e){
   const r=e.resumo||{};const campos=r.campos||[];
   const cert=r.certificado?`<dt>Certificado</dt><dd>${r.certificado.vencido?'⚠️ vencido em ':'válido até '}${esc(new Date(r.certificado.validade).toLocaleDateString('pt-BR'))} · ${esc(r.certificado.titular)}${r.certificado.cnpj?' · CNPJ '+esc(r.certificado.cnpj):''}</dd>`:'';
   const kv=campos.map((c)=>`<dt>${esc(c.rotulo)}</dt><dd>${c.secreto?`🔒 secreto (${c.tamanho||'?'} caracteres)`:esc(c.valor)}</dd>`).join('')+cert
-    +((e.anexos||[]).length?`<dt>Anexos</dt><dd>${e.anexos.map((a,i)=>a.secreto?`🔒 ${esc(a.nome)}`:(e.status==='concluido'?esc(a.nome):`<button class="anx" data-ver="${e.id}" data-idx="${i}">${esc(a.nome)}</button>`)).join(' · ')}</dd>`:'');
+    +((e.anexos||[]).length?`<dt>Anexos</dt><dd>${e.anexos.map((a,i)=>a.secreto?`🔒 ${esc(nomeAnexo(a))}`:(e.status==='concluido'?esc(a.nome):`<button class="anx" data-ver="${e.id}" data-idx="${i}">${esc(a.nome)}</button>`)).join(' · ')}</dd>`:'');
   const noCofre=e.infisical_nomes?`<div class="res ok">No cofre em <b>${esc(e.infisical_nomes.path)}</b>: ${e.infisical_nomes.nomes.map(esc).join(', ')}</div>`:'';
-  const acoes=e.status==='concluido'?'':`<div class="cofre"><div><label for="px_${e.id}">Prefixo no cofre</label><input id="px_${e.id}" value="${esc(slug((e.sistema||e.tipo)+' '+(e.restaurante||'').split(' ')[0]))}"></div>
+  const acoes=e.status==='concluido'?'':`<div class="cofre">${e.tipo==='certificado'?`<div><label>Nome no cofre</label><div class="nota">Montado pelo sistema: CERT_A1_&lt;restaurante&gt;_&lt;CNPJ&gt;_…</div></div>`:`<div><label for="px_${e.id}">Prefixo no cofre</label><input id="px_${e.id}" value="${esc(slug((e.sistema||e.tipo)+' '+(e.restaurante||'').split(' ')[0]))}"></div>`}
       <button class="btn btn-p" data-cofre="${e.id}">${e.status==='no_cofre'?'Mandar de novo':'Mandar para o cofre'}</button>
       <button class="btn btn-r" data-concluir="${e.id}" ${e.status==='no_cofre'?'':'title="Mande para o cofre antes de concluir"'}>Concluir e apagar</button></div><div id="res_${e.id}"></div>`;
   return `<div class="env"><div class="env-top"><b>${esc(e.restaurante)}</b><span class="tag">${esc(TIPO_NOME[e.tipo]||e.tipo)}</span><span class="tag ${esc(e.status)}">${esc(STATUS_NOME[e.status]||e.status)}</span><span style="margin-left:auto;color:var(--muted);font-size:13px">${esc(dataBR(e.criado_em))}</span></div>
@@ -159,7 +171,12 @@ document.addEventListener('click',async(ev)=>{
     $('#conf_res').textContent=r.ok?`${r.envios_com_conteudo} envio(s) com conteúdo guardado (${r.recebidos} recebido(s), ${r.no_cofre} no cofre, ${r.concluidos} concluído(s)) · ${r.arquivos_no_bucket} arquivo(s) no armazenamento · ${r.links_ativos} link(s) ativo(s) · destino ${r.destino?'configurado':'não configurado'}`:(r.erro||'Falha ao conferir.');
     return;}
   const c=ev.target.closest('[data-cofre]');
-  if(c){const id=c.dataset.cofre;const px=$('#px_'+id).value;c.disabled=true;const r=await chamar({acao:'infisical',id,prefixo:px});c.disabled=false;
+  if(c){const id=c.dataset.cofre;const pxEl=$('#px_'+id);const px=pxEl?pxEl.value:'';c.disabled=true;let r=await chamar({acao:'infisical',id,prefixo:px});
+    if(!r.ok&&r.codigo==='ja_existe'){
+      if(window.confirm('ATENÇÃO: estes nomes já existem no cofre e serão SOBRESCRITOS:\n\n'+(r.existem||[]).join('\n')+'\n\nPode ser o acesso de outro restaurante. Sobrescrever mesmo assim?'))r=await chamar({acao:'infisical',id,prefixo:px,sobrescrever:true});
+      else{c.disabled=false;$('#res_'+id).innerHTML=`<div class="res err">Nada foi gravado: os nomes já existem no cofre.</div>`;return;}
+    }
+    c.disabled=false;
     if(!r.ok){$('#res_'+id).innerHTML=`<div class="res err">${esc(r.erro)}</div>`;return;}await carregar();return;}
   const k=ev.target.closest('[data-concluir]');
   if(k){const id=k.dataset.concluir;const e=(DADOS.envios||[]).find((x)=>x.id===id);

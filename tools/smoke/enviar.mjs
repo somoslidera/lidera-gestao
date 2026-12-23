@@ -119,9 +119,20 @@ for (const [nome, ctxOpts] of [["390", { ...devices["iPhone 13"], viewport: { wi
   await pag.goto(`${BASE}/enviar/admin.html`); // demo: modo demonstração da página /enviar/admin.html (sem banco)
   await pag.waitForSelector("#app:not(.oculto)");
   await pag.waitForSelector(".env");
-  const txtAdmin = await pag.textContent("body");
+  const txtAdmin = await pag.innerText("body");
   checa(txtAdmin.includes("🔒 secreto"), `${nome}: admin não marcou o campo secreto`);
-  checa((await pag.locator(".env").count()) === 2, `${nome}: admin não listou os 2 envios da demonstração`);
+  checa((await pag.locator(".env").count()) === 3, `${nome}: admin não listou os 3 envios da demonstração`);
+  // nome de anexo secreto nunca aparece (o cliente pode ter posto a senha no nome): só extensão e tamanho
+  checa(!/senha999|fictícia123|SENHA-fict/i.test(txtAdmin), `${nome}: admin mostrou o nome do arquivo secreto`);
+  checa(/arquivo secreto \.pfx · 6 KB/.test(txtAdmin) && /arquivo secreto \.p12 · 5 KB/.test(txtAdmin), `${nome}: anexo secreto sem "extensão · tamanho"`);
+  // certificado: o nome no cofre é automático (sem campo de prefixo); nome que já existe pede confirmação e, recusada, não grava
+  checa((await pag.locator('#px_e3').count()) === 0 && (await pag.locator("#px_e1").count()) === 1, `${nome}: prefixo digitável só deveria existir fora do certificado`);
+  let confirmou = "";
+  pag.once("dialog", async (d) => { confirmou = d.message(); await d.dismiss(); });
+  await pag.click('[data-cofre="e3"]');
+  await pag.waitForFunction(() => document.querySelector("#res_e3 .res.err"));
+  checa(/SOBRESCRITOS/.test(confirmou) && confirmou.includes("CERT_A1_RESTAURANTE_DEMO_00000000_PFX_B64"), `${nome}: não pediu confirmação com os nomes`);
+  checa(!(await pag.locator('.env:has(#res_e3) .tag.no_cofre').count()), `${nome}: gravou mesmo recusando a confirmação`);
   checa(await semLateral(pag), `${nome}: rolagem lateral no admin`);
   await pag.selectOption("#org", "demo");
   await pag.fill("#rotulo", "PDV Exemplo");
