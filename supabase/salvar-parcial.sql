@@ -145,4 +145,6 @@ comment on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, text, j
 
 revoke all on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, text, jsonb) from public, anon;
 grant execute on function public.flow_salvar_parcial(uuid, timestamptz, jsonb, text, jsonb) to authenticated;
+-- A função auxiliar só é chamada por dentro de flow_salvar_parcial (usuário logado). Sem EXECUTE para public/anon.
+revoke all on function public.flow_patch_aplicar(jsonb, jsonb) from public, anon;
 grant execute on function public.flow_patch_aplicar(jsonb, jsonb) to authenticated;
