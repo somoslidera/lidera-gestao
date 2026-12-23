@@ -92,6 +92,7 @@ function adminConfigHTML(){const escuro=document.body.classList.contains('dark')
     IS_SUPER?{t:'Restaurantes de demonstração',d:'Contas fictícias para apresentar o Flow',b:'Ver',ir:"adminTab='demo';adminSetModo('clientes')"}:null,
     IS_SUPER?{t:'Certificados digitais',d:(()=>{if(typeof ADMIN_CERTS==='undefined'||!ADMIN_CERTS){if(typeof adminCertsCarregar==='function')setTimeout(adminCertsCarregar,300);return 'Validade do e-CNPJ de cada cliente (notas da Sefaz e bancos), com aviso pelo WhatsApp';}
       const it=certsAgrupar(ADMIN_CERTS),p=it.filter(c=>c.dias<=CERT_ADMIN_DIAS).length;return it.length?it.length+' certificado'+(it.length>1?'s':'')+(p?' · '+p+' vence'+(p>1?'m':'')+' em '+CERT_ADMIN_DIAS+' dias ou menos':' · nenhum perto de vencer'):'Nenhum certificado cadastrado nos clientes';})(),b:'Ver',ir:'adminCertsModal()'}:null,
+    IS_SUPER?{t:'Saúde da NF-e',d:typeof nfeSaudeResumoTxt==='function'?nfeSaudeResumoTxt():'Uma linha por CNPJ, com aviso no WhatsApp quando para',b:'Ver',ir:'nfeSaudeModal()'}:null,
     {t:'Erros de tela',d:nErr==null?'Carregando…':nErr?nErr+' erro'+(nErr>1?'s':'')+' na tela dos clientes nos últimos 7 dias':'Nenhum erro na tela dos clientes nos últimos 7 dias',b:'Ver',ir:'adminErrosModal()',off:!nErr},
     {t:'Aparência do painel',d:(escuro?'Tema escuro':'Tema claro')+' neste aparelho (o app dos restaurantes tem o tema próprio)',b:escuro?'Usar o claro':'Usar o escuro',ir:'admTema()'}
   ].filter(Boolean);
