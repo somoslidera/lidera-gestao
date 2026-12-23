@@ -29,6 +29,7 @@ jobs:
         run: |
           python3 tools/test_cortar.py
           python3 tools/test_mapa.py
+          python3 .github/agente-noturno/test_selecao.py
 
       - uses: actions/setup-node@v4
         with:
