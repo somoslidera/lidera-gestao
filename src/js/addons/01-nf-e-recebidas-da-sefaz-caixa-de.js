@@ -58,6 +58,14 @@ function adminCertsModal(){
     :'<div class="gp-mini">Nenhum certificado digital cadastrado nos clientes.</div>'}
   </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button></div>`,true);}
 function nfeAtivo(){return !!(DB.fin&&DB.fin.nfeSefaz&&nfeNuvem()&&podeFinNota());}
+/* #444: a integração pode ter sido criada fora da tela (linha em nfe_integracoes), e aí DB.fin.nfeSefaz nunca foi ligada: a caixa e o aviso do
+   certificado sumiam com notas chegando. Ao abrir o Financeiro, se a chave está vazia, pergunta ao servidor UMA vez por sessão (e por restaurante):
+   com algum CNPJ ativo, liga a chave, salva e redesenha. Servidor sem CNPJ ativo (ou fora do ar) não muda nada. */
+async function nfeReconciliar(){const org=nfeOrg();if(!DB.fin||DB.fin.nfeSefaz||!nfeNuvem()||!podeFinNota()||window._nfeRecon===org)return;window._nfeRecon=org;
+  try{const r=await nfeFn({acao:'status',orgId:org});if(nfeOrg()!==org||!r.data||!r.data.ok)return;nfeGuardarCfgs(r.data);
+    if(DB.fin.nfeSefaz||!(NFE_CFGS||[]).some(c=>c.ativo===true))return;
+    DB.fin.nfeSefaz=true;save();NFE_CACHE=null;try{navSubAtualiza();}catch(e){}
+    if(current==='financeiro')viewFinanceiro();}catch(e){}}
 /* Mais de um CNPJ por restaurante (#320): cada CNPJ tem a sua integração e cada nota diz de qual CNPJ é (cnpjDest).
    No preview não há banco: tools/preview_mock.js põe em window.__MOCK_NFE uma nfe-sync de mentira (?nfe=1 ou ?nfe=2). */
 function nfeNuvem(){return !!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window.__MOCK_NFE);}
