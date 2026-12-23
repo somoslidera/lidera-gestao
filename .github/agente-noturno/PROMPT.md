@@ -37,6 +37,7 @@ Sempre escreva este arquivo, deu certo ou não. Formato:
   "titulo": "Financeiro → Lançamentos: subcategoria acompanha a troca do grupo",
   "fecha": true,
   "corpo": "markdown do PR (veja abaixo)",
+  "smokes": ["subcat", "lancamentos"],
   "motivo": ""
 }
 ```
@@ -44,4 +45,5 @@ Sempre escreva este arquivo, deu certo ou não. Formato:
 - `status`: `"pr"` quando há commits prontos na branch; `"parou"` quando você parou de propósito (já feita, conflito com PR aberto, issue ambígua, precisa de decisão de pessoa); `"falhou"` quando tentou e não conseguiu.
 - `fecha`: `true` se o PR entrega a issue inteira, `false` se é parte.
 - `motivo`: obrigatório quando não é `"pr"`. Uma ou duas frases para quem vai ler de manhã: o que travou e o que a pessoa precisa decidir.
+- `smokes`: os smokes ligados à mudança que você rodou (nome sem `.mjs`), inclusive os antigos da mesma tela. O passo seguinte roda esses, os que você criou ou alterou e umas sentinelas, e compara com a `main`; a suíte inteira roda depois, no CI do PR.
 - `corpo`: siga o modelo `.github/pull_request_template.md`, em linguagem de quem usa o Flow: "O que muda" (antes → depois), "Caminho na tela", o smoke que cobre a mudança e se ele falhava na `main`. Comece com: `Pedido por: issue #<n> (fila do agente noturno). Feito por: agente noturno · Claude Code (Adventure).` Não escreva o link do preview, a linha `Closes`, o resultado da suíte nem o print: o passo seguinte acrescenta.
