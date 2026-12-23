@@ -248,6 +248,7 @@ th.num{text-align:right}td.num{font-family:var(--font-num)}
 
 .dre-table .grp td{font-weight:700;background:#FAFBFC}
 .dre-table .ind td:first-child{padding-left:28px;color:var(--muted)}
+.dre-table .ind.n3 td:first-child{padding-left:45px}
 .dre-table .total td{font-weight:700;border-top:2px solid var(--navy);font-size:15px}
 .bar{height:8px;border-radius:6px;background:#EEF0F4;overflow:hidden;margin-top:6px}
 .bar > i{display:block;height:100%;border-radius:6px}
@@ -557,6 +558,8 @@ button.lc-kpi.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 .sanf-tot{margin-left:8px;color:var(--ink)}
 .chk-lista.chk-rola .sanf-h{position:sticky;top:0;z-index:1}
 @media(max-width:640px){.sanf-h{min-height:44px}.sanf-acoes{justify-content:flex-start;margin:0 0 4px}}
+/* DRE em planilha: Recolher/Expandir tudo dividem a linha com o Baixar PDF; sem a margem própria da sanfona, os três ficam na mesma altura */
+.dre-acoes .sanf-acoes{margin:0}
 @media print{.sanf.fechada .sanf-l{display:block!important}.sanf-n{display:none!important}.sanf-acoes{display:none!important}.sanf-h .ux-ic{display:none}}
 .lc-fcol-vazio{font-size:12.5px;color:var(--soft);padding:10px 6px}
 .lc-fcol-mais{font-size:12.5px;padding:4px 6px}
@@ -830,6 +833,10 @@ table.fxp-tab tr.fxp-grp .fx-tg{width:24px;height:24px;margin-right:6px}
 table.fxp-tab tr.fxp-sub>td{font-size:12px;color:var(--muted)}
 table.fxp-tab tr.fxp-sub>td.fxp-nm{padding-left:48px}
 table.fxp-tab tr.fxp-sub:not(.on){display:none}
+/* DRE: CMV e CMO dentro do Prime cost (nível 2) e as subcategorias deles (nível 3) */
+table.fxp-tab tr.fxp-sub.fxp-n2>td{font-size:13px;color:inherit}
+table.fxp-tab tr.fxp-sub.fxp-n2>td.fxp-nm{padding-left:30px;color:var(--red)}
+table.fxp-tab tr.fxp-sub.fxp-n3>td.fxp-nm{padding-left:70px}
 table.fxp-tab tr.fxp-saldo>td{font-weight:700}
 table.fxp-tab tr.fxp-sep>td{border-top:2px solid var(--line)}
 table.fxp-tab tr.fxp-fim>td{border-bottom:0}
@@ -838,6 +845,8 @@ table.fxp-tab tr.fxp-fim>td{border-bottom:0}
   #printArea .rel-body table.fxp-tab th,#printArea .rel-body table.fxp-tab td{position:static;white-space:nowrap;box-shadow:none}
   #printArea .rel-body table.fxp-tab .fxp-nm{max-width:none;min-width:0;width:22%;white-space:normal}
   #printArea .rel-body table.fxp-tab tr.fxp-sub>td.fxp-nm{padding-left:16px}
+  #printArea .rel-body table.fxp-tab tr.fxp-sub.fxp-n2>td.fxp-nm{padding-left:10px}
+  #printArea .rel-body table.fxp-tab tr.fxp-sub.fxp-n3>td.fxp-nm{padding-left:26px}
 }
 @media(max-width:640px){.fx-tg{width:40px;height:40px;font-size:14px}.fx-bar .pill-filter button{min-height:38px}.fx-det>td>div{padding-top:4px}}
 .legend{display:flex;flex-direction:column;gap:9px}
