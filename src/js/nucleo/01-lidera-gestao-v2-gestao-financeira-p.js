@@ -115,7 +115,7 @@ function seed(){
         {id:uid(),descricao:'Evento corporativo',valor:3200,categoria:'Vendas',vencimento:'2026-06-25',recebido:false}]},
     fat:{lancado:0, mixIfood:35},
     cmvAlvo:30,
-    equipe:[{id:uid(),nome:'Gerente Geral',email:'gerente@restaurante.com',senha:''}],
+    equipe:[{id:uid(),nome:'Gerente Geral',email:'gerente@restaurante.com'}],
     conta:{restaurante:'Restaurante Lidera',nome:'',email:'contato@somoslidera.com.br',telefone:'',cpf:'',nascimento:''},
     buffet:{precoVendaKg:'89.90', cubas:[
       {id:uid(),fichaId:Object.keys(f)[2],pesoKg:'4',x:28,y:36,w:104,h:74,rot:0},
