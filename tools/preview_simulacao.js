@@ -30,7 +30,7 @@
   /* membro fictício, no mesmo formato que saveMembro grava */
   function membroDe(st){
     var N=NIVEIS[st.nivel]||NIVEIS.personalizado;
-    var m={id:SIM_ID,nome:'Simulação do preview',email:SIM_EMAIL,senha:'',nivel:st.nivel,
+    var m={id:SIM_ID,nome:'Simulação do preview',email:SIM_EMAIL,nivel:st.nivel,
       permissoes:st.nivel==='personalizado'?(st.permissoes||[]).slice():N.perms.slice(),
       setores:st.nivel==='admin'?[]:(st.setores||[]).slice(),
       sub:st.nivel==='personalizado'?Object.assign(subCompleto(null),st.sub||{}):subCompleto(N)};

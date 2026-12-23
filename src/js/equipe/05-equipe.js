@@ -49,7 +49,7 @@ function editMembro(id){if(!(DB.equipe||[]).some(x=>x&&x.id===id))return toast('
       <div class="field"><label>Nome</label><input class="input" id="mb_nome" value="${esc(m.nome)}" placeholder="Nome do membro"></div>
       <div class="field"><label>E-mail de login</label><input class="input" id="mb_email" type="email" value="${esc(m.email)}" placeholder="membro@restaurante.com"></div>
     </div>
-    <div class="field"><label>Senha ${m.authId?'<span class="hint">· digite uma nova e clique em Redefinir senha</span>':'provisória'}</label><input class="input" id="mb_senha" value="${esc(m.senha)}" placeholder="${m.authId?'nova senha (mín. 6 caracteres)':'defina uma senha'}"></div>
+    <div class="field"><label>Senha ${m.authId?'<span class="hint">· digite uma nova e clique em Redefinir senha</span>':'provisória'}</label><input class="input" id="mb_senha" type="password" autocomplete="new-password" value="" placeholder="${m.authId?'nova senha (mín. 6 caracteres)':'defina uma senha'}"></div>
     <div class="field"><label>Nível de acesso</label>
       <select class="input" id="mb_nivel" onchange="membroSetNivel(this.value)">${Object.entries(NIVEIS).map(([k,v])=>`<option value="${k}" ${m.nivel===k?'selected':''}>${v.label} · ${v.desc}</option>`).join('')}</select></div>
     <div style="font-size:12px;font-weight:600;color:var(--muted);margin:6px 0 8px">Áreas que este membro pode acessar</div>
@@ -78,7 +78,7 @@ async function redefinirSenhaMembro(){
   let res;try{res=await chamarFn('criar-membro',{acao:'redefinir',authId:m.authId,senha,orgId:(ORG&&ORG.id)});}catch(e){res={data:{error:(e&&e.message)||'Falha de conexão'}};}
   if(btn){btn.disabled=false;btn.textContent='🔑 Redefinir senha';}
   if(!res||!res.data||!res.data.ok)return membroErro((res&&res.data&&res.data.error)||'Não foi possível redefinir a senha. Tente novamente.');
-  m.senha=senha;save();toast('Senha redefinida! O membro já entra com a nova senha.');
+  delete m.senha;save();toast('Senha redefinida! O membro já entra com a nova senha.');
 }
 function membroSetNivel(nivel){const N=NIVEIS[nivel]||{perms:[]};const checks=document.querySelectorAll('#mb_perms input[data-perm]');
   if(nivel!=='personalizado'){checks.forEach(c=>c.checked=N.perms.includes(c.dataset.perm));
@@ -97,7 +97,10 @@ function membroErroTraduz(msg,email){const t=(msg||'').toLowerCase();
 async function saveMembro(){const m=DB.equipe.find(x=>x.id===editMembroId);if(!m)return;
   membroErro('');
   const nome=$('#mb_nome').value.trim(),email=$('#mb_email').value.trim().toLowerCase(),senha=$('#mb_senha').value;
-  m.nome=nome;m.email=email;m.senha=senha;m.nivel=$('#mb_nivel').value;
+  m.nome=nome;m.email=email;
+  // a senha só vai na chamada a criar-membro: nunca fica guardada (apaga também a de quem ainda tinha)
+  for(const x of DB.equipe)if(x&&'senha' in x)delete x.senha;
+  m.nivel=$('#mb_nivel').value;
   m.permissoes=[...document.querySelectorAll('#mb_perms input[data-perm]:checked')].map(c=>c.dataset.perm);
   if(m.nivel==='admin')m.permissoes=NIVEIS.admin.perms.slice();
   m.setores=[...document.querySelectorAll('#mb_setores_box input[data-setor]:checked')].map(c=>c.dataset.setor);
