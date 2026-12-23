@@ -67,6 +67,22 @@ for (const largura of [1280, 390]) {
   checa(!(await pag.evaluate(() => Object.keys(localStorage).some((k) => /flow_sanf_dre/.test(k)))), `${L}/DRE lista: o estado não deveria ir para o aparelho nem a base`);
   await pag.screenshot({ path: join(PRINTS, `dre-expandir-${largura}.png`) });
 
+  // ---- Prime cost (#547): CMV + CMO num nível acima dos dois; começa aberto e recolhe pela própria linha ----
+  const pcL = await pag.evaluate(() => { const cs = dreCentros(dreDe(drePerAtual())), t = cs.filter((c) => c.id === "cmv" || c.id === "cmo").reduce((s, c) => s + c.total, 0);
+    const tr = document.querySelector(".dre-table tr.dre-pc"); if (!tr) return null; const nx = tr.nextElementSibling;
+    return { txt: tr.cells[1].textContent.trim(), esp: fmtBRL(-t), prox: nx ? nx.getAttribute("onclick") || "" : "" }; });
+  checa(!!pcL, `${L}/DRE lista: sem a linha Prime cost`);
+  if (pcL) {
+    checa(pcL.txt === pcL.esp, `${L}/DRE lista: Prime cost ${pcL.txt} ≠ CMV + CMO ${pcL.esp}`);
+    checa(/'cmv'/.test(pcL.prox), `${L}/DRE lista: o CMV deveria vir logo abaixo do Prime cost (veio ${pcL.prox})`);
+    await pag.evaluate(() => { const tr = document.querySelector(".dre-table tr.dre-pc"); document.documentElement.style.scrollBehavior = "auto"; tr.scrollIntoView({ block: "center" }); }); await espera(pag, 250);
+    await pag.screenshot({ path: join(PRINTS, `dre-prime-cost-${largura}.png`) });
+    await pag.locator(".dre-table tr.dre-pc").click(); await espera(pag);
+    checa(await pag.locator(".dre-table tr.dre-cat").count() === 5, `${L}/DRE lista: recolher o Prime cost deveria esconder CMV e CMO`);
+    await pag.locator(".dre-table tr.dre-pc").click(); await espera(pag);
+    checa(await pag.locator(".dre-table tr.dre-cat").count() === 7, `${L}/DRE lista: abrir o Prime cost deveria mostrar CMV e CMO de novo`);
+  }
+
   if (mob) {
     // celular: planilha não existe (sempre a lista); então também não há o botão do PDF
     await abrirDre("planilha");
@@ -97,6 +113,15 @@ for (const largura of [1280, 390]) {
     checa(conf.pct === "100,0%", `${L}/PDF: receita deveria ser 100,0% da receita (veio ${conf.pct})`);
     // botão só na visão por mês
     checa(await pag.locator("#drePdfBtn").count() === 1, `${L}/DRE planilha: sem o botão Baixar PDF (12 meses) na visão por mês`);
+    // os três botões na mesma altura (#547: o PDF ficava mais baixo que Recolher/Expandir tudo)
+    const alt = await pag.evaluate(() => [...document.querySelectorAll(".dre-acoes button")].map((b) => Math.round(b.getBoundingClientRect().top)));
+    checa(alt.length === 3 && new Set(alt).size === 1, `${L}/DRE planilha: botões desnivelados (topos ${alt.join(", ")})`);
+    // Prime cost na planilha: CMV e CMO ficam dentro dele (recolher o Prime cost esconde os dois)
+    const pcP = await pag.evaluate(() => { const st = (s) => { const tr = document.querySelector(`#view .fxp-box tr${s}`); return tr ? getComputedStyle(tr).display !== "none" : null; };
+      const b = document.querySelector('#view .fxp-box button.fx-tg[data-k="dre|pc"]'); const antes = [st('[data-g="dre|c|cmv"]'), st('[data-g="dre|c|cmo"]')]; b.click();
+      const fechado = [st('[data-g="dre|c|cmv"]'), st('[data-g="dre|c|cmo"]'), st('[data-g="dre|c|fixas"]')]; b.click(); return { antes, fechado }; });
+    checa(pcP.antes.every((x) => x === true), `${L}/DRE planilha: CMV e CMO deveriam aparecer com o Prime cost aberto (${pcP.antes})`);
+    checa(pcP.fechado[0] === false && pcP.fechado[1] === false && pcP.fechado[2] === true, `${L}/DRE planilha: recolher o Prime cost deveria esconder só CMV e CMO (${pcP.fechado})`);
     await pag.locator('.dre-agr button[data-dreagr="tri"]').click(); await espera(pag);
     checa(await pag.locator("#drePdfBtn").count() === 0, `${L}/DRE planilha: o botão do PDF deveria sumir fora da visão por mês`);
     await pag.locator('.dre-agr button[data-dreagr="mes"]').click(); await espera(pag);
