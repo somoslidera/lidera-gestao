@@ -12,6 +12,7 @@ import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { extname, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { visivelNaCaixa } from "./_caixa.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(AQUI, "../../_site");
@@ -63,7 +64,7 @@ async function rodar(largura) {
     const tool = await caixa("#gp_lay .gp-tool"), m = await caixa("#gp_lay .gp-main"), fr = await caixa("#gp_frow");
     checa(tool && m && Math.abs(tool.w - m.w) <= 2, `${rot}: a caixa do topo devia ocupar a largura da lista (${JSON.stringify(tool)} ${JSON.stringify(m)})`);
     if (largura >= 1200) checa(fr && fr.h <= 46, `${rot}: os filtros deviam caber numa fileira (${fr && Math.round(fr.h)}px)`);
-    if (largura >= 1200) checa(await pag.evaluate(() => { const bx = document.querySelector("#gp_res [data-gp-rol]"), bt = document.querySelector("#gp_res tbody tr td:last-child button"); if (!bx || !bt) return false; const a = bx.getBoundingClientRect(), b = bt.getBoundingClientRect(); return b.right <= a.right + 1 && bx.scrollWidth - bx.clientWidth <= 1; }), `${rot}: a tabela passa da caixa e esconde os botões da linha`);
+    if (largura >= 1200) { const r = await visivelNaCaixa(pag, "#gp_res [data-gp-rol]", { linha: "tbody tr" }); checa(r.ok, `${rot}: Lista: ${r.problemas.join("; ")}`); }
     const topo = await pag.evaluate(() => Math.round(document.querySelector("#gp_res [data-gp-rol]").getBoundingClientRect().top));
     if (largura >= 1200) checa(topo <= 420, `${rot}: a lista começa baixo demais (${topo}px do topo)`);
     let p = await pagina();
@@ -94,7 +95,7 @@ async function rodar(largura) {
       await pag.evaluate((x) => gpSet("view", x), v); await espera(500);
       p = await pagina(); checa(p.rola <= 2 && p.sobra <= 1, `${rot}: visão ${v} (${JSON.stringify(p)})`);
       const b2 = await caixa("#gp_bar2");
-      if (v === "tarefas") { checa(b2 && b2.vis, `${rot}: a fileira da Tarefas devia estar na caixa do topo`); if (largura >= 1200) checa(b2.h <= 46, `${rot}: a fileira da Tarefas devia caber numa linha (${Math.round(b2.h)}px)`); checa(!(await pag.evaluate(() => !!document.querySelector("#gp_res > .card .gp-bar"))), `${rot}: a Tarefas ainda tem a caixa própria de controles`); }
+      if (v === "tarefas") { const rt = await visivelNaCaixa(pag, "#gp_res [data-gp-rol]", { linha: ".gp-op" }); checa(rt.ok, `${rot}: Tarefas: ${rt.problemas.join("; ")}`); checa(b2 && b2.vis, `${rot}: a fileira da Tarefas devia estar na caixa do topo`); if (largura >= 1200) checa(b2.h <= 46, `${rot}: a fileira da Tarefas devia caber numa linha (${Math.round(b2.h)}px)`); checa(!(await pag.evaluate(() => !!document.querySelector("#gp_res > .card .gp-bar"))), `${rot}: a Tarefas ainda tem a caixa própria de controles`); }
       else checa(!b2 || !b2.vis, `${rot}: visão ${v} mostrou a fileira da Tarefas`);
     }
     await pag.evaluate(() => gpSet("view", "tabela"));
