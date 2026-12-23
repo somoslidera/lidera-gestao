@@ -49,7 +49,7 @@ function editMembro(id){if(!(DB.equipe||[]).some(x=>x&&x.id===id))return toast('
       <div class="field"><label>Nome</label><input class="input" id="mb_nome" value="${esc(m.nome)}" placeholder="Nome do membro"></div>
       <div class="field"><label>E-mail de login</label><input class="input" id="mb_email" type="email" value="${esc(m.email)}" placeholder="membro@restaurante.com"></div>
     </div>
-    <div class="field"><label>Senha ${m.authId?'<span class="hint">· digite uma nova e clique em Redefinir senha</span>':'provisória'}</label><input class="input" id="mb_senha" type="password" autocomplete="new-password" value="" placeholder="${m.authId?'nova senha (mín. 6 caracteres)':'defina uma senha'}"></div>
+    <div class="field"><label>Senha ${m.authId?'<span class="hint">· digite uma nova e clique em Redefinir senha</span>':'provisória'}</label>${senhaCampo('mb_senha',{placeholder:m.authId?'nova senha (mín. 6 caracteres)':'defina uma senha',autocomplete:'new-password'})}</div>
     <div class="field"><label>Nível de acesso</label>
       <select class="input" id="mb_nivel" onchange="membroSetNivel(this.value)">${Object.entries(NIVEIS).map(([k,v])=>`<option value="${k}" ${m.nivel===k?'selected':''}>${v.label} · ${v.desc}</option>`).join('')}</select></div>
     <div style="font-size:12px;font-weight:600;color:var(--muted);margin:6px 0 8px">Áreas que este membro pode acessar</div>
