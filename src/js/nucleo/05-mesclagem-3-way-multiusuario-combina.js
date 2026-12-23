@@ -243,11 +243,18 @@ function salvarFalhaReg(etapa,err,ms,att,status){try{
   const msg='Salvar na nuvem falhou ('+etapa+'): '+String(e.message||e.msg||e||'sem mensagem').slice(0,200)+(e.code?' [código '+e.code+']':'')+(status?' [HTTP '+status+']':'');
   let kb=null;try{kb=Math.round(JSON.stringify(DB).length/1024);}catch(_){}
   const c=navigator.connection||{};
-  const det={kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
+  const det={etapa,http:status||null,kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
   const fundo=salvarFalhaDeFundo(e,status,det);
-  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));}catch(_){}
-  if(f&&f.msg===msg){f.n=(f.n||1)+1;f.ultima=det;f.fundo=!!(f.fundo&&fundo);}else f={msg,n:1,primeira:det,ultima:det,fundo};
-  localStorage.setItem(salvarFalhaChave(),JSON.stringify(f));}catch(_){}}
+  const lista=salvarFalhaLer();
+  const f=lista.find(x=>x.msg===msg);
+  if(f){f.n=(f.n||1)+1;f.ultima=det;f.fundo=!!(f.fundo&&fundo);}
+  else{lista.push({msg,n:1,primeira:det,ultima:det,fundo});while(lista.length>SALVAR_FALHAS_MAX)lista.shift();} // cada mensagem diferente é um registro
+  localStorage.setItem(salvarFalhaChave(),JSON.stringify(lista));}catch(_){}}
+/* #392: o aparelho guarda uma LISTA de falhas (uma por mensagem diferente), não mais só a última. Valor antigo (objeto
+   único, de antes desta versão) vira lista de 1. Limite de 20 mensagens diferentes; repetição só incrementa o contador. */
+const SALVAR_FALHAS_MAX=20;
+function salvarFalhaLer(){let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));}catch(_){}
+  if(!f)return [];return (Array.isArray(f)?f:[f]).filter(x=>x&&x.msg);}
 /* Gravação cortada pelo celular, não pela rede nem pelo servidor (18/12/2026). O app vai para segundo plano ou a tela
    apaga no meio do envio (o JSON do restaurante tem MB), o sistema congela a aba e o envio cai com "Failed to fetch"
    ("Load failed" no iPhone): sem resposta HTTP, com a aba escondida ou depois de mais de SALVAR_FUNDO_MS parado (o
@@ -264,8 +271,9 @@ function salvarFalhaDeFundo(e,status,det){
 function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
   try{const cf=_bkpFalha;_bkpFalha=null;
     if(cf)errRegistrar('Cópia local não coube no navegador','copia-local',JSON.stringify({kb:cf.kb,baseDescartada:cf.baseDescartada,quando:cf.quando}));}catch(_){}
-  let f=null;try{f=JSON.parse(localStorage.getItem(salvarFalhaChave()));localStorage.removeItem(salvarFalhaChave());}catch(_){}
-  if(!f||!f.msg)return;
+  const lista=salvarFalhaLer();try{localStorage.removeItem(salvarFalhaChave());}catch(_){}
+  lista.forEach(salvarFalhaEnviarUma);}
+function salvarFalhaEnviarUma(f){
   const pilha=JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString(),erro:f.msg});
   if(f.fundo)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(f.n>1?' ('+f.n+' vezes)':''),'salvar-fundo',pilha);
   else errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
@@ -316,21 +324,42 @@ async function parcialTentar(enviado,chamar,kpis){ // chamar(args) → sb.rpc('f
   if(data.r==='ok'&&data.ts){parcialMedir('ok',ms);return {r:'ok',ts:data.ts};}
   if(data.r==='trava'){parcialMedir('trava',ms);return {r:'trava'};}
   parcialMedir('div',ms);return {r:'inteiro'};}
+/* Tempo limite do envio e da releitura (#392). Sem ele, um envio de MB em rede lenta ficava pendurado por minutos. O limite é
+   max(45 s, kb ÷ velocidade × 2 + 15 s), no máximo 180 s: com o JSON de MB e rede de ~1,2 Mbps, 45 s fixos cortariam
+   envios que hoje terminam e o aparelho nunca salvaria. Estourou: aborta a requisição, conta como queda de rede (entra em
+   "talvez chegou", #391, e na nova tentativa) e o status mostra SALVAR_MSG_LIMITE. */
+const SALVAR_MSG_LIMITE='Sem conexão estável — suas alterações estão guardadas neste aparelho e serão enviadas de novo.';
+let _SALVAR_ESTOUROU=false; // a última falha foi tempo esgotado (setSaveStatus escolhe o texto)
+function salvarLimiteMs(kb){
+  if(typeof window!=='undefined'&&window._SALVAR_LIMITE_MS)return window._SALVAR_LIMITE_MS; // só para teste
+  const c=(typeof navigator!=='undefined'&&navigator.connection)||{};
+  const mbps=c.downlink>0?c.downlink:1;                       // sem estimativa: 1 Mbps
+  const seg=(kb*8/1024)/mbps*2+15;                            // kb → megabits ÷ Mbps, dobrado, mais 15 s
+  return Math.round(Math.min(180000,Math.max(45000,seg*1000)));}
+function comLimite(fazer,ms){ // fazer(signal) → promessa; rejeita com {timeout:true} se passar de ms
+  const ac=typeof AbortController!=='undefined'?new AbortController():null;let t;
+  const lim=new Promise((_,rej)=>{t=setTimeout(()=>{_SALVAR_ESTOUROU=true;
+    rej({timeout:true,message:'Tempo esgotado ('+Math.round(ms/1000)+' s)'});try{ac&&ac.abort();}catch(_){}},ms);}); // rejeita ANTES de abortar: o aborto também faz a requisição falhar, e a mensagem certa é a do tempo
+  let p;try{p=Promise.resolve(fazer(ac?ac.signal:undefined));}catch(e){p=Promise.reject(e);}
+  return Promise.race([p,lim]).finally(()=>clearTimeout(t));}
+function comSinal(q,sig){return (sig&&q&&typeof q.abortSignal==='function')?q.abortSignal(sig):q;}
 async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrava. Retorna 'saved'|'error'|'unresolved'
   for(let att=0;att<5;att++){
     // envia uma CÓPIA: o DB continua mudando enquanto a gravação está em voo, e a base nova tem de ser o que foi de fato
     // para a nuvem, não o DB de quando a resposta voltar (senão as mudanças do meio passam por "já salvas" e se perdem)
     const enviado=_cloneDB(DB);
     const t0=performance.now();
+    let kbEnv=0;try{kbEnv=JSON.stringify(enviado).length/1024;}catch(_){}
+    const lim=salvarLimiteMs(kbEnv);
     let data=null;
     // #475: com a chave ligada, tenta mandar só a diferença; em qualquer dúvida cai no envio inteiro abaixo
-    const pr=parcialLigado()?await parcialTentar(enviado,args=>sb.rpc('flow_salvar_parcial',args),kpisResumo()):{r:'inteiro'};
+    const pr=parcialLigado()?await parcialTentar(enviado,args=>comLimite(sig=>comSinal(sb.rpc('flow_salvar_parcial',args),sig),lim),kpisResumo()):{r:'inteiro'};
     if(pr.r==='rede'){talvezAnotar(enviado);salvarFalhaReg('gravar',pr.e,performance.now()-t0,att+1,pr.status);return 'error';}
     if(pr.r==='ok')data={atualizado_em:pr.ts};
     else if(pr.r==='inteiro'){
       let q=sb.from('organizacoes').update({dados:enviado,kpis:kpisResumo()}).eq('id',ORG.id);
       if(CLOUD_TS)q=q.eq('atualizado_em',CLOUD_TS);
-      let res;try{res=await q.select('atualizado_em').maybeSingle();}catch(e){talvezAnotar(enviado);salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
+      let res;try{res=await comLimite(sig=>comSinal(q.select('atualizado_em'),sig).maybeSingle(),lim);}catch(e){talvezAnotar(enviado);salvarFalhaReg('gravar',e,performance.now()-t0,att+1);return 'error';}
       const {error,status}=res;data=res.data;
       if(error){salvarFalhaReg('gravar',error,performance.now()-t0,att+1,status);return 'error';}
     }                                                                // 'trava': data fica null e cai no caminho de 0 linhas
@@ -339,7 +368,7 @@ async function cloudCommit(){ // grava; se outra sessão salvou, mescla e regrav
       return 'saved';}
     // 0 linhas → alguém salvou antes: busca a versão do servidor e mescla
     const t1=performance.now();
-    let cur;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
+    let cur;try{cur=await comLimite(sig=>comSinal(sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id),sig).maybeSingle(),lim);}catch(e){salvarFalhaReg('reler',e,performance.now()-t1,att+1);return 'error';}
     if(!cur||!cur.data){salvarFalhaReg('reler',(cur&&cur.error)||'sem resposta',performance.now()-t1,att+1,cur&&cur.status);return 'error';}
     const theirs=cur.data.dados||{};CLOUD_TS=cur.data.atualizado_em;
     if(_igualDado(theirs,DB)){CLOUD_BASE=theirs;talvezZerar();return 'saved';}   // já é igual ao nosso
@@ -364,7 +393,7 @@ async function cloudFlush(){
   try{
     for(let volta=0;volta<5;volta++){
       _CLOUD_DE_NOVO=false;const ver=_DB_VER;
-      setSaveStatus('saving');_mergeHouve=false;
+      _SALVAR_ESTOUROU=false;setSaveStatus('saving');_mergeHouve=false;
       const r=await cloudCommit();
       houveMerge=houveMerge||_mergeHouve;
       if(r==='saved'){SAVE_RETRY=0;
@@ -420,6 +449,8 @@ let _SALVAR_REPETIR=false; // só o scheduleRetry liga: o 'error' do "Juntar" se
 function salvarAoVoltar(){try{
   if(!CLOUD||!sb||!ORG||CLOUD_CONFLICT||SAVE_STATE!=='error'||!_SALVAR_REPETIR)return;
   clearTimeout(window._cloudRetry);cloudFlush();}catch(e){}}
+/* #392: a rede voltou (ou a aba voltou a ficar visível) com gravação que falhou: tenta na hora, sem esperar o intervalo */
+window.addEventListener('online',salvarAoVoltar);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAoEsconder();else if(document.visibilityState==='visible')salvarAoVoltar();});
 window.addEventListener('pagehide',salvarAoEsconder);
 async function chamarFn(nome,body){const s=(await sb.auth.getSession()).data.session;const r=await fetch(SUPA_URL+'/functions/v1/'+nome,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPA_ANON,'Authorization':'Bearer '+(s?s.access_token:'')},body:JSON.stringify(body||{})});let j={};try{j=await r.json();}catch(e){}return {status:r.status,data:j};}

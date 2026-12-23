@@ -18,6 +18,7 @@ const codigo = [
   trecho("function localBackupKey", "  return bkp;}"),
   "function localBackupTalvezKey(){return 'flow_bkp_talvez_x';}function talvezMarcas(){return [];}",
   trecho("function setSaveStatus", "\n}"),
+  trecho("function salvarFalhaLer", "filter(x=>x&&x.msg);}"),
   trecho("function salvarFalhaEnviar", "recuperou:new Date().toISOString()}));}"),
 ].join("\n");
 let limite = Infinity;

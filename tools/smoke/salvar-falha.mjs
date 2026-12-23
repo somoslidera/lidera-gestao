@@ -51,7 +51,7 @@ const sb = {
 };
 const loja = new Map();
 const ctx = {
-  sb, console, URL, JSON, Math, Date, Promise, setTimeout,
+  sb, console, URL, JSON, Math, Date, Promise, setTimeout, clearTimeout, AbortController, Array,
   performance: { now: () => Date.now() },
   navigator: { onLine: true, connection: { effectiveType: "4g", downlink: 1.2 } },
   document: { visibilityState: "visible" },
@@ -73,7 +73,8 @@ ${codigo}
 globalThis.__api={cloudCommit,verAtualizar,salvarFalhaChave,set:(k,v)=>{if(k==='SAVE_STATE')SAVE_STATE=v;},get:(k)=>({SAVE_STATE,CLOUD_TS})[k]};
 `, ctx);
 const api = ctx.__api;
-const guardada = () => { const v = loja.get(api.salvarFalhaChave()); return v ? JSON.parse(v) : null; };
+// #392: o aparelho guarda uma lista; aqui, a última falha
+const guardada = () => { const v = loja.get(api.salvarFalhaChave()); const l = v ? JSON.parse(v) : []; return l.length ? l[l.length - 1] : null; };
 
 try {
   // 1) erro do servidor
