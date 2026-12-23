@@ -423,7 +423,7 @@ function setSaveStatus(state){
     pending:['●','Salvando…','var(--soft)'],
     saving:['●','Salvando…','var(--soft)'],
     saved:['✓','Salvo '+hhmm(),'var(--green)'],
-    error:['⚠','Sem conexão · salvo neste aparelho','var(--amber)'],
+    error:['⚠',(typeof _SALVAR_ESTOUROU!=='undefined'&&_SALVAR_ESTOUROU&&typeof SALVAR_MSG_LIMITE!=='undefined')?SALVAR_MSG_LIMITE:'Sem conexão · salvo neste aparelho','var(--amber)'],
     conflict:['⚠','Conflito — não foi salvo','var(--red)']
   };
   const m=(map[state]||map.saved).slice();
