@@ -2,8 +2,9 @@
 # Regras em CLAUDE.md, seção "Agente sem ninguém olhando (AFK)". Roteiro do agente em .github/agente-noturno/.
 #
 # Segurança: o agente (job "agente") roda só com token de LEITURA. Quem escreve no GitHub é o job
-# "entregar", que é um script fixo, sem IA: confere a branch, roda a suíte inteira de smokes, compara
-# com a `main` e só então faz o push e abre o PR. O merge continua com quem homologa.
+# "entregar", que é um script fixo, sem IA: confere a branch, roda os smokes ligados à mudança, compara
+# com a `main`, faz o push, abre o PR e dispara o smokes.yml (suíte inteira) na branch do PR (#410).
+# O merge continua com quem homologa.
 #
 # Custo: usa a chave de API do secret ANTHROPIC_API_KEY (crédito de API, não o plano).
 name: Agente noturno
@@ -142,6 +143,8 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+      # gh workflow run smokes.yml --ref <branch>: PR aberto pelo github.token não dispara o smokes.yml sozinho.
+      actions: write
     steps:
       - uses: actions/checkout@v4
         with:

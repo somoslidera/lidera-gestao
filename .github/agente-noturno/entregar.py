@@ -1,5 +1,6 @@
-"""Passo fixo (sem IA) depois do agente: confere a branch, roda a suíte inteira de smokes,
-compara com a `main` e só então faz o push e abre o PR.
+"""Passo fixo (sem IA) depois do agente: confere a branch, roda os smokes ligados à mudança
+(selecao.py), compara com a `main` e só então faz o push e abre o PR. Depois dispara o smokes.yml
+na branch do PR: a suíte inteira roda lá, em 4 partes (#410).
 
 Entrada: _trabalho/.noite/resultado.json e _trabalho/.noite/trabalho.bundle (artefato do job
 "agente") e _base/base.txt (smokes que já falham na main).
@@ -12,6 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from falhas import falhas  # noqa: E402
+from selecao import ler_pasta, selecionar  # noqa: E402
 
 MARCA = "<!-- agente-noturno -->"
 PROIBIDOS = (".github/", "supabase/", "pdv/", "CNAME", "versao.json")
@@ -100,15 +102,19 @@ def main():
     if ruins:
         parar(f"mexeu em arquivos que o agente não pode mexer ({', '.join(ruins)}). Nada foi publicado.", erro=True)
 
-    # Suíte inteira na branch, comparada com a main.
+    # Smokes ligados à mudança (selecao.py), comparados com a main. A suíte inteira roda no smokes.yml (abaixo).
     sh("git", "switch", "--quiet", branch)
-    r = subprocess.run(["node", "tools/smoke/rodar.mjs"], capture_output=True, text=True)
+    existentes, helpers = ler_pasta()
+    lista = selecionar(arquivos, res.get("smokes"), existentes, helpers)
+    print(f"smokes selecionados ({len(lista)}): {', '.join(lista)}")
+    r = subprocess.run(["node", "tools/smoke/rodar.mjs", "--paralelo=2", *lista], capture_output=True, text=True)
     with open("pr.log", "w", encoding="utf-8") as f:
         f.write(r.stdout + "\n" + r.stderr)
     print(r.stdout[-4000:])
     na_pr = set(falhas(r.stdout))
     with open("_base/base.txt", encoding="utf-8") as f:
-        na_main = {l.strip() for l in f if l.strip()}
+        # Só o que foi rodado aqui entra na comparação; "rodar-sem-resultado" e a conferência de demo sempre entram.
+        na_main = {l.strip() for l in f if l.strip()} & (set(lista) | {"conferencia-de-demo", "rodar-sem-resultado"})
     novas = sorted(na_pr - na_main)
     consertadas = sorted(na_main - na_pr)
     # Smoke que falhou só na branch roda de novo, sozinho: alguns oscilam (ex.: prod-tags no #193).
@@ -120,10 +126,11 @@ def main():
     n = int(ISSUE)
     liga = f"Closes #{n}" if res.get("fecha") else f"Parte de #{n}"
     linhas_suite = [
-        "## Suíte inteira de smokes (rodada pelo agente noturno)",
+        "## Smokes ligados à mudança (rodados pelo agente noturno)",
         "",
+        f"- Rodados ({len(lista)}): {', '.join(lista)}",
         f"- Falhas novas em relação à `main`: **{', '.join(novas) if novas else 'nenhuma'}**",
-        f"- Já falhavam na `main`: {', '.join(sorted(na_main)) or 'nenhuma'}",
+        f"- Destes, já falhavam na `main`: {', '.join(sorted(na_main)) or 'nenhum'}",
     ]
     if na_segunda:
         linhas_suite.append(
@@ -133,7 +140,6 @@ def main():
         linhas_suite.append(f"- Voltaram a passar com este PR: {', '.join(consertadas)}")
     linhas_suite += [
         f"- Logs e prints (inclusive o de 390 px): artefatos `trabalho` e `prints-pr` da [execução]({RUN_URL}).",
-        "- O check \"Smokes do preview\" não dispara sozinho em PR aberto pelo Actions: a suíte acima é a referência.",
     ]
     corpo = "\n".join([
         (res.get("corpo") or "").strip(),
@@ -161,6 +167,15 @@ def main():
     titulo = (res.get("titulo") or f"Issue #{n}").strip()[:120]
     url = sh("gh", "pr", "create", "--draft", "--base", "main", "--head", branch, "--title", titulo, "--body-file", "corpo-pr.md")
     print(url)
+
+    # PR aberto com o github.token não dispara o smokes.yml (regra do GitHub); workflow_dispatch dispara (o job tem
+    # actions: write). Falhar aqui não derruba a entrega: avisa no PR para alguém disparar à mão.
+    d = subprocess.run(["gh", "workflow", "run", "smokes.yml", "--ref", branch], capture_output=True, text=True)
+    if d.returncode == 0:
+        sh("gh", "pr", "comment", url, "--body", f"{MARCA}\nSuíte inteira de smokes disparada nesta branch (check \"Smokes do preview\", 4 partes). Confira o resultado antes do merge.")
+    else:
+        print(d.stdout, d.stderr)
+        sh("gh", "pr", "comment", url, "--body", f"{MARCA}\nNão consegui disparar a suíte inteira de smokes nesta branch. Rode à mão: `gh workflow run smokes.yml --ref {branch}`.")
 
     if novas:
         sh("gh", "pr", "comment", url, "--body", f"{MARCA}\nFica em rascunho: falhas novas nos smokes ({', '.join(novas)}). Ver a [execução]({RUN_URL}).")
