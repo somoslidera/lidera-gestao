@@ -13,9 +13,10 @@
 --      justamente quando a automação de consulta parou, e quem vigia não pode ser quem parou.
 --
 -- Antes de aplicar:
---   · o segredo precisa estar no Vault com o MESMO valor de NFE_CRON_SECRET da função (o valor nunca entra neste
---     arquivo nem no chat; criar a partir do cofre):
---       select vault.create_secret('<valor>', 'nfe_cron_secret', 'x-cron da nfe-sync (#435)');
+--   · o segredo precisa estar no Vault com o MESMO valor de NFE_SAUDE_SECRET da função (#552). É um segredo só
+--     desta chamada: a nfe-sync o aceita apenas na ação saude, e o NFE_CRON_SECRET da automação de consulta não
+--     muda. O valor nunca entra neste arquivo nem no chat; gerar num script e gravar nos dois lados:
+--       select vault.create_secret('<valor>', 'nfe_saude_secret', 'x-cron da ação saude da nfe-sync (#552)');
 --   · a nfe-sync nova precisa estar publicada (ela lê estas colunas só na ação saude, e sem elas apenas não avisa);
 --   · a nfe-sync precisa do secret OBSERVA_WEBHOOK_URL (o mesmo fluxo do n8n que entrega o report do Flow Observa).
 --     Sem ele a função não grava o estado e avisa na resposta; o aviso sai assim que o destino existir.
@@ -38,9 +39,9 @@ declare
   s   text;
   rid bigint;
 begin
-  select decrypted_secret into s from vault.decrypted_secrets where name = 'nfe_cron_secret';
+  select decrypted_secret into s from vault.decrypted_secrets where name = 'nfe_saude_secret';
   if s is null then
-    raise exception 'nfe_saude_chamar: segredo nfe_cron_secret ausente no Vault';
+    raise exception 'nfe_saude_chamar: segredo nfe_saude_secret ausente no Vault';
   end if;
   select net.http_post(
     url := 'https://fvcbxorfstqqeewocxkf.supabase.co/functions/v1/nfe-sync',
@@ -63,4 +64,4 @@ select
   has_function_privilege('authenticated', 'private.nfe_saude_chamar()', 'EXECUTE') as auth_exec,
   has_function_privilege('anon', 'private.nfe_saude_chamar()', 'EXECUTE') as anon_exec,
   (select string_agg(jobname || ' ' || schedule || ' ' || active, ', ') from cron.job where jobname = 'nfe_saude') as job,
-  (select count(*) from vault.secrets where name = 'nfe_cron_secret') as segredo_no_vault;
+  (select count(*) from vault.secrets where name = 'nfe_saude_secret') as segredo_no_vault;

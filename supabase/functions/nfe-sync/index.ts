@@ -12,7 +12,7 @@
 // Mais de um CNPJ por restaurante (#320): cada CNPJ é uma linha em nfe_integracoes e cada nota guarda o seu
 // (nfe_recebidas.cnpj_dest). Chamada SEM cnpj (os fluxos do n8n de antes, telas antigas) vale o CNPJ principal,
 // o mais antigo do restaurante. A ciência sempre usa o certificado do CNPJ da própria nota.
-// Auth: JWT do usuário (admin/consultor/dono/membro) ou header x-cron = NFE_CRON_SECRET.
+// Auth: JWT do usuário (admin/consultor/dono/membro) ou header x-cron = NFE_CRON_SECRET. Na ação saude, o x-cron também pode ser NFE_SAUDE_SECRET (job do banco, #552).
 // Deploy: supabase functions deploy nfe-sync --project-ref fvcbxorfstqqeewocxkf --use-api --no-verify-jwt
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -22,6 +22,7 @@ const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SB_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const CRON_SECRET = Deno.env.get("NFE_CRON_SECRET") || "";
+const SAUDE_SECRET = Deno.env.get("NFE_SAUDE_SECRET") || "";   // só para a ação saude: o job nfe_saude do banco (pg_cron) chama com ele, sem precisar do NFE_CRON_SECRET da automação de consulta (#552)
 const AVISO_URL = Deno.env.get("OBSERVA_WEBHOOK_URL") || "";   // o mesmo fluxo do n8n que entrega o report do Flow Observa no WhatsApp interno (#435)
 const AVISO_LINK = Deno.env.get("OBSERVA_LINK") || "";
 async function enviarAviso(texto: string): Promise<{ ok: boolean; status: number; erro: string | null }> {
@@ -321,7 +322,8 @@ Deno.serve(async (req) => {
       return json({ ok: true, certs: out.sort((a, b) => a.dias - b.dias) });
     }
     if (acao === "saude") {   // painel de saúde da NF-e (#435): uma linha por CNPJ, com o sinal (verde, amarelo, vermelho ou desligado). Só admin da Lidera ou o cron
-      const cron = !!(CRON_SECRET && req.headers.get("x-cron") === CRON_SECRET);
+      const xc = req.headers.get("x-cron") || "";
+      const cron = !!xc && ((!!CRON_SECRET && xc === CRON_SECRET) || (!!SAUDE_SECRET && xc === SAUDE_SECRET));
       let pode = cron;
       if (!pode) { const auth = req.headers.get("Authorization") || ""; const t = auth.replace(/^Bearer\s+/i, "");
         if (t) { const sbU = createClient(SB_URL, SB_ANON, { global: { headers: { Authorization: auth } } }); const { data: { user: u } } = await sbU.auth.getUser(t);
