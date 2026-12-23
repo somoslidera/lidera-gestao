@@ -191,11 +191,23 @@ class TestArquitetura(unittest.TestCase):
         self.assertEqual(cont[("financeiro", "compras-estoque")], arquitetura.LIMIAR)
         self.assertNotIn(("nucleo", "compras-estoque"), cont)
         bloco = arquitetura.gerar_bloco(arqs)
-        # no desenho só a seta forte; na tabela, todas
-        self.assertIn(f"m_financeiro -->|{arquitetura.LIMIAR}| m_compras_estoque", bloco)
-        self.assertNotIn("m_compras_estoque -->|2| m_nucleo", bloco)
-        self.assertIn("| `compras-estoque` | `nucleo` | 2 |", bloco)
-        self.assertIn("| `financeiro` | `nucleo` | 2 |", bloco)
+        # no desenho só a seta forte e sem número; a tabela com todas é local (#465)
+        self.assertIn("m_financeiro --> m_compras_estoque", bloco)
+        self.assertNotIn("m_compras_estoque --> m_nucleo", bloco)
+        self.assertNotRegex(bloco, r"-->\|")
+        self.assertNotIn("| `compras-estoque`", bloco)
+        tabela = arquitetura.gerar_tabela(arqs)
+        self.assertIn("| `compras-estoque` | `nucleo` | 2 |", tabela)
+        self.assertIn("| `financeiro` | `nucleo` | 2 |", tabela)
+
+    def test_contagem_que_muda_sem_cruzar_o_limiar_nao_mexe_no_diagrama(self):
+        # o motivo do #465: mudar quantos nomes um módulo cita do outro não pode alterar o docs/arquitetura.md
+        defs = "".join(f"function estF{i}(){{}}\n" for i in range(arquitetura.LIMIAR + 5))
+        def com(n):
+            return partes(compras_estoque=defs, financeiro="function v(){ " + " ".join(f"estF{i}();" for i in range(n)) + " }\n")
+        a, b = com(arquitetura.LIMIAR), com(arquitetura.LIMIAR + 5)
+        self.assertEqual(arquitetura.gerar_bloco(a), arquitetura.gerar_bloco(b))
+        self.assertNotEqual(arquitetura.gerar_tabela(a), arquitetura.gerar_tabela(b))
 
     def test_nome_definido_em_dois_modulos_fica_de_fora(self):
         arqs = partes(nucleo="function fmt(){}\n", inicio="function fmt(){}\n", equipe="function v(){ fmt(); }\n")

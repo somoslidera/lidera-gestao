@@ -10,7 +10,7 @@ src/; linha vazia e linha começando com # são ignoradas), byte a byte: não ac
 nem tira nenhum caractere, nem quebra de linha. Falha se faltar um arquivo da lista
 ou se houver arquivo em src/ que a lista não cita (código que sumiria do app).
 Montando o index.html do repo, grava também o MAPA.md da raiz (tools/mapa.py); --mapa escolhe outro.
-Com o MAPA.md da raiz, regrava também o diagrama de módulos de docs/arquitetura.md (tools/arquitetura.py, #245).
+Com o MAPA.md da raiz, regrava também o diagrama de módulos de docs/arquitetura.md (tools/arquitetura.py, #245), sem contagens, e grava a tabela com elas no LIGACOES.md local (#465).
 
 Só usa a biblioteca padrão do Python 3.
 """
@@ -103,7 +103,9 @@ def main(argv: list[str] | None = None) -> int:
             if mapa_arq.resolve() == (RAIZ / "MAPA.md").resolve():
                 import arquitetura
                 if arquitetura.DOC.is_file():
-                    arquitetura.gravar([(p, (src / p).read_bytes()) for p in ler_indice(src)], arquitetura.DOC)
+                    arqs = [(p, (src / p).read_bytes()) for p in ler_indice(src)]
+                    arquitetura.gravar(arqs, arquitetura.DOC)
+                    arquitetura.gravar_tabela(arqs)  # LIGACOES.md: contagens, local e fora do git (#465)
     except (ErroMontagem, OSError, UnicodeDecodeError, ValueError) as e:
         print(f"montar.py: ERRO: {e}", file=sys.stderr)
         return 1
