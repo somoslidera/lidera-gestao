@@ -106,10 +106,18 @@ function prmMetasHTML(){const fin=DB.fin;const regua=reguaCentros();const custom
       <div class="gp-mini" style="margin-top:8px">O DRE e o Dashboard mostram verde quando o centro está dentro da régua, âmbar até 15% acima do máximo e vermelho quando passa. Marketing e Manutenção têm faixa: abaixo do mínimo também avisa.</div>
       ${prmOnde(['DRE (composição da receita)','Dashboard (margem e centros)'])}
     </div></div>`;}
+/* #492: o aviso das datas do saldo inicial (decisão 0004) fica em #prmContasAviso e se refaz quando uma data muda */
+function prmContasAvisoHTML(){const cs=(DB.fin&&DB.fin.contasBancarias)||[];
+  if(saldoInicialSemData())return `<div class="gp-mini" style="margin:2px 0 10px;color:var(--amber,#b26a00)"><b>Saldo inicial sem data.</b> Informe até quando cada saldo vale. Enquanto alguma conta estiver sem data, o Fluxo de Caixa soma todo o histórico, e o acumulado pode incluir movimentos que já estão no saldo do banco.</div>`;
+  const d=saldoDatas();
+  if(d.length>1)return `<div class="gp-mini" style="margin:2px 0 10px">As contas têm datas diferentes; o Fluxo conta a partir de <b>${fmtDataBR(d[d.length-1])}</b> (a mais recente). Para começar antes, informe todas na mesma data.</div>`;
+  return cs.length?`<div class="gp-mini" style="margin:2px 0 10px">O Fluxo de Caixa começa em <b>${fmtDataBR(d[0])}</b>: antes disso o acumulado fica em "—".</div>`:'';}
+function prmContasAviso(){const e=document.getElementById('prmContasAviso');if(e)e.innerHTML=prmContasAvisoHTML();}
 function prmContasHTML(){return `<div class="card card-pad" style="max-width:620px">
-    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Contas bancárias</div><div class="desc">Saldo atual de cada conta ou caixa</div></div></div>
-    ${finList('contasBancarias',[{f:'nome',ph:'Conta',w:'1.4fr'},{f:'saldo',type:'money',w:'130px'}])}
-    ${prmOnde(['Visão Geral (saldo em conta e saldo projetado)'])}</div>`;}
+    <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Contas bancárias</div><div class="desc">Saldo de cada conta ou caixa e a data em que ele vale</div></div></div>
+    <div id="prmContasAviso">${prmContasAvisoHTML()}</div>
+    ${finList('contasBancarias',[{f:'nome',ph:'Conta',w:'1.4fr'},{f:'saldo',type:'money',w:'130px'},{f:'data',type:'date',ph:'Saldo em (data)',w:'150px'}])}
+    ${prmOnde(['Visão Geral (saldo em conta e saldo projetado)','Fluxo de Caixa (onde o saldo começa)'])}</div>`;}
 /* Taxa de serviço (gorjeta do salão) repassada à equipe: a API de vendas (POST /v1/vendas, campo servico) lança uma despesa
    em Mão-de-Obra › Taxa de Serviço de servico × pct / 100. Padrão 90; só admin/consultor da Lidera altera. */
 function servicoPctDe(){const v=(DB.fin||{}).servicoRepassePct;const n=(v===undefined||v===null||v==='')?NaN:+v;return isFinite(n)&&n>=0&&n<=100?n:90;}
