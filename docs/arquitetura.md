@@ -16,7 +16,7 @@ flowchart LR
 
 **Para achar uma tela:** o endereço dela (`#/estoque/contar`, por exemplo) leva à função que a desenha pelo roteador do `nucleo` (`ROTA_SLUG`, `go()`). Busque o nome da função no `MAPA.md`: ele diz o arquivo de `src/` e a linha. O desenho abaixo diz em que módulo ela mora e de quais outros módulos ela depende.
 
-**Como ler as setas:** `A --> B` com o número N quer dizer que o código do módulo A cita N funções ou constantes definidas no módulo B. Quanto maior o número, mais uma mudança em B pode mexer numa tela de A. O bloco abaixo é gerado pelo `tools/arquitetura.py` a partir do `src/` (o `tools/montar.py` também o regrava). Não edite à mão: o teste do mapa (`python3 tools/test_mapa.py`, no check `ida-e-volta`) falha se ele não bater com o código.
+**Como ler as setas:** `A --> B` quer dizer que o código do módulo A cita pelo menos 10 funções ou constantes definidas no módulo B: uma mudança em B pode mexer numa tela de A. O desenho não traz o número exato, porque ele muda em quase todo PR e fazia este arquivo conflitar na `main` (#465). A tabela com todas as ligações e a contagem sai local, no `LIGACOES.md` (rode `python3 tools/montar.py`). O bloco abaixo é gerado pelo `tools/arquitetura.py` a partir do `src/` (o `tools/montar.py` também o regrava). Não edite à mão: o teste do mapa (`python3 tools/test_mapa.py`, no check `ida-e-volta`) falha se ele não bater com o código.
 
 <!-- arquitetura.py: início do bloco gerado. Não edite à mão: rode python3 tools/arquitetura.py -->
 ```mermaid
@@ -33,114 +33,41 @@ flowchart LR
   m_consultoria["<b>consultoria</b><br/>Painel Lidera: Gestão de projetos, Plano de Guerra, Formação e Uso"]
   m_dados["<b>dados</b><br/>textos fixos: cargos, POPs e ícones dos pratos"]
   m_css["<b>css</b><br/>aparência: estilos, celular, tema escuro e impressão (não chama funções)"]
-  m_nucleo -->|13| m_cardapio_producao
-  m_nucleo -->|34| m_financeiro
-  m_nucleo -->|33| m_compras_estoque
-  m_nucleo -->|12| m_consultoria
-  m_cardapio_producao -->|54| m_nucleo
-  m_cardapio_producao -->|87| m_compras_estoque
-  m_financeiro -->|45| m_nucleo
-  m_financeiro -->|16| m_cardapio_producao
-  m_financeiro -->|38| m_compras_estoque
-  m_financeiro -->|12| m_addons
-  m_inicio -->|19| m_nucleo
-  m_inicio -->|15| m_cardapio_producao
-  m_inicio -->|10| m_financeiro
-  m_inicio -->|13| m_configuracoes
-  m_equipe -->|16| m_nucleo
-  m_equipe -->|11| m_compras_estoque
-  m_compras_estoque -->|63| m_nucleo
-  m_compras_estoque -->|41| m_cardapio_producao
-  m_compras_estoque -->|28| m_financeiro
-  m_compras_estoque -->|12| m_addons
-  m_relatorios -->|10| m_nucleo
-  m_relatorios -->|16| m_financeiro
-  m_relatorios -->|10| m_configuracoes
-  m_configuracoes -->|43| m_nucleo
-  m_configuracoes -->|31| m_financeiro
-  m_configuracoes -->|19| m_addons
-  m_configuracoes -->|11| m_consultoria
-  m_addons -->|37| m_nucleo
-  m_addons -->|78| m_financeiro
-  m_addons -->|26| m_compras_estoque
-  m_addons -->|10| m_configuracoes
-  m_consultoria -->|47| m_nucleo
+  m_nucleo --> m_cardapio_producao
+  m_nucleo --> m_financeiro
+  m_nucleo --> m_compras_estoque
+  m_nucleo --> m_consultoria
+  m_cardapio_producao --> m_nucleo
+  m_cardapio_producao --> m_compras_estoque
+  m_financeiro --> m_nucleo
+  m_financeiro --> m_cardapio_producao
+  m_financeiro --> m_compras_estoque
+  m_financeiro --> m_addons
+  m_inicio --> m_nucleo
+  m_inicio --> m_cardapio_producao
+  m_inicio --> m_financeiro
+  m_inicio --> m_configuracoes
+  m_equipe --> m_nucleo
+  m_equipe --> m_compras_estoque
+  m_compras_estoque --> m_nucleo
+  m_compras_estoque --> m_cardapio_producao
+  m_compras_estoque --> m_financeiro
+  m_compras_estoque --> m_addons
+  m_relatorios --> m_nucleo
+  m_relatorios --> m_financeiro
+  m_relatorios --> m_configuracoes
+  m_configuracoes --> m_nucleo
+  m_configuracoes --> m_financeiro
+  m_configuracoes --> m_addons
+  m_configuracoes --> m_consultoria
+  m_addons --> m_nucleo
+  m_addons --> m_financeiro
+  m_addons --> m_compras_estoque
+  m_addons --> m_configuracoes
+  m_consultoria --> m_nucleo
 ```
 
-No desenho, só as setas com 10 nomes ou mais. Todas as ligações, com quantas funções ou constantes de um módulo o outro cita:
-
-| Quem chama | Quem é chamado | Nomes |
-|---|---|---:|
-| `nucleo` | `cardapio-producao` | 13 |
-| `nucleo` | `financeiro` | 34 |
-| `nucleo` | `inicio` | 4 |
-| `nucleo` | `equipe` | 6 |
-| `nucleo` | `compras-estoque` | 33 |
-| `nucleo` | `configuracoes` | 5 |
-| `nucleo` | `addons` | 1 |
-| `nucleo` | `consultoria` | 12 |
-| `cardapio-producao` | `nucleo` | 54 |
-| `cardapio-producao` | `financeiro` | 6 |
-| `cardapio-producao` | `inicio` | 2 |
-| `cardapio-producao` | `compras-estoque` | 87 |
-| `cardapio-producao` | `configuracoes` | 3 |
-| `cardapio-producao` | `consultoria` | 2 |
-| `cardapio-producao` | `dados` | 1 |
-| `financeiro` | `nucleo` | 45 |
-| `financeiro` | `cardapio-producao` | 16 |
-| `financeiro` | `inicio` | 4 |
-| `financeiro` | `compras-estoque` | 38 |
-| `financeiro` | `relatorios` | 2 |
-| `financeiro` | `configuracoes` | 4 |
-| `financeiro` | `addons` | 12 |
-| `financeiro` | `consultoria` | 1 |
-| `inicio` | `nucleo` | 19 |
-| `inicio` | `cardapio-producao` | 15 |
-| `inicio` | `financeiro` | 10 |
-| `inicio` | `compras-estoque` | 9 |
-| `inicio` | `configuracoes` | 13 |
-| `equipe` | `nucleo` | 16 |
-| `equipe` | `financeiro` | 1 |
-| `equipe` | `compras-estoque` | 11 |
-| `equipe` | `configuracoes` | 1 |
-| `equipe` | `dados` | 2 |
-| `compras-estoque` | `nucleo` | 63 |
-| `compras-estoque` | `cardapio-producao` | 41 |
-| `compras-estoque` | `financeiro` | 28 |
-| `compras-estoque` | `inicio` | 2 |
-| `compras-estoque` | `equipe` | 3 |
-| `compras-estoque` | `configuracoes` | 3 |
-| `compras-estoque` | `addons` | 12 |
-| `compras-estoque` | `consultoria` | 5 |
-| `relatorios` | `nucleo` | 10 |
-| `relatorios` | `cardapio-producao` | 4 |
-| `relatorios` | `financeiro` | 16 |
-| `relatorios` | `inicio` | 5 |
-| `relatorios` | `compras-estoque` | 2 |
-| `relatorios` | `configuracoes` | 10 |
-| `relatorios` | `addons` | 2 |
-| `configuracoes` | `nucleo` | 43 |
-| `configuracoes` | `cardapio-producao` | 9 |
-| `configuracoes` | `financeiro` | 31 |
-| `configuracoes` | `inicio` | 3 |
-| `configuracoes` | `compras-estoque` | 8 |
-| `configuracoes` | `relatorios` | 3 |
-| `configuracoes` | `addons` | 19 |
-| `configuracoes` | `consultoria` | 11 |
-| `addons` | `nucleo` | 37 |
-| `addons` | `cardapio-producao` | 2 |
-| `addons` | `financeiro` | 78 |
-| `addons` | `compras-estoque` | 26 |
-| `addons` | `relatorios` | 3 |
-| `addons` | `configuracoes` | 10 |
-| `addons` | `consultoria` | 4 |
-| `consultoria` | `nucleo` | 47 |
-| `consultoria` | `cardapio-producao` | 3 |
-| `consultoria` | `financeiro` | 7 |
-| `consultoria` | `inicio` | 4 |
-| `consultoria` | `compras-estoque` | 8 |
-| `consultoria` | `configuracoes` | 7 |
-| `consultoria` | `addons` | 5 |
+No desenho, só as setas com 10 nomes ou mais, sem o número (ele muda em quase todo PR). A tabela com todas as ligações e a contagem sai local: rode `python3 tools/montar.py` e abra o `LIGACOES.md`.
 
 Sem ligação com outro módulo: `css`.
 <!-- arquitetura.py: fim do bloco gerado -->

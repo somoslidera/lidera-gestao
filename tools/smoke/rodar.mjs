@@ -10,6 +10,10 @@
 //   node tools/smoke/rodar.mjs --parte=2/4      # só a 2ª de 4 partes da lista (o CI divide a suíte em máquinas paralelas, equilibrando pelo tempo de cada smoke)
 //   node tools/smoke/rodar.mjs --conferir       # só a conferência de demo, sem build nem navegador (o .githooks/pre-push roda)
 //
+// Tempo esgotado (timeout do runner ou "page.goto: Timeout") NÃO é falha de código: no fim da rodada, cada smoke que estourou
+// o tempo roda de novo, em série e uma vez só (#436). Se passa, vira "provável sobrecarga" (a carga da máquina vai no resumo);
+// se estoura de novo, ou falha, é falha. Código de saída ≠ 0 sem estouro de tempo é falha direto, sem nova tentativa.
+//
 // Enquanto roda, deixa a trava .smoke-rodando na raiz: o preview_build.py recusa remontar o _site/ no meio da suíte
 // (os smokes leem o _site/ o tempo todo; remontar no meio dá falso vermelho). Trava de processo morto é ignorada.
 //
@@ -21,7 +25,9 @@ import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join, resolve, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cpus, loadavg } from "node:os";
 import { repartir } from "./_partes.mjs";
+import { classificar, merecePrimeiraRepeticao, veredito, textoCarga } from "./_tempo.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(AQUI, "../..");
@@ -99,10 +105,11 @@ function rodar(arq) {
     filho.on("close", async (codigo, sinal) => {
       clearTimeout(t); vivos.delete(filho);
       const seg = Math.round((Date.now() - ini) / 1000);
-      const passou = !estourou && codigo === 0;
-      const motivo = estourou ? `passou de ${TEMPO / 1000} s` : codigo === null ? `parou pelo sinal ${sinal}` : `código ${codigo}`;
+      const tipo = classificar({ estourou, codigo, saida });
+      const passou = tipo === "ok";
+      const motivo = estourou ? `passou de ${TEMPO / 1000} s` : tipo === "tempo" ? "page.goto Timeout" : codigo === null ? `parou pelo sinal ${sinal}` : `código ${codigo}`;
       await writeFile(join(LOGS, arq.replace(/\.mjs$/, ".log")), saida + `\n[rodar] ${passou ? "ok" : "FALHOU"} · ${motivo} · ${seg} s\n`);
-      ok({ arq, passou, motivo, seg, saida });
+      ok({ arq, passou, tipo, motivo, seg, saida });
     });
   });
 }
@@ -158,9 +165,28 @@ async function trabalhador() {
 }
 await Promise.all(Array.from({ length: Math.min(PARALELO, lista.length) }, trabalhador));
 
-const caidos = resultados.filter((r) => !r.passou).map((r) => r.arq.replace(/\.mjs$/, ""));
+// ---------- 3. segunda chance, em série, só para o tempo esgotado ----------
+const sobrecarga = [];   // passaram na segunda tentativa
+const finais = new Map(resultados.map((r) => [r.arq, r]));
+const repetir = resultados.filter((r) => merecePrimeiraRepeticao(r.tipo)).map((r) => r.arq).sort();
+if (repetir.length) {
+  console.log(`\n${repetir.length} smoke(s) estouraram o tempo; rodando de novo em série, uma vez cada (carga da máquina: ${textoCarga(loadavg())}, ${cpus().length} núcleos)`);
+  for (const arq of repetir) {
+    const r2 = await rodar(arq);
+    const v = veredito("tempo", r2.tipo);
+    console.log(`${v.passou ? "ok    " : "FALHOU"} ${arq.padEnd(24)} ${String(r2.seg).padStart(4)} s  (2ª tentativa${v.passou ? ": provável sobrecarga" : ": " + r2.motivo})`);
+    if (v.passou) sobrecarga.push(arq.replace(/\.mjs$/, ""));
+    else r2.saida.trim().split("\n").slice(-20).forEach((l) => console.log("         │ " + l));
+    finais.set(arq, { ...r2, passou: v.passou });
+  }
+}
+
+const caidos = [...finais.values()].filter((r) => !r.passou).map((r) => r.arq.replace(/\.mjs$/, ""));
 caidos.sort();
 falhas.push(...caidos);
+// a linha "smokes=N falharam=M -> lista" é lida pelo CI (job main-issue): formato fixo, nada antes dela na linha
 console.log(`\nsmokes=${lista.length} falharam=${caidos.length}${caidos.length ? " -> " + caidos.join(", ") : ""}` + (demo.length ? ` (+ conferência de demo: ${demo.length})` : ""));
+if (sobrecarga.length) console.log(`provável sobrecarga (estourou o tempo e passou na 2ª tentativa): ${sobrecarga.sort().join(", ")}`);
+console.log(`carga da máquina no fim (1, 5 e 15 min): ${textoCarga(loadavg())} · ${cpus().length} núcleos`);
 console.log(`saída completa de cada smoke em ${LOGS}`);
 process.exit(falhas.length ? 1 : 0);

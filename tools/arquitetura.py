@@ -11,11 +11,12 @@ mesmos símbolos de nível superior (funções e constantes em maiúsculas). Uma
 textos HTML, como `onclick="go('x')"`). Nome definido em mais de um módulo fica de fora (não dá
 para saber qual é o chamado), e `obj.nome` não conta (é propriedade, não a função).
 
-O desenho mostra só as setas com pelo menos LIMIAR nomes, para continuar legível; a tabela
-logo abaixo dele traz todas as ligações, com a contagem. Nenhuma seta é escrita à mão.
+O desenho (commitado) mostra só as setas com pelo menos LIMIAR nomes, sem número: o número muda
+em quase todo PR e fazia o docs/arquitetura.md conflitar na main (#465). A tabela com todas as
+ligações e a contagem vai para LIGACOES.md na raiz, local e fora do git. Nenhuma seta é escrita à mão.
 
 O bloco gerado fica entre os marcadores INICIO e FIM de docs/arquitetura.md; o resto da página
-é escrito à mão. montar.py regrava o bloco junto com o MAPA.md. Só usa a biblioteca padrão.
+é escrito à mão. montar.py regrava o bloco e o LIGACOES.md junto com o MAPA.md. Só usa a biblioteca padrão.
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ from mapa import CONSTANTE, FUNCAO, SETA, _modulo  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 DOC = RAIZ / "docs" / "arquitetura.md"
+LIGACOES = RAIZ / "LIGACOES.md"  # tabela com as contagens: local, fora do git (#465)
 REGENERAR = "python3 tools/arquitetura.py"
 INICIO = "<!-- arquitetura.py: início do bloco gerado. Não edite à mão: rode python3 tools/arquitetura.py -->"
 FIM = "<!-- arquitetura.py: fim do bloco gerado -->"
@@ -101,11 +103,11 @@ def _id(mod: str) -> str:
 
 
 def gerar_bloco(arquivos: list[tuple[str, bytes]]) -> str:
-    """Texto entre os marcadores (sem eles): diagrama Mermaid e tabela de ligações."""
+    """Texto entre os marcadores (sem eles): o diagrama Mermaid, sem contagens (a tabela é gerar_tabela)."""
     mods, cont = ligacoes(arquivos)
     pos = {m: i for i, m in enumerate(mods)}
     arestas = sorted(cont.items(), key=lambda kv: (pos[kv[0][0]], pos[kv[0][1]]))
-    fortes = [(a, b, n) for (a, b), n in arestas if n >= LIMIAR]
+    fortes = [(a, b) for (a, b), n in arestas if n >= LIMIAR]
     linhas = [
         "```mermaid",
         "flowchart LR",
@@ -113,22 +115,41 @@ def gerar_bloco(arquivos: list[tuple[str, bytes]]) -> str:
     for m in mods:
         desc = DESCRICAO.get(m, "(sem descrição)").replace('"', "'")
         linhas.append(f'  {_id(m)}["<b>{m}</b><br/>{desc}"]')
-    for a, b, n in fortes:
-        linhas.append(f"  {_id(a)} -->|{n}| {_id(b)}")
+    for a, b in fortes:
+        linhas.append(f"  {_id(a)} --> {_id(b)}")
     linhas.append("```")
     linhas += [
         "",
-        f"No desenho, só as setas com {LIMIAR} nomes ou mais. Todas as ligações, com quantas funções ou "
-        "constantes de um módulo o outro cita:",
+        f"No desenho, só as setas com {LIMIAR} nomes ou mais, sem o número (ele muda em quase todo PR). "
+        "A tabela com todas as ligações e a contagem sai local: rode `python3 tools/montar.py` e abra o `LIGACOES.md`.",
+    ]
+    sem = [m for m in mods if not any(m in par for par in cont)]
+    if sem:
+        linhas += ["", "Sem ligação com outro módulo: " + ", ".join(f"`{m}`" for m in sem) + "."]
+    return "\n".join(linhas) + "\n"
+
+
+def gerar_tabela(arquivos: list[tuple[str, bytes]]) -> str:
+    """O LIGACOES.md local: todas as ligações, com quantas funções ou constantes um módulo cita do outro."""
+    mods, cont = ligacoes(arquivos)
+    pos = {m: i for i, m in enumerate(mods)}
+    arestas = sorted(cont.items(), key=lambda kv: (pos[kv[0][0]], pos[kv[0][1]]))
+    linhas = [
+        "# Ligações entre módulos",
+        "",
+        "Gerado por `python3 tools/montar.py` (ou `tools/arquitetura.py`), local e fora do git (#465). "
+        f"Todas as ligações, com quantas funções ou constantes de um módulo o outro cita; o desenho de "
+        f"`docs/arquitetura.md` mostra só as com {LIMIAR} nomes ou mais, sem o número.",
         "",
         "| Quem chama | Quem é chamado | Nomes |",
         "|---|---|---:|",
     ]
     linhas += [f"| `{a}` | `{b}` | {n} |" for (a, b), n in arestas]
-    sem = [m for m in mods if not any(m in par for par in cont)]
-    if sem:
-        linhas += ["", "Sem ligação com outro módulo: " + ", ".join(f"`{m}`" for m in sem) + "."]
     return "\n".join(linhas) + "\n"
+
+
+def gravar_tabela(arquivos: list[tuple[str, bytes]], destino: Path = LIGACOES) -> None:
+    destino.write_text(gerar_tabela(arquivos), encoding="utf-8")
 
 
 def aplicar(doc: str, bloco: str) -> str:
@@ -186,6 +207,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"arquitetura.py: {doc.name} em dia")
             return 0
         mudou = gravar(arquivos, doc)
+        if doc.resolve() == DOC.resolve():  # a tabela local só acompanha o doc do repo
+            gravar_tabela(arquivos)
     except Exception as e:  # noqa: BLE001 (ErroMontagem, ErroArquitetura, OSError, UnicodeDecodeError)
         print(f"arquitetura.py: ERRO: {e}", file=sys.stderr)
         return 1

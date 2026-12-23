@@ -12,6 +12,8 @@ __pycache__/
 /index.html
 # MAPA.md: gerado junto pelo montar.py (#201); fora do git para os PRs não conflitarem nele
 /MAPA.md
+# LIGACOES.md: tabela de contagens entre módulos (montar.py); fora do git para o docs/arquitetura.md não conflitar (#465)
+/LIGACOES.md
 .DS_Store
 # agente noturno (GitHub Actions)
 .noite/
