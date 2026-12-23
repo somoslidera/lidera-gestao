@@ -591,7 +591,7 @@
   /* ?nfe=1 (um CNPJ) ou ?nfe=2 (dois CNPJs, #320): uma nfe-sync de mentira em window.__MOCK_NFE, que o index.html usa no
      lugar do servidor (nfeFn). Liga a caixa "Notas recebidas da Sefaz" em Lançamentos e o cartão em Parâmetros › Estoque e PDV.
      Tudo em memória: salvar, ligar, desligar e ignorar mudam só esta aba. Nada vai para o banco (não há banco no preview). */
-  var NFE_PREV=(location.search.match(/[?&]nfe=(\d)/)||[])[1],nfpLigar=null;
+  var NFE_PREV=(location.search.match(/[?&]nfe=(\d)/)||[])[1],nfpLigar=null,NFE_SEM_CHAVE=/[?&]nfesemchave=1(&|$)/.test(location.search);
   if(NFE_PREV){
     var NFP={cfgs:[],notas:[],antiga:/[?&]nfeantiga=1(&|$)/.test(location.search)};
     var nfpCfg=function(cnpj,apelido,dias,nsu,ord){return {org_id:'preview',cnpj:cnpj,apelido:apelido,cuf_autor:43,cert_validade:null,_valDias:dias,ativo:true,ciencia_auto:true,ult_nsu:nsu,max_nsu:nsu,
@@ -630,7 +630,7 @@
       try{if(typeof navSubAtualiza==='function')navSubAtualiza();}catch(e){}return true;};
     var tn=0;(function ligarNfe(){tn++;   // espera o restaurante fictício completo (o preview troca o DB ao montar)
       var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&DB.fin&&typeof go==='function'&&document.getElementById('topActions');
-      if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}nfpLigar();})();
+      if(!pronto){if(tn<80)setTimeout(ligarNfe,250);return;}if(!NFE_SEM_CHAVE)nfpLigar();})();   // &nfesemchave=1: integração ativa no servidor e chave vazia no Flow (#444)
   }
 
   /* ?pdv=deeliv: cartão "MPi Delivery · integração automática" em Parâmetros › Estoque e PDV, com respostas fictícias
@@ -771,7 +771,7 @@
       return {status:200,data:{ok:false,erro:'sem banco no preview'}};};
   })();
 
-  window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar)nfpLigar();return ok;},notaTroca:notaTroca};
+  window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar&&!NFE_SEM_CHAVE)nfpLigar();return ok;},notaTroca:notaTroca};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
   if(!NFE_PREV)sefazFicticia();
