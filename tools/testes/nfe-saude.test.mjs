@@ -45,12 +45,18 @@ test('🔴 cStat inesperado', () => {
   assert.equal(c({ ultimo_erro: 'Sefaz 656 Consumo Indevido', log: [{ cStat: '656' }] }).sinal, 'amarelo');
 });
 
-test('🔴 nenhuma consulta há 3 h, nunca consultou, desligada, certificado vencido', () => {
+test('desligado: estado neutro, nunca vermelho (mesmo sem consulta há dias)', () => {
+  const r = c({ ativo: false, ultimo_sync: MIN(5000) });
+  assert.equal(r.sinal, 'desligado');
+  assert.match(r.motivo, /desligada/);
+  assert.equal(c({ ativo: false, ultimo_sync: null, log: [] }).sinal, 'desligado');
+});
+
+test('vermelho: nenhuma consulta há 3 h, nunca consultou, certificado vencido', () => {
   const r = c({ ultimo_sync: MIN(180) });
   assert.equal(r.sinal, 'vermelho');
   assert.match(r.motivo, /Nenhuma consulta há 3 h/);
   assert.equal(c({ ultimo_sync: null, log: [] }).sinal, 'vermelho');
-  assert.match(c({ ativo: false }).motivo, /desligada/);
   assert.match(c({ cert_validade: '2026-12-07' }).motivo, /vencido em 07\/12\/2026/);
   assert.equal(c({ cert_validade: '2026-12-08' }).sinal, 'verde'); // vence hoje ainda vale
 });
@@ -90,7 +96,14 @@ test('aviso: sai ao virar 🔴 e ao sair do 🔴, uma vez só', () => {
   assert.equal(decidirAvisos([L('a', 'amarelo')], { a: 'vermelho' }).avisar.length, 1);
 });
 
-test('aviso: 🟢↔🟡 só registra; primeira rodada só avisa se já está 🔴', () => {
+test('aviso: entrar em desligado ou sair dele só registra, sem mensagem', () => {
+  assert.deepEqual(decidirAvisos([L('a', 'desligado')], { a: 'vermelho' }), { avisar: [], registrar: [{ chave: 'a', para: 'desligado' }] });
+  assert.deepEqual(decidirAvisos([L('a', 'desligado')], { a: 'verde' }).avisar, []);
+  assert.deepEqual(decidirAvisos([L('a', 'verde')], { a: 'desligado' }), { avisar: [], registrar: [{ chave: 'a', para: 'verde' }] });
+  assert.deepEqual(decidirAvisos([L('a', 'vermelho')], { a: 'desligado' }).avisar.length, 0);   // sair de desligado também só registra, mesmo que volte vermelho (decisão do dono)
+});
+
+test('aviso: verde<->amarelo só registra; primeira rodada só avisa se já está 🔴', () => {
   assert.deepEqual(decidirAvisos([L('a', 'amarelo')], { a: 'verde' }), { avisar: [], registrar: [{ chave: 'a', para: 'amarelo' }] });
   assert.deepEqual(decidirAvisos([L('a', 'verde')], {}).avisar, []);
   assert.deepEqual(decidirAvisos([L('a', 'verde')], {}).registrar, [{ chave: 'a', para: 'verde' }]);
@@ -105,13 +118,14 @@ test('texto do WhatsApp: uma mensagem só, com o 2º CNPJ identificado', () => {
     { chave: 'a', de: 'verde', para: 'vermelho', linha: L('a', 'vermelho', { rotulo: 'Delivery' }) },
     { chave: 'b', de: 'vermelho', para: 'verde', linha: L('b', 'verde', { org: 'Restaurante B', motivo: 'Consultou há 10 min, sem erro' }) },
   ]);
-  assert.match(t, /1 CNPJ em vermelho/);
-  assert.match(t, /Restaurante Demo · Delivery\*: Nenhuma consulta há 4 h\. Última consulta: 08\/12 07:00/);
-  assert.match(t, /saiu do vermelho/);
+  assert.match(t, /1 CNPJ em VERMELHO/);
+  assert.match(t, /VERMELHO: \*Restaurante Demo · Delivery\*: Nenhuma consulta há 4 h\. Última consulta: 08\/12 07:00/);
+  assert.match(t, /VOLTOU AO NORMAL \(VERDE\): \*Restaurante B\*/);
+  assert.doesNotMatch(t, /\p{Extended_Pictographic}/u);   // regra do dono: sem emoji, nem no WhatsApp
   assert.match(t, /mensagem automática/);
   assert.equal(textoAviso([]), '');
 });
 
 test('resumo conta por sinal', () => {
-  assert.deepEqual(resumo([L('a', 'verde'), L('b', 'verde'), L('c', 'vermelho')]), { verde: 2, amarelo: 0, vermelho: 1 });
+  assert.deepEqual(resumo([L('a', 'verde'), L('b', 'verde'), L('c', 'vermelho')]), { verde: 2, amarelo: 0, vermelho: 1, desligado: 0 });
 });

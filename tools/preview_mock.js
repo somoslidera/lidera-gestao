@@ -634,7 +634,7 @@
   }
 
   /* ?nfesaude=1 (Painel Lidera: Configurações › Saúde da NF-e, #435): a ação 'saude' da nfe-sync de mentira, com um CNPJ em cada estado
-     (🟢🟡🔴, inclusive 2º CNPJ do mesmo restaurante). Dados fictícios; o sinal já vem pronto porque a régua mora no servidor (saude.mjs, testada à parte).
+     (verde, amarelo, vermelho e desligado, inclusive 2º CNPJ do mesmo restaurante). Dados fictícios; o sinal já vem pronto porque a régua mora no servidor (saude.mjs, testada à parte).
      Se ?nfe= também está na URL, só acrescenta a ação 'saude' à nfe-sync de mentira que ele montou. */
   if(/[?&]nfesaude=1(&|$)/.test(location.search)){
     var nsAgo=function(m){return new Date(Date.now()-m*60000).toISOString();};
@@ -647,9 +647,10 @@
       nsL('Restaurante Demo C','33444555000133','',true,'amarelo','3 notas aguardando o XML há mais de 24 h',15,'138',3,'135 Evento registrado',diasSoma(H,60)),
       nsL('Restaurante Demo A','11222333000100','Matriz',true,'verde','Consultou há 20 min, sem erro',20,'137',0,'135 Evento registrado',diasSoma(H,220)),
       nsL('Restaurante Demo E','44555666000122','',true,'verde','Consultou há 35 min, sem erro',35,'138',0,'135 Evento registrado',diasSoma(H,300)),
-      nsL('Restaurante Demo E','44555666000200','Filial',false,'verde','Consultou há 35 min, sem erro',35,'137',0,null,diasSoma(H,310))];};
+      nsL('Restaurante Demo E','44555666000200','Filial',false,'verde','Consultou há 35 min, sem erro',35,'137',0,null,diasSoma(H,310)),
+      nsL('Restaurante Demo F','66777888000111','',true,'desligado','Integração desligada: não está consultando a Sefaz',null,'',0,null,diasSoma(H,120),{ativo:false})];};
     var nsAnt=window.__MOCK_NFE;
-    window.__MOCK_NFE=function(b){if(b&&b.acao==='saude'){var ls=nsLinhas(),r={verde:0,amarelo:0,vermelho:0};ls.forEach(function(l){r[l.sinal]++;});return {status:200,data:{ok:true,agora:new Date().toISOString(),resumo:r,linhas:ls}};}
+    window.__MOCK_NFE=function(b){if(b&&b.acao==='saude'){var ls=nsLinhas(),r={verde:0,amarelo:0,vermelho:0,desligado:0};ls.forEach(function(l){r[l.sinal]++;});return {status:200,data:{ok:true,agora:new Date().toISOString(),resumo:r,linhas:ls}};}
       return nsAnt?nsAnt(b):{status:400,data:{erro:'ação sem simulação no preview: '+(b&&b.acao)}};};
   }
 

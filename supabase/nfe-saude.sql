@@ -4,7 +4,7 @@
 --   ele só é necessário para o AVISO automático no WhatsApp.
 --
 -- O que faz:
---   1. nfe_integracoes ganha o último estado registrado do CNPJ (saude_estado: verde | amarelo | vermelho) e quando
+--   1. nfe_integracoes ganha o último estado registrado do CNPJ (saude_estado: verde | amarelo | vermelho | desligado) e quando
 --      (saude_em). É o que impede o aviso de repetir a cada rodada: a função só avisa quando o sinal de agora é
 --      diferente do registrado, e só grava o novo estado depois que a mensagem saiu.
 --   2. private.nfe_saude_chamar() chama a nfe-sync (ação saude, avisar:true) pelo pg_net, com o segredo lido do Vault
@@ -22,7 +22,7 @@
 --   · extensões pg_cron e pg_net já existem (observa-envio.sql).
 
 alter table public.nfe_integracoes
-  add column if not exists saude_estado text check (saude_estado is null or saude_estado in ('verde', 'amarelo', 'vermelho')),
+  add column if not exists saude_estado text check (saude_estado is null or saude_estado in ('verde', 'amarelo', 'vermelho', 'desligado')),
   add column if not exists saude_em     timestamptz;
 
 create schema if not exists private;

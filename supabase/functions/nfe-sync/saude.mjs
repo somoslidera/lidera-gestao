@@ -2,27 +2,29 @@
 // nfe-sync · saúde da NF-e por CNPJ · decisão pura (#435)
 // ----------------------------------------------------------------------------
 // Sem banco, sem rede, sem Deno: entra o estado de uma integração (linha de nfe_integracoes) e sai o sinal
-// 🟢🟡🔴 com o motivo. A Edge Function (index.ts, ação 'saude') é só o adaptador que lê o banco e chama daqui;
+// (verde, amarelo, vermelho ou desligado) com o motivo. A Edge Function (index.ts, ação 'saude') é só o adaptador que lê o banco e chama daqui;
 // os testes (tools/testes/nfe-saude.test.mjs) chamam com dados à mão, no mesmo molde da flow-observa/decisao.mjs.
 //
 // Régua (issue #435):
-//   🟢 consultou nas últimas 2 h, sem erro;
-//   🟡 cStat 656, ou nota aguardando XML há mais de 24 h;
-//   🔴 erro de certificado ou SSL, cStat inesperado, ou nenhuma consulta há 3 h.
+//   verde: consultou nas últimas 2 h, sem erro;
+//   amarelo: cStat 656, ou nota aguardando XML há mais de 24 h;
+//   vermelho: erro de certificado ou SSL, cStat inesperado, ou nenhuma consulta há 3 h.
+//   desligado (cinza, decisão do dono em 23/12): integração com ativo=false. Estado neutro, fora do aviso.
+// Sem emoji na interface (regra do dono): o sinal é só o nome do estado; a tela desenha o ícone.
 // Três lacunas que a issue não cobre, decididas aqui (e dizem no PR):
-//   · consulta entre 2 h e 3 h atrás, ou erro genérico (rede, tempo esgotado) → 🟡, nunca 🟢;
-//   · integração desligada, certificado vencido, nunca consultou → 🔴 (a issue pede o "CNPJ desligado" em 🔴);
+//   · consulta entre 2 h e 3 h atrás, ou erro genérico (rede, tempo esgotado) → amarelo, nunca verde;
+//   · certificado vencido e nunca consultou → vermelho (integração desligada é "desligado", não vermelho);
 //   · nota aguardando XML só conta se ainda dá para receber a ciência: recusa definitiva (575/596) e emissão com
-//     mais de 11 dias ficam de fora, senão o 🟡 nunca sairia (a fila da ciência já ignora as mesmas notas).
+//     mais de 11 dias ficam de fora, senão o amarelo nunca sairia (a fila da ciência já ignora as mesmas notas).
 // ============================================================================
 
 export const LIMITES = { verdeMin: 120, vermelhoMin: 180, xmlHoras: 24, prazoCienciaDias: 10 };
-export const SINAIS = ["verde", "amarelo", "vermelho"];
-const EMOJI = { verde: "🟢", amarelo: "🟡", vermelho: "🔴" };
+export const SINAIS = ["verde", "amarelo", "vermelho", "desligado"];
 const PESO = { verde: 0, amarelo: 1, vermelho: 2 };
-export const ASSINATURA = "— 🤖 *Flow* · mensagem automática · responder não aciona nada";
+const NOME = { verde: "VERDE", amarelo: "AMARELO", vermelho: "VERMELHO", desligado: "DESLIGADO" };
+export const ASSINATURA = "— Flow · mensagem automática · responder não aciona nada";
 
-// cStat que a nfe-sync espera: 138 (achou documento) e 137 (nada novo). 656 = Sefaz pediu espera de 1 h (🟡).
+// cStat que a nfe-sync espera: 138 (achou documento) e 137 (nada novo). 656 = Sefaz pediu espera de 1 h (amarelo).
 const CSTAT_OK = ["137", "138"];
 const CIENCIA_DEFINITIVO = /^(575|596)/;
 // erro de certificado ou de canal seguro (mTLS): certificado sem a cadeia (CA), vencido, senha/arquivo errado
@@ -64,7 +66,7 @@ export function classificar(i, { agora, aguardandoXml = 0 }) {
   const erro = String(i.ultimo_erro || "").trim();
   const hojeIso = new Date(agora + FUSO_MIN * MIN).toISOString().slice(0, 10);
 
-  if (i.ativo === false) add("vermelho", "Integração desligada: não está consultando a Sefaz");
+  if (i.ativo === false) return { sinal: "desligado", motivo: "Integração desligada: não está consultando a Sefaz", motivos: [{ sinal: "desligado", texto: "Integração desligada: não está consultando a Sefaz" }], cstat, minutos: minutos === null ? null : Math.round(minutos) };
   if (i.cert_validade && String(i.cert_validade).slice(0, 10) < hojeIso) add("vermelho", `Certificado vencido em ${dBR(i.cert_validade)}`);
   if (erro && ERRO_CERT.test(erro)) add("vermelho", `Erro de certificado ou SSL: ${curto(erro)}`);
   else if (/^Sefaz\s+(\d+)/.test(erro) && !/^Sefaz\s+656\b/.test(erro)) add("vermelho", `A Sefaz devolveu um código inesperado: ${curto(erro)}`);
@@ -85,9 +87,9 @@ export function classificar(i, { agora, aguardandoXml = 0 }) {
 
 /**
  * Quem avisar no WhatsApp. `linhas`: [{chave, sinal, org, rotulo, motivo, ultimo_sync}] (chave = org|cnpj);
- * `estados`: {chave: último sinal registrado}. Regra: avisa quando o CNPJ VIRA 🔴 e quando SAI do 🔴; trocar
- * entre 🟢 e 🟡 só registra, sem mensagem. Sinal igual ao registrado não faz nada (nada repete a cada rodada).
- * Sem estado registrado (primeira rodada): só avisa se já está 🔴.
+ * `estados`: {chave: último sinal registrado}. Regra: avisa quando o CNPJ VIRA vermelho e quando SAI do vermelho; trocar
+ * entre verde e amarelo, e entrar ou sair de "desligado", só registra, sem mensagem. Sinal igual ao registrado não faz nada (nada repete a cada rodada).
+ * Sem estado registrado (primeira rodada): só avisa se já está vermelho.
  * Devolve {avisar:[{chave, de, para, linha}], registrar:[{chave, para}]}: `registrar` é só o que não pede mensagem;
  * o que pede mensagem só deve ser gravado depois que a mensagem saiu.
  */
@@ -96,14 +98,14 @@ export function decidirAvisos(linhas, estados) {
   for (const l of linhas) {
     const de = estados ? estados[l.chave] : undefined, para = l.sinal;
     if (de === para) continue;
-    const pede = para === "vermelho" || (de === "vermelho" && para !== "vermelho");
+    const pede = para !== "desligado" && de !== "desligado" && (para === "vermelho" || de === "vermelho");
     if (pede) avisar.push({ chave: l.chave, de: de || null, para, linha: l });
     else registrar.push({ chave: l.chave, para });
   }
   return { avisar, registrar };
 }
 
-/** Texto único do WhatsApp para as mudanças da rodada (uma mensagem só, mesmo com vários CNPJs). */
+/** Texto único do WhatsApp para as mudanças da rodada (uma mensagem só, mesmo com vários CNPJs). Só texto, sem emoji. */
 /** @param {any[]} avisos @param {{link?: string | null}} [opc] */
 export function textoAviso(avisos, { link = null } = {}) {
   if (!avisos.length) return "";
@@ -111,17 +113,17 @@ export function textoAviso(avisos, { link = null } = {}) {
     const l = a.linha, quem = `${l.org || "Cliente"}${l.rotulo ? " · " + l.rotulo : ""}`;
     const ult = l.ultimo_sync ? ` Última consulta: ${dh(Date.parse(l.ultimo_sync))}.` : "";
     return a.para === "vermelho"
-      ? `${EMOJI.vermelho} *${quem}*: ${l.motivo}.${ult}`
-      : `${EMOJI[a.para]} *${quem}*: saiu do vermelho. ${l.motivo}.`;
+      ? `VERMELHO: *${quem}*: ${l.motivo}.${ult}`
+      : `VOLTOU AO NORMAL (${NOME[a.para]}): *${quem}*. ${l.motivo}.`;
   });
   const n = avisos.filter((a) => a.para === "vermelho").length;
-  const cab = n ? `🧾 *Saúde da NF-e*: ${n} CNPJ${n > 1 ? "s" : ""} em vermelho` : "🧾 *Saúde da NF-e*: voltou ao normal";
+  const cab = n ? `*Saúde da NF-e*: ${n} CNPJ${n > 1 ? "s" : ""} em VERMELHO` : "*Saúde da NF-e*: VOLTOU AO NORMAL";
   return [cab, "", ...lin, ...(link ? ["", link] : []), "", ASSINATURA].join("\n");
 }
 
 /** Resumo para o cabeçalho da tela: {verde, amarelo, vermelho}. */
 export function resumo(linhas) {
-  const r = { verde: 0, amarelo: 0, vermelho: 0 };
+  const r = { verde: 0, amarelo: 0, vermelho: 0, desligado: 0 };
   for (const l of linhas) r[l.sinal]++;
   return r;
 }

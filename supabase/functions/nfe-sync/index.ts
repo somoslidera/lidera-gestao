@@ -8,7 +8,7 @@
 //   · procNFe  -> status 'nova' com a nota parseada (itens, unidades, impostos, duplicatas)
 //   · eventos  -> guardados na nota (cancelamento muda status para 'cancelada')
 // Regras da Sefaz: usar sempre o ultNSU devolvido; depois de 137 (nada novo) esperar 1 h; 656 = bloqueio de 1 h.
-// Ações (POST JSON {acao, orgId, cnpj?}): status | config | sync | lista | nota | lancada | ignorar | reabrir | manifestar | importar | cron | certs (admin: validade dos certificados) | saude (admin ou cron: sinal 🟢🟡🔴 por CNPJ; com avisar:true e x-cron, avisa no WhatsApp quando muda, #435)
+// Ações (POST JSON {acao, orgId, cnpj?}): status | config | sync | lista | nota | lancada | ignorar | reabrir | manifestar | importar | cron | certs (admin: validade dos certificados) | saude (admin ou cron: sinal verde, amarelo, vermelho ou desligado por CNPJ; com avisar:true e x-cron, avisa no WhatsApp quando muda, #435)
 // Mais de um CNPJ por restaurante (#320): cada CNPJ é uma linha em nfe_integracoes e cada nota guarda o seu
 // (nfe_recebidas.cnpj_dest). Chamada SEM cnpj (os fluxos do n8n de antes, telas antigas) vale o CNPJ principal,
 // o mais antigo do restaurante. A ciência sempre usa o certificado do CNPJ da própria nota.
@@ -320,7 +320,7 @@ Deno.serve(async (req) => {
       (nf.data || []).forEach((r: any) => add({ ...r, cnpj_uso: r.cnpj }, qtdNf[r.org_id] > 1 ? "Notas da Sefaz (" + (r.apelido || "CNPJ " + fmtCnpj(r.cnpj)) + ")" : "Notas da Sefaz")); (bc.data || []).forEach((r: any) => add(r, "Banco " + r.banco));
       return json({ ok: true, certs: out.sort((a, b) => a.dias - b.dias) });
     }
-    if (acao === "saude") {   // painel de saúde da NF-e (#435): uma linha por CNPJ, com o sinal 🟢🟡🔴. Só admin da Lidera ou o cron
+    if (acao === "saude") {   // painel de saúde da NF-e (#435): uma linha por CNPJ, com o sinal (verde, amarelo, vermelho ou desligado). Só admin da Lidera ou o cron
       const cron = !!(CRON_SECRET && req.headers.get("x-cron") === CRON_SECRET);
       let pode = cron;
       if (!pode) { const auth = req.headers.get("Authorization") || ""; const t = auth.replace(/^Bearer\s+/i, "");
@@ -349,7 +349,7 @@ Deno.serve(async (req) => {
           sinal: s.sinal, motivo: s.motivo, motivos: s.motivos, cstat: s.cstat, minutos: s.minutos, ultimo_sync: r.ultimo_sync || null, ultimo_erro: r.ultimo_erro ? String(r.ultimo_erro).slice(0, 300) : null,
           aguardando_xml: aguard, ciencia_cstat: cc ? String(cc.ciencia_cstat).slice(0, 80) : null, ciencia_em: cc ? cc.ciencia_em : null, cert_validade: r.cert_validade ? String(r.cert_validade).slice(0, 10) : null, ativo: !!r.ativo };
       });
-      const ordem: Record<string, number> = { vermelho: 0, amarelo: 1, verde: 2 };
+      const ordem: Record<string, number> = { vermelho: 0, amarelo: 1, verde: 2, desligado: 3 };
       linhas.sort((a: any, b: any) => ordem[a.sinal] - ordem[b.sinal] || String(a.org).localeCompare(String(b.org), "pt"));
       const saida: any = { ok: true, agora: new Date(agora).toISOString(), resumo: resumoSaude(linhas), linhas };
       if (body.avisar === true) {   // o aviso só sai pelo cron (x-cron): a tela do admin só lê. Uma mensagem por rodada, só para quem mudou
