@@ -193,7 +193,39 @@ function kpisDe(dados){return withDB((dados&&dados.insumos)?dados:emptyDB(),()=>
   try{k.alvo=cmvAlvoRef();}catch(e){}
   try{const R=periodoRange('mesAnterior'),a=totaisGerais(R);const dia=hojeISO().slice(8,10);const ate=R.de.slice(0,8)+dia<R.ate?R.de.slice(0,8)+dia:R.ate;
     k.ant={fat:a.faturamento,fatAte:ate===R.ate?a.faturamento:totaisGerais({de:R.de,ate,nm:1}).faturamento,ate,cmv:a.cmv,real:regs.length>1?regs[1].pct:null};}catch(e){}
+  try{k.hist=kpisHist();}catch(e){}
+  try{k.entradaPLL=kpisEntradaPLL();}catch(e){}
   return k;});}
+/* Placar do cliente, fase 1 (#412): resultado dos últimos 13 meses FECHADOS (o mês corrente não entra), chave 'AAAA-MM', do mais
+   antigo ao mais novo. Recalculado inteiro a cada salvamento (a coluna kpis é trocada inteira; não há merge com o hist antigo).
+   Mesma régua da DRE do mês: dreLancDe (lançamentos por competência + contas em aberto + taxas calculadas) e dreCentros; o CMV real
+   é o da contagem (cmvRealPeriodo, o mesmo do Dashboard e do Controle de CMV). Mês sem nenhum lançamento = null (nunca zero).
+   Campos: fat = receita bruta; cmv = CMV real % pela contagem (null sem as duas contagens); cmvDre = centro CMV da DRE ÷ receita, em %;
+   margem = resultado ÷ receita, em %; lucro = resultado da DRE; lanc = nº de lançamentos; diasSemRec = dias do mês sem receita lançada;
+   notasAuto = % das notas de compra do mês que vieram da Sefaz (nfeChave), null sem nota; contagem = houve contagem no mês.
+   Uma passada só pelos lançamentos (agrupados por mês) para não pesar no salvamento. */
+const KPIS_HIST_N=13;
+function kpisHistMeses(h){let a=+h.slice(0,4),m=+h.slice(5,7);const out=[];
+  for(let i=0;i<KPIS_HIST_N;i++){m--;if(m<1){m=12;a--;}out.unshift(a+'-'+String(m).padStart(2,'0'));}return out;}
+function kpisHist(){const meses=kpisHistMeses(hojeISO()),dentro=new Set(meses),por={},recDias={},notas={};
+  (DB.lancamentos||[]).forEach(l=>{if(!l||!l.data)return;const ym=ymOf(l.data);if(!dentro.has(ym))return;(por[ym]=por[ym]||[]).push(l);
+    if(grupoTipo(l.grupo)==='receita'){(recDias[ym]=recDias[ym]||new Set()).add(String(l.data).slice(0,10));return;}
+    const nk=nfKey(l.nfe);if(!nk||NF_INT_RE.test(String(l.nfe||'')))return;const ch=nk+'|'+String(l.fornecedor||'').trim().toLowerCase();
+    const n=(notas[ym]=notas[ym]||{});n[ch]=n[ch]||!!l.nfeChave;});
+  const cont={};estContagens().forEach(c=>{if(c&&c.data)cont[ymOf(c.data)]=1;});(DB.cmvRegistros||[]).forEach(r=>{if(r&&r.data&&!cmvRegCalc(r).aberta)cont[ymOf(r.data)]=1;});
+  const r2=v=>Math.round((+v||0)*100)/100,pc=(v,b)=>b>0?r2(v/b*100):null,hist={};
+  try{_cmvDiasMemo=cmvContagemDias();}catch(e){_cmvDiasMemo=null;}
+  try{
+  meses.forEach(ym=>{const ls=por[ym];if(!ls||!ls.length){hist[ym]=null;return;}
+    const d=dreLancDe(ls,contasAbertasMes(ym)),rec=d.recTot,cen=dreCentros(d).find(c=>c.id==='cmv');
+    let real=null;try{const v=cmvRealPeriodo({de:ym+'-01',ate:cmvUltimoDiaMes(ym)});real=v==null||!isFinite(v)?null:r2(v);}catch(e){}
+    const nDias=+cmvUltimoDiaMes(ym).slice(8,10),nt=notas[ym]?Object.values(notas[ym]):[];
+    hist[ym]={fat:r2(rec),cmv:real,cmvDre:pc(cen?cen.total:0,rec),margem:pc(d.resultado,rec),lucro:r2(d.resultado),
+      lanc:ls.length,diasSemRec:nDias-(recDias[ym]?recDias[ym].size:0),notasAuto:nt.length?r2(nt.filter(Boolean).length/nt.length*100):null,contagem:!!cont[ym]};});
+  }finally{_cmvDiasMemo=null;}
+  return hist;}
+/* mês de entrada no PLL: o dia em que o Onboarding abriu no projeto do cliente (_projeto.aberturas.Onboarding); sem ele, null */
+function kpisEntradaPLL(){const p=DB._projeto,d=p&&p.aberturas&&p.aberturas.Onboarding;return d&&/^\d{4}-\d{2}/.test(String(d))?String(d).slice(0,7):null;}
 /* ---- ADMIN · estado e projetos ---- */
 let adminSel=null, adminBusca='', adminProjTab='dados';
 let ADMIN_ORGS=[], ADMIN_PEND=[];
