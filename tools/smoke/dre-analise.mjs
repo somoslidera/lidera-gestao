@@ -161,14 +161,14 @@ async function rodar(largura) {
     const av = await pag.evaluate(() => {
       const per = drePerAtual(), D = drePlanilhaDados(per, DRE_COLS[per.agr], true);
       const out = [];
-      D.L.forEach((ln) => { if (ln.semAh) return; D.D.forEach((x) => { const k = x.p.k; const cel = document.querySelectorAll("#view .fxp-box tbody tr")[D.L.indexOf(ln)].querySelector(`td[data-fxp-avc="${k}"]`); const el = cel ? cel.querySelector(".av") : null;
+      D.L.forEach((ln) => { if (ln.semAh) return; D.D.forEach((x) => { const k = x.p.k; const cel = document.querySelectorAll("#view .fxp-box tbody tr")[D.L.indexOf(ln)].querySelector(`td[data-fxp-avc="${k}"]`); const el = cel ? cel.querySelector(".ah-av") : null;
         out.push({ l: ln.l, k, raw: el ? el.getAttribute("data-av") : "sem célula", esp: avPct((ln.a || ln.v)[k], D.L[0].v[k]) }); }); });
       return out;
     });
     checa(av.length > 20, `${L}/planilha A.V.: poucas células (${av.length})`);
     const ruins = av.filter((c) => c.raw === "sem célula" || (c.esp == null ? c.raw !== "" : !perto(parseFloat(c.raw), c.esp, 0.0001)));
     checa(ruins.length === 0, `${L}/planilha A.V.: ${ruins.length} células fora do esperado, ex.: ${JSON.stringify(ruins[0])}`);
-    const recAv = await pag.evaluate(() => [...document.querySelectorAll('#view .fxp-box tr[data-fxp-l="rec"] td[data-fxp-avc] .av')].map((e) => e.getAttribute("data-av")));
+    const recAv = await pag.evaluate(() => [...document.querySelectorAll('#view .fxp-box tr[data-fxp-l="rec"] td[data-fxp-avc] .ah-av')].map((e) => e.getAttribute("data-av")));
     checa(recAv.length > 0 && recAv.every((v) => v === "" || perto(parseFloat(v), 100, 0.0001)), `${L}/planilha A.V.: a Receita bruta deveria ser 100% de si mesma (${recAv})`);
     const col = await lerCols(pag);
     checa(col.n === col.ks.length && col.ks.length === base.ks.length, `${L}/planilha A.V.: uma subcoluna por período (${col.n} para ${col.ks.length})`);
@@ -193,7 +193,7 @@ async function rodar(largura) {
     checa(subs.length > 5 && subs.every((c) => c.raw == null && c.nd), `${L}/planilha Meta: subcategorias deveriam ser "—" (${subs.length})`);
     checa(luc.length > 0 && luc.every((c) => c.esp == null ? c.raw == null : perto(c.raw, c.esp.pp, 0.0001) && perto(c.rs, c.esp.rs)), `${L}/planilha Meta: lucro fora do esperado`);
     checa(rec.length > 0 && rec.every((c) => c.esp == null ? c.raw == null : perto(c.raw, c.esp.pp, 0.0001)), `${L}/planilha Meta: receita bruta fora do esperado`);
-    checa(await pag.locator("#view .fxp-box .av, #view .fxp-box td.fxp-ah .ah[data-ah]").count() === 0, `${L}/planilha Meta: só a Meta deveria aparecer`);
+    checa(await pag.locator("#view .fxp-box .ah-av, #view .fxp-box td.fxp-ah .ah[data-ah]").count() === 0, `${L}/planilha Meta: só a Meta deveria aparecer`);
     checa(await semRolagem(pag) <= 1, `${L}/planilha Meta: rolagem lateral na página`);
     await pag.screenshot({ path: join(PRINTS, `dre-analise-planilha-meta-${largura}.png`) });
 
@@ -228,7 +228,7 @@ async function rodar(largura) {
     // A.V. escolhida na planilha, ao voltar para a Lista: sem A.V., fica "nenhuma"
     await escolhe(pag, "av");
     await pag.locator('.dre-modo button[data-drem="lista"]').click(); await espera(pag);
-    checa(JSON.stringify(await opcoes(pag)) === JSON.stringify(["nenhuma", "ah", "meta"]) && await ativa(pag) === "nenhuma" && await pag.locator("#view .av").count() === 0, `${L}: A.V. na lista deveria cair em "nenhuma"`);
+    checa(JSON.stringify(await opcoes(pag)) === JSON.stringify(["nenhuma", "ah", "meta"]) && await ativa(pag) === "nenhuma" && await pag.locator("#view .ah-av").count() === 0, `${L}: A.V. na lista deveria cair em "nenhuma"`);
   }
 
   checa(!erros.length, `${L}: erro de JavaScript: ${erros[0]}`);

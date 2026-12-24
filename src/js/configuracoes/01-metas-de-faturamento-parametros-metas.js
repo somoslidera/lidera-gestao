@@ -212,9 +212,9 @@ function dreSetAnalise(v){if(!DRE_ANALISES.some(([k])=>k===v))return;const at=dr
   try{localStorage.setItem('flow_dre_analise',novo);}catch(e){}viewDRE();}
 function dreAnaliseHTML(modo){const at=dreAnalise(modo);
   return `<span class="fx-rot fxp-rot no-print">Análise</span><div class="pill-filter dre-an ah-tog" role="group" aria-label="Análise da DRE">${DRE_ANALISES.filter(([k])=>k!=='av'||modo==='planilha').map(([k,l])=>`<button type="button" data-dre-an="${k}"${k==='ah'?' data-ah-btn':''} class="${at===k?'on':''}" aria-pressed="${at===k}" onclick="dreSetAnalise('${k}')"${DRE_AN_DICA[k]?` title="${DRE_AN_DICA[k]}"`:''}>${l}</button>`).join('')}</div>`;}
-/* A.V. de uma linha: valor ÷ receita do período, em %. Sem receita (ou zerada): null. */
+/* A.V. de uma linha (classe ah-av, nunca "av": .av é o aviso flutuante, fundo azul-marinho): valor ÷ receita do período, em %. Sem receita (ou zerada): null. */
 function avPct(v,rec){v=+v;rec=+rec;if(!isFinite(v)||!isFinite(rec)||!(rec>0))return null;return v/rec*100;}
-function avHTML(p){if(p==null)return '<span class="ah ah-nd av" data-av="">—</span>';return `<span class="ah av" data-av="${p.toFixed(4)}" style="color:var(--muted)">${fmtPct(p)}</span>`;}
+function avHTML(p){if(p==null)return '<span class="ah ah-nd ah-av" data-av="">—</span>';return `<span class="ah ah-av" data-av="${p.toFixed(4)}" style="color:var(--muted)">${fmtPct(p)}</span>`;}
 /* Diferença para a meta. Cada função devolve null (mostra "—") ou {pp,rs,un,cor}: pp em pontos percentuais da receita (un 'pp') ou em % da meta (un '%', só a receita). */
 function dreMetaCentro(c,total,rec){total=+total||0;rec=+rec||0;if(!(rec>0))return null;const p=total/rec*100,teto=+c.max;
   return {pp:p-teto,rs:total-teto*rec/100,un:'pp',cor:dreCentroStatus(Object.assign({},c,{total}),p,true).cor};}

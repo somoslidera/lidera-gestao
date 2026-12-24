@@ -60,7 +60,8 @@ function grafCtrlHTML(t){const on=grafSeries(t),cmp=grafCmp(t);
   return `<div class="fx-bar graf-ctrl"><span class="fx-rot">Linhas</span><div class="pill-filter graf-series" role="group" aria-label="Linhas do gráfico" style="flex-wrap:wrap;overflow:visible">${GRAF_SERIES[t].map(([k,l,c])=>`<button type="button" data-graf-s="${k}" class="${on.includes(k)?'on':''}" aria-pressed="${on.includes(k)}" onclick="grafSerie('${t}','${k}')"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};box-shadow:0 0 0 1.5px currentColor;margin-right:7px;vertical-align:0"></i>${l}</button>`).join('')}</div>
     <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap"><label class="fx-rot" for="graf_cmp_${t}">Comparar com</label><select id="graf_cmp_${t}" class="input graf-cmp" style="max-width:260px" onchange="grafSetCmp('${t}',this.value)">${GRAF_CMP.map(([k,l])=>`<option value="${k}"${cmp===k?' selected':''}>${l}</option>`).join('')}</select></span></div>`;}
 /* desenho: pts = [{p, v:{serie:valor}, c?:{serie:valor}, cp?:período de comparação}]; linhas por série, comparação tracejada */
-function grafSvgHTML(t,pts,cmp){const mob=ehMobile(),W=mob?360:760,H=mob?240:300,fs=mob?10.5:11.5,axL=mob?44:58,pad=12,top=14,base=H-fs-14;
+function grafSvgHTML(t,pts,cmp){const mob=ehMobile(),W=mob?360:Math.round(Math.min(1400,Math.max(760,((document.getElementById('view')||{}).clientWidth||innerWidth||1200)-120))),H=mob?220:270,fs=mob?10.5:12.5,   // desktop: viewBox ~ largura do cartão, desenho em escala 1 (sem inchar fonte e altura)
+  axL=mob?44:58,pad=12,top=14,base=H-fs-14;
   const ss=GRAF_SERIES[t].filter(s=>grafSeries(t).includes(s[0]));
   const vals=[0];pts.forEach(pt=>ss.forEach(([k])=>{vals.push(pt.v[k]||0);if(pt.c)vals.push(pt.c[k]||0);}));
   let mx=Math.max(...vals),mn=Math.min(...vals);if(mx===mn)mx=mn+1;
