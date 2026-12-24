@@ -454,3 +454,38 @@ body.dark .fin-filtros-n{background:var(--gold);color:#10182B}
   .fin-f[data-f=grupo],.fin-f[data-f=forma],.fin-f[data-f=fornecedor]{grid-column:1/-1}
   .fin-f>.input{height:44px;font-size:16px}
 }
+/* Parâmetros › Meios de recebimento (#493). Computador: linha em grade, "Recebe" largo para o texto inteiro, detalhe da
+   regra embaixo, divisória entre os meios. Celular: um cartão por meio, rótulo em cada campo, ✕ na linha do nome,
+   detalhe dentro do cartão (no prazo em dias, "Cai em" ao lado de Recebe; nas outras regras, campos em 2 colunas). */
+.meio-head,.meio-card{display:grid;grid-template-columns:minmax(110px,1fr) 170px 72px 196px 34px;column-gap:8px;align-items:center}
+.meio-head{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;padding:0 2px 6px;border-bottom:1px solid var(--line)}
+.meio-card{row-gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.meio-f{display:block;min-width:0;margin:0}
+.meio-f>.input{padding:7px 9px}
+.meio-del{padding:4px 6px;color:var(--red)}
+.meio-det{grid-column:1/-1;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--muted);padding:0 2px}
+.meio-df{display:inline-flex;gap:6px;align-items:center;margin:0}
+.meio-det .input{padding:5px 7px}
+.meio-det input.input{text-align:center}
+.meio-info{display:flex;gap:12px;align-items:center;flex:1 1 auto;flex-wrap:wrap}
+.meio-info a{margin-left:auto;color:var(--navy);cursor:pointer;font-weight:600}
+.meio-bruta{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:12px;font-size:12.5px}
+.meio-bruta label{display:flex;gap:9px;align-items:center;cursor:pointer;margin:0}
+.meio-bruta input{width:18px;height:18px;flex:0 0 auto;margin:0}
+@media(max-width:640px){
+  .meio-card{grid-template-columns:minmax(0,1fr) 52px 44px;grid-template-areas:"nome nome del" "tipo taxa taxa" "rec det det";gap:6px 8px;align-items:end;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px 10px;margin-bottom:8px}
+  .meio-card.meio-r-mensal,.meio-card.meio-r-semanal{grid-template-areas:"nome nome del" "tipo taxa taxa" "rec rec rec" "det det det"}
+  .meio-nome{grid-area:nome}.meio-tipo{grid-area:tipo}.meio-taxa{grid-area:taxa}.meio-rec{grid-area:rec}
+  .meio-f>.input{padding-left:10px;padding-right:8px}
+  .meio-nome>.input{font-weight:600}
+  .meio-del{grid-area:del;width:44px;height:44px;justify-self:end;display:inline-flex;align-items:center;justify-content:center}
+  .meio-det{grid-area:det;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:end}
+  .meio-r-prazo .meio-det{grid-template-columns:minmax(0,1fr)}
+  .meio-df{display:block;min-width:0}
+  .meio-det .input{width:100%!important;padding:7px 10px}
+  .meio-det select.input{text-align:left}
+  .meio-info{grid-column:1/-1;justify-content:space-between;font-size:12px;padding-top:2px}
+  .meio-info a{margin-left:0;min-height:32px;display:inline-flex;align-items:center}
+  .meio-rot{font-size:10.5px;line-height:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meio-bruta{align-items:flex-start}
+}
