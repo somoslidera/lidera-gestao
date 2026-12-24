@@ -12,6 +12,7 @@
 // Deploy: supabase functions deploy cardapioweb-sync --project-ref fvcbxorfstqqeewocxkf --use-api --no-verify-jwt
 // ============================================================================
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { r2, r3, num, norm, coletarItens, type Item } from "./itens.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -32,10 +33,6 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (d: unknown, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const uid = () => "x" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const r2 = (v: number) => Math.round(v * 100) / 100;
-const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const num = (v: any) => { const n = Number(v); return isFinite(n) ? n : 0; };
-const norm = (s: string) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 // ---------------- Cardápio Web client ----------------
 async function api(key: string, path: string, tentativa = 0): Promise<any> {
@@ -122,33 +119,6 @@ function meioPara(dados: any, pmId: string) {
   return meio;
 }
 
-// ---------------- itens do pedido ----------------
-// Itens viram vendas pelo nome (o Cardápio Web não manda código). Opções: as pagas e as que consomem estoque (pão, batata, hambúrguer do combo,
-// refri) viram "Adicional · nome"; grupos de ponto da carne, guardanapo, gelo e observações ficam de fora.
-const GRUPO_IGNORAR = /ponto|guardanapo|gelo|observa|talher|precisa de/i;
-const GRUPO_ESTOQUE = /p[aã]o|batata|hamb|burg|refri|bebid|acompanh|escolha seu|selecione|sabor|molho|turbine|extra|adicion/i;
-type Item = { codigo: string; nome: string; qtd: number; valor: number };
-function coletarItens(items: any[], mult: number, acc: Map<string, Item>) {
-  for (const it of (items || [])) {
-    const q = num(it.quantity) * mult; if (!(q > 0)) continue;
-    const nome = String(it.name || "").trim(); if (!nome) continue;
-    const k = norm(nome);
-    const cur = acc.get(k) || { codigo: nome, nome, qtd: 0, valor: 0 };
-    cur.qtd = r3(cur.qtd + q); cur.valor = r2(cur.valor + num(it.total_price ?? (num(it.unit_price) * q))); acc.set(k, cur);
-    for (const op of (it.options || [])) {
-      const g = String(op.option_group_name || "");
-      if (GRUPO_IGNORAR.test(g)) continue;
-      const pago = num(op.unit_price) > 0 || num(op.total_price) > 0;
-      if (!pago && !GRUPO_ESTOQUE.test(g)) continue;
-      const on = String(op.name || "").trim(); if (!on || /^(sem|nao|não) /i.test(on)) continue;
-      const oq = (num(op.quantity) || 1) * q;
-      const nk = "Adicional · " + on; const kk = norm(nk);
-      const c2 = acc.get(kk) || { codigo: nk, nome: nk, qtd: 0, valor: 0 };
-      c2.qtd = r3(c2.qtd + oq); c2.valor = r2(c2.valor + (num(op.total_price) || num(op.unit_price) * oq)); acc.set(kk, c2);
-    }
-    if (Array.isArray(it.items) && it.items.length) coletarItens(it.items, q, acc); // combos
-  }
-}
 
 // ---------------- sync ----------------
 async function sync(orgId: string, por: string) {
