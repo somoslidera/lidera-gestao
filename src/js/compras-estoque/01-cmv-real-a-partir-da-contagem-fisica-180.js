@@ -16,7 +16,8 @@ function cmvContMescla(cs){const cont={},livro={},dup={};
     (c.itens||[]).forEach(x=>{const ch=arm+'|'+x.insumoId;if(cont[ch])dup[ch]=1;cont[ch]=x;});
     (c.naoContados||[]).forEach(x=>{if(x.trat!=='zerado')livro[arm+'|'+x.insumoId]=x;});});
   return {cont,livro,dup};}
-function cmvContagemDias(){const por={};
+let _cmvDiasMemo=null;   // só durante kpisHist (#412): os 13 meses do placar leem as mesmas contagens, calculadas uma vez
+function cmvContagemDias(){if(_cmvDiasMemo)return _cmvDiasMemo;const por={};
   estContagens().forEach(c=>{if(!c||!c.data||!Array.isArray(c.itens))return;const k=cmvContData(c);(por[k]=por[k]||[]).push(c);});
   return Object.keys(por).sort().map(k=>{const cs=por[k].slice().sort((a,b)=>(a.em||'').localeCompare(b.em||''));
     const {cont,livro,dup}=cmvContMescla(cs);
