@@ -174,10 +174,14 @@ function estCompraLimpar(id){if(!pode('compras'))return toast('Seu acesso não p
 /* a compra chegou: entrada de compra lançada para o produto tira a marca. */
 function estCompraChegou(ins){if(!estCompraAtiva(ins))return false;ins.compra=null;return true;}
 /* nota: conta como chegada uma vez por produto (carimbo nv.chegou). Re-salvar a nota não limpa de novo; trocar o produto da nota limpa o novo.
-   Nota sem carimbo (anterior a esta versão) com data antes da marca é nota antiga sendo editada: não limpa. */
+   Nota antiga sendo editada não limpa: é a que tem data anterior à marca E foi lançada antes dela (nv.lancEm, gravado ao lançar).
+   Só a data não basta: o fornecedor emite a nota antes de a compradora marcar "comprado", então a nota da própria compra chega
+   com data anterior à marca e tem de limpar. Nota sem lancEm (lançada antes desta versão) segue só pela data, como era. */
+function estNotaAntesDe(nv,em){if(!nv||!em)return false;const d=diaLocalDe(em);if(!(nv.data&&d&&nv.data<d))return false;
+  if(!nv.lancEm)return true;const a=Date.parse(nv.lancEm),b=Date.parse(em);return isNaN(a)||isNaN(b)||a<b;}
 function estCompraChegouNota(nv,ins){if(!nv||!ins)return;const vis=Array.isArray(nv.chegou)?nv.chegou:null;if(vis&&vis.includes(ins.id))return;
-  lcChegou(ins,vis?'':nv.data);
-  if(estCompraAtiva(ins)){const em=diaLocalDe(ins.compra.em);if(vis||!(nv.data&&em&&nv.data<em))estCompraChegou(ins);}
+  lcChegou(ins,vis?null:nv);
+  if(estCompraAtiva(ins)&&(vis||!estNotaAntesDe(nv,ins.compra.em)))estCompraChegou(ins);
   nv.chegou=(vis||[]).concat(ins.id);}
 function estCompraReqHint(v,de){const el=$('#ra_compra');if(!el)return;const pi=$('#ra_prod');const ins=(pi&&pi.dataset.id&&DB.insumos[pi.dataset.id])||estProdPorNome(v,false,'final');el.textContent=ins&&estCompraAtiva(ins)&&(+estSaldoArm(ins,de||EST_ARM_PRINCIPAL)||0)<=0.0005?'📦 '+estCompraReqTxt(ins):'';}
 /* ----- integrações: compra, desperdício, venda ----- */

@@ -272,7 +272,7 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   if(remov.length&&!confirm(remov.length+(remov.length===1?' item desta nota será excluído.':' itens desta nota serão excluídos.')+'\n\nConfirmar?'))return;
   lancDraft.forEach(r=>{const valor=lmTotalLinha(r);if(!lmLinhaOk(r))return;
     let nv=r._id?DB.lancamentos.find(x=>x.id===r._id):null;
-    if(!nv){nv={id:uid()};DB.lancamentos.push(nv);novos++;}
+    if(!nv){nv={id:uid(),lancEm:new Date().toISOString()};DB.lancamentos.push(nv);novos++;}
     Object.assign(nv,{data:r.data||hojeISO(),grupo:r.grupo,sub:subDoGrupo(r.grupo,r.sub),descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''});
     lmNotaMarca(nv,valor);
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}else{delete nv.qtd;}
@@ -357,7 +357,7 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   if(jaLancadas.length && !confirm('A NF '+jaLancadas.join(', ')+(jaLancadas.length===1?' já foi lançada':' já foram lançadas')+' para esse fornecedor.\n\nDeseja lançar mesmo assim?')) return;
   let n=0,lastYM=null,prodAtu=0,estN=0;const semConv=[];const idsNfe=[];const obsNota=(lmObs||'').trim();const pendPagto=sepAtivo()&&(lmPagtoModo==='depois'||!podeFinPagto());const pendNomes=[];let pendTot=0;
   lancDraft.forEach(r=>{const valor=lmTotalLinha(r);if(!lmLinhaOk(r))return;
-    const nv={id:uid(),data:r.data||hojeISO(),grupo:r.grupo,sub:subDoGrupo(r.grupo,r.sub),descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''};
+    const nv={id:uid(),lancEm:new Date().toISOString(),data:r.data||hojeISO(),grupo:r.grupo,sub:subDoGrupo(r.grupo,r.sub),descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''};
     lmNotaMarca(nv,valor);
     if(lmNfe){nv.nfeChave=lmNfe.chave;idsNfe.push(nv.id);if(r.insumoId&&DB.insumos[r.insumoId]&&r._cProd){DB.fin.nfeCodigos=DB.fin.nfeCodigos||{};DB.fin.nfeCodigos[lmNfe.cnpj+'|'+r._cProd]=r.insumoId;}}   // Sefaz: guarda a chave e memoriza o código do item no fornecedor
     if(obsNota)nv.obs=obsNota;if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();

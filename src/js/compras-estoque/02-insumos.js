@@ -876,7 +876,7 @@ function nfeAplicar(){
     if(modo==='item'){
       const somaItens=d.itens.reduce((s,it,i)=>s+((linkIds[i]&&it._custo>0)?it._custo:0),0);
       d.itens.forEach((it,idx)=>{const insId=linkIds[idx];if(!insId)return;const v=it._custo||0;if(v<=0)return;
-        const nv={id:uid(),data:d.data||hojeISO(),grupo:it._grupo||'CMV',sub:it._sub||'',descricao:it.desc||'Produto',fornecedor:d.fornecedor||'',valor:v,forma:'',fromNFe:true,insumoId:insId,nfe:d.nNF||''};
+        const nv={id:uid(),lancEm:new Date().toISOString(),data:d.data||hojeISO(),grupo:it._grupo||'CMV',sub:it._sub||'',descricao:it.desc||'Produto',fornecedor:d.fornecedor||'',valor:v,forma:'',fromNFe:true,insumoId:insId,nfe:d.nNF||''};
         nfeAplicaDups(nv,d,v/(somaItens||1));   // parcelas da nota rateadas por item
         DB.lancamentos.push(nv);
         {const insX=DB.insumos[insId];const qX=lmQtdNaUnidade({qtd:it.qtd,uni:normUni(it.uCom)},insX);if(qX>0)estEntradaDeLanc(nv,insX,qX,v);}});

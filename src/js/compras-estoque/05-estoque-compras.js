@@ -222,8 +222,9 @@ function lcPuladoValido(i,atual,crit){const p=i.lcPular;if(!p||typeof p!=='objec
    dava o dia seguinte depois das 21 h em Brasília, e a nota lançada no mesmo dia parecia anterior à marca (#164). */
 function diaLocalDe(em){const s=String(em||'');if(!s||/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const d=new Date(s);if(isNaN(d))return s.slice(0,10);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-/* entrou mercadoria do produto: as decisões da lista valem até aqui. `data` = data da nota; nota com data anterior à marca é nota antiga sendo editada */
-function lcChegou(ins,data){if(!ins)return false;let m=false;['lcIncluir','lcPular'].forEach(k=>{const v=ins[k];if(!v)return;const em=diaLocalDe(v.em);if(data&&em&&data<em)return;delete ins[k];m=true;});return m;}
+/* entrou mercadoria do produto: as decisões da lista valem até aqui. `nv` = a nota que trouxe a entrada (sem nota, entrada manual: sempre vale);
+   nota com data anterior à decisão e lançada antes dela é nota antiga sendo editada e não mexe nela (estNotaAntesDe) */
+function lcChegou(ins,nv){if(!ins)return false;let m=false;['lcIncluir','lcPular'].forEach(k=>{const v=ins[k];if(!v)return;if(nv&&estNotaAntesDe(nv,v.em))return;delete ins[k];m=true;});return m;}
 function lcPodeMexer(){if(!pode('compras')){toast('Seu acesso não permite mexer na lista de compras');return false;}return true;}
 function lcItem(id){return estoqueItens().find(y=>y.ins.id===id);}
 function lcQuemQuando(v){if(!v)return '';const d=estCompraDiaMes(v);return (v.por?' por '+esc(v.por):'')+(d?' em '+d:'');}   // ' por Fulano em 30/11' (HTML)
