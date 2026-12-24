@@ -402,17 +402,21 @@ function finCustosFixos(){
 }
 /* ---- Editor de canais de venda (Parâmetros) ---- */
 function meiosEditorHTML(){const ms=meiosRec();const bruta=receitaEhBruta();
+  const dicaMeios='Cada bandeira ou empresa aqui vira forma de pagamento no lançamento e subcategoria de Receita. Renomear atualiza os lançamentos que já usavam o nome antigo.\nA regra Recebe diz quando o dinheiro cai: é o que joga a venda para a data certa no Contas a Receber e no Fluxo de Caixa.\nPara empresas que pagam em dia fixo (convênios, refeição corporativa), use Dia(s) fixo(s) do mês ou Dia da semana: as vendas do ciclo vão se somando numa única linha a receber.';
   return `<div style="margin-bottom:12px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
-      <div style="font-size:12.5px;font-weight:600;color:var(--muted)">Meios de recebimento e taxas</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)">Meios de recebimento e taxas${dicaHTML(dicaMeios,{titulo:'Meios de recebimento'})}</div>
       <button class="btn btn-ghost btn-sm" onclick="meioAdd()" style="padding:4px 9px;font-size:11.5px">${icoPlus} Adicionar bandeira</button>
     </div>
-    <div style="font-size:11.5px;color:var(--soft);margin-bottom:8px">Cada bandeira ou empresa aqui vira <b>forma de pagamento</b> no lançamento e <b>subcategoria de Receita</b>. Renomear atualiza os lançamentos que já usavam o nome antigo. A regra <b>Recebe</b> diz quando o dinheiro cai: é o que joga a venda para a data certa no <b>Contas a Receber</b> e no <b>Fluxo de Caixa</b>. Para empresas que pagam em dia fixo (convênios, refeição corporativa), use <b>Dia(s) fixo(s) do mês</b> ou <b>Dia da semana</b>: as vendas do ciclo vão se somando numa única linha a receber.</div>
     ${ms.length?`<div class="mob-head meio-head"><span>Bandeira / empresa</span><span>Tipo</span><span>Taxa %</span><span>Recebe</span><span></span></div>`:''}
-    ${ms.map((m,i)=>{const r=meioRegra(m);const inp=(campo,v,w,t)=>`<input class="input" type="number" step="1" min="0" value="${v==null?'':v}" title="${t||''}" onchange="meioSet(${i},'${campo}',this.value)" style="padding:5px 7px;text-align:center;width:${w||64}px">`;
-      const det=r==='prazo'?`<span>Cai em</span>${inp('prazo',meioPrazo(m),64,'Dias até o dinheiro cair. 0 = no mesmo dia.')}<span>dia(s) após a venda</span>`
-        :r==='mensal'?`<span>Paga todo dia</span>${inp('dia1',m.dia1||'',58,'Dia do mês (1 a 31)')}<span>e dia</span>${inp('dia2',m.dia2||'',58,'Segundo dia, se receber 2x por mês (deixe vazio se não)')}<span>· vendas até</span>${inp('corte',m.corte||0,52,'Fechamento: vendas feitas até N dias antes da data entram nela. 0 = até o próprio dia.')}<span>dia(s) antes</span>`
-        :`<span>Paga toda</span><select class="input" onchange="meioSet(${i},'diaSemana',this.value)" style="padding:5px 7px;width:112px">${DIAS_SEMANA.map((d,k)=>`<option value="${k}" ${(m.diaSemana!=null?+m.diaSemana:5)===k?'selected':''}>${d}</option>`).join('')}</select><span>· vendas até</span>${inp('corte',m.corte||0,52,'Fechamento: vendas feitas até N dias antes da data entram nela. 0 = até o próprio dia.')}<span>dia(s) antes</span>`;
+    ${ms.map((m,i)=>{const r=meioRegra(m);const inp=(campo,v,w,t)=>`<input class="input" type="number" step="1" min="0" value="${v==null?'':v}" title="${t||''}" onchange="meioSet(${i},'${campo}',this.value)" style="width:${w||64}px">`;
+      /* #493: campo do detalhe da regra. No computador é a frase de sempre ("Cai em [N] dia(s) após a venda");
+         no celular, o texto da frase some e fica o rótulo curto em cima do campo. */
+      const fld=(rotCel,antes,ctrl,depois)=>`<label class="meio-df"><span class="meio-rot mob-only">${rotCel}</span>${antes?`<span class="mob-hide">${antes}</span>`:''}${ctrl}${depois?`<span class="mob-hide">${depois}</span>`:''}</label>`;
+      const corte=fld('Vendas até (dias antes)','· vendas até',inp('corte',m.corte||0,52,'Fechamento: vendas feitas até N dias antes da data entram nela. 0 = até o próprio dia.'),'dia(s) antes');
+      const det=r==='prazo'?fld('Cai em (dias)','Cai em',inp('prazo',meioPrazo(m),64,'Dias até o dinheiro cair. 0 = no mesmo dia.'),'dia(s) após a venda')
+        :r==='mensal'?fld('Paga no dia','Paga todo dia',inp('dia1',m.dia1||'',58,'Dia do mês (1 a 31)'))+fld('2º dia (opcional)','e dia',inp('dia2',m.dia2||'',58,'Segundo dia, se receber 2x por mês (deixe vazio se não)'))+corte
+        :fld('Paga toda','Paga toda',`<select class="input" onchange="meioSet(${i},'diaSemana',this.value)" style="width:112px">${DIAS_SEMANA.map((d,k)=>`<option value="${k}" ${(m.diaSemana!=null?+m.diaSemana:5)===k?'selected':''}>${d}</option>`).join('')}</select>`)+corte;
       /* #493: um cartão por meio. No computador é a mesma linha em grade (com o detalhe embaixo); no celular
          (05-parametros…css) vira cartão com rótulo em cada campo, o ✕ na linha do nome e o detalhe dentro. */
       const rot=t=>`<span class="meio-rot mob-only">${t}</span>`;
@@ -422,13 +426,12 @@ function meiosEditorHTML(){const ms=meiosRec();const bruta=receitaEhBruta();
       <label class="meio-f meio-taxa">${rot('Taxa %')}<input class="input" data-meio="taxa" type="number" step="0.01" min="0" value="${m.taxa}" onchange="meioSet(${i},'taxa',this.value)"></label>
       <label class="meio-f meio-rec">${rot('Recebe')}<select class="input" data-meio="regra" onchange="meioSet(${i},'regra',this.value)">${MEIO_REGRAS.map(([k,l])=>`<option value="${k}" ${r===k?'selected':''}>${l}</option>`).join('')}</select></label>
       <button class="btn btn-ghost btn-sm meio-del" data-meio="del" title="Remover" aria-label="Remover ${esc(m.nome||'meio')}" onclick="meioDel(${i})">✕</button>
-      <div class="meio-det">${det}${r!=='prazo'?`<span style="color:var(--soft)">· próxima: <b>${fmtDataBR(meioProximaData(m,hojeISO()))}</b></span><a onclick="meioReaplicar(${i})" style="margin-left:auto;color:var(--navy);cursor:pointer;font-weight:600" title="Recalcula a data de recebimento das vendas desse meio que ainda não foram baixadas">recalcular vendas em aberto</a>`:''}</div>
+      <div class="meio-det">${det}${r!=='prazo'?`<div class="meio-info"><span style="color:var(--soft)"><span class="mob-hide">· </span>próxima: <b>${fmtDataBR(meioProximaData(m,hojeISO()))}</b></span><a onclick="meioReaplicar(${i})" title="Recalcula a data de recebimento das vendas desse meio que ainda não foram baixadas">recalcular vendas em aberto</a></div>`:''}</div>
     </div>`;}).join('')}
-    <label style="display:flex;gap:9px;align-items:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:10px;cursor:pointer;font-size:12px">
-      <input type="checkbox" ${bruta?'checked':''} onchange="DB.fin.receitaBruta=this.checked;save();viewFinanceiro()" style="width:16px;height:16px;margin-top:1px;flex:0 0 auto">
-      <span>Descontar a taxa no DRE automaticamente<br>
-        <span style="color:var(--muted)">Marque quando você lança a receita pelo <b>valor bruto</b> (antes da taxa). Se você lança o valor <b>líquido</b> que caiu na conta, desmarque: a taxa já está descontada e o DRE não deve tirar de novo.</span></span>
-    </label>
+    <div class="meio-bruta">
+      <label><input type="checkbox" ${bruta?'checked':''} onchange="DB.fin.receitaBruta=this.checked;save();viewFinanceiro()"><span>Descontar a taxa no DRE automaticamente</span></label>
+      ${dicaHTML('Marque quando você lança a receita pelo valor bruto (antes da taxa). Se você lança o valor líquido que caiu na conta, desmarque: a taxa já está descontada e o DRE não deve tirar de novo.',{titulo:'Descontar a taxa no DRE'})}
+    </div>
   </div>`;}
 function meioAdd(){const ms=meiosRec();ms.push({id:'mr'+uid(),nome:'',tipo:'Crédito',taxa:0});DB.fin.meios=ms;save();viewFinanceiro();}
 function meioSet(i,campo,v){const ms=meiosRec();const m=ms[i];if(!m)return;

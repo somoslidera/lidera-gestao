@@ -68,14 +68,13 @@ async function rodar(largura) {
     const ultimo = cards.length ? cards[cards.length - 1] : (dets.length ? dets[dets.length - 1] : null);
     const fim = ultimo ? ultimo.getBoundingClientRect().bottom : 0;
     // select "Recebe": o texto da opção escolhida cabe no select
-    // no computador nenhuma opção pode cortar; no celular, a opção escolhida (o que aparece no cartão)
-    const cel = innerWidth <= 640;
-    const sels = [...document.querySelectorAll("#view select[data-meio='regra']")].map((s) => {
+    // nenhuma opção do Tipo e do Recebe pode cortar, nem no celular (a pessoa troca e o texto tem de caber)
+    const sels = [...document.querySelectorAll("#view select[data-meio='regra'], #view select[data-meio='tipo']")].map((s) => {
       const cv = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(s);
       cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const maior = Math.max(...[...(cel ? [s.options[s.selectedIndex]] : s.options)].map((o) => cv.measureText(o.text).width));
+      const maior = Math.max(...[...s.options].map((o) => cv.measureText(o.text).width));
       const util = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 18; // seta do select
-      return { maior: Math.ceil(maior), util: Math.floor(util) };
+      return { campo: s.dataset.meio, maior: Math.ceil(maior), util: Math.floor(util) };
     });
     return { n: cards.length, porCard, altura: Math.round(fim - topo), nomes: nomes.length, sels, sobra: document.documentElement.scrollWidth - window.innerWidth };
   });
@@ -88,7 +87,17 @@ async function rodar(largura) {
       checa(c.mesmaLinha, `${largura}: o ✕ do meio ${i + 1} não está na linha do nome`);
     }
   });
-  medida.sels.forEach((s, i) => checa(s.maior <= s.util, `${largura}: o select "Recebe" do meio ${i + 1} corta o texto (texto ${s.maior}px, cabe ${s.util}px)`));
+  // textos longos viram dica (i): o parágrafo do topo e a explicação do "Descontar a taxa" não ficam soltos na tela
+  const dicas = await pag.evaluate(() => {
+    const v = document.querySelector("#view"), txt = v.innerText;
+    const bts = [...v.querySelectorAll(".dica-bt")].map((b) => b.getAttribute("aria-label"));
+    const semanal = [...v.querySelectorAll(".meio-card.meio-r-semanal .meio-det .meio-rot")].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent.trim());
+    return { soltoTopo: txt.includes("vão se somando numa única linha"), soltoBruta: txt.includes("valor bruto"), bts, semanal };
+  });
+  checa(!dicas.soltoTopo && !dicas.soltoBruta, `${largura}: texto longo ainda solto na tela (${JSON.stringify(dicas)})`);
+  checa(dicas.bts.some((t) => /Meios de recebimento/.test(t)) && dicas.bts.some((t) => /Descontar a taxa/.test(t)), `${largura}: faltam as dicas (i) (${dicas.bts.join(" | ")})`);
+  if (cel) checa(["Paga toda", "Vendas até (dias antes)"].every((r) => dicas.semanal.some((t) => t.toLowerCase() === r.toLowerCase())), `${largura}: detalhe do "Dia da semana" sem rótulo nos campos (${dicas.semanal.join(", ")})`);
+  medida.sels.forEach((s, i) => checa(s.maior <= s.util, `${largura}: o select "${s.campo}" (${i + 1}º) corta o texto (texto ${s.maior}px, cabe ${s.util}px)`));
   if (cel) {
     checa(medida.sobra <= 1, `${largura}: a página rola na horizontal (${medida.sobra}px)`);
     console.log(`param-meios: altura da lista em 390 px = ${medida.altura}px (${nMeios} meios)`);
