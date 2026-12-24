@@ -57,6 +57,23 @@ Deno.test('combo não conta duas vezes: o combo fica com a receita, subitens só
   igual(linha(acc, 'Refri lata'), { qtd: 1, valor: 0 }, 'subitem')
 })
 
+Deno.test('combo sem total_price: o total sai da soma dos subitens', () => {
+  const acc = coletar([{ name: 'Combo Smash', kind: 'combo', quantity: 1, unit_price: 0, options: [], items: [
+    { name: 'Smash', quantity: 1, unit_price: 12.9, options: [{ name: 'Bacon', quantity: 1, unit_price: 4, option_group_name: 'Adicionais' }] },
+    { name: 'Refri lata', quantity: 1, unit_price: 5, options: [] },
+  ] }])
+  igual(soma(acc), 21.9, 'soma = 12,90 + 4 + 5')
+  igual(linha(acc, 'Combo Smash'), { qtd: 1, valor: 17.9 }, 'combo sem o adicional')
+})
+
+Deno.test('opção sem unit_price usa o total_price dela por unidade do item', () => {
+  // suposição: o total_price da opção (fora do schema, só nos exemplos) vale para UMA unidade do item
+  const acc = coletar([{ name: 'X-Burger', quantity: 2, unit_price: 20, total_price: 48,
+    options: [{ name: 'Cheddar', quantity: 1, total_price: 4, option_group_name: 'Adicionais' }] }])
+  igual(linha(acc, 'Adicional · Cheddar'), { qtd: 2, valor: 8 }, 'adicional')
+  igual(soma(acc), 48, 'soma')
+})
+
 Deno.test('vários pedidos no mesmo acumulador somam certo', () => {
   const acc = coletar([HAMBURGUER_DOC])
   coletar([{ ...HAMBURGUER_DOC, quantity: 1, total_price: 51.9 }], acc)

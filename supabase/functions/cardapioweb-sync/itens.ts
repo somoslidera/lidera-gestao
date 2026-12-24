@@ -18,9 +18,10 @@ export type Item = { codigo: string; nome: string; qtd: number; valor: number };
 //   · o item fica com o total MENOS os adicionais que viraram linha (o preço base);
 //   · subitem de combo entra só com a quantidade (para a ficha e o estoque); a receita fica no combo.
 // O total_price da opção não existe no schema da API (só nos exemplos): só vale quando falta o unit_price.
-// Devolve o valor que foi para as linhas de adicional, para quem chamou descontar do próprio item.
-export function coletarItens(items: any[], mult: number, acc: Map<string, Item>, comValor = true): number {
-  let adicTotal = 0;
+// Sem total_price no item, o total é unit_price × qtd + opções + o total dos subitens (combo).
+// Devolve { adicional, total }: o que foi para as linhas de adicional (quem chamou desconta do próprio item) e o total bruto dos itens.
+export function coletarItens(items: any[], mult: number, acc: Map<string, Item>, comValor = true): { adicional: number; total: number } {
+  let adicTotal = 0, brutoTotal = 0;
   for (const it of (items || [])) {
     const q = num(it.quantity) * mult; if (!(q > 0)) continue;
     const nome = String(it.name || "").trim(); if (!nome) continue;
@@ -41,12 +42,15 @@ export function coletarItens(items: any[], mult: number, acc: Map<string, Item>,
       c2.qtd = r3(c2.qtd + oq); c2.valor = r2(c2.valor + v); acc.set(kk, c2);
       adic = r2(adic + v);
     }
-    if (Array.isArray(it.items) && it.items.length) adic = r2(adic + coletarItens(it.items, q, acc, false)); // combos
+    let subTotal = 0;
+    if (Array.isArray(it.items) && it.items.length) { const s = coletarItens(it.items, q, acc, false); adic = r2(adic + s.adicional); subTotal = s.total; } // combos
+    const total = it.total_price != null ? num(it.total_price) : r2(num(it.unit_price) * q + opcoes + subTotal);
     if (comValor) {
-      const total = it.total_price != null ? num(it.total_price) : r2(num(it.unit_price) * q + opcoes);
-      cur.valor = r2(cur.valor + Math.max(0, r2(total - adic)));
+      const base = r2(total - adic);
+      if (base < 0) console.warn(`cardapioweb: adicionais (${adic}) acima do total do item "${nome}" (${total}); item fica com 0`);
+      cur.valor = r2(cur.valor + Math.max(0, base));
     }
-    adicTotal = r2(adicTotal + adic);
+    adicTotal = r2(adicTotal + adic); brutoTotal = r2(brutoTotal + total);
   }
-  return adicTotal;
+  return { adicional: adicTotal, total: brutoTotal };
 }
