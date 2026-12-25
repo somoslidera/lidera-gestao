@@ -141,8 +141,9 @@ function finFiltroOk(o){const fl=lancFiltro;o=o||{};return (!fl.grupo||o.grupo==
    3. a tabela ou a lista, com o cabeçalho no mesmo estilo (classe .fin-tela no cartão).
    Nada novo é gravado no banco: os filtros continuam em lancFiltro e a pesquisa em finBuscaQ; só o painel aberto ou recolhido fica no aparelho (flow_fin_filtros). */
 function finIndItensHTML(itens){return (itens||[]).filter(Boolean).map(i=>`<div class="kpi"><div class="k-lbl">${i.rot}</div><div class="k-val"${i.cor?` style="color:${i.cor}"`:''}>${i.val}</div><div class="k-sub">${i.sub||'&nbsp;'}</div></div>`).join('');}
-function finIndHTML(itens,o){o=o||{};const corpo=typeof itens==='string'?itens:finIndItensHTML(itens);
-  return kpiSecHTML(`<div class="kpi-grid fin-ind"${o.id?` id="${o.id}"`:''}${o.k?` data-k="${o.k}"`:''}>${corpo}</div>`,{cls:'fin-ind-sec'+(o.larga?' fin-ind-larga':''),extra:o.extra||''});}
+/* o.recolhe='<tela>': indicadores recolhíveis do padrão de página (#483, nucleo/10): o botão troca os cartões pela faixa fina com os números principais (o.faixa, ou os próprios itens) */
+function finIndHTML(itens,o){o=o||{};const corpo=typeof itens==='string'?itens:finIndItensHTML(itens);const rec=!!o.recolhe&&typeof pgIndCls==='function';
+  return kpiSecHTML(`<div class="kpi-grid fin-ind"${o.id?` id="${o.id}"`:''}${o.k?` data-k="${o.k}"`:''}>${corpo}</div>${rec?pgIndFaixaHTML(o.faixa||itens):''}`,{cls:'fin-ind-sec'+(o.larga?' fin-ind-larga':'')+(rec?pgIndCls(o.recolhe):''),extra:(rec?pgIndBtHTML(o.recolhe):'')+(o.extra||'')});}
 const FIN_F_CAMPOS=['grupo','sub','desc','fornecedor','nf','forma'];
 const FIN_F_ROT={data:'Dia',grupo:'Categoria',sub:'Subcategoria',desc:'Descrição',fornecedor:'Fornecedor',nf:'NF nº',forma:'Forma'};
 let finFiltrosAberto=(()=>{try{return localStorage.getItem('flow_fin_filtros')==='1';}catch(e){return false;}})();
@@ -154,14 +155,19 @@ function finFiltrosCamposHTML(campos){const fl=lancFiltro;const grupos=ordPt(Obj
     sub:()=>txt('sub','Todas'),desc:()=>txt('desc','Qualquer descrição'),fornecedor:()=>txt('fornecedor','Todos'),nf:()=>txt('nf','Número da nota'),
     forma:()=>mselHTML('ffFormaDd',{todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',buscaPh:'Buscar forma…'})};
   return campos.map(k=>`<div class="fin-f" data-f="${k}"><span class="fin-f-l">${FIN_F_ROT[k]}</span>${C[k]()}</div>`).join('');}
-function finBarraHTML(o){o=o||{};const campos=o.campos||FIN_F_CAMPOS;const n=finFiltroN(campos),ab=finFiltrosAberto;
-  return `<div class="cp-barra fin-barra no-print" data-fixa="financeiro" data-campos="${campos.join(',')}">
-    <div class="fin-barra-l">${o.busca||''}
-      <button type="button" class="btn btn-ghost fin-filtros-bt${n?' tem':''}" id="finFiltrosBt" aria-expanded="${ab}" aria-controls="finFiltrosPainel" onclick="finFiltrosAlterna()" title="Mostrar ou recolher os filtros">${UX_SVG('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>')}<span>Filtros</span><span class="fin-filtros-n" id="finFiltrosN"${n?'':' hidden'}>${n||''}</span>${ICO_SETA}</button>
+/* o.lateral (padrão de página, #483): o botão Filtros abre a lateral direita (pgLatHTML, desenhada pela tela com o id finFiltrosPainel)
+   em vez do painel embaixo da barra; o.principais são os filtros que ficam à vista na barra presa. O contador conta todos os campos (o.campos). */
+function finBarraHTML(o){o=o||{};const campos=o.campos||FIN_F_CAMPOS;const n=finFiltroN(campos),lat=!!o.lateral,ab=lat?pgLatAberta():finFiltrosAberto;
+  return `<div class="cp-barra fin-barra no-print${lat?' fin-barra-lat':''}" data-fixa="financeiro" data-campos="${campos.join(',')}">
+    <div class="fin-barra-l">${o.busca||''}${o.principais||''}
+      <button type="button" class="btn btn-ghost fin-filtros-bt${n?' tem':''}" id="finFiltrosBt" aria-expanded="${ab}" aria-controls="finFiltrosPainel"${lat?' data-pg-lat-bt':''} onclick="${lat?'pgLatAlterna()':'finFiltrosAlterna()'}" title="${lat?'Mostrar ou recolher os filtros avançados':'Mostrar ou recolher os filtros'}">${UX_SVG('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>')}<span>Filtros</span><span class="fin-filtros-n" id="finFiltrosN"${n?'':' hidden'}>${n||''}</span>${lat?'':ICO_SETA}</button>
       <a class="gp-link fin-filtros-limpar" id="finFiltrosLimpar"${n?'':' hidden'} onclick="lancLimparFiltro()" title="Tira todos os filtros. O período e a pesquisa ficam">Limpar filtros ✕</a>
     </div>
-    <div class="fin-filtros-painel" id="finFiltrosPainel" role="group" aria-label="Filtros"${ab?'':' hidden'}>${finFiltrosCamposHTML(campos)}</div>
+    ${lat?'':`<div class="fin-filtros-painel" id="finFiltrosPainel" role="group" aria-label="Filtros"${ab?'':' hidden'}>${finFiltrosCamposHTML(campos)}</div>`}
   </div>`;}
+/* filtros principais à vista na barra (lateral do #483): Categoria e Forma, como chips "Rótulo: valor" */
+function finPrincipaisHTML(){const fl=lancFiltro;const grupos=ordPt(Object.keys(DB.categorias||{}));const formas=ordPt(DB.formasPagamento||[]);
+  return `<div class="fin-princ">${mselHTML('ffGrupoDd',{rot:'Categoria',todos:'Todas',sel:fl.grupo||'',ops:grupos.map(g=>({k:g})),cb:'ffGrupoSet',buscaPh:'Buscar categoria…'})}${mselHTML('ffFormaDd',{rot:'Forma',todos:'Todas',sel:fl.forma||'',ops:formas.map(x=>({k:x})),cb:'ffFormaSet',buscaPh:'Buscar forma…'})}</div>`;}
 function finFiltrosAlterna(){finFiltrosAberto=!finFiltrosAberto;try{localStorage.setItem('flow_fin_filtros',finFiltrosAberto?'1':'0');}catch(e){}
   const p=document.getElementById('finFiltrosPainel'),b=document.getElementById('finFiltrosBt');if(p)p.hidden=!finFiltrosAberto;if(b)b.setAttribute('aria-expanded',finFiltrosAberto?'true':'false');
   if(typeof thfAjusta==='function')thfAjusta();}

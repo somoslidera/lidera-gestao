@@ -132,6 +132,7 @@ function imprimirTela(){const view=document.getElementById('view');if(!view)retu
   if(current==='financeiro'&&!periodo&&view.querySelector('.fin-nav'))periodo=mesNomeYM(curYM());   // navegador de período: não há mais campo de mês na tela
   if(current==='financeiro'&&typeof finRangeAtivo==='function'&&finRangeAtivo())periodo=fmtDataBR(finDe)+' a '+fmtDataBR(finAte);
   const clone=view.cloneNode(true);
+  clone.querySelectorAll('.pg-ind-rec').forEach(x=>x.classList.remove('pg-ind-rec'));   // padrão de página (#483): indicadores recolhidos saem abertos no papel; a paginação (CSS só no #view) não vale para a cópia
   prEnxuga(clone);
   // gráficos desenhados em canvas não sobrevivem ao clone: copia o desenho como imagem
   {const orig=view.querySelectorAll('canvas'),cl=clone.querySelectorAll('canvas');orig.forEach((c,i)=>{const d=cl[i];if(!d)return;try{const img=document.createElement('img');img.src=c.toDataURL('image/png');img.style.cssText='width:100%;max-width:100%;height:auto;display:block';d.replaceWith(img);}catch(e){}});}

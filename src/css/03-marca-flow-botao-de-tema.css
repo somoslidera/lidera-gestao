@@ -434,3 +434,53 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
   #printArea .ci-b{width:58px;height:18px;border:1px solid #999;border-radius:3px;flex-shrink:0}
 }
 
+/* ===== padrão de página (#483, nucleo/10-pagina-padrao.js): lateral direita de filtros, indicadores recolhíveis e paginação ===== */
+.pg-lay.pg-lat-on{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:16px;align-items:start}
+.pg-lay-main{min-width:0}
+.pg-lay [hidden]{display:none!important}
+.pg-lat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px 14px;position:sticky;top:var(--pg-lat-top,12px);max-height:calc(100vh - var(--pg-lat-top,12px) - 90px);overflow:auto;box-sizing:border-box}
+.pg-lat-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:13.5px}
+.pg-lat-x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;color:var(--soft);font-size:16px;cursor:pointer;border-radius:10px;flex:0 0 auto}
+.pg-lat-x:hover{background:var(--bg);color:var(--ink)}
+.pg-lat-corpo{display:flex;flex-direction:column;gap:12px}
+.pg-lat-pe{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px}
+.pg-lat-fundo{display:none}
+@media(min-width:641px){.fin-barra.fin-barra-lat .fin-busca{flex:1 1 180px;min-width:160px}}
+.fin-princ{display:flex;gap:8px;flex-wrap:wrap;flex:0 1 auto;min-width:0}
+.fin-princ .msel-btn{height:40px;font-weight:500}
+.pg-ind-bt{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer;margin-left:8px}
+.pg-ind-bt>svg{width:13px;height:13px;transition:transform .16s ease;transform:rotate(180deg)}
+.pg-ind-bt[aria-expanded=false]>svg{transform:none}
+.pg-ind-faixa{display:none}
+.kpi-sec.pg-ind-rec{padding-bottom:10px}
+.kpi-sec.pg-ind-rec>.kpi-grid{display:none!important}
+.kpi-sec.pg-ind-rec>.pg-ind-faixa{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;margin-top:0!important}
+.pg-ind-it{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+.pg-ind-l{font-size:11.5px;color:var(--soft);font-weight:600}
+.pg-ind-it>b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.pg-pag{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--soft)}
+.pg-pag:empty{display:none}
+.pg-pag-info{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.pg-pag-nums{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pg-pag-bt{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-family:var(--font-num);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.pg-pag-bt.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.pg-pag-bt:disabled{opacity:.4;cursor:default}
+body.dark .pg-pag-bt.on{background:var(--gold);border-color:var(--gold);color:#10182B}
+.pg-pag-ret{padding:0 2px}
+.pg-pag-tam{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pg-pag-tam .input{height:36px;width:auto;padding:0 8px;font-size:13px}
+@media(prefers-reduced-motion:reduce){.pg-ind-bt>svg{transition:none}}
+@media(max-width:640px){
+  .pg-lat-fundo{display:block;position:fixed;inset:0;background:rgba(15,26,54,.45);z-index:460}
+  .pg-lat{position:fixed;top:0;right:0;bottom:0;left:auto;width:min(88vw,360px);max-height:none;border-radius:18px 0 0 18px;z-index:461;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(15,26,54,.25)}
+  .pg-lat[hidden]{display:none!important}
+  .pg-lat-corpo{flex:1 1 auto;overflow:auto;min-height:0}
+  .pg-lat .fin-f>.input{height:44px;font-size:16px}
+  .pg-lat-pe .btn{min-height:44px}
+  .pg-ind-faixa .pg-ind-it{flex-direction:column;gap:1px}
+  .pg-ind-it>b{font-size:14px;max-width:100%}
+  .pg-ind-bt{height:34px}
+  .pg-pag{justify-content:center}
+  .pg-pag-bt{min-width:44px;height:44px}
+  .pg-pag-tam .input{height:44px;font-size:16px}
+}
