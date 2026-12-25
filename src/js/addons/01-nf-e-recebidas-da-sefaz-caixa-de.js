@@ -513,7 +513,14 @@ function lancRefreshTabela(){
   const inf=$('#lancInfo'); if(inf)inf.innerHTML=lancInfoHTML(ls,ativo);
   finBarraSinc();
   const ft=$('#lancFoot'); if(ft)ft.innerHTML=lancFootHTML(ls,ativo,filtTot);
+  const vn=$('#lancLatVer'); if(vn)vn.textContent=lancVerTxt(ls.length);
+  lancPaginar(ls.length);
 }
+/* padrão de página (#483, nucleo/10): a lista tem todas as linhas filtradas; a paginação só esconde as de fora. Filtro ou período novo volta à página 1. */
+let LANC_PG_SIG='';
+function lancPaginar(total){const sig=JSON.stringify(lancFiltro)+'|'+(finRangeAtivo()?finDe+'~'+finAte:curYM());if(sig!==LANC_PG_SIG){LANC_PG_SIG=sig;pgPagInicio('lanc');}
+  pgPaginar('lanc',total,{alvos:['#lancTbody','#lancTbodyM'],nav:'#lancPag'});}
+function lancVerTxt(n){return n===1?'Ver 1 lançamento':'Ver '+fmtN(n)+' lançamentos';}
 function lancTotaisPeriodo(){return dreLancIntervalo(finDe,finAte);} /* #374: mesma regra do DRE (contas em aberto + taxa calculada) */
 /* Lançamentos em duas sub-abas (12/11/2026): "Novo Lançamento" (lançar, importar e as notas que chegam da Sefaz) e
    "Lançamentos Realizados" (período, totais, filtros e a lista). Quem não pode lançar (sem fin_nota) vê só a lista. */
@@ -545,17 +552,23 @@ function finLancFeitos(){
   const formas=ordPt(DB.formasPagamento||[]);
   if(podeFinNota())setTimeout(lancAbaContar,60);
   const ind=[{rot:'Receitas',val:fmtBRL(d.recTot),cor:'var(--green)',sub:'lançadas no período'},{rot:'Despesas',val:fmtBRL(d.despTot),cor:'var(--red)',sub:'lançadas no período'},{rot:'Resultado',val:fmtBRL(d.resultado),cor:d.resultado>=0?'var(--green)':'var(--red)',sub:'receitas − despesas'}].filter(x=>finVeReceita()||x.rot==='Despesas');   // membro restrito: sem receita nem resultado
-  return `${finIndHTML(ind,{extra:finPeriodoHTML()})}<div class="card card-pad fin-tela" style="max-width:1220px">
+  /* padrão de página (#483): busca, Categoria e Forma presas no topo; os outros filtros na lateral direita (no celular, gaveta com todos) */
+  const cel=pgCelular(),avanc=['data','sub','fornecedor','nf'],todos=['data','grupo','sub','fornecedor','nf','forma'];
+  setTimeout(()=>{lancPaginar(ls.length);pgLatAplica();},0);
+  const lat=pgLatHTML({id:'finFiltrosPainel',titulo:cel?'Filtros':'Filtros avançados',corpo:finFiltrosCamposHTML(cel?['grupo','forma','data','sub','fornecedor','nf']:avanc),
+    rodape:`<a class="gp-link" onclick="lancLimparFiltro()" title="Tira todos os filtros. O período e a pesquisa ficam">Limpar filtros</a>${cel?`<button type="button" class="btn btn-primary" id="lancLatVer" onclick="pgLatAlterna(false)">${lancVerTxt(ls.length)}</button>`:''}`});
+  return `${finIndHTML(ind,{extra:finPeriodoHTML(),recolhe:'lanc'})}${pgLayHTML(`<div class="card card-pad fin-tela" data-pg-topo style="max-width:1220px">
     <div class="section-head"><div><div class="ttl">Lançamentos Realizados</div><div class="desc">Receitas e despesas, alimentam o DRE, o Fluxo de Caixa e o Dashboard</div></div></div>
     ${datasAnoAviso()}
-    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do lançamento…'),campos:['data','grupo','sub','fornecedor','nf','forma']})}
+    ${finBarraHTML({busca:finBuscaDescHTML(ehMobile()?'Pesquisar…':'Pesquisar na descrição do lançamento…'),campos:todos,lateral:true,principais:cel?'':finPrincipaisHTML()})}
     <div id="lancInfo" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">${lancInfoHTML(ls,ativo)}</div>
     ${ehMobile()?lancMobileHTML(ls,ativo,filtTot,fl,grupos):''}
     <div class="scroll-x mob-hide"><table><thead>
       <tr><th>Data</th><th>Categoria</th><th>Subcategoria</th><th>Descrição</th><th>NF nº</th><th>Fornecedor</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead>
     <tbody id="lancTbody">${lancRowsHTML(ls,ativo)}</tbody>
     <tfoot id="lancFoot">${lancFootHTML(ls,ativo,filtTot)}</tfoot></table></div>
-  </div>`;
+    <nav class="pg-pag no-print" id="lancPag" aria-label="Paginação dos lançamentos"></nav>
+  </div>`,lat)}`;
 }
 /* ----- Fluxo de Caixa ----- */
 let fluxoJanela=90;

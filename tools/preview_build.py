@@ -48,7 +48,9 @@ FAIXA = """
 /* a faixa não cobre o rodapé do menu (nome, engrenagem dos dados do negócio, Sair) */
 #sidebar .side-foot{padding-bottom:48px}
 /* nem os botões da edição de ficha e de preparado no celular (o resumo fixo do #60 fica logo acima deles) */
-@media(max-width:640px){.modal.fichamodal .fx-foot{padding-bottom:46px}}</style>
+@media(max-width:640px){.modal.fichamodal .fx-foot{padding-bottom:46px}}
+/* nem o rodapé da gaveta de filtros do padrão de página (#483) no celular */
+@media(max-width:640px){.pg-lat{padding-bottom:52px!important}}</style>
 <div id="flowPreviewFaixa">PREVIEW · sem banco: nada do que você fizer aqui vai para o Flow de verdade</div>
 <script>
 (function(){
