@@ -599,7 +599,17 @@ function estMovDel(id){const arr=estMovs();const i=arr.findIndex(m=>m.id===id);i
 /* ----- Nova movimentação manual ----- */
 /* ----- Movimentação manual: vários produtos de uma vez (saída, entrada, perda, ajuste) ----- */
 let estMovDraft=null, estMovBulkQ='';
-const EST_MOV_TIPOS=[['saida','− Saída'],['entrada','+ Entrada'],['perda','Perda'],['ajuste','± Ajuste']];
+const EST_MOV_TIPOS=[['entrada','Entrada'],['saida','Saída'],['perda','Perda'],['ajuste','Ajuste']];
+/* #132: cada tipo com cor e ícone próprios (Transferir azul e em destaque, Entrada verde, Saída laranja, Perda vermelho, Ajuste cinza).
+   A janela aberta pelo botão geral começa sem tipo: a pessoa escolhe antes de seguir. */
+const EST_MOV_ICO={transf:'<path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/>',entrada:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  saida:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/>',perda:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  ajuste:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
+function estMovIco(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EST_MOV_ICO[k]||''}</svg>`;}
+function estMovTiposHTML(tipo,transf){
+  const t=transf?`<button type="button" class="em-tp em-tp-transf" data-tipo="transf" onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">${estMovIco('transf')}<span>Transferir</span></button>`:'';
+  return `<div class="em-tipos" role="group" aria-label="Tipo da movimentação">${t}${EST_MOV_TIPOS.map(([k,l])=>`<button type="button" class="em-tp em-tp-${k}${tipo===k?' on':''}" data-tipo="${k}" aria-pressed="${tipo===k}" onclick="estMovModal('${k}','',true)">${estMovIco(k)}<span>${l}</span></button>`).join('')}</div>`;}
+const EST_MOV_SEM_TIPO='Escolha o tipo da movimentação: Transferir, Entrada, Saída, Perda ou Ajuste.';
 function estMovArmDef(tipo,ins){const cfg=estCfg();return tipo==='entrada'?estArmEntradaDe(ins):tipo==='ajuste'?EST_ARM_PRINCIPAL:cfg.armVendas;}
 /* #363: saída/ajuste num armazém não mexe no saldo dos outros. No cliente piloto o açúcar ficou 10 dias parado no Bar e na Cozinha
    porque toda saída era lançada no Estoque principal com o setor só na observação. Aviso na linha e confirmação quando a obs cita outro armazém. */
@@ -629,7 +639,7 @@ function estNegConfirma(lista,tipo,arm){const multi=estMultiArm(),onde=multi?esc
 function estNegTrocar(id){const c=document.getElementById('uxConfirm');if(c)c.remove();estMovUsarArm(id);}
 function estArmNaObs(obs,arm){if(!obs||!estMultiArm())return null;const t=' '+lmNorm(obs)+' ';const a=arm||EST_ARM_PRINCIPAL;
   return estArmazens().find(x=>x.id!==a&&x.id!==EST_ARM_PRINCIPAL&&lmNorm(x.nome).length>=3&&t.includes(' '+lmNorm(x.nome)+' '))||null;}
-function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiArm();
+function estMovModal(tipo,insId,manter){tipo=EST_MOV_TIPOS.some(x=>x[0]===tipo)?tipo:'';const multi=estMultiArm();
   if(manter&&estMovDraft){estMovLer();estMovDraft.tipo=tipo;if(!estMovDraft.armManual)estMovDraft.arm='';estMovDraft.motivo='';}
   else{estMovDraft={tipo,data:hojeISO(),arm:'',armManual:false,obs:'',motivo:'',itens:[]};estMovBulkQ='';}
   const d=estMovDraft;
@@ -640,8 +650,9 @@ function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiA
   const motivos=tipo==='saida'?EST_MOTIVOS_SAIDA:tipo==='perda'?DESP_MOTIVOS:null;
   modal(`<div class="modal-head"><h3>Nova movimentação</h3><button class="x" onclick="estMovDraft=null;closeModal()">${icoX}</button></div>
   <div class="modal-body">
+    ${estMovTiposHTML(tipo,multi||estTransfEntreUnidades())}
+    ${!tipo?`<div class="em-sem-tipo" id="em_sem_tipo">${EST_MOV_SEM_TIPO}</div>`:`
     ${tipo==='entrada'?`<div style="font-size:11.5px;color:var(--soft);margin:-4px 0 10px">Entrada é só de produtos primários (compra). Preparados e subprodutos entram pela <b>Produção</b>.</div>`:''}
-    <div class="pill-filter" style="margin-bottom:14px">${EST_MOV_TIPOS.map(([k,l])=>`<button class="${tipo===k?'on':''}" onclick="estMovModal('${k}','',true)">${l}</button>`).join('')}${(multi||estTransfEntreUnidades())?`<button onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">⇄ Transferir</button>`:''}</div>
     <div class="grid-2">
       <div class="field"><label>Data</label><input type="date" class="input" id="em_data" value="${d.data}" onchange="estMovDraft.data=this.value"></div>
       ${multi?`<div class="field"><label>Armazém${tipo==='ajuste'?' <span class="hint">o novo saldo vale para este armazém</span>':''}</label>${estArmSelect('em_arm',d.arm,`onchange="estMovDraft.arm=this.value;estMovDraft.armManual=true;estMovLer();estMovLinhas()"`)}</div>`
@@ -654,11 +665,11 @@ function estMovModal(tipo,insId,manter){tipo=tipo||'saida';const multi=estMultiA
     <div id="em_linhas"></div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:4px"><a class="gp-link" style="font-size:12.5px" onclick="estMovLer();estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas(true)">+ outro produto</a><a class="gp-link" style="font-size:12.5px" onclick="estMovBulkToggle()">☰ Adicionar vários de uma vez</a></div>
     <div id="em_bulk" style="display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px"></div>
-    <div class="field" style="margin-top:12px"><label>Observação <span class="hint">opcional</span></label><input class="input" id="em_obs" value="${esc(d.obs||'')}" placeholder="Ex.: uso no evento de sábado" oninput="estMovDraft.obs=this.value"></div>
+    <div class="field" style="margin-top:12px"><label>Observação <span class="hint">opcional</span></label><input class="input" id="em_obs" value="${esc(d.obs||'')}" placeholder="Ex.: uso no evento de sábado" oninput="estMovDraft.obs=this.value"></div>`}
   </div><div class="modal-foot"><span id="em_resumo" style="font-size:12.5px;color:var(--muted);margin-right:auto"></span><button class="btn btn-ghost" onclick="estMovDraft=null;closeModal()">Cancelar</button><button class="btn btn-primary" onclick="estMovSalvar()">Registrar</button></div>`,true);
   if(!d.motivo&&motivos)d.motivo=motivos[0];
   estMovLinhas(!insId);
-  if(insId){const qs=$('#em_linhas').querySelectorAll('.em-q');const i=d.itens.findIndex(x=>x.insumoId===insId);if(qs[i]&&!ehMobile())qs[i].focus();}}
+  if(insId&&$('#em_linhas')){const qs=$('#em_linhas').querySelectorAll('.em-q');const i=d.itens.findIndex(x=>x.insumoId===insId);if(qs[i]&&!ehMobile())qs[i].focus();}}
 function estMovCols(tipo){const m=ehMobile();return tipo==='entrada'&&podeVerValores()?(m?'minmax(0,1fr) 62px 78px 26px':'minmax(0,1fr) 92px 104px 30px'):(m?'minmax(0,1fr) 78px 26px':'minmax(0,1fr) 96px 30px');}
 function estMovLer(){const d=estMovDraft;if(!d)return;const box=$('#em_linhas');
   if(box)d.itens=[...box.querySelectorAll('.em-row')].map(r=>{const c=r.querySelector('.em-c');return {insumoId:r.dataset.id||'',nome:r.querySelector('.em-n').value,q:r.querySelector('.em-q').value,custo:c?parseNumBR(c.value):(+r.dataset.custo||0)};});
@@ -703,6 +714,7 @@ function estMovBulkSet(id,v){estMovLer();const d=estMovDraft;const i=d.itens.fin
   else if(i>=0){d.itens.splice(i,1);if(!d.itens.length)d.itens.push({insumoId:'',q:'',custo:0});}
   estMovLinhas();}
 function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal();const tipo=d.tipo;
+  if(!EST_MOV_TIPOS.some(x=>x[0]===tipo)){const e=$('#em_sem_tipo');if(e){e.classList.remove('em-pisca');void e.offsetWidth;e.classList.add('em-pisca');}return toast(EST_MOV_SEM_TIPO);}
   const itens=estMovValidos();if(!itens.length)return toast('Escolha ao menos um produto da lista e informe a quantidade');
   const semProd=d.itens.filter(x=>!x.insumoId&&(x.nome||'').trim()).length;if(semProd&&!confirm(semProd+' linha(s) com produto que não está na lista serão ignoradas. Continuar?'))return;
   const arm=d.arm||'';let n=0,igual=0;
