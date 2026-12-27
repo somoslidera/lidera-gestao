@@ -622,12 +622,12 @@ function viewEstoque(){
     : estoqueTab==='historico' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">${UX_SVG(UX_P.print)}Imprimir</button>`
     : estoqueTab==='porcoes' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">🖨️ Imprimir</button>`
     : estoqueTab==='contar' ? (pode('contagem')?`<button class="btn btn-primary no-print" onclick="estContagemNova()">${icoPlus} Nova contagem</button>`:'')
-    : estoqueTab==='mov' ? (souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('saida')">${icoPlus} Nova movimentação</button>`:'')
+    : estoqueTab==='mov' ? (souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('')">${icoPlus} Nova movimentação</button>`:'')
     : estoqueTab==='vendaspdv' ? `<button class="btn btn-gold no-print" onclick="imprimirTela()">🖨️ Imprimir / PDF</button>`
     : estoqueTab==='vendas' ? ''
     : estoqueTab==='producao' ? prodTopHTML()
     : estoqueTab==='requisicoes' ? (estMultiArm()&&!estReqSel&&pode('req_criar')?`<button class="btn btn-primary no-print" onclick="estReqNova()">${icoPlus} Nova requisição</button>`:'')
-    : `${pode('mov')&&souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('saida')">${icoPlus} Movimentação</button>${(estMultiArm()||estTransfEntreUnidades())?`<button class="btn btn-ghost no-print" onclick="estTransfModal('',{})">⇄ Transferir</button>`:''}`:''}${pode('contagem')?`<button class="btn btn-ghost no-print" onclick="estContagemNova()">📋 Contar</button>`:''}${pode('cmv')&&souDoPrincipal()?`<button class="btn btn-ghost no-print" onclick="lancarCmvDoEstoque()">↗ Registrar no CMV</button>`:''}`;
+    : `${pode('mov')&&souDoPrincipal()?`<button class="btn btn-primary no-print" onclick="estMovModal('')">${icoPlus} Movimentação</button>${(estMultiArm()||estTransfEntreUnidades())?`<button class="btn btn-ghost no-print" onclick="estTransfModal('',{})">⇄ Transferir</button>`:''}`:''}${pode('contagem')?`<button class="btn btn-ghost no-print" onclick="estContagemNova()">📋 Contar</button>`:''}${pode('cmv')&&souDoPrincipal()?`<button class="btn btn-ghost no-print" onclick="lancarCmvDoEstoque()">↗ Registrar no CMV</button>`:''}`;
   if(pode('nota')&&MEMBRO_PERMS&&(!MEMBRO_PERMS.includes('financeiro')||finSoLanc())&&['compras','historico','contagem'].includes(estoqueTab))$('#topActions').innerHTML+=`<button class="btn btn-ghost no-print" onclick="lancarModal()">📄 Lançar nota</button>`;
   if(MEMBRO_PERMS&&podeDevolverDe().length&&estoqueTab==='contagem')$('#topActions').innerHTML+=`<button class="btn btn-ghost no-print" onclick="estRetornoModal()">↩ Devolver ao principal</button>`;
   if(estoqueTab==='historico'){$('#view').innerHTML=estHistHTML();if(estHist.q)hcFiltrar(estHist.q);return;}
