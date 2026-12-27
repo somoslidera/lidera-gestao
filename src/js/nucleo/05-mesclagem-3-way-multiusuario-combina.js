@@ -247,8 +247,8 @@ function salvarFalhaReg(etapa,err,ms,att,status){try{
   const fundo=salvarFalhaDeFundo(e,status,det);
   const lista=salvarFalhaLer();
   const f=lista.find(x=>x.msg===msg);
-  if(f){f.n=(f.n||1)+1;f.ultima=det;f.fundo=!!(f.fundo&&fundo);}
-  else{lista.push({msg,n:1,primeira:det,ultima:det,fundo});while(lista.length>SALVAR_FALHAS_MAX)lista.shift();} // cada mensagem diferente é um registro
+  if(f){const nf=salvarFalhaNFundo(f);f.n=(f.n||1)+1;f.nf=nf+(fundo?1:0);delete f.fundo;f.ultima=det;}
+  else{lista.push({msg,n:1,nf:fundo?1:0,primeira:det,ultima:det});while(lista.length>SALVAR_FALHAS_MAX)lista.shift();} // cada mensagem diferente é um registro
   localStorage.setItem(salvarFalhaChave(),JSON.stringify(lista));}catch(_){}}
 /* #392: o aparelho guarda uma LISTA de falhas (uma por mensagem diferente), não mais só a última. Valor antigo (objeto
    único, de antes desta versão) vira lista de 1. Limite de 20 mensagens diferentes; repetição só incrementa o contador. */
@@ -260,8 +260,9 @@ function salvarFalhaLer(){let f=null;try{f=JSON.parse(localStorage.getItem(salva
    ("Load failed" no iPhone): sem resposta HTTP, com a aba escondida ou depois de mais de SALVAR_FUNDO_MS parado (o
    aparelho dormiu com o envio em voo). A cópia no aparelho segura o que foi digitado e a gravação sai ao voltar
    (salvarAoVoltar). Vai para app_erros com origem 'salvar-fundo', separada das falhas de gravação de verdade: o
-   Flow Observa conta à parte e não dispara alerta por ela. Se UMA das falhas da série não foi assim, a série inteira
-   continua 'salvar'. */
+   Flow Observa conta à parte e não dispara alerta por ela. Cada falha da série conta pelo que foi (#479): a série
+   guarda o total (n) e quantas foram em segundo plano (nf), e vai para app_erros em até duas linhas, 'salvar-fundo'
+   com as nf e 'salvar' com as outras. Antes, UMA falha visível fazia a série inteira contar como 'salvar'. */
 const SALVAR_FUNDO_MS=120000;
 function salvarFalhaDeFundo(e,status,det){
   if(status)return false;                                          // o servidor respondeu: falha de verdade
@@ -273,10 +274,14 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
     if(cf)errRegistrar('Cópia local não coube no navegador','copia-local',JSON.stringify({kb:cf.kb,baseDescartada:cf.baseDescartada,quando:cf.quando}));}catch(_){}
   const lista=salvarFalhaLer();try{localStorage.removeItem(salvarFalhaChave());}catch(_){}
   lista.forEach(salvarFalhaEnviarUma);}
+/* Quantas falhas da série foram em segundo plano. Registro de antes do #479 não tem nf: o fundo:true dele valia para a
+   série inteira, o false para nenhuma. */
+function salvarFalhaNFundo(f){const n=f.n||1;
+  if(typeof f.nf==='number')return Math.max(0,Math.min(n,f.nf));return f.fundo?n:0;}
 function salvarFalhaEnviarUma(f){
-  const pilha=JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString(),erro:f.msg});
-  if(f.fundo)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(f.n>1?' ('+f.n+' vezes)':''),'salvar-fundo',pilha);
-  else errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
+  const n=f.n||1,nf=salvarFalhaNFundo(f),nv=n-nf,agora=new Date().toISOString();
+  if(nf)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(nf>1?' ('+nf+' vezes)':''),'salvar-fundo',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:agora,erro:f.msg}));
+  if(nv)errRegistrar(f.msg+(nv>1?' ('+nv+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:agora}));}
 /* ---- Salvar parcial: a virada (#475, #86) ----
    Ligado por padrão em todo aparelho (22/12/2026). ?parcial=0 na URL desliga NESTE aparelho (grava '0' no
    localStorage) e ?parcial=1 apaga a marca e volta ao padrão. Ligado, o cloudCommit
