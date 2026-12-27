@@ -551,6 +551,11 @@ function estAlertasHTML(items,chips){const h=hojeISO();const abaixo=items.filter
   return `<div class="card card-pad no-print" id="estPosStatus" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:14px;font-size:12.5px">
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">${partes.join('<span style="color:var(--line)">|</span>')}${chips||''}</div>
     <div style="font-size:11.5px;color:var(--soft)">${estMultiArm()?estArmazens().length+' armazéns · ':''}Automático: ${auto.length?auto.join(', '):'nada'} · <a onclick="estCfgModal()" style="color:var(--navy);cursor:pointer;font-weight:600">configurar</a></div></div>`;}
+/* Travas do estoque, por restaurante e desligadas por padrão: só dono e administrador ligam ou desligam. */
+function estCfgTrava(k,v){if(!souAdminConta()){toast('Só o administrador muda as travas');return estCfgModal();}estCfg()[k]=!!v;save();}
+function estCfgTravasHTML(c){const adm=souAdminConta();
+  return `<div data-est-travas style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="font-size:13.5px;font-weight:600">Travas ${adm?'':'<span class="hint" style="font-weight:400">só o administrador muda</span>'}</div>
+    ${[['semNegativo','Não deixar o saldo ficar negativo','Saída, perda, transferência e requisição sem saldo no armazém não são registradas. Venda e produção continuam baixando, para o PDV não parar.'],['prodTravado','Só o administrador cadastra produto','A equipe continua usando e editando os produtos que existem. Para liberar uma pessoa: Equipe → acesso dela → Cadastrar produto novo. Preparados, nas Fichas Técnicas, não entram na trava.']].map(([k,t,d])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0 0;cursor:pointer"><input type="checkbox" data-trava="${k}" ${c[k]?'checked':''} ${adm?'':'disabled'} onchange="estCfgTrava('${k}',this.checked)" style="width:17px;height:17px;margin-top:2px;flex:0 0 auto"><div><div style="font-size:13.5px;font-weight:600">${t}</div><div style="font-size:12px;color:var(--muted)">${d}</div></div></label>`).join('')}</div>`;}
 function estCfgModal(){const c=estCfg();const arms=estArmazens();
   modal(`<div class="modal-head"><h3>Controle de estoque</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -564,6 +569,7 @@ function estCfgModal(){const c=estCfg();const arms=estArmazens();
       ${arms.length>1?`<div class="grid-2" style="margin-top:10px"><div class="field" style="margin:0"><label>Vendas baixam de <span class="hint">padrão; cada ficha pode ter o seu setor</span></label>${estArmSelect('cfg_arm_vendas',c.armVendas,`onchange="estCfg().armVendas=this.value;save()"`)}</div><div class="field" style="margin:0"><label>Compras entram em</label>${estArmSelect('cfg_arm_entrada',c.armEntrada,`onchange="estCfg().armEntrada=this.value;save()"`)}</div></div>
       <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0 0;cursor:pointer"><input type="checkbox" ${c.vendasNuncaPrincipal?'checked':''} onchange="estCfg().vendasNuncaPrincipal=this.checked;save()" style="width:17px;height:17px;margin-top:2px"><div><div style="font-size:13.5px;font-weight:600">Vendas nunca saem do estoque principal</div><div style="font-size:12px;color:var(--muted)">Cada prato precisa de um setor de venda na ficha técnica (bar, cozinha, pizzaria…). Prato sem setor não baixa e fica avisado na aba Baixa por vendas.</div></div></label>`:''}
     </div>
+    ${estCfgTravasHTML(c)}
     <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div class="field" style="margin:0"><label>Sistema de vendas (PDV) <span class="hint">opcional · só o nome, para os relatórios</span></label><input class="input" value="${esc((DB.fin&&DB.fin.pdvNome)||'')}" placeholder="Ex.: Vuca, Consumer, Saipos…" onchange="DB.fin.pdvNome=this.value.trim();save()"></div>
       <div style="font-size:11.5px;color:var(--soft);margin-top:6px">As vendas do PDV chegam por planilha (aba Baixa por vendas) ou pela API do Flow. O casamento com a ficha técnica é pelo <b>código no PDV</b> cadastrado na ficha, e o que não casar você vincula uma vez só.</div></div>
     <div style="font-size:11.5px;color:var(--soft);margin-top:12px">A contagem física sempre vale: ela acerta o saldo e mostra a divergência (o que sumiu ou sobrou em relação ao livro).</div>
@@ -578,7 +584,10 @@ function estArmRemover(id){if(id===EST_ARM_PRINCIPAL)return;const usado=Object.v
   Object.values(DB.insumos).forEach(i=>{if(i.estoquePor&&i.estoquePor[id]!=null){delete i.estoquePor[id];}if(i.armPadrao===id)delete i.armPadrao;});save();estCfgModal();}
 
 /* ----- Kardex do produto ----- */
-function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInfoProduto(ins);const movs=estMovs().filter(m=>m.insumoId===id).sort((a,b)=>((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
+/* Do mais novo para o mais antigo. A hora do movimento só tem minuto: no empate vale a ordem do livro (o que entrou por
+   último no livro fica em cima), senão a saída feita logo depois do ajuste aparecia embaixo dele e o saldo não fechava. */
+function estMovRecentes(lista){return lista.map((m,i)=>({m,i,k:(m.data||'')+(m.hora||'')})).sort((a,b)=>b.k.localeCompare(a.k)||b.i-a.i).map(x=>x.m);}
+function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInfoProduto(ins);const movs=estMovRecentes(estMovs().filter(m=>m.insumoId===id));
   const cmp=estCustoAtual(ins);const sal=+ins.estoqueAtual||0;const u=uSym(ins.uni);const multi=estMultiArm();const por=estSyncPor(ins);
   modal(`<div class="modal-head"><h3>${esc(ins.nome)} <span style="font-size:12px;color:var(--soft);font-weight:400">· kardex${ins.tipo==='preparado'?' · subproduto':''}</span></h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -630,10 +639,13 @@ function estSaidaNegativa(tipo,arm,itens){if(tipo!=='saida'&&tipo!=='perda')retu
     const outros=multi?estArmazens().filter(x=>x.id!==a&&estSaldoArm(ins,x.id)>0.0005).map(x=>({id:x.id,nome:x.nome,v:estSaldoArm(ins,x.id),troca:setorPermitido(x.id)})):[];
     out.push({insumoId:id,nome:ins.nome,u:uSym(ins.uni),saldo,sai,fica:estR(saldo-sai,3),outros});});
   return out;}
-function estNegConfirma(lista,tipo,arm){const multi=estMultiArm(),onde=multi?esc(estArmNome(arm||EST_ARM_PRINCIPAL)):'O estoque';
+/* Trava "Não deixar o saldo ficar negativo": true = barrou e já avisou. Transferência e requisição usam a mesma conta da saída. */
+function estNegBarra(arm,itens){if(!estCfg().semNegativo)return false;const neg=estSaidaNegativa('saida',arm,itens);if(!neg.length)return false;estNegConfirma(neg,'saida',arm,true);return true;}
+function estNegConfirma(lista,tipo,arm,semTroca){const trava=!!estCfg().semNegativo;const multi=estMultiArm(),onde=multi?esc(estArmNome(arm||EST_ARM_PRINCIPAL)):'O estoque';
   const trocas=[];lista.forEach(it=>it.outros.forEach(o=>{if(o.troca&&!trocas.some(t=>t.id===o.id))trocas.push(o);}));
   const linhas=lista.map(it=>`<div style="margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.4;text-align:left"><b>${esc(it.nome)}</b><br>${multi?onde+' tem':'Saldo total:'} <b>${estQ(it.saldo,it.u)}</b>. ${tipo==='perda'?'Perdendo':'Saindo'} <b>${estQ(it.sai,it.u)}</b> fica <b style="color:var(--red)">−${estQ(Math.abs(it.fica),it.u)}</b>.${it.outros.length?`<br><span style="color:var(--muted)">O produto está em outro armazém? ${it.outros.map(o=>esc(o.nome)+': <b>'+estQ(o.v,it.u)+'</b>').join(' · ')}</span>`:''}</div>`).join('');
-  const bt=trocas.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${trocas.map(t=>`<button class="btn btn-ghost" style="font-size:12.5px" onclick="estNegTrocar('${esc(t.id)}')">Trocar para ${esc(t.nome)}</button>`).join('')}</div>`:'';
+  const bt=trocas.length&&!semTroca?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${trocas.map(t=>`<button class="btn btn-ghost" style="font-size:12.5px" onclick="estNegTrocar('${esc(t.id)}')">Trocar para ${esc(t.nome)}</button>`).join('')}</div>`:'';
+  if(trava)return uxConfirma({aviso:true,soFechar:true,titulo:'Não tem saldo para registrar',texto:`${linhas}<div style="font-size:12.5px;color:var(--muted);margin-top:6px">Corrija a quantidade. Se o saldo do Flow está errado, faça antes um Ajuste ou a contagem.</div>${bt}`,nao:'Voltar e corrigir'});
   uxConfirma({aviso:true,titulo:(tipo==='perda'?'Perda':'Saída')+' deixa o estoque negativo',texto:`${linhas}${bt}`,sim:'Registrar assim mesmo',nao:'Voltar e corrigir'},
     ()=>{if(estMovDraft){estMovDraft.negOk=true;estMovSalvar();}});}
 function estNegTrocar(id){const c=document.getElementById('uxConfirm');if(c)c.remove();estMovUsarArm(id);}
@@ -723,6 +735,7 @@ function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal(
     if(aObs&&!d.obsArmOk){const onde=esc(estArmNome(arm||EST_ARM_PRINCIPAL)),qual=esc(aObs.nome);
       return uxConfirma({aviso:true,titulo:'Armazém diferente da observação',texto:`A observação fala em <b>${qual}</b>, mas ${tipo==='ajuste'?'o ajuste vai para':(tipo==='perda'?'a perda sai de':'a saída sai de')} <b>${onde}</b>. O saldo de ${qual} não muda.`,sim:'Registrar assim mesmo',nao:'Voltar e trocar'},
         ()=>{if(estMovDraft){estMovDraft.obsArmOk=true;estMovSalvar();}});}}
+  if(estCfg().semNegativo)d.negOk=false;
   const neg=d.negOk?[]:estSaidaNegativa(tipo,arm,itens);
   if(neg.length)return estNegConfirma(neg,tipo,arm);
   const negIds=d.negOk?estSaidaNegativa(tipo,arm,itens).map(x=>x.insumoId):[];
@@ -790,6 +803,7 @@ function estTransfSalvar(){estTransfLer();const d=estTransfDraft;if(MEMBRO_PERMS
   if(d.de===d.para)return toast('Origem e destino são o mesmo armazém');
   if(!setorPermitido(d.de))return toast('Você só pode transferir a partir de '+armazensPermitidos().map(a=>a.nome).join(', '));
   const itens=d.itens.map(x=>({insumoId:x.insumoId,q:parseFloat(x.q)||0})).filter(x=>x.insumoId&&x.q>0);if(!itens.length)return toast('Informe ao menos um produto com quantidade');
+  if(estNegBarra(d.de,itens))return;
   if(/^org:/.test(d.para||''))return estTransfUnidade(d,itens);
   const t=estTransferir(d.data,d.de,d.para,itens,(d.obs||'').trim());if(!t)return toast('Não foi possível transferir');estTransfDraft=null;rascLimpar('transf');save();closeModal();viewEstoque();toast(t.itens.length+' item(ns) transferido(s) para '+estArmNome(t.para));}
 
@@ -841,7 +855,7 @@ function estDesfeitosHTML(ym,multi){const L=estMovsDesfeitos().filter(m=>setorPe
     </tbody></table></div></div>`;}
 function estMovHTML(){const ym=estMovF.ym||ymOf(hojeISO());const q=lmNorm(estMovF.q);const multi=estMultiArm();
   const base=estMovs().filter(m=>setorPermitido(m.arm||EST_ARM_PRINCIPAL)&&ymOf(m.data)===ym&&(!estMovF.tipo||m.tipo===estMovF.tipo)&&(!estMovF.arm||(m.arm||EST_ARM_PRINCIPAL)===estMovF.arm)&&(!q||lmNorm(((DB.insumos[m.insumoId]||{}).nome||'')+' '+estOrigemTxt(m)).includes(q)));
-  const movs=base.filter(estPorOk).sort((a,b)=>((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
+  const movs=estMovRecentes(base.filter(estPorOk));
   const tot={};movs.forEach(m=>{if(m.tipo==='transf')return;tot[m.tipo]=(tot[m.tipo]||0)+m.valor;});
   const resumo=podeVerValores()?Object.keys(EST_TIPOS).filter(t=>tot[t]).map(t=>`<div class="dash-pill"><span>${EST_TIPOS[t][0]}</span><b>${fmtBRL(tot[t])}</b></div>`).join(''):`<div class="dash-pill"><span>Movimentações no mês</span><b>${movs.length}</b></div>`;
   const trs=estTransfs().filter(t=>ymOf(t.data)===ym).sort((a,b)=>(b.data||'').localeCompare(a.data||''));

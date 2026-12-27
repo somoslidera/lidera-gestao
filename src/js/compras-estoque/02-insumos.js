@@ -9,7 +9,7 @@ function setSort(tab,k){const s=SORT[tab];if(s.k===k)s.d=-s.d;else{s.k=k;s.d=1;}
 function applySort(tab,arr){const s=SORT[tab],acc=SORTCOLS[tab][s.k];if(!acc)return arr;return arr.slice().sort((a,b)=>{let x=acc(a),y=acc(b);if(typeof x==='string'||typeof y==='string'){x=(x||'').toString().toLowerCase();y=(y||'').toString().toLowerCase();return x<y?-s.d:x>y?s.d:0;}return ((x||0)-(y||0))*s.d;});}
 function thS(tab,label,k,num,title){const s=SORT[tab],a=s.k===k?(s.d>0?' ↑':' ↓'):'';return `<th class="${num?'num ':''}th-sort"${title?` title="${esc(title)}"`:''} onclick="setSort('${tab}','${k}')">${label}${a}</th>`;}
 function viewInsumos(){
-  $('#topActions').innerHTML=`<button class="btn btn-primary" onclick="editInsumo()">${icoPlus} Novo produto</button>`
+  $('#topActions').innerHTML=(podeCriarProd()?`<button class="btn btn-primary" onclick="editInsumo()">${icoPlus} Novo produto</button>`:'')
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('insumo')">≡ Categorias</button>`
     +ddMais((podeArea('insumos')?`<button class="btn btn-ghost" id="insCatLoteBtn" onclick="insCatLoteAbrir()">☑ Mudar categoria de vários</button>`:'')
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('fornecedor')">≡ Fornecedores e condições</button>`
@@ -33,7 +33,7 @@ function viewInsumos(){
       <td class="num">${fmtN(i.qtd,i.qtd%1?2:0)} ${uSym(i.uni)}</td>
       <td class="num">${fmtBRL(custoInsumoBase(i)*(TO_BASE[i.uni]||1))} <span style="color:var(--soft);font-size:12px">/${uSym(i.uni)}</span></td>
       <td class="num"><input type="checkbox" ${i.noEstoque!==false?'checked':''} title="Incluir na contagem de estoque" onclick="DB.insumos['${i.id}'].noEstoque=this.checked;save()" style="width:17px;height:17px;cursor:pointer;accent-color:var(--navy)"></td>
-      <td><div class="row-actions"><button class="icon-btn" onclick="editInsumo('${i.id}')">${icoEdit}</button><button class="icon-btn" title="Duplicar" onclick="insDuplicar('${i.id}')">${icoCopy}</button><button class="icon-btn del" onclick="delInsumo('${i.id}')">${icoTrash}</button></div></td></tr>`).join('')}</tbody></table></div>`
+      <td><div class="row-actions"><button class="icon-btn" onclick="editInsumo('${i.id}')">${icoEdit}</button>${podeCriarProd()?`<button class="icon-btn" title="Duplicar" onclick="insDuplicar('${i.id}')">${icoCopy}</button>`:''}<button class="icon-btn del" onclick="delInsumo('${i.id}')">${icoTrash}</button></div></td></tr>`).join('')}</tbody></table></div>`
   :emptyState('Nenhum produto cadastrado','Cadastre os produtos que você compra. Os preparados ficam nas Fichas Técnicas.','editInsumo()')}</div>`;
   if(buscaProd){const _e=$('#prodBusca');if(_e)filtrarLinhas(_e,'#insumosTbody');}
 }
@@ -116,6 +116,7 @@ function insSubOptions(grupo,sel){let subs=ordPt(((DB.categorias[grupo]||{subs:[
 function insSubRefresh(){const g=$('#i_grupo')?$('#i_grupo').value:'';const s=$('#i_sub');if(s)s.innerHTML=insSubOptions(g,'');}
 function insSubMaybeNew(){const s=$('#i_sub');if(!s||s.value!=='__new__')return;const g=$('#i_grupo').value;const nome=(prompt('Nova subcategoria em "'+g+'":')||'').trim();if(!nome){s.value='';return;}DB.categorias[g]=DB.categorias[g]||{tipo:'despesa',subs:[]};if(!DB.categorias[g].subs.includes(nome))DB.categorias[g].subs.push(nome);save();s.innerHTML=insSubOptions(g,nome);}
 function editInsumo(id){
+  if(!id&&!podeCriarProd())return prodTravadoAviso();
   if(id&&!DB.insumos[id])return toast('Este produto não existe mais: foi excluído em outro aparelho.');
   nfeEnsureCats(); // garante DB.categorias + grupo CMV
   const i=id?DB.insumos[id]:{nome:'',cat:'',tipo:'pronto',uni:'g',preco:'',qtd:'',rendimento:'',comps:[],fornecedor:''};
@@ -198,7 +199,7 @@ function editInsumo(id){
     </div>
     <div id="i_preview" style="font-size:13px;color:var(--muted);margin-top:12px"></div>
   </div>
-  <div class="modal-foot">${id?`<button class="btn btn-ghost" style="margin-right:auto" onclick="insDuplicar('${id}')" title="Cria uma cópia deste cadastro para você só mudar o nome e o que for diferente">⧉ Duplicar</button>`:''}<button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveInsumo('${id||''}')">Salvar produto</button></div>`);
+  <div class="modal-foot">${id&&podeCriarProd()?`<button class="btn btn-ghost" style="margin-right:auto" onclick="insDuplicar('${id}')" title="Cria uma cópia deste cadastro para você só mudar o nome e o que for diferente">⧉ Duplicar</button>`:''}<button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveInsumo('${id||''}')">Salvar produto</button></div>`);
   updUniLabels(); updInsPreview(); updRevenda();
 }
 function updUniLabels(){const s=$('#i_uni');if(!s)return;const sym=uSym(s.value);document.querySelectorAll('.u-sym').forEach(e=>e.textContent=sym);}
@@ -262,6 +263,7 @@ function saveInsumo(id){const nome=$('#i_nome').value.trim();if(!nome)return toa
     const dOn=!!(obj.revenda&&BASE[uni]==='ml'&&$('#i_dose_on')&&$('#i_dose_on').checked);obj.doseMl=dOn?(parseFloat($('#i_dose_ml').value)||0):0;
     if(dOn&&!(obj.doseMl>0))return toast('Informe o tamanho da dose em ml');
     if(dOn&&obj.doseMl>=obj.embQtd*fb)return toast('A dose precisa ser menor que a '+(obj.embNome||'embalagem'));}
+  if(!DB.insumos[obj.id]&&!podeCriarProd())return prodTravadoAviso();
   DB.insumos[obj.id]=Object.assign({},DB.insumos[obj.id]||{},obj);
   if(conv)insConvAplicar(obj.id,conv);
   if(obj.revenda){const fcat=(($('#i_fcat')||{}).value||'').trim();revendaSync(DB.insumos[obj.id],{precoVenda:moneyVal('i_pv')||0,codPdv:(($('#i_codpdv')||{}).value||'').trim(),cat:fcat});
@@ -603,7 +605,8 @@ async function importarInsumos(input){const f=input&&input.files&&input.files[0]
   }catch(e){return toast('Não foi possível ler o arquivo. Use o modelo em Baixar.');}
   aplicarImportInsumos(rows);
 }
-function aplicarImportInsumos(rows){rows=(rows||[]).filter(r=>r&&r.some(c=>(c||'').toString().trim()!==''));
+function aplicarImportInsumos(rows){if(!podeCriarProd())return prodTravadoAviso();
+  rows=(rows||[]).filter(r=>r&&r.some(c=>(c||'').toString().trim()!==''));
   if(!rows.length)return toast('Planilha vazia');
   const head=rows[0].map(c=>(c||'').toString().toLowerCase());
   const find=(...keys)=>head.findIndex(h=>keys.some(k=>h.indexOf(k)>=0));
@@ -794,7 +797,7 @@ function nfeConfirmModal(d){
     <div style="border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:9px">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
         <div class="field" style="margin:0;min-width:0"><label>Descrição</label><input class="input" id="nfe_desc_${idx}" value="${esc(preDesc)}"></div>
-        <div class="field" style="margin:0;min-width:0"><label>Produto no app</label><select class="input" id="nfe_map_${idx}" onchange="nfeMapChanged(${idx})"><option value="novo" ${!m?'selected':''}>＋ Criar novo produto</option><option value="ignorar">Ignorar este item</option>${insumos.map(i=>`<option value="${i.id}" ${m===i.id?'selected':''}>${esc(i.nome)}</option>`).join('')}</select></div>
+        <div class="field" style="margin:0;min-width:0"><label>Produto no app</label><select class="input" id="nfe_map_${idx}" onchange="nfeMapChanged(${idx})">${podeCriarProd()?`<option value="novo" ${!m?'selected':''}>＋ Criar novo produto</option>`:`<option value="" ${!m?'selected':''}>Escolha o produto…</option>`}<option value="ignorar">Ignorar este item</option>${insumos.map(i=>`<option value="${i.id}" ${m===i.id?'selected':''}>${esc(i.nome)}</option>`).join('')}</select></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 90px 100px 104px${temImp?' 112px':''};gap:8px;align-items:end">
         <div class="field" style="margin:0;min-width:0"><label>Categoria (DRE)</label><select class="input" id="nfe_grupo_${idx}" onchange="nfeSubRefresh(${idx})">${gruposDesp.map(g=>`<option ${g===gDef?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
@@ -848,6 +851,8 @@ function nfeAplicar(){
   const comImp=nfeComImp();
   d.itens.forEach(it=>{it._custo=nfeCustoItem(it,comImp);
     it._vUnCusto=(it.qtd>0)?+(it._custo/it.qtd).toFixed(4):it._custo;});
+  if(!podeCriarProd()){const falta=d.itens.filter((it,idx)=>{const s=$('#nfe_map_'+idx),t=s?s.value:'';return t!=='ignorar'&&!grupoSemEstoque(it._grupo)&&!DB.insumos[t];}).length;
+    if(falta)return toast(falta+(falta===1?' item sem produto':' itens sem produto')+'. O cadastro está travado: escolha um produto da lista, ignore o item ou peça ao administrador para criar.',7000);}
   // #361 no importador: a embalagem lembrada multiplicou a quantidade e o custo despencou? pergunta antes de dar a entrada
   if(!d._embOk&&$('#nfe_lanc')&&$('#nfe_lanc').checked&&((document.querySelector('input[name=nfe_modo]:checked')||{}).value||'item')==='item'){
     const sus=[];d.itens.forEach((it,idx)=>{const sel=$('#nfe_map_'+idx);const t=sel?sel.value:'novo';const ins=DB.insumos[t];
