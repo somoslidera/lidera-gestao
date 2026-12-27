@@ -451,7 +451,7 @@ function lmVincularModal(i){const r=lancDraft[i];if(!r)return;
         <div class="field"><label>Valor pago <span class="hint">total</span></label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" id="lp_preco" inputmode="numeric" value="${fmtMoneyInput(lmTotalLinha(r))}" oninput="moneyMask(this)"></div></div>
         <div class="field"><label>Fornecedor <span class="hint">opcional</span></label><select class="input" id="lp_forn">${fornOptions(r.fornecedor||'')}</select></div>
       </div>
-    </div>`:`<div class="gp-mini" data-prod-travado>O cadastro de produtos está travado. Se o produto não está na lista, peça ao administrador para criar.</div>`}
+    </div>`:`<div class="gp-mini" data-prod-travado>Seu acesso não permite cadastrar produto novo. Se o produto não está na lista, peça ao administrador para criar.</div>`}
   </div>
   <div class="modal-foot"><button class="btn btn-ghost" onclick="lmVoltarLanc()">Cancelar</button>${podeCriarProd()?`<button class="btn btn-gold" onclick="lmSalvarNovoProduto(${i})">Cadastrar novo</button>`:''}</div>`,true,true);}
 /* Vincula a linha clicada e, se ela veio de uma nota, também as outras linhas da mesma nota com a mesma descrição */
