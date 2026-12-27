@@ -31,7 +31,7 @@ for (const [w, h, mobile] of [[1280, 900, false], [390, 844, true]]) {
   await pag.goto(BASE + "/"); // demo: restaurante fictício completo (padrão)
   await pag.waitForFunction(() => typeof estMovModal === "function" && typeof DB !== "undefined" && DB.insumos && DB.insumos["mock-maminha"]);
   // Ajuste: saldo com peso e equivalência; digitar mostra o peso do novo saldo
-  await pag.evaluate(() => estMovModal("ajuste", "mock-maminha"));
+  await pag.evaluate(() => { estMovModal("ajuste", "mock-maminha"); estMovUsarArm(EST_ARM_PRINCIPAL); });
   await pag.waitForSelector("#em_linhas .em-saldo");
   const saldo = limpa(await pag.textContent("#em_linhas .em-saldo"));
   checa(/saldo 50 un/.test(saldo) && /\(18 kg\)/.test(saldo), `${w}: saldo do Ajuste deveria trazer "50 un (18 kg)", veio "${saldo}"`);
@@ -43,7 +43,7 @@ for (const [w, h, mobile] of [[1280, 900, false], [390, 844, true]]) {
   if (mobile) await pag.screenshot({ path: join(PRINTS, "un-ajuste-390.png") });
   await pag.evaluate(() => { estMovDraft = null; closeModal(); });
   // Contagem: a diferença ganha o peso
-  await pag.evaluate(() => estContagemNova());
+  await pag.evaluate(() => { estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); } });
   await pag.waitForSelector('#ec_rows [data-id="mock-maminha"]');
   await pag.fill('#ec_rows [data-id="mock-maminha"] input', "48");
   const dif = limpa(await pag.textContent("#ec_dif_mock-maminha"));

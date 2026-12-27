@@ -42,7 +42,7 @@ function checa(cond, msg) { if (!cond) falhas.push(msg); return cond; }
 async function abrirContagem(pag, ids) {
   await pag.evaluate((ids) => {
     estContDraft = null; estContQ = ""; estContCat = ""; estContFiltro = "todos";
-    estContagemNova();
+    estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); }   // #352: o armazém é escolhido
     ids.slice(0, 7).forEach((id) => { estContDraft.vals[id] = "5"; });
     estContagemNova();
   }, ids);

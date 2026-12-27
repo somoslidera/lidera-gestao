@@ -108,7 +108,7 @@ async function rodar(largura) {
   // (5) Entrada e Ajuste não avisam
   for (const tipo of ["entrada", "ajuste"]) {
     const n = await nMov();
-    await pag.evaluate(([tipo, id]) => { estMovDraft = null; closeModal(); estMovModal(tipo, id); estMovDraft.arm = EST_ARM_PRINCIPAL; estMovLinhas(); document.querySelector(".em-q").value = "30"; estMovDraft.itens[0].q = "30"; estMovSalvar(); }, [tipo, ID]);
+    await pag.evaluate(([tipo, id]) => { estMovDraft = null; closeModal(); estMovModal(tipo, id); estMovUsarArm(EST_ARM_PRINCIPAL); document.querySelector(".em-q").value = "30"; estMovDraft.itens[0].q = "30"; estMovSalvar(); }, [tipo, ID]);
     await pag.waitForTimeout(300);
     checa(!(await pag.evaluate(() => !!document.querySelector("#uxConfirm"))) && (await nMov()) === n + 1, `${L}: ${tipo} avisou ou não gravou`);
   }
