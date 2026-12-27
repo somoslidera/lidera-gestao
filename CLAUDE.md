@@ -191,7 +191,8 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 - O saldo é resultado do **livro** `DB.estoqueMov` (kardex). Função central: `estMov(tipo,insumoId,q,opts)`; desfazer por origem: `estReverter(origem,refId)`. Custo médio ponderado em `ins.cmp`.
 - **`estAplicaSaldo` é o único caminho para mexer em saldo.** Mexer em `estoqueAtual` ou `estoquePor` à mão desalinha o total e os armazéns.
 - **Registre a entrada da compra ANTES de atualizar `ins.preco/qtd`**, senão o custo médio anterior vira o preço novo.
-- Saldo negativo só avisa, nunca bloqueia (a importação do PDV não pode travar).
+- Saldo negativo só avisa, nunca bloqueia (a importação do PDV não pode travar). Exceção, por restaurante e desligada por padrão: `estCfg().semNegativo` barra saída, perda, transferência e requisição sem saldo (`estNegBarra`); venda e produção continuam passando.
+- **Criar produto comprado passa por `podeCriarProd()`** (trava `estCfg().prodTravado`, desligada por padrão: só dono, administrador ou `sub.prod_criar`). Caminho novo que crie produto precisa da mesma checagem; preparado fica de fora.
 - Armazéns (`fin.armazens`, sempre com `principal`) são opcionais. Transferência, requisição para a cozinha, produção e retorno ao principal passam pelo livro.
 - Na Posição, valores em dinheiro só aparecem com `podeVerValores()`.
 - Chaves internas das abas: a aba **Posição** é `contagem`; a **Contagem física** é `contar`.
