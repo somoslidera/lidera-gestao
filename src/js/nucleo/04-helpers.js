@@ -13,10 +13,15 @@ function podeArea(r){return !MEMBRO_PERMS||MEMBRO_PERMS.includes(r);}
 function meusSetores(){if(!MEMBRO_PERMS||!MEMBRO_SETORES)return null;if(typeof estMultiArm==='function'&&!estMultiArm())return null;return MEMBRO_SETORES;} // null = todos (admin da Equipe, dono, ou cliente com um armazém só)
 function setorPermitido(arm){const s=meusSetores();return !s||s.includes(arm||EST_ARM_PRINCIPAL);}
 /* ideal e crítico alimentam a compra: só dono, Lidera, administrador da equipe ou quem tiver a permissão marcada */
-/* Cadastro de produto travado (Controle de estoque, desligado por padrão): só dono, administrador ou quem tem "Cadastrar produto novo" marcado
-   cria. Todo caminho que cria produto comprado passa por aqui; preparado (Fichas Técnicas) fica de fora. */
-function podeCriarProd(){if(!(DB.fin&&DB.fin.estoqueCfg&&DB.fin.estoqueCfg.prodTravado))return true;if(!MEMBRO_PERMS||MEMBRO_NIVEL==='admin')return true;return !!(MEMBRO_SUB&&MEMBRO_SUB.prod_criar===true);}
-function prodTravadoAviso(){toast('O cadastro de produtos está travado. Peça ao administrador para criar o produto.',6000);}
+/* Cadastrar produto novo é permissão da pessoa: Equipe → acesso dela → "Cadastrar produto novo" (sub.prod_novo), marcada e desmarcada
+   como as outras. Dono e administrador sempre criam. Quem nunca teve a caixinha gravada (prodNovoDe) segue o que valia antes:
+   liberado; onde a antiga trava geral do Controle de estoque (estoqueCfg.prodTravado, que não tem mais tela) ficou ligada, só quem
+   tinha sido liberado à mão (sub.prod_criar===true). O prod_criar desmarcado daquela época não conta: era o padrão de todo mundo.
+   Todo caminho que cria produto comprado passa por aqui; preparado (Fichas Técnicas) fica de fora. */
+function prodCriarPadrao(){return !(DB.fin&&DB.fin.estoqueCfg&&DB.fin.estoqueCfg.prodTravado);}
+function prodNovoDe(sub){if(sub&&Object.prototype.hasOwnProperty.call(sub,'prod_novo'))return !!sub.prod_novo;if(sub&&sub.prod_criar===true)return true;return prodCriarPadrao();}
+function podeCriarProd(){if(!MEMBRO_PERMS||MEMBRO_NIVEL==='admin')return true;return prodNovoDe(MEMBRO_SUB);}
+function prodTravadoAviso(){toast('Seu acesso não permite cadastrar produto novo. Peça ao administrador para criar o produto.',6000);}
 function podeIdeal(){if(!MEMBRO_PERMS)return true;if(MEMBRO_NIVEL==='admin')return true;return !!(MEMBRO_SUB&&MEMBRO_SUB.ideal_editar===true);}
 function souDoPrincipal(){const s=meusSetores();return !s||s.includes(EST_ARM_PRINCIPAL);}
 /* valores em R$ no Estoque (custo, valor em estoque, compra prevista): dono/admin sempre; membro só com a subpermissão "valores" (membro antigo sem sub: só quem tem Financeiro ou Dashboard) */
