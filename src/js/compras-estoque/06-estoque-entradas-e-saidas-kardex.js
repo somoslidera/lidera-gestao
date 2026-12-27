@@ -578,7 +578,10 @@ function estArmRemover(id){if(id===EST_ARM_PRINCIPAL)return;const usado=Object.v
   Object.values(DB.insumos).forEach(i=>{if(i.estoquePor&&i.estoquePor[id]!=null){delete i.estoquePor[id];}if(i.armPadrao===id)delete i.armPadrao;});save();estCfgModal();}
 
 /* ----- Kardex do produto ----- */
-function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInfoProduto(ins);const movs=estMovs().filter(m=>m.insumoId===id).sort((a,b)=>((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
+/* Do mais novo para o mais antigo. A hora do movimento só tem minuto: no empate vale a ordem do livro (o que entrou por
+   último no livro fica em cima), senão a saída feita logo depois do ajuste aparecia embaixo dele e o saldo não fechava. */
+function estMovRecentes(lista){return lista.map((m,i)=>({m,i,k:(m.data||'')+(m.hora||'')})).sort((a,b)=>b.k.localeCompare(a.k)||b.i-a.i).map(x=>x.m);}
+function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInfoProduto(ins);const movs=estMovRecentes(estMovs().filter(m=>m.insumoId===id));
   const cmp=estCustoAtual(ins);const sal=+ins.estoqueAtual||0;const u=uSym(ins.uni);const multi=estMultiArm();const por=estSyncPor(ins);
   modal(`<div class="modal-head"><h3>${esc(ins.nome)} <span style="font-size:12px;color:var(--soft);font-weight:400">· kardex${ins.tipo==='preparado'?' · subproduto':''}</span></h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -829,7 +832,7 @@ function estDesfeitosHTML(ym,multi){const L=estMovsDesfeitos().filter(m=>setorPe
     </tbody></table></div></div>`;}
 function estMovHTML(){const ym=estMovF.ym||ymOf(hojeISO());const q=lmNorm(estMovF.q);const multi=estMultiArm();
   const base=estMovs().filter(m=>setorPermitido(m.arm||EST_ARM_PRINCIPAL)&&ymOf(m.data)===ym&&(!estMovF.tipo||m.tipo===estMovF.tipo)&&(!estMovF.arm||(m.arm||EST_ARM_PRINCIPAL)===estMovF.arm)&&(!q||lmNorm(((DB.insumos[m.insumoId]||{}).nome||'')+' '+estOrigemTxt(m)).includes(q)));
-  const movs=base.filter(estPorOk).sort((a,b)=>((b.data||'')+(b.hora||'')).localeCompare((a.data||'')+(a.hora||'')));
+  const movs=estMovRecentes(base.filter(estPorOk));
   const tot={};movs.forEach(m=>{if(m.tipo==='transf')return;tot[m.tipo]=(tot[m.tipo]||0)+m.valor;});
   const resumo=podeVerValores()?Object.keys(EST_TIPOS).filter(t=>tot[t]).map(t=>`<div class="dash-pill"><span>${EST_TIPOS[t][0]}</span><b>${fmtBRL(tot[t])}</b></div>`).join(''):`<div class="dash-pill"><span>Movimentações no mês</span><b>${movs.length}</b></div>`;
   const trs=estTransfs().filter(t=>ymOf(t.data)===ym).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
