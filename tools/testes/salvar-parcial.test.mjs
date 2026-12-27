@@ -111,11 +111,10 @@ test('divergente: base do aparelho diferente da nuvem na mesma versão → nada 
   assert.equal(medP().div, 1);
 });
 
-test('volta ao inteiro: sem base, sem versão, com gravação em dúvida (#391) ou sem crypto.subtle', async () => {
+test('volta ao inteiro: sem base, sem versão ou sem crypto.subtle', async () => {
   for (const [nome, prep] of [
     ['sem base', 'CLOUD_BASE=null;'],
     ['sem versão', 'CLOUD_TS=null;'],
-    ['gravação em dúvida', '_CLOUD_TALVEZ=[_cloneDB(DB)];'],
   ]) {
     banco(restaurante()); ligar(); a.avaliar(prep); lancar('n1', 2);
     assert.equal(await a.avaliar('__commit()'), 'saved', nome);
@@ -128,6 +127,41 @@ test('volta ao inteiro: sem base, sem versão, com gravação em dúvida (#391) 
     assert.equal(await a.avaliar('__commit()'), 'saved');
     assert.deepEqual({ rpc: srv().rpc, upd: srv().upd }, { rpc: 0, upd: 1 }, 'sem crypto.subtle');
   } finally { a.ctx.crypto = cr; }
+});
+
+test('rede caiu e o envio NÃO chegou: a nova tentativa continua em remendo, nunca o JSON inteiro', async () => {
+  banco(restaurante(), { modoRpc: 'rede' }); ligar(); lancar('n1', 2);
+  assert.equal(await a.avaliar('__commit()'), 'error');
+  lancar('n2', 3);
+  assert.equal(await a.avaliar('__commit()'), 'error', 'segunda queda seguida');
+  a.avaliar(`__srv.modoRpc='ok'`);
+  assert.equal(await a.avaliar('__commit()'), 'saved');
+  assert.deepEqual({ rpc: srv().rpc, upd: srv().upd }, { rpc: 3, upd: 0 });
+  assert.equal(igualNuvem(), true);
+  assert.equal(a.avaliar('_CLOUD_TALVEZ.length'), 0);
+  assert.equal(srv().dados.insumos.i1.estoqueAtual, 16, '11 + 2 + 3');
+});
+
+test('rede caiu mas o envio CHEGOU: a trava reconhece o meu envio e o saldo não soma duas vezes', async () => {
+  banco(restaurante()); ligar(); lancar('n1', 2);
+  // o banco grava, a resposta se perde
+  a.avaliar(`(function(){const c=_cloneDB(DB);__srv.dados=jsonb(c);__srv.ts='t1';__srv.n=1;talvezAnotar(c);})()`);
+  lancar('n2', 3);
+  assert.equal(await a.avaliar('__commit()'), 'saved');
+  const s = srv();
+  assert.deepEqual({ rpc: s.rpc, upd: s.upd }, { rpc: 2, upd: 0 }, '1ª trava, 2ª grava só o que faltava');
+  assert.equal(s.dados.insumos.i1.estoqueAtual, 16, '11 + 2 + 3, sem dobrar os 2');
+  assert.deepEqual(s.dados.estoqueMov.slice(-2).map((x) => x.id), ['n1', 'n2']);
+  assert.equal(igualNuvem(), true);
+});
+
+test('salvar sem nada mudado: remendo vazio, não o JSON inteiro', async () => {
+  banco(restaurante()); ligar();
+  assert.equal(await a.avaliar('__commit()'), 'saved');
+  assert.deepEqual({ rpc: srv().rpc, upd: srv().upd }, { rpc: 1, upd: 0 });
+  assert.deepEqual(J('__srv.rpc[0].args.p_patch.p'), { t: 'obj', k: {} });
+  assert.equal(a.avaliar('CLOUD_TS'), srv().ts);
+  assert.equal(igualNuvem(), true);
 });
 
 test('volta ao inteiro: patch maior que o JSON inteiro', async () => {
