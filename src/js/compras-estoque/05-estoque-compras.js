@@ -510,7 +510,7 @@ function prepNovoTamanhoSalvar(id){const p=DB.insumos[id];if(!p)return;const nom
   const c=prepCopiaLimpa(p);c.nome=nome;c.porcaoBase=base;c.porcaoNome=prepPorcaoNomeOk(($('#nt_pnome')||{}).value)||'porção';DB.insumos[c.id]=c;save();closeModal();toast('Item criado. Confira a receita e o rendimento.');editPreparado(c.id);}
 
 /* produto: duplicar (copia o cadastro; não copia estoque, custo médio, apelidos nem histórico) */
-function insDuplicar(id){const p=DB.insumos[id];if(!p)return;const c=JSON.parse(JSON.stringify(p));c.id=uid();c.nome=p.nome+' (cópia)';
+function insDuplicar(id){const p=DB.insumos[id];if(!p)return;if(!podeCriarProd())return prodTravadoAviso();const c=JSON.parse(JSON.stringify(p));c.id=uid();c.nome=p.nome+' (cópia)';
   ['estoqueAtual','estoquePor','cmp','qtdPedir','critAvisado','apelidos','fornecedorCompra','lcIncluir','lcPular','compra'].forEach(k=>delete c[k]);
   DB.insumos[c.id]=c;try{if(c.revenda&&typeof revendaSync==='function')revendaSync(c,{});}catch(e){}save();closeModal();insRerender();toast('Produto duplicado: ajuste o nome e o que mudar');editInsumo(c.id);}
 /* versão de estQReq sem marcação de porção (para usar dentro de outros textos) */
