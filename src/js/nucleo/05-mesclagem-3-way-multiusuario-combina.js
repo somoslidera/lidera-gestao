@@ -287,8 +287,12 @@ function salvarFalhaEnviarUma(f){
      {r:'trava'}  outra gravação entrou no meio: o mesmo caminho de hoje para 0 linhas (relê e mescla pela merge3)
      {r:'rede'}   caiu sem resposta, ou 5xx (pode ter gravado): erro, e o envio entra em "em dúvida" (#391)
      {r:'inteiro'} qualquer outra coisa: manda o JSON inteiro como hoje, na mesma tentativa. Sem base ou versão,
-                  gravação em dúvida pendente, nada mudou, patch do tamanho do inteiro, sem crypto.subtle, base
-                  divergente da nuvem ('divergente', nada gravado), erro 4xx (ex.: a função não existe).
+                  patch do tamanho do inteiro, sem crypto.subtle, base divergente da nuvem ('divergente', nada
+                  gravado), erro 4xx (ex.: a função não existe).
+   Com gravação em dúvida pendente (#391) também vai o remendo (27/12/2026): se o envio em dúvida chegou, a versão da
+   nuvem mudou e a função devolve 'trava', que relê e reconhece o meu envio (talvezAchar), igual ao caminho do envio
+   inteiro; se não chegou, a base ainda vale. Antes, a primeira queda de rede fazia toda nova tentativa mandar os MB do
+   restaurante inteiro, justo na rede que já não dava conta.
    A medida do dia (salvar-medida) ganha o bloco parcial: n (chamadas), ok, trava, div, erro, rede, msHash (soma e
    máximo do diferenca + jsonbTexto + SHA-256 no aparelho). */
 const PARCIAL_CHAVE='flow_salvar_parcial';
@@ -304,11 +308,11 @@ function parcialMedir(campo,ms){try{
   localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}}
 async function parcialTentar(enviado,chamar,kpis){ // chamar(args) → sb.rpc('flow_salvar_parcial',args) (o teste passa outro)
   const base=CLOUD_BASE,ts=CLOUD_TS;
-  if(!base||!ts||!ORG||_CLOUD_TALVEZ.length)return {r:'inteiro'};
+  if(!base||!ts||!ORG)return {r:'inteiro'};
   let p,hash,ms;
   try{const t0=performance.now();
-    p=diferenca(base,enviado);
-    if(!p||p.t!=='obj')return {r:'inteiro'};
+    p=diferenca(base,enviado)||{t:'obj',k:{}};                    // nada mudou: remendo vazio (atualiza os kpis), nunca o JSON inteiro
+    if(p.t!=='obj')return {r:'inteiro'};
     const tamP=JSON.stringify(p).length;
     if(tamP>=16*1024&&tamP>=JSON.stringify(enviado).length)return {r:'inteiro'};
     hash=await flowHash(enviado);ms=performance.now()-t0;
