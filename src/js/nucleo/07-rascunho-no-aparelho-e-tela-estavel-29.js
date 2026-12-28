@@ -56,7 +56,7 @@ function rascOferecerModal(t){avisoFechar('rascAviso');const r=rascLer(t);if(!r)
 function rascContinuar(t){const r=rascLer(t);if(!r)return toast('O rascunho não está mais neste aparelho');const v=r.v;avisoFechar('rascAviso');
   if(t==='nota'){if(current!=='financeiro'){finTab='lanc';go('financeiro');}lancDraft=v.lancDraft||[lmBlank()];lmEdit=null;lmObs=v.lmObs||'';lmPagtoModo=v.lmPagtoModo||lmPagtoModo;lmTipoNota=v.lmTipoNota||'compra';lmNfe=v.lmNfe||null;
     if(typeof lmTrocaSaida!=='undefined')lmTrocaSaida=v.lmTrocaSaida!==false;if(typeof lmTipoDet!=='undefined')lmTipoDet=v.lmTipoDet||null;closeModal();lancarModal(true);}
-  else if(t==='mov'){if(current!=='estoque')go('estoque');closeModal();estMovDraft=v;estMovModal(v.tipo||'saida','',true);}
+  else if(t==='mov'){if(current!=='estoque')go('estoque');closeModal();estMovDraft=v;estMovModal(v.tipo||'','',true);}
   else if(t==='transf'){if(current!=='estoque')go('estoque');closeModal();estTransfDraft=v;estTransfModal();}
   else if(t==='prod'){if(current!=='estoque')go('estoque');closeModal();estProdDraft=v;estProducaoModal(v.subId);}
   else if(t==='op'){closeModal();estoqueTab='producao';prodAba='ordens';if(current!=='estoque')go('estoque');else viewEstoque();opRasc=Object.assign(v,{_novo:true});opEditar(v.id);}

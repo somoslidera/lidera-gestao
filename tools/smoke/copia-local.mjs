@@ -19,7 +19,7 @@ const codigo = [
   "function localBackupTalvezKey(){return 'flow_bkp_talvez_x';}function talvezMarcas(){return [];}",
   trecho("function setSaveStatus", "\n}"),
   trecho("function salvarFalhaLer", "filter(x=>x&&x.msg);}"),
-  trecho("function salvarFalhaEnviar", "recuperou:new Date().toISOString()}));}"),
+  trecho("function salvarFalhaEnviar", "recuperou:agora}));}"),
 ].join("\n");
 let limite = Infinity;
 const loja = new Map(), toasts = [], erros = [];

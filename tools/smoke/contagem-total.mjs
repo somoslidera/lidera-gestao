@@ -61,7 +61,7 @@ for (const w of [1280, 390]) {
 
   // nova contagem: o resumo soma quantidade × custo; ao salvar guarda totalCont igual
   const n = await pag.evaluate(() => {
-    estContDraft = null; estContagemNova();
+    estContDraft = null; estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); }
     const its = estContItensDe(estArmValido(estContDraft.arm)).map((x) => x.ins).filter((i) => estCustoAtual(i) > 0).slice(0, 3); let tot = 0;
     its.forEach((x, i) => { const v = i + 2; estContSet(x.id, String(v)); tot += v * estCustoAtual(x); });
     const resumo = document.querySelector("#ec_total [data-cont-total]")?.textContent.trim();

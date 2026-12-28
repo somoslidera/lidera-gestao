@@ -65,6 +65,8 @@ flowchart LR
   m_addons --> m_compras_estoque
   m_addons --> m_configuracoes
   m_consultoria --> m_nucleo
+  m_consultoria --> m_financeiro
+  m_consultoria --> m_compras_estoque
 ```
 
 No desenho, só as setas com 10 nomes ou mais, sem o número (ele muda em quase todo PR). A tabela com todas as ligações e a contagem sai local: rode `python3 tools/montar.py` e abra o `LIGACOES.md`.

@@ -50,7 +50,7 @@ for (const largura of [1280, 390]) {
   const alvo = await pag.evaluate(() => {
     MEMBRO_NOME = "Colaborador 7";
     const ins = Object.values(DB.insumos).find((i) => estEstocavel(i) && i.tipo !== "preparado" && (+i.estoqueAtual || 0) > 0);
-    estMovDraft = null; estMovModal("ajuste", ins.id);
+    estMovDraft = null; estMovModal("ajuste", ins.id); if (estMultiArm()) estMovUsarArm(EST_ARM_PRINCIPAL);
     const atual = estMultiArm() ? estSaldoArm(ins, estMovDraft.arm || EST_ARM_PRINCIPAL) : (+ins.estoqueAtual || 0);
     estMovBulkSet(ins.id, String(Math.round(atual) + 3));
     return { id: ins.id, nome: ins.nome, n: estMovs().length };

@@ -7,7 +7,7 @@ function gpFaseParaTarefa(i){return (i.etapa&&i.etapa!=='Sem plano'&&i.etapa!=='
 const GP_TIPOS_REUNIAO=['Acompanhamento','Onboarding','Diagnóstico','Apresentação do Plano de Guerra','Entrega de etapa','Treinamento','Extra'];
 /* o painel abre no Início; só com um cliente aberto (F5) volta à última tela. Decidido aqui, fora do afterAuth (fluxo de autenticação intocado) */
 let adminModo=(function(){try{if(!sessionStorage.getItem('flow_adm_org'))return 'inicio';return localStorage.getItem('flow_admin_modo')||'gestao';}catch(e){return 'inicio';}})();
-const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',nord:'fat',ndir:'desc',cob:'',tq:'',tst:'abertas',tgrp:'prazo',tplano:false,pp:25};
+const GP_DEF={q:'',etapa:'',sit:'',reun:'',seg:'',cons:'',resp:'',grupo:'',ord:'critico',view:'tabela',nord:'fat',ndir:'desc',cob:'',res:'',tq:'',tst:'abertas',tgrp:'prazo',tplano:false,pp:25};
 let GP=Object.assign({},GP_DEF,(function(){try{return JSON.parse(localStorage.getItem('flow_gp')||'{}');}catch(e){return {};}})());
 function gpPersist(){try{localStorage.setItem('flow_gp',JSON.stringify(GP));}catch(e){}}
 /* ===== Painel Lidera → Início (03/12/2026): a tela de entrada depois do login de admin/consultor.
@@ -469,6 +469,7 @@ function gpInfo(o){const h=hojeISO();const d=o.dados||{};const p=(d._projeto&&Ar
   const opMax=opAtrL.length?Math.max(...opAtrL.map(t=>gpDias(gpOpPrazo(t),h))):0;
   let ultAtiv=ultR?ultR.data:'';ts.forEach(t=>{if(t.feito&&(t.feitoEm||'')>ultAtiv)ultAtiv=t.feitoEm;});ops.forEach(t=>{if(t.feito&&(t.feitoEm||'')>ultAtiv)ultAtiv=t.feitoEm;});
   const cad=d._cadastro||{};const motivos=[];let nivel=0;const add=(n,t)=>{motivos.push({n,t});if(n>nivel)nivel=n;};
+  const res=gpResultado(o);   // placar do cliente (#535): CMV, margem e tendência do último mês fechado, pelo kpis.hist
   let sit;
   if(o.status==='suspenso')sit='suspenso';
   else if(etapa==='Concluído')sit='concluido';
@@ -484,9 +485,10 @@ function gpInfo(o){const h=hojeISO();const d=o.dados||{};const p=(d._projeto&&Ar
     else if(etapa===GP_AGUARDA)add(1,'Onboarding concluído, Plano de Guerra ainda não importado');
     else if(soOnb)add(0,'só o Onboarding no plano');
     else if(prox&&!prox.prazo)add(0,'próxima tarefa sem prazo');
+    res.motivos.forEach(m=>add(m.n,m.t));
     sit=nivel===2?'critico':nivel===1?'atencao':'ok';}
   return {o,id:o.id,p,ts,fases,etapa,etapaAuto:auto,etapaTot:naEtapa.length,etapaFeitas,etapaRef,pct:p?projPct(p):0,atr,maxAtraso,prox,ultR,proxR,pendConf,diasSem,ultAtiv,
-    seg:(cad.segmento||'').trim(),socios:cadSociosLinha(cad),sit,nivel,motivos,soOnb,opAb:opAbL.length,opAtr:opAtrL.length,nBloq,nPauta,nCobHoje,opLid:opAbL.filter(t=>t.quem==='lidera').length,opCli:opAbL.filter(t=>t.quem==='cliente').length,nReun:feitas.length,grupoN:gpGrupo(o).length,donoId:orgDonoId(o),travado:!!(p&&projTravado(p)),travDias:p?projTravadoDias(p):0,travMotivo:(p&&p.travado&&p.travado.motivo)||'',bloqueio:!!(p&&projBloqueio(p)),modelo:projModelo(p)};}
+    res,seg:(cad.segmento||'').trim(),socios:cadSociosLinha(cad),sit,nivel,motivos,soOnb,opAb:opAbL.length,opAtr:opAtrL.length,nBloq,nPauta,nCobHoje,opLid:opAbL.filter(t=>t.quem==='lidera').length,opCli:opAbL.filter(t=>t.quem==='cliente').length,nReun:feitas.length,grupoN:gpGrupo(o).length,donoId:orgDonoId(o),travado:!!(p&&projTravado(p)),travDias:p?projTravadoDias(p):0,travMotivo:(p&&p.travado&&p.travado.motivo)||'',bloqueio:!!(p&&projBloqueio(p)),modelo:projModelo(p)};}
 const GP_SIT={critico:['Crítico','tag-red','var(--red)'],atencao:['Atenção','tag-amber','var(--amber)'],ok:['Em dia','tag-green','var(--green)'],concluido:['Concluído','tag-gray','var(--navy)'],suspenso:['Suspenso','tag-gray','var(--soft)']};
 function gpCarteira(){return ADMIN_ORGS.filter(o=>!(o.dados&&(o.dados._arquivado||o.dados._demo))&&!grupoDe(o)).map(gpInfo);}
 function gpFiltrar(infos){const q=lmNorm(GP.q);const h=hojeISO(),em7=diasSoma(h,7);
@@ -506,6 +508,7 @@ function gpFiltrar(infos){const q=lmNorm(GP.q);const h=hojeISO(),em7=diasSoma(h,
     if(GP.reun==='confirmar'&&!i.pendConf.length)return false;
     if(GP.reun==='atrasadas'&&!i.atr.length)return false;
     if(GP.reun==='travados'&&!i.travado)return false;
+    if(GP.res==='fora'&&!(i.res.fora&&!i.res.naoConf))return false;if(GP.res==='piorando'&&!(i.res.piorando&&!i.res.naoConf))return false;
     if(GP.cob==='hoje'&&!i.nCobHoje)return false;if(GP.cob==='pauta'&&!i.nPauta)return false;if(GP.cob==='bloqueio'&&!i.nBloq)return false;
     return true;});
   const nome=(a,b)=>(a.o.nome||'').localeCompare(b.o.nome||'','pt',{sensitivity:'base'});
@@ -514,6 +517,7 @@ function gpFiltrar(infos){const q=lmNorm(GP.q);const h=hojeISO(),em7=diasSoma(h,
     proxreun:(a,b)=>((a.proxR?a.proxR.data:'9999')).localeCompare(b.proxR?b.proxR.data:'9999')||nome(a,b),
     prazo:(a,b)=>((a.prox&&a.prox.prazo)||'9999').localeCompare((b.prox&&b.prox.prazo)||'9999')||nome(a,b),
     progasc:(a,b)=>(a.pct-b.pct)||nome(a,b),progdesc:(a,b)=>(b.pct-a.pct)||nome(a,b),
+    desvio:(a,b)=>{const d=i=>(i.res.naoConf||i.res.desvio==null)?-Infinity:i.res.desvio;return (d(b)-d(a))||nome(a,b);},
     parado:(a,b)=>(a.ultAtiv||'0000').localeCompare(b.ultAtiv||'0000')||nome(a,b),nome};
   return out.sort(ord[GP.ord]||ord.critico);}
 function gpSet(k,v){GP[k]=v;gpPersist();GP_PAG=0;if(k==='q'){const c=$('#gp_qclr');if(c)c.style.display=v?'':'none';gpRenderResultados();}else renderGestao();}
@@ -539,9 +543,10 @@ function gpStatsHTML(infos){const h=hojeISO(),em7=diasSoma(h,7);const vivos=info
     ${k('Sem contato',vivos.filter(i=>i.diasSem==null||i.diasSem>GP_DIAS_ATENCAO).length,'+'+GP_DIAS_ATENCAO+' dias sem reunião','var(--amber)','reun','sem15')}
     ${k('Tarefas atrasadas',infos.reduce((s,i)=>s+i.atr.length,0),n(i=>i.atr.length)+' cliente(s)','var(--red)','reun','atrasadas')}
     ${k('Travados',n(i=>i.travado),'avanço de etapa parado','var(--red)','reun','travados')}
+    ${k('Fora da régua',n(i=>i.res.fora&&!i.res.naoConf),'CMV ou margem no último mês fechado','var(--red)','res','fora')}
     ${(function(){const ab=infos.reduce((s,i)=>s+i.opAb,0),at=infos.reduce((s,i)=>s+i.opAtr,0);const on=GP.view==='tarefas';return `<button class="gp-stat ${on?'on':''}" onclick="GP.view='tarefas';GP.tst='abertas';gpPersist();renderGestao()" title="${at?at+' atrasada'+(at>1?'s':''):'nossas e do cliente'} · Abre a visão Tarefas com as demandas em aberto"><span class="l">Demandas abertas</span><span class="v" style="color:${at?'var(--red)':'var(--navy)'}">${ab}</span><span class="s">${at?at+' atrasada'+(at>1?'s':''):'nossas e do cliente'}</span></button>`;})()}
   </div>`;}
-const GP_ROT_CURTO={reun:'Reuniões',cob:'Cobrança',resp:'Responsável'};   // rótulo do chip na barra do topo (#438); a lista do filtro mantém o nome inteiro
+const GP_ROT_CURTO={reun:'Reuniões',cob:'Cobrança',res:'Resultado',resp:'Responsável'};   // rótulo do chip na barra do topo (#438); a lista do filtro mantém o nome inteiro
 function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCarteira();const mob=ehMobile();
   const uniq=a=>[...new Set(a.filter(Boolean))];
   const ordFases=PROJETO_FASES.map(f=>f.nome);const etapas=uniq(infos.map(i=>i.etapa)).sort((a,b)=>{const x=ordFases.indexOf(a),y=ordFases.indexOf(b);return (x<0?50:x)-(y<0?50:y)||a.localeCompare(b);});
@@ -551,7 +556,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
     const cfg={sel:GP[k]||'',ops:os.map(([v,l])=>({k:v,label:l})),todos:'Todas',cb:v=>gpSet(k,v),buscaPh:'Buscar em '+rot.toLowerCase()+'…',tituloLista:rot,sm:!mob};
     if(!mob)return mselHTML('gpf_'+k,Object.assign(cfg,{rot:GP_ROT_CURTO[k]||rot}));   // computador (#438): chip "Rótulo: valor" na barra de filtros do topo
     return `<div class="gp-fl"><div class="gp-fl-t">${rot}</div>${mselHTML('gpf_'+k,cfg)}</div>`;};   // mselHTML: busca, contagem e folha de baixo no celular
-  const chaves=['etapa','sit','reun','cob','seg','cons','resp','grupo'];const nFiltros=chaves.filter(k=>GP[k]).length;const ativo=nFiltros||GP.q;
+  const chaves=['etapa','sit','reun','cob','res','seg','cons','resp','grupo'];const nFiltros=chaves.filter(k=>GP[k]).length;const ativo=nFiltros||GP.q;
   const donosIds=uniq(infos.map(i=>orgDonoId(i.o)));
   const semPlano=infos.filter(i=>!i.ts.length&&!orgDeConsultor(i.o));
   const sync=(function(){const s=Object.values(ADMIN_CRM).map(c=>c&&c.syncEm||'').sort().pop();return s?`<span class="gp-mini" title="Última vez em que a sincronização trouxe novidades do Google Agenda e das anotações do Gemini" style="display:inline-flex;gap:4px;align-items:center;white-space:nowrap">${icoGpSync}${mob?'':'agenda e anotações: '}${fmtDataBR(s.slice(0,10)).slice(0,5)} ${s.slice(11,16)}</span>`:'';})();
@@ -559,6 +564,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
     +sel('etapa','Etapa',etapas.map(e=>[e,e]))
     +sel('reun','Reuniões e prazos',[['sem15','Sem reunião há +'+GP_DIAS_ATENCAO+' dias'],['sem30','Sem reunião há +'+GP_DIAS_CRITICO+' dias'],['nunca','Nunca teve reunião'],['semprox','Sem próxima reunião agendada'],['semana','Reunião nos próximos 7 dias'],['confirmar','Reunião a confirmar'],['atrasadas','Com tarefa atrasada']])
     +sel('cob','Cobrança do cliente',[['hoje','Cobrar hoje (D+1 e D+3)'],['pauta','Na pauta da próxima reunião'],['bloqueio','Bloqueio não resolvido']])
+    +(mob?sel('res','Resultado do mês',[['fora','Fora da régua (CMV ou margem)'],['piorando','3 meses piorando']]):'')   // #535: no computador a fileira de filtros não tem folga; o recorte fica no indicador "Fora da régua" (clicar filtra)
     +(segs.length?sel('seg','Segmento',segs.map(x=>[x,x])):'')
     +((IS_SUPER&&CONSULTORES.length)?sel('cons','Consultor',[['__lidera__','Lidera']].concat(CONSULTORES.map(c=>[c.id,c.nome||c.email||'Consultor']))):'')
     +(donosIds.length?sel('grupo','Grupo',donosIds.map(id=>[id,donoNome(id)+' ('+infos.filter(i=>orgDonoId(i.o)===id).length+' un.)'])):'')
@@ -572,7 +578,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
   const avisos='';
   const visoes=`<div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt'],['numeros',icoGpNum,'Números']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>`;
   const busca=`<div class="gp-search">${icoGpSearch}<input class="input" id="gp_q" value="${esc(GP.q)}" placeholder="${mob?'Buscar cliente, sócio, tarefa…':'Buscar cliente, sócio ou tarefa'}" oninput="gpSet('q',this.value)" style="padding-right:36px"><button class="clr" id="gp_qclr" style="display:${GP.q?'':'none'}" onclick="gpSet('q','');$('#gp_q').value='';$('#gp_q').focus()" title="Limpar busca">${icoX}</button></div>`;
-  const ordem=`<select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>`;
+  const ordem=`<select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['desvio','Maior desvio da régua'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>`;
   const exportar=`<button class="btn btn-ghost btn-sm" onclick="gpExportCSV()" title="Exportar a lista filtrada em planilha (CSV)">${icoGpDown}${mob?'':' Exportar'}</button>`;
   /* Computador (#438): sem barra lateral. Uma caixa só no topo, no padrão de Financeiro › Lançamentos: visões, busca, ordem e exportar;
      embaixo, os filtros em chips "Rótulo: valor" e, na visão Tarefas, a fileira dela (#gp_bar2, preenchida por gpTarefasHTML). A caixa de dados rola embaixo. */
@@ -609,7 +615,7 @@ function renderGestao(){const el=$('#admin_main');if(!el)return;const infos=gpCa
     </div>
     <div class="gp-bar" style="margin-top:10px">
       <div class="gp-seg">${[['tabela',icoGpList,'Lista'],['kanban',icoGpKanban,'Etapas'],['agenda',icoGpCal,'Agenda'],['tarefas',icoGpCheck,'Tarefas'],['gantt',icoGpGantt,'Gantt'],['numeros',icoGpNum,'Números']].map(([v,ic,l])=>`<button class="${GP.view===v?'on':''}" onclick="gpSet('view','${v}')">${ic}${l}</button>`).join('')}</div>
-      <select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>
+      <select class="gp-fsel" onchange="gpSet('ord',this.value)" title="Ordem da lista">${[['critico','Mais críticos primeiro'],['reuniao','Mais tempo sem reunião'],['proxreun','Próxima reunião mais perto'],['prazo','Prazo da próxima tarefa'],['desvio','Maior desvio da régua'],['parado','Parados há mais tempo'],['progasc','Menor progresso'],['progdesc','Maior progresso'],['nome','Nome (A a Z)']].map(([v,l])=>`<option value="${v}" ${GP.ord===v?'selected':''}>Ordem: ${l}</option>`).join('')}</select>
       <span id="gp_cont" class="gp-mini" style="font-size:12.5px"></span>
       ${ativo?`<a class="gp-link" onclick="gpLimpar()">Limpar filtros</a>`:''}
       <span style="margin-left:auto;display:inline-flex;gap:10px;align-items:center">${sync}<button class="btn btn-ghost btn-sm" onclick="gpExportCSV()" title="Exportar a lista filtrada em planilha (CSV)">${icoGpDown}${mob?'':' Exportar'}</button></span>

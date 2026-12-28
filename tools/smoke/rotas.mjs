@@ -177,7 +177,7 @@ async function rodar(largura) {
     const its = estoqueItens().map((x) => x.ins).filter((i) => i.noEstoque !== false).slice(0, 3);
     its.forEach((i) => { i.estoqueAtual = 5; delete i.estoquePor; });
     estContDraft = null; estContQ = ""; estContCat = ""; estContFiltro = "todos";
-    estContagemNova(); estContDraft.vals[its[0].id] = "5"; estContagemNova();
+    estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); } estContDraft.vals[its[0].id] = "5"; estContagemNova();
     return its.length;
   });
   await espera(pag, 250);

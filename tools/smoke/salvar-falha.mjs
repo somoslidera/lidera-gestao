@@ -136,6 +136,32 @@ try {
   checa(lf.length === 1 && lf[0].row.origem === "salvar", `HTTP 500 com a aba escondida devia continuar salvar: ${JSON.stringify(lf.map((l) => l.row.origem))}`);
   loja.clear(); inserts.length = 0;
 
+  // 3c) série mista (#479): cada falha conta pelo que foi. 2 em segundo plano + 1 com a aba visível, mesma mensagem →
+  // uma linha 'salvar-fundo' (2 vezes) e uma 'salvar' (1 vez). Antes, a falha visível levava a série inteira para 'salvar'.
+  ctx.document.visibilityState = "hidden";
+  roteiro.push({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  roteiro.push({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  await api.cloudCommit(); await api.cloudCommit();
+  ctx.document.visibilityState = "visible";
+  roteiro.push({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  await api.cloudCommit();
+  checa(guardada() && guardada().n === 3 && guardada().nf === 2, `a série devia guardar n=3 e nf=2: ${JSON.stringify(guardada() && { n: guardada().n, nf: guardada().nf })}`);
+  roteiro.push({ data: { atualizado_em: "t6" }, error: null, status: 200 });
+  await api.cloudCommit();
+  lf = inserts.filter((i) => i.tabela === "app_erros");
+  const lfFundo = lf.filter((l) => l.row.origem === "salvar-fundo"), lfSalvar = lf.filter((l) => l.row.origem === "salvar");
+  checa(lf.length === 2 && lfFundo.length === 1 && /\(2 vezes\)/.test(lfFundo[0].row.msg) && lfSalvar.length === 1 && !/vezes\)/.test(lfSalvar[0].row.msg) && /Failed to fetch/.test(lfSalvar[0].row.msg),
+    `série mista devia virar salvar-fundo ×2 e salvar ×1: ${JSON.stringify(lf.map((l) => [l.row.origem, l.row.msg]))}`);
+  loja.clear(); inserts.length = 0;
+
+  // 3d) registro guardado por uma versão anterior (fundo:true, sem nf): a série inteira continua salvar-fundo
+  loja.set(api.salvarFalhaChave(), JSON.stringify([{ msg: "Salvar na nuvem falhou (gravar): TypeError: Failed to fetch", n: 3, primeira: {}, ultima: {}, fundo: true }]));
+  roteiro.push({ data: { atualizado_em: "t7" }, error: null, status: 200 });
+  await api.cloudCommit();
+  lf = inserts.filter((i) => i.tabela === "app_erros");
+  checa(lf.length === 1 && lf[0].row.origem === "salvar-fundo" && /\(3 vezes\)/.test(lf[0].row.msg), `registro antigo fundo:true devia ir como salvar-fundo ×3: ${JSON.stringify(lf.map((l) => [l.row.origem, l.row.msg]))}`);
+  loja.clear(); inserts.length = 0;
+
   // 4) "Atualizar agora" com gravação pendente: salva e só então recarrega
   api.set("SAVE_STATE", "pending"); ctx.__recarregou = null; ctx.__pergunta = null;
   roteiro.push({ data: { atualizado_em: "t2" }, error: null, status: 200 });

@@ -247,8 +247,8 @@ function salvarFalhaReg(etapa,err,ms,att,status){try{
   const fundo=salvarFalhaDeFundo(e,status,det);
   const lista=salvarFalhaLer();
   const f=lista.find(x=>x.msg===msg);
-  if(f){f.n=(f.n||1)+1;f.ultima=det;f.fundo=!!(f.fundo&&fundo);}
-  else{lista.push({msg,n:1,primeira:det,ultima:det,fundo});while(lista.length>SALVAR_FALHAS_MAX)lista.shift();} // cada mensagem diferente é um registro
+  if(f){const nf=salvarFalhaNFundo(f);f.n=(f.n||1)+1;f.nf=nf+(fundo?1:0);delete f.fundo;f.ultima=det;}
+  else{lista.push({msg,n:1,nf:fundo?1:0,primeira:det,ultima:det});while(lista.length>SALVAR_FALHAS_MAX)lista.shift();} // cada mensagem diferente é um registro
   localStorage.setItem(salvarFalhaChave(),JSON.stringify(lista));}catch(_){}}
 /* #392: o aparelho guarda uma LISTA de falhas (uma por mensagem diferente), não mais só a última. Valor antigo (objeto
    único, de antes desta versão) vira lista de 1. Limite de 20 mensagens diferentes; repetição só incrementa o contador. */
@@ -260,8 +260,9 @@ function salvarFalhaLer(){let f=null;try{f=JSON.parse(localStorage.getItem(salva
    ("Load failed" no iPhone): sem resposta HTTP, com a aba escondida ou depois de mais de SALVAR_FUNDO_MS parado (o
    aparelho dormiu com o envio em voo). A cópia no aparelho segura o que foi digitado e a gravação sai ao voltar
    (salvarAoVoltar). Vai para app_erros com origem 'salvar-fundo', separada das falhas de gravação de verdade: o
-   Flow Observa conta à parte e não dispara alerta por ela. Se UMA das falhas da série não foi assim, a série inteira
-   continua 'salvar'. */
+   Flow Observa conta à parte e não dispara alerta por ela. Cada falha da série conta pelo que foi (#479): a série
+   guarda o total (n) e quantas foram em segundo plano (nf), e vai para app_erros em até duas linhas, 'salvar-fundo'
+   com as nf e 'salvar' com as outras. Antes, UMA falha visível fazia a série inteira contar como 'salvar'. */
 const SALVAR_FUNDO_MS=120000;
 function salvarFalhaDeFundo(e,status,det){
   if(status)return false;                                          // o servidor respondeu: falha de verdade
@@ -273,10 +274,14 @@ function salvarFalhaEnviar(){ // chamado depois de um salvamento bom
     if(cf)errRegistrar('Cópia local não coube no navegador','copia-local',JSON.stringify({kb:cf.kb,baseDescartada:cf.baseDescartada,quando:cf.quando}));}catch(_){}
   const lista=salvarFalhaLer();try{localStorage.removeItem(salvarFalhaChave());}catch(_){}
   lista.forEach(salvarFalhaEnviarUma);}
+/* Quantas falhas da série foram em segundo plano. Registro de antes do #479 não tem nf: o fundo:true dele valia para a
+   série inteira, o false para nenhuma. */
+function salvarFalhaNFundo(f){const n=f.n||1;
+  if(typeof f.nf==='number')return Math.max(0,Math.min(n,f.nf));return f.fundo?n:0;}
 function salvarFalhaEnviarUma(f){
-  const pilha=JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString(),erro:f.msg});
-  if(f.fundo)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(f.n>1?' ('+f.n+' vezes)':''),'salvar-fundo',pilha);
-  else errRegistrar(f.msg+(f.n>1?' ('+f.n+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:new Date().toISOString()}));}
+  const n=f.n||1,nf=salvarFalhaNFundo(f),nv=n-nf,agora=new Date().toISOString();
+  if(nf)errRegistrar('Gravação interrompida com o app em segundo plano; salvou ao voltar'+(nf>1?' ('+nf+' vezes)':''),'salvar-fundo',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:agora,erro:f.msg}));
+  if(nv)errRegistrar(f.msg+(nv>1?' ('+nv+' vezes)':''),'salvar',JSON.stringify({primeira:f.primeira,ultima:f.ultima,recuperou:agora}));}
 /* ---- Salvar parcial: a virada (#475, #86) ----
    Ligado por padrão em todo aparelho (22/12/2026). ?parcial=0 na URL desliga NESTE aparelho (grava '0' no
    localStorage) e ?parcial=1 apaga a marca e volta ao padrão. Ligado, o cloudCommit
@@ -287,8 +292,12 @@ function salvarFalhaEnviarUma(f){
      {r:'trava'}  outra gravação entrou no meio: o mesmo caminho de hoje para 0 linhas (relê e mescla pela merge3)
      {r:'rede'}   caiu sem resposta, ou 5xx (pode ter gravado): erro, e o envio entra em "em dúvida" (#391)
      {r:'inteiro'} qualquer outra coisa: manda o JSON inteiro como hoje, na mesma tentativa. Sem base ou versão,
-                  gravação em dúvida pendente, nada mudou, patch do tamanho do inteiro, sem crypto.subtle, base
-                  divergente da nuvem ('divergente', nada gravado), erro 4xx (ex.: a função não existe).
+                  patch do tamanho do inteiro, sem crypto.subtle, base divergente da nuvem ('divergente', nada
+                  gravado), erro 4xx (ex.: a função não existe).
+   Com gravação em dúvida pendente (#391) também vai o remendo (27/12/2026): se o envio em dúvida chegou, a versão da
+   nuvem mudou e a função devolve 'trava', que relê e reconhece o meu envio (talvezAchar), igual ao caminho do envio
+   inteiro; se não chegou, a base ainda vale. Antes, a primeira queda de rede fazia toda nova tentativa mandar os MB do
+   restaurante inteiro, justo na rede que já não dava conta.
    A medida do dia (salvar-medida) ganha o bloco parcial: n (chamadas), ok, trava, div, erro, rede, msHash (soma e
    máximo do diferenca + jsonbTexto + SHA-256 no aparelho). */
 const PARCIAL_CHAVE='flow_salvar_parcial';
@@ -304,11 +313,11 @@ function parcialMedir(campo,ms){try{
   localStorage.setItem(difMedChave(),JSON.stringify(m));}catch(_){}}
 async function parcialTentar(enviado,chamar,kpis){ // chamar(args) → sb.rpc('flow_salvar_parcial',args) (o teste passa outro)
   const base=CLOUD_BASE,ts=CLOUD_TS;
-  if(!base||!ts||!ORG||_CLOUD_TALVEZ.length)return {r:'inteiro'};
+  if(!base||!ts||!ORG)return {r:'inteiro'};
   let p,hash,ms;
   try{const t0=performance.now();
-    p=diferenca(base,enviado);
-    if(!p||p.t!=='obj')return {r:'inteiro'};
+    p=diferenca(base,enviado)||{t:'obj',k:{}};                    // nada mudou: remendo vazio (atualiza os kpis), nunca o JSON inteiro
+    if(p.t!=='obj')return {r:'inteiro'};
     const tamP=JSON.stringify(p).length;
     if(tamP>=16*1024&&tamP>=JSON.stringify(enviado).length)return {r:'inteiro'};
     hash=await flowHash(enviado);ms=performance.now()-t0;

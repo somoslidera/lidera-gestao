@@ -120,7 +120,7 @@ async function rodar(largura) {
     const pos = (MSEL.estCatDd && MSEL.estCatDd.ops || []).some((o) => o.k === "Proteína bruta");
     estoqueTab = "contar"; go("estoque");
     const folha = [...document.querySelectorAll("#ec_print_cat option")].some((o) => o.value === "Proteína bruta");
-    estContDraft = null; estContagemNova();
+    estContDraft = null; estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); }
     const cont = folha && [...document.querySelectorAll('[data-cab="1"]')].some((e) => e.textContent.trim() === "Proteína bruta");
     try { closeModal(); } catch (e) {}
     const its = estoqueItens(); const lc = its.filter((x) => LC_AGRUP.categoria.de(x) === "Proteína bruta").length;
