@@ -362,6 +362,7 @@ function gpResumoClienteHTML(o,i){i=i||gpInfo(o);const h=hojeISO();const t=i.pro
     ${fact('Última reunião',i.ultR?fmtDataBR(i.ultR.data).slice(0,5)+' <span style="font-weight:400">· '+gpHa(i.ultR.data)+'</span>':'nunca',i.ultR?esc(i.ultR.tipo||'')+(i.nReun>1?' · '+i.nReun+' reuniões':''):'',corU)}
     ${fact('Demandas abertas',i.opAb?`<a class="gp-link" onclick="adminProjTab='tarefas';renderAdminMain()">${i.opLid} nossa${i.opLid===1?'':'s'} · ${i.opCli} do cliente</a>`:'<span class="gp-mini">nenhuma</span>',i.opAtr?i.opAtr+' atrasada'+(i.opAtr>1?'s':''):'',i.opAtr?'var(--red)':'')}
     ${fact('Próxima reunião',i.proxR?fmtDataBR(i.proxR.data).slice(0,5)+(i.proxR.hora?' '+esc(i.proxR.hora):'')+' <span style="font-weight:400;color:var(--muted)">· '+gpEm(i.proxR.data)+'</span>':`<a class="gp-link" onclick="gpReuniaoModal('${o.id}','','agendar')">+ Agendar</a>`,i.proxR?esc(i.proxR.tipo||''):(i.pendConf.length?`<a class="gp-link" style="color:var(--amber);font-size:11.5px" onclick="gpConfirmarReuniao('${i.pendConf[i.pendConf.length-1]._org||o.id}','${i.pendConf[i.pendConf.length-1].id}')">${fmtDataBR(i.pendConf[i.pendConf.length-1].data).slice(0,5)} aconteceu?</a>`:''),i.proxR?'var(--navy)':'')}
+    ${gpResultadoFactHTML(o,i)}
   </div>`;}
 /* ---- Cadastro do cliente (admin): segmento, sócios, redes, perfil comportamental. Fica em dados._cadastro,
    salvo por merge (lê o dados atual, troca só _cadastro) para não pisar no que o cliente está usando no app. ---- */

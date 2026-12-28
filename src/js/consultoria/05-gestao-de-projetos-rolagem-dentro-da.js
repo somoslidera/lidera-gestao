@@ -52,7 +52,7 @@ function gpCardHTML(i,kb){const s=GP_SIT[i.sit]||GP_SIT.ok;
   return `<div class="gp-card" style="border-left-color:${s[2]}" onclick="gpAbrir('${i.id}','projeto')">
     <div class="h"><div style="min-width:0"><div class="nm">${esc(i.o.nome||'')}</div><div class="gp-mini">${esc([i.seg,IS_SUPER?consNome(i.o.consultor_id):''].filter(Boolean).join(' · '))}${i.grupoN>1?` · ${esc(donoNome(i.donoId))} (${i.grupoN} un.)`:''}</div></div>${kb?`<span class="gp-mini" style="white-space:nowrap">${i.etapaTot?i.etapaFeitas+'/'+i.etapaTot:''}</span>`:gpSitTag(i)}</div>
     ${i.motivos.length?`<div style="margin-top:6px;display:flex;flex-direction:column;gap:2px">${gpMotivosHTML(i,2)}</div>`:''}
-    ${kb?'':`<div style="margin-top:9px">${gpEtapaHTML(i)}</div>`}
+    ${kb?'':`<div class="gp-res-card" style="margin-top:9px;display:flex;gap:8px;align-items:baseline"><span class="gp-mini" style="min-width:62px">Resultado</span><div style="min-width:0">${gpResultadoHTML(i)}</div></div><div style="margin-top:9px">${gpEtapaHTML(i)}</div>`}
     <div style="margin-top:9px">${gpTarefaHTML(i)}</div>
     ${kb?`<div class="foot"><span title="Última reunião" style="display:inline-flex;gap:4px;align-items:center">${icoGpClock}${i.ultR?gpHa(i.ultR.data):'nunca'}</span><span title="Próxima reunião" style="display:inline-flex;gap:4px;align-items:center;color:${i.proxR?'var(--navy)':'var(--amber)'};font-weight:600">${icoGpCal}${i.proxR?fmtDataBR(i.proxR.data).slice(0,5):'agendar'}</span></div>`
     :`<div style="margin-top:10px;padding-top:9px;border-top:1px solid var(--line)">${gpReunioesCelHTML(i)}</div>
@@ -61,10 +61,11 @@ function gpCardHTML(i,kb){const s=GP_SIT[i.sit]||GP_SIT.ok;
 function gpTabelaHTML(todos){const h=hojeISO();const pp=GP.pp||25,np=Math.max(1,Math.ceil(todos.length/pp));if(GP_PAG>np-1)GP_PAG=np-1;
   const ini=GP_PAG*pp,fim=Math.min(todos.length,ini+pp),list=todos.slice(ini,fim),pag=gpPagHTML(todos.length,ini,fim);
   if(ehMobile())return `<div style="display:flex;flex-direction:column;gap:10px">${list.map(i=>gpCardHTML(i,false)).join('')}</div><div class="card" style="margin-top:10px">${pag}</div>`;
-  return `<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl" data-ord="nao" style="min-width:840px"><thead><tr><th style="min-width:150px">Cliente</th><th style="min-width:170px">Situação</th><th style="min-width:110px">Etapa atual</th><th style="min-width:160px">Próxima tarefa</th><th style="min-width:175px">Reuniões</th><th></th></tr></thead><tbody>
+  return `<div class="card gp-rol-card"><div class="gp-rol" data-gp-rol><table class="gp-tbl" data-ord="nao" style="min-width:980px"><thead><tr><th style="min-width:150px">Cliente</th><th style="min-width:170px">Situação</th><th style="min-width:150px">Resultado</th><th style="min-width:110px">Etapa atual</th><th style="min-width:160px">Próxima tarefa</th><th style="min-width:175px">Reuniões</th><th></th></tr></thead><tbody>
     ${list.map(i=>`<tr onclick="gpAbrir('${i.id}','projeto')">
       <td><div class="nm">${esc(i.o.nome||'')}</div>${i.grupoN>1?`<span class="gp-grupo" onclick="event.stopPropagation();gpAtalho('grupo','${i.donoId}')" title="Ver só as unidades deste grupo">${icoGpBuild}${esc(donoNome(i.donoId))} · ${i.grupoN} un.</span>`:''}<div class="gp-mini">${esc([i.seg,IS_SUPER?consNome(i.o.consultor_id):(i.o.responsavel||'')].filter(Boolean).join(' · '))}</div>${(i.ultAtiv&&gpDias(i.ultAtiv,h)>GP_DIAS_ATENCAO)?`<div class="gp-mini" style="color:var(--amber);margin-top:2px" title="Sem reunião nem tarefa concluída desde ${fmtDataBR(i.ultAtiv)}">parado ${gpHa(i.ultAtiv)}</div>`:''}</td>
       <td>${gpSitTag(i)}<div style="margin-top:6px;display:flex;flex-direction:column;gap:2px">${gpMotivosHTML(i,3)}</div></td>
+      <td>${gpResultadoHTML(i)}</td>
       <td>${gpEtapaHTML(i)}</td>
       <td>${gpTarefaHTML(i)}</td>
       <td>${gpReunioesCelHTML(i)}</td>
