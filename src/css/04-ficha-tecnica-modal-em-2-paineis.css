@@ -408,7 +408,7 @@ thead th{letter-spacing:.7px}
 .gp-rol-kb{overflow-x:auto}
 /* indicadores da Gestão numa faixa só no computador (eram 7 colunas e o 8º quebrava linha): todos lado a lado,
    rolando de lado só se não couber; a caixa de dados ganha a altura de volta */
-@media(min-width:901px){#adminScreen .gp-stats{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+@media(min-width:901px){#adminScreen .gp-stats{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(118px,1fr);overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
   #adminScreen .gp-stat{padding:10px 12px}#adminScreen .gp-stat .v{font-size:24px}}
 @media(min-width:901px){#adminScreen .gp-stat.on::after{content:"\2713";top:9px;right:10px}#adminScreen .gp-stat.on .l{padding-right:20px}}   /* painel: cartões estreitos (~128 px), o "✓ filtrando" cobria o título */
 .gp-rol.on{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}

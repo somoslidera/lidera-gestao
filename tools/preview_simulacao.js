@@ -201,6 +201,20 @@
         if(i%3!==2)o.dados._cadastro.socios='Sócio '+(i+1)+(i%4===0?'\nSócia '+(i+1):'');});
       if(ORGS[4]){var k4=ORGS[4].kpis;ORGS[4].kpis={fat:k4.fat,cmv:k4.cmv,real:k4.real,lucro:k4.lucro,nf:k4.nf,ni:k4.ni,em:k4.em};}   // resumo antigo, de antes da v2
       if(ORGS[5]){ORGS[5].kpis.mes=ymA;ORGS[5].kpis.fat=ORGS[5].kpis.ant.fat;ORGS[5].kpis.em=new Date(pa.getFullYear(),pa.getMonth(),pa.getDate(),18).toISOString();}   // ninguém salvou neste mês
+      /* Placar do cliente (#535): o kpis.hist (#412) dos 13 últimos meses fechados nos 4 primeiros clientes. 1º em queda (CMV real subindo
+         3 meses seguidos, o último 4 p.p. acima do alvo de 30%), 2º em melhora (CMV caindo para dentro do alvo, margem subindo), 3º com
+         pendência de dados (saude.total > 0: "número não confiável"), 4º estável dentro da régua (alvo 32%). Os outros ficam sem hist ("—").
+         Os dois primeiros têm entradaPLL 6 meses atrás, para a comparação no resumo do cliente. */
+      var hm=[];for(var q=13;q>=1;q--){var dq=new Date(h.getFullYear(),h.getMonth()-q,1);hm.push(dq.getFullYear()+'-'+p2(dq.getMonth()+1));}
+      var hist=function(cmvs,margens,real){var o2={};hm.forEach(function(m,n){var c=cmvs[n],mg=margens[n];if(c==null){o2[m]=null;return;}var fat=150000+n*2500;
+        o2[m]={fat:fat,cmv:real?c:null,cmvDre:real?+(c+0.6).toFixed(1):c,margem:mg,lucro:Math.round(fat*mg/100),lanc:180+n,diasSemRec:0,notasAuto:80,contagem:!!real};});return o2;};
+      var placar=[
+        [[29.1,29.4,null,29.8,30.2,29.9,30.1,29.7,30.0,30.5,31.8,33.0,34.0],[17,16.8,null,16.5,16.4,16.6,16.2,16.5,16.4,16.0,16.5,16.1,16.2],true,6],
+        [[36.5,36.0,35.8,36.2,35.9,35.4,35.6,35.0,34.8,35.0,33.0,31.0,29.5],[10,10.5,11,10.8,11.2,11.5,11.4,12,12.2,12.0,14.0,15.5,17.0],true,6],
+        [[38,39,40,41,40,42,41,40,41,42,43,44,45],[5,4,4,3,4,2,3,3,2,2,1,1,0.5],false,0],
+        [[31,31.2,30.8,31.1,31,30.9,31.2,31,30.8,31.1,31,30.9,31],[16,16.2,16.1,16,16.3,16.2,16,16.1,16.2,16,16.1,16.2,16.1],true,0]];
+      placar.forEach(function(pl,n){var o=ORGS[n];if(!o)return;o.kpis.hist=hist(pl[0],pl[1],pl[2]);o.kpis.entradaPLL=pl[3]?hm[hm.length-pl[3]]:null;
+        o.kpis.saude={total:n===2?3:0,ano:0,semPreco:n===2?2:0,custoMaior:n===2?1:0,unPeso:0,ingApagado:0,estNeg:0,venc:0};});
     })();
     /* Demandas fictícias da Gestão (#432): uma de cada situação de cobrança nos primeiros clientes (cobrar hoje 1ª e lembrete, na pauta, bloqueio por reunião e por D+10,
        dependência, nossa antes da reunião e sem reunião) e, nos demais, uma demanda do cliente em dias variados. Tudo relativo a "hoje" (dia útil mais recente);
