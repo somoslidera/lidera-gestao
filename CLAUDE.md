@@ -193,6 +193,7 @@ Vale para o agente que pega issues sozinho, sem uma pessoa na conversa (decisão
 - **Registre a entrada da compra ANTES de atualizar `ins.preco/qtd`**, senão o custo médio anterior vira o preço novo.
 - Saldo negativo só avisa, nunca bloqueia (a importação do PDV não pode travar). Exceção, por restaurante e desligada por padrão: `estCfg().semNegativo` barra saída, perda, transferência e requisição sem saldo (`estNegBarra`); venda e produção continuam passando.
 - **Criar produto comprado passa por `podeCriarProd()`**: é permissão da pessoa (Equipe → acesso → "Cadastrar produto novo", `sub.prod_novo`), marcada por padrão; dono e administrador sempre criam. Não existe mais chave geral na tela: quem nunca teve a caixinha gravada segue `prodNovoDe()` (liberado; onde `estCfg().prodTravado` ficou ligado, só quem tinha `sub.prod_criar===true`). Caminho novo que crie produto precisa da mesma checagem; preparado fica de fora.
+- **Ajuste e Contagem gravam o saldo por cima, então não têm armazém padrão (#352):** com mais de um que a pessoa possa usar (`estArmEscolher()`), abrem vazios e não gravam sem a escolha. Saída, Perda e Ajuste mantêm o armazém ao trocar de aba; a Entrada tem o padrão próprio. `tools/smoke/armazem-escolha.mjs` confere.
 - Armazéns (`fin.armazens`, sempre com `principal`) são opcionais. Transferência, requisição para a cozinha, produção e retorno ao principal passam pelo livro.
 - Na Posição, valores em dinheiro só aparecem com `podeVerValores()`.
 - Chaves internas das abas: a aba **Posição** é `contagem`; a **Contagem física** é `contar`.

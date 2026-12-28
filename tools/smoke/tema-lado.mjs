@@ -52,7 +52,7 @@ async function captura(largura, modo) {
     await pag.evaluate((t) => {
       if (document.querySelector(".modal-overlay")) closeModal();
       if (t === "dashboard") go("dashboard");
-      else { go("estoque"); estoqueTab = t === "posicao" ? "contagem" : "contar"; viewEstoque(); if (t === "contar-janela") estContagemNova(); }
+      else { go("estoque"); estoqueTab = t === "posicao" ? "contagem" : "contar"; viewEstoque(); if (t === "contar-janela") { estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); } } }
       ["flowPreviewFaixa", "fsimBtn"].forEach((id) => { const e = document.getElementById(id); if (e) e.style.visibility = "hidden"; });
     }, tela);
     await pag.waitForTimeout(600);

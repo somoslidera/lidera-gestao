@@ -48,7 +48,7 @@ function podeEditarSetoresProduto(){return !MEMBRO_PERMS||MEMBRO_NIVEL==='admin'
 function nProdutosDaSub(grupo,sub){return Object.values(DB.insumos).filter(i=>(i.grupo||'CMV')===(grupo||'CMV')&&(i.sub||i.cat||'')===sub).length;}
 function setoresSemPrincipal(){return estArmazens().filter(a=>a.id!==EST_ARM_PRINCIPAL);}
 function estArmValido(id){return estArm(id)?id:EST_ARM_PRINCIPAL;}
-function estArmSelect(id,sel,attrs,extra){const lista=meusSetores()?armazensPermitidos():estArmazens();return `<select class="input" id="${id}" ${attrs||''}>${lista.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nome)}</option>`).join('')}${extra||''}</select>`;}
+function estArmSelect(id,sel,attrs,extra){const lista=meusSetores()?armazensPermitidos():estArmazens();return `<select class="input" id="${id}" ${attrs||''}>${sel===''?'<option value="" selected disabled>Escolha o armazém</option>':''}${lista.map(a=>`<option value="${esc(a.id)}" ${a.id===sel?'selected':''}>${esc(a.nome)}</option>`).join('')}${extra||''}</select>`;}
 function estEstocavel(ins){return !!(ins&&(ins.tipo!=='preparado'||ins.estocavel));}   // tem estoque próprio?
 function estPor(ins){if(!ins.estoquePor||typeof ins.estoquePor!=='object')ins.estoquePor={[EST_ARM_PRINCIPAL]:+ins.estoqueAtual||0};return ins.estoquePor;}
 function estSaldoArm(ins,arm){return +(estPor(ins)[arm||EST_ARM_PRINCIPAL])||0;}
@@ -587,17 +587,18 @@ function estArmRemover(id){if(id===EST_ARM_PRINCIPAL)return;const usado=Object.v
 /* Do mais novo para o mais antigo. A hora do movimento só tem minuto: no empate vale a ordem do livro (o que entrou por
    último no livro fica em cima), senão a saída feita logo depois do ajuste aparecia embaixo dele e o saldo não fechava. */
 function estMovRecentes(lista){return lista.map((m,i)=>({m,i,k:(m.data||'')+(m.hora||'')})).sort((a,b)=>b.k.localeCompare(a.k)||b.i-a.i).map(x=>x.m);}
-function estKardex(id){const ins=DB.insumos[id];if(!ins)return;const info=estInfoProduto(ins);const movs=estMovRecentes(estMovs().filter(m=>m.insumoId===id));
+/* arm: mostra só as movimentações de um armazém (toque no saldo dele); o ± Ajuste abre nesse armazém */
+function estKardex(id,arm){const ins=DB.insumos[id];if(!ins)return;arm=estMultiArm()&&estArm(arm)?arm:'';const info=estInfoProduto(ins);const movs=estMovRecentes(estMovs().filter(m=>m.insumoId===id&&(!arm||(m.arm||EST_ARM_PRINCIPAL)===arm)));
   const cmp=estCustoAtual(ins);const sal=+ins.estoqueAtual||0;const u=uSym(ins.uni);const multi=estMultiArm();const por=estSyncPor(ins);
   modal(`<div class="modal-head"><h3>${esc(ins.nome)} <span style="font-size:12px;color:var(--soft);font-weight:400">· kardex${ins.tipo==='preparado'?' · subproduto':''}</span></h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px">
       ${[['Saldo',estQ(sal,u),sal<(+ins.estoqueMin||0)?'var(--red)':'var(--ink)'],['Mínimo',fmtN(+ins.estoqueMin||0,(+ins.estoqueMin||0)%1?2:0)+' '+u,''],...(podeVerValores()?[['Custo médio',fmtBRL(cmp)+'/'+u,''],['Em estoque',fmtBRL(sal*cmp),'var(--navy)']]:[]),['Consumo/dia',info.cons.diario>0?fmtN(info.cons.diario,2)+' '+u:'—',''],['Cobertura',info.cob!=null?Math.round(info.cob)+' dias':'—',info.ruptura?'var(--red)':'']].map(([l,v,c])=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);font-weight:700">${l}</div><div style="font-size:15px;font-weight:700;color:${c||'var(--ink)'};margin-top:2px">${v}</div></div>`).join('')}
     </div>
-    ${multi?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${estArmazens().map(a=>{const v=+por[a.id]||0;return `<div class="dash-pill" style="${v<-0.0005?'border-color:var(--red)':''}"><span>${esc(a.nome)}</span><b style="color:${v<-0.0005?'var(--red)':'var(--ink)'}">${estQ(v,u)}</b></div>`;}).join('')}</div>`:''}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-ghost btn-sm" onclick="estMovModal('saida','${id}')">− Saída</button><button class="btn btn-ghost btn-sm" onclick="estMovModal('entrada','${id}')">+ Entrada</button><button class="btn btn-ghost btn-sm" onclick="estMovModal('ajuste','${id}')">± Ajuste</button>${multi?`<button class="btn btn-ghost btn-sm" onclick="estTransfModal('${id}')">⇄ Transferir</button>`:''}${ins.tipo==='preparado'&&pode('producao')?`<button class="btn btn-ghost btn-sm" onclick="estProducaoModal('${id}')">⚙ Produzir</button>`:''}</div>
+    ${multi?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${estArmazens().map(a=>{const v=+por[a.id]||0;const on=a.id===arm;return `<button type="button" class="dash-pill" data-kx-arm="${esc(a.id)}" aria-pressed="${on}" title="${on?'Ver todos os armazéns':'Ver só '+esc(a.nome)}" style="cursor:pointer;font-family:inherit;min-height:38px;${on?'border-color:var(--navy);box-shadow:0 0 0 1px var(--navy);':v<-0.0005?'border-color:var(--red);':''}" onclick="estKardex('${id}','${on?'':esc(a.id)}')"><span>${esc(a.nome)}</span><b style="color:${v<-0.0005?'var(--red)':'var(--ink)'}">${estQ(v,u)}</b></button>`;}).join('')}</div>${arm?`<div class="gp-mini" style="margin:-4px 0 10px">Mostrando só <b>${esc(estArmNome(arm))}</b>. <a class="gp-link" onclick="estKardex('${id}')">Ver todos</a></div>`:''}`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-ghost btn-sm" onclick="estMovModal('saida','${id}')">− Saída</button><button class="btn btn-ghost btn-sm" onclick="estMovModal('entrada','${id}')">+ Entrada</button><button class="btn btn-ghost btn-sm" onclick="estMovModal('ajuste','${id}',false,'${esc(arm)}')">± Ajuste</button>${multi?`<button class="btn btn-ghost btn-sm" onclick="estTransfModal('${id}')">⇄ Transferir</button>`:''}${ins.tipo==='preparado'&&pode('producao')?`<button class="btn btn-ghost btn-sm" onclick="estProducaoModal('${id}')">⚙ Produzir</button>`:''}</div>
     ${movs.length?`<div class="scroll-x"><table><thead><tr><th>Data</th><th>Tipo</th>${multi?'<th>Armazém</th>':''}<th class="num">Qtd</th><th class="num">Custo un.</th><th class="num">Saldo</th><th>Origem</th><th></th></tr></thead><tbody>
-      ${movs.slice(0,200).map(m=>`<tr><td style="white-space:nowrap">${fmtDataBR(m.data)} <span style="color:var(--soft);font-size:11px">${esc(m.hora||'')}</span></td><td>${estTipoTag(m.tipo)}</td>${multi?`<td style="font-size:12px">${esc(estArmNome(m.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td class="num" style="font-weight:600;color:${m.q>0?'var(--green)':m.q<0?'var(--red)':'var(--muted)'}">${m.q>0?'+':''}${estQ(m.q,u)}</td><td class="num">${fmtBRL(m.custo)}</td><td class="num" title="${multi?'saldo total · neste armazém '+estQ(m.saldoArm!=null?m.saldoArm:m.saldo):''}">${estQ(m.saldo)}</td><td style="font-size:12px;color:var(--muted)">${esc(estOrigemTxt(m))}</td><td>${m.origem==='manual'?`<button class="icon-btn del" title="Desfazer" onclick="estMovDel('${m.id}');estKardex('${id}')">${icoX}</button>`:''}</td></tr>`).join('')}
+      ${movs.slice(0,200).map(m=>`<tr><td style="white-space:nowrap">${fmtDataBR(m.data)} <span style="color:var(--soft);font-size:11px">${esc(m.hora||'')}</span></td><td>${estTipoTag(m.tipo)}</td>${multi?`<td style="font-size:12px">${esc(estArmNome(m.arm||EST_ARM_PRINCIPAL))}</td>`:''}<td class="num" style="font-weight:600;color:${m.q>0?'var(--green)':m.q<0?'var(--red)':'var(--muted)'}">${m.q>0?'+':''}${estQ(m.q,u)}</td><td class="num">${fmtBRL(m.custo)}</td><td class="num" title="${multi?'saldo total · neste armazém '+estQ(m.saldoArm!=null?m.saldoArm:m.saldo):''}">${estQ(arm&&m.saldoArm!=null?m.saldoArm:m.saldo)}</td><td style="font-size:12px;color:var(--muted)">${esc(estOrigemTxt(m))}</td><td>${m.origem==='manual'?`<button class="icon-btn del" title="Desfazer" onclick="estMovDel('${m.id}');estKardex('${id}','${esc(arm)}')">${icoX}</button>`:''}</td></tr>`).join('')}
     </tbody></table></div>${movs.length>200?`<div style="font-size:11.5px;color:var(--soft);margin-top:6px">Mostrando as 200 mais recentes de ${movs.length}.</div>`:''}`
     :`<div style="font-size:13px;color:var(--soft);padding:10px 0">Nenhuma movimentação registrada. O saldo atual (${estQ(sal,u)}) veio da contagem manual.</div>`}
   </div><div class="modal-foot"><button class="btn btn-primary" onclick="closeModal();viewEstoque()">Fechar</button></div>`,true);}
@@ -619,14 +620,21 @@ function estMovTiposHTML(tipo,transf){
   const t=transf?`<button type="button" class="em-tp em-tp-transf" data-tipo="transf" onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">${estMovIco('transf')}<span>Transferir</span></button>`:'';
   return `<div class="em-tipos" role="group" aria-label="Tipo da movimentação">${t}${EST_MOV_TIPOS.map(([k,l])=>`<button type="button" class="em-tp em-tp-${k}${tipo===k?' on':''}" data-tipo="${k}" aria-pressed="${tipo===k}" onclick="estMovModal('${k}','',true)">${estMovIco(k)}<span>${l}</span></button>`).join('')}</div>`;}
 const EST_MOV_SEM_TIPO='Escolha o tipo da movimentação: Transferir, Entrada, Saída, Perda ou Ajuste.';
-function estMovArmDef(tipo,ins){const cfg=estCfg();return tipo==='entrada'?estArmEntradaDe(ins):tipo==='ajuste'?EST_ARM_PRINCIPAL:cfg.armVendas;}
+/* #352: Ajuste e Contagem gravam o saldo por cima, então não têm armazém padrão: com mais de um que a pessoa possa usar, ela escolhe.
+   Antes abriam no Estoque principal e quem contava a cozinha mexia no principal sem perceber. '' = falta escolher. */
+function estArmEscolher(){return estMultiArm()&&armazensPermitidos().length>1;}
+function estArmPede(sel){toast('Escolha o armazém');const e=$(sel);if(e){e.style.borderColor='var(--red)';e.focus();}}
+function estMovArmDef(tipo,ins){const cfg=estCfg();return tipo==='entrada'?estArmEntradaDe(ins):tipo==='ajuste'?(estArmEscolher()?'':EST_ARM_PRINCIPAL):cfg.armVendas;}
 /* #363: saída/ajuste num armazém não mexe no saldo dos outros. No cliente piloto o açúcar ficou 10 dias parado no Bar e na Cozinha
    porque toda saída era lançada no Estoque principal com o setor só na observação. Aviso na linha e confirmação quando a obs cita outro armazém. */
 function estOutrosArm(ins,arm){if(!ins||!estMultiArm())return [];const por=estPor(ins);const a=arm||EST_ARM_PRINCIPAL;
   return estArmazens().filter(x=>x.id!==a&&Math.abs(+por[x.id]||0)>0.0005).map(x=>({id:x.id,nome:x.nome,v:+por[x.id]||0}));}
-function estMovOutrosHTML(ins,d){if(!d||d.tipo==='entrada')return '';const o=estOutrosArm(ins,d.arm);if(!o.length)return '';const u=uSym(ins.uni);
+function estMovOutrosHTML(ins,d){if(!d||d.tipo==='entrada'||estMovSemArm(d))return '';const o=estOutrosArm(ins,d.arm);if(!o.length)return '';const u=uSym(ins.uni);
   const verbo=d.tipo==='ajuste'?'Este ajuste só muda':'Esta saída só baixa';
   return `<div class="em-outros" style="grid-column:1/-1;margin:-1px 0 2px;font-size:11.5px;line-height:1.35;color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:5px 8px">⚠ Também tem ${o.map(x=>`<b>${estQ(x.v,u)}</b> em ${esc(x.nome)}`).join(' · ')}. ${verbo} <b>${esc(estArmNome(d.arm||EST_ARM_PRINCIPAL))}</b>.${o.filter(x=>setorPermitido(x.id)).slice(0,3).map(x=>` <a class="gp-link" style="font-size:11.5px" onclick="estMovUsarArm('${x.id}')">Usar ${esc(x.nome)}</a>`).join('')}</div>`;}
+function estMovSemArm(d){return !!d&&!d.arm&&estArmEscolher();}
+/* sem armazém escolhido, a linha mostra o saldo de cada um em vez de um saldo que pode não ser o da pessoa */
+function estMovSaldosTxt(ins){const u=uSym(ins.uni);return armazensPermitidos().map(a=>({a,v:estSaldoArm(ins,a.id)})).filter(x=>Math.abs(x.v)>0.0005).map(x=>esc(x.a.nome)+' '+estQ(x.v,u)).join(' · ')||'sem saldo em nenhum armazém';}
 function estMovUsarArm(id){if(!estMovDraft)return;estMovLer();estMovDraft.arm=id;estMovDraft.armManual=true;const a=$('#em_arm');if(a)a.value=id;estMovLinhas();}
 /* #260: Saída e Perda que deixam o armazém negativo avisam antes de gravar. Função pura: devolve, por produto, o saldo, quanto sai,
    quanto fica e os outros armazéns com saldo. Entrada, Ajuste e os demais tipos nunca avisam. */
@@ -651,14 +659,18 @@ function estNegConfirma(lista,tipo,arm,semTroca){const trava=!!estCfg().semNegat
 function estNegTrocar(id){const c=document.getElementById('uxConfirm');if(c)c.remove();estMovUsarArm(id);}
 function estArmNaObs(obs,arm){if(!obs||!estMultiArm())return null;const t=' '+lmNorm(obs)+' ';const a=arm||EST_ARM_PRINCIPAL;
   return estArmazens().find(x=>x.id!==a&&x.id!==EST_ARM_PRINCIPAL&&lmNorm(x.nome).length>=3&&t.includes(' '+lmNorm(x.nome)+' '))||null;}
-function estMovModal(tipo,insId,manter){tipo=EST_MOV_TIPOS.some(x=>x[0]===tipo)?tipo:'';const multi=estMultiArm();
-  if(manter&&estMovDraft){estMovLer();estMovDraft.tipo=tipo;if(!estMovDraft.armManual)estMovDraft.arm='';estMovDraft.motivo='';}
-  else{estMovDraft={tipo,data:hojeISO(),arm:'',armManual:false,obs:'',motivo:'',itens:[]};estMovBulkQ='';}
+/* arm: armazém já escolhido por quem chamou (o kardex filtrado). armOk = o armazém estava à vista quando a aba trocou para o Ajuste */
+function estMovModal(tipo,insId,manter,arm){tipo=EST_MOV_TIPOS.some(x=>x[0]===tipo)?tipo:'';const multi=estMultiArm();
+  if(manter&&estMovDraft){estMovLer();const d0=estMovDraft,veio=d0.tipo;d0.tipo=tipo;d0.motivo='';
+    /* Saída, Perda e Ajuste dividem o armazém; a Entrada tem o padrão próprio. Sem tipo ainda (#132), o armazém não estava à vista: não conta como escolhido */
+    const fica=!!d0.arm&&!!estArm(d0.arm)&&(d0.armManual||(tipo!=='entrada'&&(d0.armOk||(veio&&veio!==tipo&&veio!=='entrada'))));
+    if(!fica){d0.arm='';d0.armOk=false;}else if(tipo!=='entrada')d0.armOk=true;}
+  else{estMovDraft={tipo,data:hojeISO(),arm:'',armManual:false,obs:'',motivo:'',itens:[]};estMovBulkQ='';if(arm&&estArm(arm)&&setorPermitido(arm)){estMovDraft.arm=arm;estMovDraft.armManual=true;}}
   const d=estMovDraft;
   if(insId&&!d.itens.some(x=>x.insumoId===insId)&&DB.insumos[insId]){const it={insumoId:insId,q:'',custo:estCustoAtual(DB.insumos[insId])};const vazio=d.itens.findIndex(x=>!x.insumoId);if(vazio>=0)d.itens[vazio]=it;else d.itens.push(it);}
   if(!d.itens.length)d.itens.push({insumoId:'',q:'',custo:0});
   if(!d.arm)d.arm=estMovArmDef(tipo,DB.insumos[(d.itens.find(x=>x.insumoId)||{}).insumoId]);
-  if(!setorPermitido(d.arm)){const p=armazensPermitidos();if(!p.length)return toast('Você não tem setor vinculado. Peça ao administrador.');d.arm=p[0].id;}   // membro de setor: só movimenta o próprio estoque
+  if((d.arm||!estArmEscolher())&&!setorPermitido(d.arm)){const p=armazensPermitidos();if(!p.length)return toast('Você não tem setor vinculado. Peça ao administrador.');d.arm=p.length>1&&tipo==='ajuste'?'':p[0].id;}   // membro de setor: só movimenta o próprio estoque
   const motivos=tipo==='saida'?EST_MOTIVOS_SAIDA:tipo==='perda'?DESP_MOTIVOS:null;
   modal(`<div class="modal-head"><h3>Nova movimentação</h3><button class="x" onclick="estMovDraft=null;closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -667,7 +679,7 @@ function estMovModal(tipo,insId,manter){tipo=EST_MOV_TIPOS.some(x=>x[0]===tipo)?
     ${tipo==='entrada'?`<div style="font-size:11.5px;color:var(--soft);margin:-4px 0 10px">Entrada é só de produtos primários (compra). Preparados e subprodutos entram pela <b>Produção</b>.</div>`:''}
     <div class="grid-2">
       <div class="field"><label>Data</label><input type="date" class="input" id="em_data" value="${d.data}" onchange="estMovDraft.data=this.value"></div>
-      ${multi?`<div class="field"><label>Armazém${tipo==='ajuste'?' <span class="hint">o novo saldo vale para este armazém</span>':''}</label>${estArmSelect('em_arm',d.arm,`onchange="estMovDraft.arm=this.value;estMovDraft.armManual=true;estMovLer();estMovLinhas()"`)}</div>`
+      ${multi?`<div class="field"><label>Armazém${tipo==='ajuste'?' <span class="hint">o novo saldo vale para este armazém</span>':''}</label>${estArmSelect('em_arm',d.arm,`onchange="estMovDraft.arm=this.value;estMovDraft.armManual=true;this.style.borderColor='';estMovLer();estMovLinhas();estMovBulkLista()"`)}</div>`
         :motivos?`<div class="field"><label>Motivo</label><select class="input" id="em_motivo" onchange="estMovDraft.motivo=this.value">${motivos.map(m=>`<option ${m===d.motivo?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`:'<div></div>'}
     </div>
     ${multi&&motivos?`<div class="field"><label>Motivo</label><select class="input" id="em_motivo" onchange="estMovDraft.motivo=this.value">${motivos.map(m=>`<option ${m===d.motivo?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`:''}
@@ -689,12 +701,12 @@ function estMovLer(){const d=estMovDraft;if(!d)return;const box=$('#em_linhas');
 function estMovPesoQTxt(ins,q,tipo){const t=ins&&q!==''&&q!=null?prepUnPesoTxt(ins,parseFloat(q)||0):'';return t?(tipo==='ajuste'?' · novo saldo':' · qtd')+t:'';}
 function estMovPesoQ(i){const x=estMovDraft&&estMovDraft.itens[i];const el=document.getElementById('em_pq_'+i);if(x&&el)el.innerHTML=estMovPesoQTxt(DB.insumos[x.insumoId],x.q,estMovDraft.tipo);}
 function estMovLinhas(foco){const box=$('#em_linhas');if(!box)return;const d=estMovDraft;const ent=d.tipo==='entrada';
-  box.innerHTML=d.itens.map((x,i)=>{const ins=DB.insumos[x.insumoId];const u=ins?uSym(ins.uni):'';const s=ins?(estMultiArm()?estSaldoArm(ins,d.arm):(+ins.estoqueAtual||0)):null;
+  box.innerHTML=d.itens.map((x,i)=>{const ins=DB.insumos[x.insumoId];const u=ins?uSym(ins.uni):'';const sem=estMovSemArm(d);const s=ins?(estMultiArm()&&!sem?estSaldoArm(ins,d.arm):(+ins.estoqueAtual||0)):null;
     return `<div class="em-row" data-id="${x.insumoId||''}" data-custo="${+x.custo||0}" style="display:grid;grid-template-columns:${estMovCols(d.tipo)};gap:6px;align-items:center;margin-bottom:6px">
       <div style="min-width:0"><input class="input em-n" autocomplete="off" value="${ins?esc(ins.nome):esc(x.nome||'')}" placeholder="Produto…" style="padding:7px 10px;font-size:13px" oninput="estSugAbrir(this,estMovDraft.tipo==='entrada',id=>estMovProd(${i},'',false,id));estMovProd(${i},this.value)" onclick="estSugAbrir(this,estMovDraft.tipo==='entrada',id=>estMovProd(${i},'',false,id))" onkeydown="estSugTecla(event)" onblur="estSugSaiu(this)" onchange="estMovProd(${i},this.value,true)"></div>
       <input class="input em-q" type="number" step="0.001" min="0" inputmode="decimal" value="${x.q||''}" placeholder="${u||'qtd'}" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].q=this.value;estMovPesoQ(${i});estMovResumo()" onkeydown="if(event.key==='Enter'){estMovLer();estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas(true);}">
       ${ent&&podeVerValores()?`<input class="input em-c" inputmode="decimal" value="${ins?fmtUnitInput(+x.custo||0):''}" placeholder="R$" title="Custo por ${u||'unidade'} (recalcula o custo médio)" style="text-align:right;padding:7px 8px;font-size:13px" oninput="estMovDraft.itens[${i}].custo=parseNumBR(this.value);estMovResumo()">`:''}
-      <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${prepUnPesoTxt(ins,s)}${prepUnEqTxt(ins)?' · '+prepUnEqTxt(ins):''}<span id="em_pq_${i}">${estMovPesoQTxt(ins,x.q,d.tipo)}</span>${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>${estMovOutrosHTML(ins,d)}`:''}</div>`;}).join('');
+      <button class="icon-btn" style="width:28px;height:28px" onclick="estMovLer();estMovDraft.itens.splice(${i},1);if(!estMovDraft.itens.length)estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas()">${icoX}</button>${ins?`<div class="em-saldo" style="grid-column:1/-1;margin-top:-3px;font-size:11px;line-height:1.3;color:${s<-0.0005?'var(--red)':'var(--soft)'}">${sem?estMovSaldosTxt(ins):'saldo '+estQ(s,u)+prepUnPesoTxt(ins,s)}${prepUnEqTxt(ins)?' · '+prepUnEqTxt(ins):''}<span id="em_pq_${i}">${estMovPesoQTxt(ins,x.q,d.tipo)}</span>${podeVerValores()?' · custo médio '+fmtBRL(estCustoAtual(ins))+'/'+u:''}</div>${estMovOutrosHTML(ins,d)}`:''}</div>`;}).join('');
   estMovResumo();
   if(foco){const els=box.querySelectorAll('.em-n');const el=els[els.length-1];if(el&&!el.value&&!ehMobile())el.focus();}}
 function estMovProd(i,v,final,id){if(!estMovDraft)return;estMovLer();const ins=id?DB.insumos[id]:estProdPorNome(v,estMovDraft.tipo==='entrada',final?'final':'digitando');if(id&&ins)v=ins.nome;const it=estMovDraft.itens[i];if(!ins&&final&&it.insumoId)return;if(it.insumoId===(ins?ins.id:'')&&ins&&final)return;it.insumoId=ins?ins.id:'';it.nome=v;
@@ -717,19 +729,22 @@ function estMovBulkRender(){const b=$('#em_bulk');if(!b)return;
     <div id="em_bulk_lista" style="max-height:260px;overflow:auto"></div>
     <div class="gp-mini" id="em_bulk_n" style="margin-top:6px"></div>`;
   estMovBulkLista();}
-function estMovBulkLista(){const box=$('#em_bulk_lista');if(!box)return;const d=estMovDraft;const q=lmNorm(estMovBulkQ);
+function estMovBulkLista(){const box=$('#em_bulk_lista');if(!box)return;const d=estMovDraft,sem=estMovSemArm(d);const q=lmNorm(estMovBulkQ);
   const L=Object.values(DB.insumos).filter(estEstocavel).filter(i=>d.tipo!=='entrada'||i.tipo!=='preparado').filter(i=>!q||lmNorm(i.nome+' '+(i.cat||'')+' '+(i.sub||'')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{sensitivity:'base'})).slice(0,300);
   const qDe=id=>{const it=d.itens.find(x=>x.insumoId===id);return it?it.q:'';};
-  box.innerHTML=`${L.map(i=>{const u=uSym(i.uni);const s=estMultiArm()?estSaldoArm(i,d.arm):(+i.estoqueAtual||0);const v=qDe(i.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-size:13px;font-weight:${v?700:500};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.nome)}</div><div style="font-size:11px;color:${s<-0.0005?'var(--red)':'var(--soft)'}">saldo ${estQ(s,u)}${i.sub||i.cat?' · '+esc(i.sub||i.cat):''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${v||''}" placeholder="${d.tipo==='ajuste'?'saldo':u||'qtd'}" style="text-align:right;padding:6px 8px" oninput="estMovBulkSet('${i.id}',this.value)"></div>`;}).join('')||'<div class="gp-mini">Nenhum produto com esse filtro.</div>'}`;box.scrollTop=0;estMovResumo();}
+  box.innerHTML=`${L.map(i=>{const u=uSym(i.uni);const s=estMultiArm()&&!sem?estSaldoArm(i,d.arm):(+i.estoqueAtual||0);const v=qDe(i.id);return `<div style="display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div style="font-size:13px;font-weight:${v?700:500};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.nome)}</div><div style="font-size:11px;color:${s<-0.0005?'var(--red)':'var(--soft)'}">${sem?'total':'saldo'} ${estQ(s,u)}${i.sub||i.cat?' · '+esc(i.sub||i.cat):''}</div></div><input class="input" type="number" step="0.001" min="0" inputmode="decimal" value="${v||''}" placeholder="${d.tipo==='ajuste'?'saldo':u||'qtd'}" style="text-align:right;padding:6px 8px" oninput="estMovBulkSet('${i.id}',this.value)"></div>`;}).join('')||'<div class="gp-mini">Nenhum produto com esse filtro.</div>'}`;box.scrollTop=0;estMovResumo();}
 function estMovBulkSet(id,v){estMovLer();const d=estMovDraft;const i=d.itens.findIndex(x=>x.insumoId===id);const vazio=v===''||v==null;
   if(!vazio){if(i>=0)d.itens[i].q=v;else{const it={insumoId:id,q:v,custo:estCustoAtual(DB.insumos[id])};const k=d.itens.findIndex(x=>!x.insumoId);if(k>=0)d.itens[k]=it;else d.itens.push(it);}}
   else if(i>=0){d.itens.splice(i,1);if(!d.itens.length)d.itens.push({insumoId:'',q:'',custo:0});}
   estMovLinhas();}
+/* #352: ajuste e transferência lançados à mão avisam o administrador (a transferência da requisição e do retorno já tem o aviso dela) */
+function estAvisaAdmin(titulo,linhas){notificar({admin:true},titulo,linhas.slice(0,3).join(' · ')+(linhas.length>3?' · mais '+(linhas.length-3)+(linhas.length===4?' produto':' produtos'):'')+' · por '+(quemSou()||'sem nome'),{rota:'estoque',tab:'mov'});}
 function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal();const tipo=d.tipo;
   if(!EST_MOV_TIPOS.some(x=>x[0]===tipo)){const e=$('#em_sem_tipo');if(e){e.classList.remove('em-pisca');void e.offsetWidth;e.classList.add('em-pisca');}return toast(EST_MOV_SEM_TIPO);}
   const itens=estMovValidos();if(!itens.length)return toast('Escolha ao menos um produto da lista e informe a quantidade');
   const semProd=d.itens.filter(x=>!x.insumoId&&(x.nome||'').trim()).length;if(semProd&&!confirm(semProd+' linha(s) com produto que não está na lista serão ignoradas. Continuar?'))return;
-  const arm=d.arm||'';let n=0,igual=0;
+  if(estMovSemArm(d))return estArmPede('#em_arm');
+  const arm=d.arm||'';let n=0,igual=0;const mudou=[];
   if(!setorPermitido(arm||EST_ARM_PRINCIPAL))return toast('Você só pode movimentar '+armazensPermitidos().map(a=>a.nome).join(', '));
   if(tipo!=='entrada'){const aObs=estArmNaObs(d.obs,arm);
     if(aObs&&!d.obsArmOk){const onde=esc(estArmNome(arm||EST_ARM_PRINCIPAL)),qual=esc(aObs.nome);
@@ -740,10 +755,11 @@ function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal(
   if(neg.length)return estNegConfirma(neg,tipo,arm);
   const negIds=d.negOk?estSaidaNegativa(tipo,arm,itens).map(x=>x.insumoId):[];
   itens.forEach(x=>{const ins=DB.insumos[x.insumoId];const q=parseFloat(x.q);let m=null;
-    if(tipo==='ajuste'){const atual=estMultiArm()?estSaldoArm(ins,arm||EST_ARM_PRINCIPAL):(+ins.estoqueAtual||0);const delta=estR(q-atual,3);if(!delta){igual++;return;}m=estMov('ajuste',ins.id,0,{delta,arm,origem:'manual',data:d.data,motivo:'Ajuste manual',obs:d.obs});}
+    if(tipo==='ajuste'){const atual=estMultiArm()?estSaldoArm(ins,arm||EST_ARM_PRINCIPAL):(+ins.estoqueAtual||0);const delta=estR(q-atual,3);if(!delta){igual++;return;}mudou.push(ins.nome+': '+estQ(atual,uSym(ins.uni))+' → '+estQ(q,uSym(ins.uni)));m=estMov('ajuste',ins.id,0,{delta,arm,origem:'manual',data:d.data,motivo:'Ajuste manual',obs:d.obs});}
     else m=estMov(tipo,ins.id,q,{custo:tipo==='entrada'?(+x.custo||0):0,arm,origem:'manual',data:d.data,motivo:d.motivo||'',obs:d.obs,negConf:negIds.includes(ins.id)});
     if(m){n++;if(tipo==='entrada'){estCompraChegou(ins);lcChegou(ins);}}});
   if(!n)return toast(igual?'Os saldos já são esses':'Não foi possível registrar');
+  if(mudou.length)estAvisaAdmin('Ajuste de estoque'+(estMultiArm()?': '+estArmNome(arm||EST_ARM_PRINCIPAL):''),mudou);
   estMovDraft=null;rascLimpar('mov');save();closeModal();viewEstoque();toast(EST_TIPOS[tipo][0]+' registrada em '+n+' produto'+(n===1?'':'s')+(igual?' · '+igual+' já estava(m) com esse saldo':''));}
 
 /* ----- Transferência entre armazéns (vários itens de uma vez) ----- */
@@ -805,7 +821,8 @@ function estTransfSalvar(){estTransfLer();const d=estTransfDraft;if(MEMBRO_PERMS
   const itens=d.itens.map(x=>({insumoId:x.insumoId,q:parseFloat(x.q)||0})).filter(x=>x.insumoId&&x.q>0);if(!itens.length)return toast('Informe ao menos um produto com quantidade');
   if(estNegBarra(d.de,itens))return;
   if(/^org:/.test(d.para||''))return estTransfUnidade(d,itens);
-  const t=estTransferir(d.data,d.de,d.para,itens,(d.obs||'').trim());if(!t)return toast('Não foi possível transferir');estTransfDraft=null;rascLimpar('transf');save();closeModal();viewEstoque();toast(t.itens.length+' item(ns) transferido(s) para '+estArmNome(t.para));}
+  const t=estTransferir(d.data,d.de,d.para,itens,(d.obs||'').trim());if(!t)return toast('Não foi possível transferir');
+  estAvisaAdmin('Transferência: '+estArmNome(t.de)+' → '+estArmNome(t.para),t.itens.map(x=>{const i=DB.insumos[x.insumoId]||{};return (i.nome||'')+' '+estQ(x.q,uSym(i.uni));}));estTransfDraft=null;rascLimpar('transf');save();closeModal();viewEstoque();toast(t.itens.length+' item(ns) transferido(s) para '+estArmNome(t.para));}
 
 /* ----- transferência para OUTRA UNIDADE do grupo (dono com várias unidades) -----
    1) grava a entrada na unidade de destino (lê, aplica, regrava com trava otimista); 2) só então dá a saída aqui e salva.
@@ -910,10 +927,18 @@ function estContAbre(b){const k=b.getAttribute('data-cont-abre'),ab=b.getAttribu
 function estContItensTxt(c){const NC=Array.isArray(c.naoContados)?c.naoContados:[];if(!NC.length)return String(c.itens.length);
   const nZ=NC.filter(x=>x.trat==='zerado').length,nM=NC.length-nZ,nC=c.itens.filter(x=>!x.zerado).length;
   return `${nC} contado${nC===1?'':'s'}<div class="gp-mini">${[nZ?nZ+' zerado'+(nZ===1?'':'s'):'',nM?nM+' fora (mantido'+(nM===1?'':'s')+')':''].filter(Boolean).join(' · ')}</div>`;}
+function estContArmDef(){return estArmEscolher()?'':armazensPermitidos()[0].id;}
+/* #352: a contagem de mais de um armazém começa pela escolha; os produtos só aparecem depois dela */
+function estContEscolheArm(lista){modal(`<div class="modal-head"><h3>Contagem física</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
+  <div class="modal-body"><div class="field"><label for="ec_arm">Qual armazém você vai contar?</label>
+    <select class="input" id="ec_arm" onchange="estContDraft.arm=this.value;estContagemNova()"><option value="" selected disabled>Escolha o armazém</option>${lista.map(a=>`<option value="${esc(a.id)}">${esc(a.nome)}</option>`).join('')}</select></div>
+    <div style="font-size:12.5px;color:var(--muted)">A contagem acerta só o saldo do armazém escolhido.</div>
+  </div><div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="estArmPede('#ec_arm')">Começar a contar</button></div>`);}
 function estContagemNova(){if(!pode('contagem'))return toast('Seu acesso não permite lançar contagem');
   const permitidos=armazensPermitidos();if(!permitidos.length)return toast('Você não tem setor vinculado. Peça ao administrador.');
-  if(!estContDraft||estContDraft.filtro!==estContFiltro)estContDraft={filtro:estContFiltro,data:hojeISO(),arm:(estContDraft&&estContDraft.arm)||permitidos[0].id,vals:{},obs:'',fora:!!(estContDraft&&estContDraft.fora)};
-  if(!permitidos.some(a=>a.id===estContDraft.arm)){estContDraft.arm=permitidos[0].id;estContDraft.vals={};}
+  if(!estContDraft||estContDraft.filtro!==estContFiltro)estContDraft={filtro:estContFiltro,data:hojeISO(),arm:(estContDraft&&estContDraft.arm)||estContArmDef(),vals:{},obs:'',fora:!!(estContDraft&&estContDraft.fora)};
+  if(!permitidos.some(a=>a.id===estContDraft.arm)){estContDraft.arm=estContArmDef();estContDraft.vals={};}
+  if(!estContDraft.arm)return estContEscolheArm(permitidos);
   const multi=estMultiArm();const arm=estArmValido(estContDraft.arm);const mob=ehMobile();let lastCat=null,rows='';
   const itemsSetor=estContItensDe(arm);const catsCont=[...new Set(itemsSetor.map(x=>x.cat||'Sem categoria'))].sort((a,b)=>a.localeCompare(b,'pt'));if(estContCat&&!catsCont.includes(estContCat))estContCat='';
   const items=estContOrdena(itemsSetor);/* todas: categoria e busca filtram na tela, sem perder o que já foi digitado */const V=podeVerValores();const contados=Object.values(estContDraft.vals).filter(v=>v!=null&&v!=='').length;
@@ -1005,7 +1030,7 @@ function estContTotalTxt(){let n=0,falt=0,sob=0,tot=0;Object.entries(estContDraf
   return `<span>${n} contado(s)</span><span>Contado: <b data-cont-total>${fmtBRL(tot)}</b></span><span>Faltou: <b style="color:var(--red)">${fmtBRL(falt)}</b></span><span>Sobrou: <b style="color:var(--amber)">${fmtBRL(sob)}</b></span><span>Divergência: <b style="color:${Math.abs(falt+sob)>0.005?'var(--red)':'var(--green)'}">${fmtBRL(falt+sob)}</b></span>`;}
 function estContSet(id,v){estContDraft.vals[id]=v;const el=$('#ec_dif_'+id);if(el)el.innerHTML=estContDifTxt(DB.insumos[id],v);const t=$('#ec_total');if(t)t.innerHTML=estContTotalTxt();}
 /* modo: vazio = confere os não contados antes; 'manter' = salva sem eles; 'zerar' = grava 0 neles */
-function estContagemSalvar(modo){const d=estContDraft;if(!d)return;const itens=[];const data=d.data||hojeISO();const arm=estArmValido(d.arm);
+function estContagemSalvar(modo){const d=estContDraft;if(!d)return;if(!d.arm&&estArmEscolher())return estArmPede('#ec_arm');const itens=[];const data=d.data||hojeISO();const arm=estArmValido(d.arm);
   Object.entries(d.vals).forEach(([id,v])=>{if(v==null||v==='')return;const ins=DB.insumos[id];if(!ins)return;const cont=+v||0;const teo=estContLivro(ins);const dif=estR(cont-teo,3);const custo=estCustoAtual(ins);
     itens.push({insumoId:id,teorico:teo,contado:cont,dif,valorDif:estR(dif*custo,2),valorCont:estR(cont*custo,2)});});
   if(!itens.length)return toast('Preencha ao menos um item contado');

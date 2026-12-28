@@ -96,7 +96,7 @@ async function irPara(pag, tela) {
   await pag.evaluate((t) => {
     if (document.querySelector(".modal-overlay")) closeModal();
     if (t === "dashboard") go("dashboard");
-    else { go("estoque"); estoqueTab = t === "posicao" ? "contagem" : "contar"; viewEstoque(); if (t === "contar-janela") estContagemNova(); }
+    else { go("estoque"); estoqueTab = t === "posicao" ? "contagem" : "contar"; viewEstoque(); if (t === "contar-janela") { estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); } } }
     document.documentElement.style.scrollBehavior = "auto";
     ["flowPreviewFaixa", "fsimBtn"].forEach((id) => { const e = document.getElementById(id); if (e) e.style.visibility = "hidden"; });
     document.documentElement.classList.remove("fsim-faixa");   // espaço da faixa no fim da tela (#84): só do preview, a main de comparação pode não ter
