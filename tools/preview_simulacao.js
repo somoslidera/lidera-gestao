@@ -216,6 +216,16 @@
       placar.forEach(function(pl,n){var o=ORGS[n];if(!o)return;o.kpis.hist=hist(pl[0],pl[1],pl[2]);o.kpis.entradaPLL=pl[3]?hm[hm.length-pl[3]]:null;
         o.kpis.saude={total:n===2?3:0,ano:0,semPreco:n===2?2:0,custoMaior:n===2?1:0,unPeso:0,ingApagado:0,estNeg:0,venc:0};});
     })();
+    /* Plano fictício (#581): cada cliente numa etapa, para a Gestão mostrar o número e a ordem das etapas. 1º na Etapa 2, 2º na 4, 3º no Onboarding,
+       4º com etapas de nome próprio (o número é a posição no plano), 5º sem plano e 6º na Etapa 5; com ?clientes=N, os demais se revezam. */
+    (function(){var E=['Onboarding','Etapa 1','Etapa 2','Etapa 3','Etapa 4','Etapa 5','Etapa 6'],P=['Onboarding','Diagnóstico','Compras e estoque','Cardápio e preço','Vendas'];
+      var hj=hojeISO(),plano=function(i,fases,atual,feitas){var ts=[];
+        fases.forEach(function(f,n){var ti=f==='Onboarding'?['Reunião de abertura','Coleta de dados','Acesso ao Flow']:PLANO_TPL.filter(function(x){return x[0]===n;}).slice(0,4).map(function(x){return x[2];});
+          ti.forEach(function(t,k){var ok=n<atual||(n===atual&&k<feitas);ts.push({id:'pl'+i+'-'+n+'-'+k,titulo:t,fase:f,feito:ok,feitoEm:'',prazo:n===atual&&!ok?diasSoma(hj,10+k*7+i%5):'',resp:'Lidera'});});});
+        return {tarefas:ts,criadoEm:'2026-08-01',_obV2:true};};
+      ORGS.forEach(function(o,i){if(i===4)return;
+        o.dados._projeto=i===0?plano(i,E,2,1):i===1?plano(i,E,4,2):i===2?plano(i,E,0,1):i===3?plano(i,P,3,1):i===5?plano(i,E,5,3):plano(i,E,i%7,i%3);});
+    })();
     /* Demandas fictícias da Gestão (#432): uma de cada situação de cobrança nos primeiros clientes (cobrar hoje 1ª e lembrete, na pauta, bloqueio por reunião e por D+10,
        dependência, nossa antes da reunião e sem reunião) e, nos demais, uma demanda do cliente em dias variados. Tudo relativo a "hoje" (dia útil mais recente);
        window.flowSemearGestao(hoje) refaz com outro dia (os smokes congelam o relógio). */
