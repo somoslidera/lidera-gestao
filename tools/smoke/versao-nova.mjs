@@ -42,11 +42,11 @@ for (const largura of [1280, 390]) {
   await abrir();
 
   // simula a nuvem ligada e a recarga; decide na hora, sem esperar o relógio
-  const armar = () => pag.evaluate(() => { window.__rec = 0; verRecarregar = () => { window.__rec++; }; });
+  const armar = () => pag.evaluate(() => { window.__rec = 0; window.__rede = true; Object.defineProperty(navigator, "onLine", { configurable: true, get: () => window.__rede }); verRecarregar = () => { window.__rec++; }; });   // a rede de quem roda o teste não conta
   const girar = (nivel, o = {}) => pag.evaluate(([nivel, o]) => {
     const c = CLOUD, s = SAVE_STATE; window.__rec = 0; verDesbloquear(); sessionStorage.removeItem("flow_ver_tent");
     VER_PEND = { nivel, alvo: "t", desde: Date.now() - (o.espera || 0) }; VER_USO = Date.now() - (o.parado ?? 6) * 60e3;
-    CLOUD = o.nuvem !== false; SAVE_STATE = o.estado || "saved";
+    window.__rede = o.rede !== false; CLOUD = o.nuvem !== false; SAVE_STATE = o.estado || "saved";
     try { verGirar(); } finally { CLOUD = c; SAVE_STATE = s; VER_PEND = null; }
     const b = !!document.getElementById("verBloqueio"); verDesbloquear(); return { rec: window.__rec, bloq: b };
   }, [nivel, o]);
@@ -58,6 +58,8 @@ for (const largura of [1280, 390]) {
   checa((await girar("maior", { parado: 2 })).rec === 0, `${L}: recarregou com 2 min de uso`);
   for (const e of ["pending", "saving", "error", "conflict"]) checa((await girar("maior", { estado: e })).rec === 0, `${L}: recarregou com gravação "${e}"`);
   checa((await girar("maior", { nuvem: false })).rec === 0, `${L}: recarregou sem nuvem`);
+
+  checa((await girar("maior", { rede: false })).rec === 0, `${L}: recarregou sem internet`);
 
   /* 2) o que segura */
   await pag.evaluate(() => modal('<div class="modal-head"><h3>Teste</h3></div><div class="modal-body">corpo</div>'));
