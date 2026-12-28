@@ -90,7 +90,7 @@ async function rodar(largura) {
   checa(!dialogos.length && d4 === 1 && !(await pag.evaluate(() => !!document.querySelector("#uxConfirm"))), `${L}: "barril" pediu confirmação ou não gravou (${d4} mov)`);
 
   // (5) Ajuste no principal também avisa; Entrada não
-  await pag.evaluate((id) => { estMovDraft = null; closeModal(); estMovModal("ajuste", id); }, id);
+  await pag.evaluate((id) => { estMovDraft = null; closeModal(); estMovModal("ajuste", id); estMovUsarArm(EST_ARM_PRINCIPAL); }, id);
   av = await pag.evaluate(() => (document.querySelector(".em-outros") || {}).textContent || "");
   checa(/Este ajuste só muda/.test(av), `${L} ajuste: sem aviso de saldo em outro armazém: "${av}"`);
   await pag.evaluate((id) => { estMovDraft = null; closeModal(); estMovModal("entrada", id); }, id);

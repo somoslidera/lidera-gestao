@@ -54,7 +54,7 @@ async function rodar(largura) {
     rascTick(); closeModal();
     go("estoque"); estMovModal("saida");
     estMovDraft.itens = [{ insumoId: Object.keys(DB.insumos)[0], q: "3", custo: 1 }]; closeModal(); rascTick();
-    estoqueTab = "contar"; go("estoque"); estContDraft = null; estContagemNova();
+    estoqueTab = "contar"; go("estoque"); estContDraft = null; estContagemNova(); if (!estContDraft.arm) { estContDraft.arm = EST_ARM_PRINCIPAL; estContagemNova(); }
     const id = estoqueItens()[0].ins.id; estContSet(id, "5"); rascTick(); closeModal();
     return id;
   });

@@ -68,9 +68,10 @@ test('(a2) cópia do aparelho COM a zeragem pendente: bkpJuntar leva a zeragem p
 // =====================================================================================================================
 // (b) H2: armazém padrão do Ajuste e da Contagem
 // =====================================================================================================================
-test('(b) Ajuste abre SEMPRE no Estoque principal (#352); zerar pelo padrão não mexe nos secundários', () => {
+test('(b) #352 corrigido: Ajuste não tem armazém padrão com mais de um; zerar o principal não mexe nos secundários', () => {
   cenario();
-  assert.equal(a.avaliar(`estMovArmDef('ajuste',DB.insumos['${ID}'])`), 'principal');
+  assert.equal(a.avaliar(`estMovArmDef('ajuste',DB.insumos['${ID}'])`), '', 'com vários armazéns a pessoa escolhe');
+  assert.equal(a.avaliar(`(function(){const f=DB.fin.armazens;DB.fin.armazens=[f[0]];const r=estMovArmDef('ajuste',DB.insumos['${ID}']);DB.fin.armazens=f;return r;})()`), 'principal', 'com um só, como antes');
   zerar('principal');
   assert.deepEqual(por('DB'), { principal: 0, bar: 20, cozinha: 6, producao: 4 });
   assert.equal(a.avaliar(`DB.insumos['${ID}'].estoqueAtual`), 30, 'o total continua 30 = 20+6+4');
@@ -78,10 +79,10 @@ test('(b) Ajuste abre SEMPRE no Estoque principal (#352); zerar pelo padrão nã
   assert.deepEqual(m, [{ arm: 'principal', q: -36, saldo: 30, saldoArm: 0 }], 'assinatura no livro: saldo − saldoArm = 30');
 });
 
-test('(b) Contagem física abre no principal para o dono; no armazém secundário, contar 0 zera e apaga a chave', () => {
+test('(b) #352 corrigido: Contagem física abre sem armazém para o dono; no armazém secundário, contar 0 zera e apaga a chave', () => {
   cenario();
   a.avaliar(`estContDraft=null;MEMBRO_PERMS=null;estContagemNova();`);
-  assert.equal(a.avaliar('estContDraft.arm'), 'principal');
+  assert.equal(a.avaliar('estContDraft.arm'), '');
   for (const arm of ['bar', 'cozinha', 'producao']) {
     a.avaliar(`estContDraft={filtro:estContFiltro,data:hojeISO(),arm:'${arm}',vals:{'${ID}':'0'},obs:'',fora:true};estContagemSalvar('manter');`);
   }

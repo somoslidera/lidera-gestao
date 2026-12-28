@@ -883,3 +883,30 @@ table.fxp-tab tr.fxp-fim>td{border-bottom:0}
   .backdrop{position:fixed;inset:0;background:rgba(16,32,63,.4);z-index:40}
 }
 @media(max-width:560px){.kpi-grid{grid-template-columns:1fr}.comp-row{grid-template-columns:24px 1fr 70px 64px 30px}}
+/* #132 Nova movimentação: tipos com cor e ícone próprios; Transferir primeiro e em destaque */
+.em-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin-bottom:14px}
+.em-tp{--tp:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;min-width:0;padding:6px 10px;border:1.5px solid var(--line);border-color:color-mix(in srgb,var(--tp) 45%,var(--line));border-radius:10px;background:var(--card);color:var(--tp);font-family:inherit;font-size:13px;font-weight:600;line-height:1.15;cursor:pointer;transition:background .15s,border-color .15s}
+.em-tp svg{width:18px;height:18px;flex:0 0 18px}
+.em-tp span{color:var(--ink);white-space:nowrap}
+.em-tp:hover{background:color-mix(in srgb,var(--tp) 10%,var(--card))}
+.em-tp.on,.em-tp.em-tp-transf{background:var(--tp);border-color:var(--tp);color:#fff}
+.em-tp.on span,.em-tp.em-tp-transf span{color:#fff}
+.em-tp.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--tp) 30%,transparent)}
+.em-tp-transf{--tp:var(--navy)}
+.em-tp-transf:hover{background:var(--navy-700)}
+.em-tp-entrada{--tp:var(--green)}
+.em-tp-saida{--tp:#D9731F}
+.em-tp-perda{--tp:var(--red)}
+.em-tp-ajuste{--tp:#6B7280}
+body.dark .em-tp-saida{--tp:#F0954A}
+body.dark .em-tp-ajuste{--tp:#A3ACBD}
+body.dark .em-tp.on.em-tp-ajuste span,body.dark .em-tp.on.em-tp-entrada span,body.dark .em-tp.on.em-tp-saida span{color:#10203f}
+body.dark .em-tp.on.em-tp-ajuste,body.dark .em-tp.on.em-tp-entrada,body.dark .em-tp.on.em-tp-saida{color:#10203f}
+.em-sem-tipo{font-size:13px;color:var(--muted);background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:center;line-height:1.4}
+.em-sem-tipo.em-pisca{color:var(--ink);border-color:var(--navy);animation:emPisca .5s ease 2}
+@keyframes emPisca{50%{background:var(--blue-bg)}}
+@media(max-width:640px){
+  .em-tipos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .em-tipos .em-tp-transf{grid-column:1/-1}
+  .em-tp{min-height:44px}
+}

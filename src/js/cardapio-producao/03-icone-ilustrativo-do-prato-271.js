@@ -521,6 +521,7 @@ function fichaInsumoSearch(){const q=lmNorm($('#f_ins_search').value);const box=
 function addCompById(id){const ins=DB.insumos[id];if(!ins)return;const b=BASE[ins.uni];const def=(b==='g'||b==='ml')?100:1;
   draftComps.push([id,def]);const s=$('#f_ins_search');if(s)s.value='';const r=$('#f_ins_results');if(r)r.innerHTML='';renderInsumosPanel();recalcFicha();}
 function toggleNovoInsumo(){const box=$('#f_novo_box');if(!box)return;
+  if(!podeCriarProd())return prodTravadoAviso();
   if(box.innerHTML){box.innerHTML='';return;}
   box.innerHTML=`<div class="novo-insumo">
     <div class="fx-sublabel" style="margin-bottom:10px;color:var(--ink)">Novo Insumo</div>
@@ -537,7 +538,7 @@ function toggleNovoInsumo(){const box=$('#f_novo_box');if(!box)return;
     </div>
   </div>`;
 }
-function salvarNovoInsumoFicha(){const nome=($('#ni_nome').value||'').trim();if(!nome)return toast('Informe o nome do insumo');
+function salvarNovoInsumoFicha(){if(!podeCriarProd())return prodTravadoAviso();const nome=($('#ni_nome').value||'').trim();if(!nome)return toast('Informe o nome do insumo');
   const sub=($('#ni_cat').value||'').trim();
   const ins={id:uid(),nome,cat:sub||'Mercearia',grupo:'CMV',sub:sub||'Mercearia',tipo:'pronto',
     uni:$('#ni_uni').value,qtd:parseFloat($('#ni_qtd').value)||1,preco:moneyVal('ni_preco'),noEstoque:true};

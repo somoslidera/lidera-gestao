@@ -426,7 +426,7 @@ function lmVincularModal(i){const r=lancDraft[i];if(!r)return;
         <button class="btn btn-primary" style="flex:0 0 auto" onclick="lmVincularExistente(${i})">Vincular</button>
       </div>
     </div>
-    <div style="text-align:center;font-size:11px;color:var(--soft);letter-spacing:1px;margin-bottom:14px">— OU —</div>
+    ${podeCriarProd()?`<div style="text-align:center;font-size:11px;color:var(--soft);letter-spacing:1px;margin-bottom:14px">— OU —</div>
     <div style="border:1px solid var(--line);border-radius:12px;padding:14px">
       <div style="font-size:13px;font-weight:700;margin-bottom:10px">Cadastrar como produto novo</div>
       <div class="field"><label>Nome</label><input class="input" id="lp_nome" value="${esc(r.fromIA?(r.desc||''):'')}" placeholder="Ex.: Detergente"></div>
@@ -451,9 +451,9 @@ function lmVincularModal(i){const r=lancDraft[i];if(!r)return;
         <div class="field"><label>Valor pago <span class="hint">total</span></label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" id="lp_preco" inputmode="numeric" value="${fmtMoneyInput(lmTotalLinha(r))}" oninput="moneyMask(this)"></div></div>
         <div class="field"><label>Fornecedor <span class="hint">opcional</span></label><select class="input" id="lp_forn">${fornOptions(r.fornecedor||'')}</select></div>
       </div>
-    </div>
+    </div>`:`<div class="gp-mini" data-prod-travado>Seu acesso não permite cadastrar produto novo. Se o produto não está na lista, peça ao administrador para criar.</div>`}
   </div>
-  <div class="modal-foot"><button class="btn btn-ghost" onclick="lmVoltarLanc()">Cancelar</button><button class="btn btn-gold" onclick="lmSalvarNovoProduto(${i})">Cadastrar novo</button></div>`,true,true);}
+  <div class="modal-foot"><button class="btn btn-ghost" onclick="lmVoltarLanc()">Cancelar</button>${podeCriarProd()?`<button class="btn btn-gold" onclick="lmSalvarNovoProduto(${i})">Cadastrar novo</button>`:''}</div>`,true,true);}
 /* Vincula a linha clicada e, se ela veio de uma nota, também as outras linhas da mesma nota com a mesma descrição */
 function lmAplicarVinculo(i,insId){const r=lancDraft[i],ins=DB.insumos[insId];if(!r||!ins)return 0;
   const alvo=lmNorm(r.descOrig||r.desc);
@@ -491,7 +491,7 @@ function updLpEmb(){const on=$('#lp_emb_on')&&$('#lp_emb_on').value==='1';const 
   const r=lancDraft.find(x=>x&&x._lpAtivo)||null;const nNota=r?(+r.qtd||0):0;const per=on?parseFloat($('#lp_emb_qtd').value)||0:0;const c=$('#lp_emb_calc');
   if(on&&per>0&&nNota>0){$('#lp_qtd').value=+(nNota*per).toFixed(3);if(c)c.textContent=`${nNota} ${($('#lp_emb_nome').value||'embalagem').trim()}(s) × ${per} = ${+(nNota*per).toFixed(3)} ${uSym($('#lp_uni').value)}`;}
   else if(c)c.textContent='';}
-function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc();
+function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc();if(!podeCriarProd())return prodTravadoAviso();
   const nome=($('#lp_nome').value||'').trim();if(!nome)return toast('Informe o nome do produto');
   const embOn=$('#lp_emb_on')&&$('#lp_emb_on').value==='1';const embNome=embOn?($('#lp_emb_nome').value||'').trim():'';const embQtd=embOn?parseFloat($('#lp_emb_qtd').value)||0:0;
   if(embOn&&(!embNome||!(embQtd>0)))return toast('Informe a embalagem e quanto ela contém');
