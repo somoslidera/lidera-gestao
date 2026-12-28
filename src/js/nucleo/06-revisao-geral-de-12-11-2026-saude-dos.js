@@ -69,13 +69,63 @@ function datasAnoCorrigir(){if(!podeFinNota())return toast('Sem permissão para 
     l.data=nova;n++;});
   save();closeModal();viewFinanceiro();toast(n+' lançamento'+(n===1?' corrigido':'s corrigidos')+' para '+anoN,5000);}
 /* versão nova publicada: avisa quem ficou com a aba aberta (12/11: aba antiga quase estragou as fichas de dose).
-   SÓ em atualização maior: VER_MAIOR sobe junto com o arquivo versao.json do site. Ajuste pequeno não mexe em nenhum dos dois e ninguém é avisado. */
-const VER_MAIOR='2026-12-27';
-let VER_ETAG=null;
+   VER_MAIOR sobe junto com o arquivo versao.json do site ("maior"). Três níveis (28/12/2026, #582):
+   - obrigatoria ("obrigatoria" no versao.json, para regra nova): a pessoa termina o que está fazendo e só continua depois de atualizar;
+   - maior: aviso com "Depois", e recarrega sozinho quando ninguém está usando;
+   - comum (qualquer publicação, sem marca): não avisa; a aba aberta há mais de 12 h recarrega sozinha quando ninguém está usando.
+   Sozinho = tudo salvo, nada em andamento e 5 min sem toque. */
+const VER_MAIOR='2026-12-28';
+const VER_OCIOSO=5*60e3, VER_CARENCIA=15*60e3, VER_IDADE=12*3600e3;
+let VER_ETAG=null, VER_PEND=null, VER_USO=Date.now();
+['pointerdown','keydown','wheel','touchmove','input'].forEach(ev=>addEventListener(ev,()=>{VER_USO=Date.now();},{capture:true,passive:true}));
+/* que atualização falta nesta aba? j = versao.json; srvMs = publicação no site; docMs = publicação do código que está rodando.
+   Folga de 2 min: os servidores do Pages marcam a mesma publicação com segundos de diferença. 10 min: a publicação já chegou a todos eles. */
+function verNivel(j,minha,srvMs,docMs,agora){const ok=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(d);
+  if(j&&ok(j.obrigatoria)&&j.obrigatoria>minha)return 'obrigatoria';
+  if(j&&ok(j.maior)&&j.maior>minha)return 'maior';
+  return srvMs>0&&docMs>0&&srvMs-docMs>120e3&&agora-srvMs>600e3?'comum':'';}
+async function verPublicado(){try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});return h.ok?Date.parse(h.headers.get('last-modified')||'')||0:0;}catch(e){return 0;}}
 async function verChecar(forcar){if(!forcar&&(!/^https?:$/.test(location.protocol)||/^(localhost|127\.|\[::1\])/.test(location.hostname)))return;
   try{if(VER_ETAG===null){VER_ETAG='';try{const h=await fetch(location.pathname+'?v='+Date.now(),{method:'HEAD',cache:'no-store'});if(h.ok)VER_ETAG=h.headers.get('etag')||h.headers.get('last-modified')||'';}catch(e){}}
     const r=await fetch('versao.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-    if(j&&typeof j.maior==='string'&&/^\d{4}-\d{2}-\d{2}/.test(j.maior)&&j.maior>VER_MAIOR)verAviso();}catch(e){}}
+    const velha=Date.now()-performance.timeOrigin>VER_IDADE;   // só pergunta a data da publicação para a aba que está aberta há muito tempo
+    const srv=velha?await verPublicado():0,nivel=verNivel(j,VER_MAIOR,srv,Date.parse(document.lastModified)||0,Date.now());
+    if(nivel)verPendente(nivel,nivel==='comum'?'pub-'+srv:nivel==='obrigatoria'?j.obrigatoria:j.maior);}catch(e){}}
+/* já recarregou por esta versão e o código continua antigo (cópia velha no caminho)? Então não insiste: volta ao aviso comum por 30 min */
+function verTentou(alvo){try{const t=JSON.parse(sessionStorage.getItem('flow_ver_tent')||'null');return !!t&&t.alvo===alvo&&Date.now()-t.ts<30*60e3;}catch(e){return false;}}
+function verMarcar(){if(!VER_PEND)return true;try{sessionStorage.setItem('flow_ver_tent',JSON.stringify({alvo:VER_PEND.alvo,ts:Date.now()}));return true;}catch(e){return false;}}
+function verPendente(nivel,alvo){const tentou=verTentou(alvo);
+  if(!VER_PEND||VER_PEND.alvo!==alvo||VER_PEND.nivel!==nivel)VER_PEND={nivel,alvo,desde:Date.now()};
+  VER_PEND.tentou=tentou;
+  if(tentou){verDesbloquear();if(nivel!=='comum')verAviso();return;}
+  verGirar();
+  if(nivel!=='comum'&&!document.getElementById('verBloqueio'))verAviso(nivel==='obrigatoria');}
+/* o que a pessoa perderia se a página recarregasse agora. Pesquisa e filtro digitado não contam. */
+function verEhBusca(e){return e.type==='search'||/busc|pesquis|filtr|procur/i.test((e.id||'')+' '+(e.placeholder||'')+' '+(e.getAttribute('aria-label')||''));}
+function verJanela(){return !!document.querySelector('#modalRoot .modal,#uxConfirm,#catpick,#bvPassos');}
+function verCampoMexido(){return [...document.querySelectorAll('input,textarea,select')].some(e=>{
+  if(e.disabled||verEhBusca(e)||/^(hidden|button|submit|reset)$/.test(e.type))return false;
+  if(e===document.activeElement&&!/^(checkbox|radio|button)$/.test(e.type))return true;
+  if(e.type==='checkbox'||e.type==='radio')return false;   // caixas de marcar gravam na hora ou são filtro
+  if(e.type==='file')return !!(e.files&&e.files.length);
+  if(e.tagName==='SELECT'){const o=[...e.options],d=o.findIndex(x=>x.defaultSelected);return !e.multiple&&e.selectedIndex>=0&&e.selectedIndex!==(d<0?0:d);}
+  return e.value!==e.defaultValue;});}
+function verOcupado(){try{return verJanela()||telaEmAndamento()||Object.keys(RASC_NOMES).some(t=>!!rascEstado(t))||verCampoMexido();}catch(e){return true;}}
+function verSalvo(){return SAVE_STATE==='saved'||SAVE_STATE==='idle';}
+function verGirar(){const p=VER_PEND;if(!p||p.tentou)return;const agora=Date.now(),bloq=document.getElementById('verBloqueio');
+  // sozinho: ninguém mexe há 5 min, tudo salvo, nada pela metade
+  if(CLOUD&&!CLOUD_CONFLICT&&navigator.onLine&&agora-VER_USO>=VER_OCIOSO&&verSalvo()&&!verOcupado()){if(verMarcar()){VER_PEND=null;verRecarregar();}return;}
+  if(p.nivel!=='obrigatoria'||bloq)return;
+  // obrigatória: espera a pessoa terminar. Janela aberta sempre segura; campo ou contagem na tela seguram por até 15 min (a contagem fica no rascunho)
+  if(!verJanela()&&(agora-p.desde>=VER_CARENCIA||!verOcupado()))verBloquear();}
+setInterval(verGirar,3000);
+function verBloquear(){avisoFechar('verAviso');const d=document.createElement('div');d.id='verBloqueio';d.className='ux-conf no-print';
+  d.innerHTML=`<div class="ux-conf-box" role="alertdialog" aria-modal="true" aria-labelledby="verBloqT" aria-describedby="verBloqX"><div class="ux-conf-t" id="verBloqT">Atualize o Flow para continuar</div><div class="ux-conf-x" id="verBloqX">Saiu uma versão com uma regra nova, e esta tela ainda está na versão antiga. O que você já lançou está guardado. Leva poucos segundos.</div><div class="ux-conf-b"><button type="button" class="btn btn-primary">Atualizar agora</button></div></div>`;
+  const b=d.querySelector('button');b.onclick=async()=>{if(!navigator.onLine)return toast('Sem internet agora. Tente de novo quando a conexão voltar.');b.disabled=true;try{await verAtualizar();}finally{b.disabled=false;}};
+  // o resto da página fica fora do alcance do teclado; as mensagens (toastRoot) continuam aparecendo
+  [...document.body.children].forEach(e=>{if(e.id!=='toastRoot'&&!e.inert&&!/^(SCRIPT|STYLE)$/.test(e.tagName)){e.inert=true;e.dataset.verInert='1';}});
+  document.body.appendChild(d);b.focus();}
+function verDesbloquear(){const d=document.getElementById('verBloqueio');if(!d)return;d.remove();document.querySelectorAll('[data-ver-inert]').forEach(e=>{e.inert=false;delete e.dataset.verInert;});}
 /* "Atualizar agora" (e quem mais recarrega o app) espera o salvamento terminar (#255): recarregar com gravação pendente
    deixava a alteração só no aparelho. Se ainda assim não salvou, pergunta antes de recarregar. */
 async function salvarAntesDeSair(maxMs=20000){ // true = nada pendente
@@ -84,14 +134,15 @@ async function salvarAntesDeSair(maxMs=20000){ // true = nada pendente
   while(SAVE_STATE==='saving'&&Date.now()-t0<maxMs)await new Promise(r=>setTimeout(r,250));
   if(SAVE_STATE==='pending'||SAVE_STATE==='error'){try{await saveNow();}catch(e){}}
   return !['pending','saving','error','conflict'].includes(SAVE_STATE);}
-function verRecarregar(){try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
+function verRecarregar(){try{verMarcar();}catch(e){}
+  try{const u=new URL(location.href);u.searchParams.set('v',Date.now());location.replace(u.toString());}catch(e){location.reload();}}
 async function verAtualizar(){
   if(typeof CLOUD!=='undefined'&&CLOUD&&SAVE_STATE!=='saved'&&SAVE_STATE!=='idle')toast('Salvando antes de atualizar…');
   if(await salvarAntesDeSair())return verRecarregar();
   uxConfirma({titulo:'Ainda não salvou',aviso:true,perigo:true,sim:'Atualizar mesmo assim',nao:'Esperar',
     texto:'Há alterações que ainda não chegaram à nuvem. Se atualizar agora, elas ficam só neste aparelho, e o Flow oferece sincronizar quando abrir de novo.'},verRecarregar);}
-function verAviso(){if(document.getElementById('verAviso'))return;   // fica até a pessoa atualizar ou tocar em Depois; o verChecar avisa de novo em 10 min
-  aviso({id:'verAviso',tipo:'info',texto:'Saiu uma versão nova do Flow.',fixo:true,rotuloFechar:'Depois',acoes:[{rotulo:'Atualizar agora',primaria:true,manter:true,fn:verAtualizar}]});}
+function verAviso(obrig){if(document.getElementById('verAviso'))return;   // fica até a pessoa atualizar ou tocar em Depois; o verChecar avisa de novo em 10 min
+  aviso({id:'verAviso',tipo:'info',texto:obrig?'Saiu uma versão nova do Flow. Termine o que está fazendo: depois será preciso atualizar.':'Saiu uma versão nova do Flow.',fixo:true,rotuloFechar:'Depois',acoes:[{rotulo:'Atualizar agora',primaria:true,manter:true,fn:verAtualizar}]});}
 setTimeout(verChecar,4000);setInterval(verChecar,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verChecar();});
 /* novidades: aviso curto do que mudou numa atualização maior. Aparece uma vez por pessoa em cada aparelho, só para quem usa aquela parte, e some sozinho depois da data "ate". */
 const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'Novidade: boletos por fornecedor',
