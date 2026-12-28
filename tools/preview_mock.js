@@ -203,6 +203,8 @@
       i.estoqueMin=redondo(Math.max(1,uso[i.id]*cob),i);i.estoqueCrit=redondo(Math.max(0.5,uso[i.id]*cob*0.35),i);});
     /* alguns com o ponto de pedido alto (sempre aparecem na Lista de Compras) e dois que zeram na contagem de hoje */
     ['acucar','ovos','parmesao','cenoura','cerveja','linguica'].forEach(function(k){var i=K[k];if(i&&i.estoqueMin)i.estoqueCrit=redondo(i.estoqueMin*0.92,i);});
+    /* mínimo de alta temporada (#355) em alguns: com o modo ligado na Lista de Compras, eles entram antes e pedem mais */
+    ['cerveja','arroz','feijao','oleo','linguica','camarao'].forEach(function(k){var i=K[k];if(i&&i.estoqueMin&&i.tipo!=='preparado')i.estoqueMinAlta=redondo(i.estoqueMin*2,i);});
     var ZERA=['alface','cheiro'];
     /* produção sai em lotes: a compra cobre também um lote inteiro do que vai para os preparados */
     var LOTE={},porLote={};
