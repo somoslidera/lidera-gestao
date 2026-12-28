@@ -56,24 +56,27 @@ async function rodar(largura) {
 
   const linhaDe = (id) => pag.locator(`#estoqueTbody tr[data-ins="${id}"]`);
   const valores = [[900, 300], [800, 200], [700, 100]];
-  // começa no Mínimo do 1º alvo e segue só com Tab: Mínimo → Crítico → (próximo produto) Mínimo → …
-  await linhaDe(alvo.ids[0]).locator('input[oninput*="estoqueMin"]').click();
+  // começa no Mínimo do 1º alvo e segue só com Tab: Mínimo → Mínimo alta (fica vazio, #355) → Crítico → (próximo produto) Mínimo → …
+  await linhaDe(alvo.ids[0]).locator(`input[oninput*="'estoqueMin'"]`).click();
   for (let n = 0; n < 3; n++) {
     const id = alvo.ids[n];
     const [mn, cr] = valores[n];
-    const noMin = await pag.evaluate(() => { const a = document.activeElement; return { ins: a?.closest("tr")?.dataset.ins, campo: /estoqueMin/.test(a?.getAttribute("oninput") || "") }; });
+    const noMin = await pag.evaluate(() => { const a = document.activeElement; return { ins: a?.closest("tr")?.dataset.ins, campo: /'estoqueMin'/.test(a?.getAttribute("oninput") || "") }; });
     checa(noMin.ins === id && noMin.campo, `${largura}: antes do Mínimo do produto ${n + 1}, o foco estava em ${JSON.stringify(noMin)}`);
     await pag.keyboard.press("ControlOrMeta+A"); await pag.keyboard.type(String(mn)); await pag.keyboard.press("Tab");
+    const naAlta = await pag.evaluate(() => { const a = document.activeElement; return { ins: a?.closest("tr")?.dataset.ins, campo: /estoqueMinAlta/.test(a?.getAttribute("oninput") || "") }; });
+    checa(naAlta.ins === id && naAlta.campo, `${largura}: depois do Mínimo do produto ${n + 1}, o foco foi para ${JSON.stringify(naAlta)} e não para o Mínimo alta da mesma linha`);
+    await pag.keyboard.press("Tab");
     await pag.waitForTimeout(150);
     const noCrit = await pag.evaluate(() => { const a = document.activeElement; return { ins: a?.closest("tr")?.dataset.ins, campo: /estoqueCrit/.test(a?.getAttribute("oninput") || "") }; });
-    checa(noCrit.ins === id && noCrit.campo, `${largura}: depois do Mínimo do produto ${n + 1}, o foco foi para ${JSON.stringify(noCrit)} e não para o Crítico da mesma linha`);
+    checa(noCrit.ins === id && noCrit.campo, `${largura}: depois do Mínimo alta do produto ${n + 1}, o foco foi para ${JSON.stringify(noCrit)} e não para o Crítico da mesma linha`);
     // no último, volta com Shift+Tab: o Tab sairia da tabela (e aí reordenar é o esperado)
     await pag.keyboard.press("ControlOrMeta+A"); await pag.keyboard.type(String(cr)); await pag.keyboard.press(n < 2 ? "Tab" : "Shift+Tab");
     await pag.waitForTimeout(150);
     if (n < 2) {
       // a próxima linha da tabela (sem reordenar) é a do próximo alvo; o foco precisa chegar no Mínimo dela
       for (let k = 0; k < 6; k++) {
-        const ok = await pag.evaluate((prox) => { const a = document.activeElement; return a?.closest("tr")?.dataset.ins === prox && /estoqueMin/.test(a?.getAttribute("oninput") || ""); }, alvo.ids[n + 1]);
+        const ok = await pag.evaluate((prox) => { const a = document.activeElement; return a?.closest("tr")?.dataset.ins === prox && /'estoqueMin'/.test(a?.getAttribute("oninput") || ""); }, alvo.ids[n + 1]);
         if (ok) break; await pag.keyboard.press("Tab");
       }
     }
@@ -97,7 +100,7 @@ async function rodar(largura) {
 
   // ordenar pelo cabeçalho com um campo em edição
   const linha0 = await pag.locator("#estoqueTbody tr[data-ins]").first();
-  await linha0.locator('input[oninput*="estoqueMin"]').click();
+  await linha0.locator(`input[oninput*="'estoqueMin'"]`).click();
   await pag.keyboard.press("ControlOrMeta+A"); await pag.keyboard.type("950");
   if (largura >= 600) {
     await pag.locator("table.est-pos thead th", { hasText: "Insumo" }).click();

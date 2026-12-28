@@ -84,7 +84,7 @@ async function rodar(largura) {
   await abreFiltros(); await pag.locator("#estPosCols .est-crit-bt").click();
   await pag.waitForTimeout(300);
   ths = await cab();
-  checa(ths.indexOf("Crítico") === ths.indexOf("Mínimo") + 1, `${largura}: "Mostrar crítico" não pôs Crítico depois de Mínimo: ${JSON.stringify(ths)}`);
+  checa(ths.indexOf("Mínimo alta") === ths.indexOf("Mínimo") + 1 && ths.indexOf("Crítico") === ths.indexOf("Mínimo") + 2, `${largura}: "Mostrar crítico" não pôs Crítico depois de Mínimo e Mínimo alta: ${JSON.stringify(ths)}`);
   checa(await pag.evaluate(() => localStorage.getItem(estCritChave()) === "1"), `${largura}: "Mostrar crítico" não ficou guardado`);
   // Essencial é o padrão: sem as 6 colunas, com "Compra" logo depois de Crítico (ligado acima)
   checa(await colsOn() === "Essencial", `${largura}: a visão padrão não é Essencial (${await colsOn()})`);
