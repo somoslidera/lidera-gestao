@@ -45,7 +45,7 @@ async function rodar(largura) {
   pag.on("pageerror", (e) => erros.push(String(e)));
   pag.on("dialog", (d) => d.dismiss());
   pag.on("request", (r) => { if (/supabase\.co/.test(r.url())) banco.push(r.url()); });
-  await pag.goto(BASE + "/?painel=gestao", { waitUntil: "load" });
+  await pag.goto(BASE + "/?painel=gestao", { waitUntil: "load" });   // demo: mock + Painel Lidera fictício (6 clientes), na Gestão
   await pag.waitForTimeout(2800);
   const sobra = () => pag.evaluate(() => { const s = document.getElementById("adminScreen"); return Math.max(s.scrollWidth - s.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth); });
   const semAvisos = () => pag.evaluate(() => { const t = document.getElementById("toastRoot"); if (t) t.style.display = "none"; });
