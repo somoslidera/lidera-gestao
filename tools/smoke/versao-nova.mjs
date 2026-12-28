@@ -44,7 +44,7 @@ for (const largura of [1280, 390]) {
   // simula a nuvem ligada e a recarga; decide na hora, sem esperar o relógio
   const armar = () => pag.evaluate(() => { window.__rec = 0; verRecarregar = () => { window.__rec++; }; });
   const girar = (nivel, o = {}) => pag.evaluate(([nivel, o]) => {
-    const c = CLOUD, s = SAVE_STATE; window.__rec = 0; sessionStorage.removeItem("flow_ver_tent");
+    const c = CLOUD, s = SAVE_STATE; window.__rec = 0; verDesbloquear(); sessionStorage.removeItem("flow_ver_tent");
     VER_PEND = { nivel, alvo: "t", desde: Date.now() - (o.espera || 0) }; VER_USO = Date.now() - (o.parado ?? 6) * 60e3;
     CLOUD = o.nuvem !== false; SAVE_STATE = o.estado || "saved";
     try { verGirar(); } finally { CLOUD = c; SAVE_STATE = s; VER_PEND = null; }
@@ -54,7 +54,7 @@ for (const largura of [1280, 390]) {
   await pag.evaluate(() => { closeModal(); document.activeElement?.blur(); });
 
   /* 1) sozinho */
-  for (const n of ["comum", "maior", "obrigatoria"]) checa((await girar(n)).rec === 1, `${L}: ${n} parada 6 min devia recarregar`);
+  for (const n of ["comum", "maior"]) checa((await girar(n)).rec === 1, `${L}: ${n} parada 6 min devia recarregar`);
   checa((await girar("maior", { parado: 2 })).rec === 0, `${L}: recarregou com 2 min de uso`);
   for (const e of ["pending", "saving", "error", "conflict"]) checa((await girar("maior", { estado: e })).rec === 0, `${L}: recarregou com gravação "${e}"`);
   checa((await girar("maior", { nuvem: false })).rec === 0, `${L}: recarregou sem nuvem`);
@@ -62,12 +62,12 @@ for (const largura of [1280, 390]) {
   /* 2) o que segura */
   await pag.evaluate(() => modal('<div class="modal-head"><h3>Teste</h3></div><div class="modal-body">corpo</div>'));
   checa((await girar("maior")).rec === 0, `${L}: recarregou com janela aberta`);
-  checa(!(await girar("obrigatoria", { parado: 0, espera: 60 * 60e3 })).bloq, `${L}: bloqueou por cima de uma janela aberta`);
+  checa(!(await girar("maior", { parado: 0, espera: 60 * 60e3 })).bloq, `${L}: bloqueou por cima de uma janela aberta`);
   await pag.evaluate(() => closeModal());
   await pag.evaluate(() => { const i = document.createElement("input"); i.id = "campoTeste"; document.getElementById("view").append(i); i.value = "12"; });
   checa((await girar("maior")).rec === 0, `${L}: recarregou com campo preenchido`);
-  checa(!(await girar("obrigatoria", { parado: 0 })).bloq, `${L}: obrigatória não esperou o campo preenchido`);
-  checa((await girar("obrigatoria", { parado: 0, espera: 16 * 60e3 })).bloq, `${L}: obrigatória devia cobrir depois de 15 min`);
+  checa(!(await girar("maior", { parado: 0 })).bloq, `${L}: obrigatória não esperou o campo preenchido`);
+  checa((await girar("maior", { parado: 0, espera: 16 * 60e3 })).bloq, `${L}: obrigatória devia cobrir depois de 15 min`);
   await pag.evaluate(() => { document.getElementById("campoTeste").placeholder = "Buscar produto"; });
   checa((await girar("maior")).rec === 1, `${L}: pesquisa digitada não devia segurar`);
   await pag.evaluate(() => document.getElementById("campoTeste").remove());
@@ -99,14 +99,19 @@ for (const largura of [1280, 390]) {
   checa(/[?&]v=\d+/.test(pag.url()) && !/versao=/.test(pag.url()), `${L}: "Atualizar agora" não recarregou (${pag.url()})`);
 
   /* 5) recarregou e o código continua antigo: aviso comum, sem laço */
-  await pag.evaluate(() => verPendente("obrigatoria", "preview"));
+  await pag.evaluate(() => verPendente("maior", "preview"));
   await pag.waitForTimeout(3500);
   checa(await pag.locator("#verBloqueio").count() === 0 && await pag.locator("#verAviso").count() === 1, `${L}: depois de tentar, devia voltar ao aviso comum`);
 
-  /* 6) aviso da maior continua com "Depois" */
-  await abrir("?versao=maior");
-  await pag.waitForSelector("#verAviso", { timeout: 8000 }).catch(() => {});
-  checa(await pag.locator('#verAviso [data-av-x][title="Depois"]').count() === 1 && await pag.locator("#verBloqueio").count() === 0, `${L}: a maior devia só avisar, com Depois`);
+  /* 6) com janela aberta só avisa; fechou, cobre a tela sozinho */
+  await abrir();
+  await pag.evaluate(() => { sessionStorage.removeItem("flow_ver_tent"); modal('<div class="modal-head"><h3>Teste</h3></div><div class="modal-body">corpo</div>'); verPendente("maior", "t2"); });
+  await pag.waitForTimeout(3500);
+  checa(await pag.locator("#verBloqueio").count() === 0 && await pag.locator("#verAviso").count() === 1, `${L}: com janela aberta devia só avisar`);
+  await pag.evaluate(() => { closeModal(); document.activeElement?.blur(); });
+  await pag.waitForSelector("#verBloqueio", { timeout: 8000 }).catch(() => {});
+  checa(await pag.locator("#verBloqueio").count() === 1 && await pag.locator("#verAviso:not(.av-sai)").count() === 0, `${L}: ao fechar a janela devia cobrir a tela`);
+  checa((await girar("comum", { parado: 0 })).bloq === false, `${L}: versão comum nunca cobre a tela`);
   checa(erros.length === 0, `${L}: erros de JS: ${erros.join(" | ")}`);
   await ctx.close();
 }
