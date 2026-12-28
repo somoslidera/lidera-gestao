@@ -21,11 +21,13 @@ function pgCelular(){return innerWidth<=640;}
 /* 1. lateral direita */
 let PG_LAT_CEL=false;   // gaveta do celular: só na memória, começa fechada
 function pgLatAberta(){return pgCelular()?PG_LAT_CEL:pgLer('lateral')==='1';}
+/* o botão da barra diz o que o clique faz; no celular é sempre "Filtros" (a gaveta cobre o botão) */
+function pgLatBtTxt(){return pgCelular()?'Filtros':pgLatAberta()?'Recolher filtros':'Mais filtros';}
 function pgLayHTML(principal,lateral){return `<div class="pg-lay${pgLatAberta()&&!pgCelular()?' pg-lat-on':''}"><div class="pg-lay-main">${principal}</div>${lateral||''}</div>`;}
 function pgLatHTML(o){o=o||{};const ab=pgLatAberta(),tit=o.titulo||'Filtros';
   return `<div class="pg-lat-fundo no-print" data-pg-lat-fundo onclick="pgLatAlterna(false)"${ab&&pgCelular()?'':' hidden'}></div>
   <aside class="pg-lat no-print" id="${o.id||'pgLat'}" role="${pgCelular()?'dialog':'group'}" aria-label="${esc(tit)}"${ab?'':' hidden'}>
-    <div class="pg-lat-cab"><b>${esc(tit)}</b><button type="button" class="pg-lat-x" id="pgLatFechar" aria-label="Fechar os filtros" title="Fechar" onclick="pgLatAlterna(false)">✕</button></div>
+    <div class="pg-lat-cab"><b>${esc(tit)}</b><button type="button" class="pg-lat-x" id="pgLatFechar" aria-label="Fechar os filtros" title="Fechar" onclick="pgLatAlterna(false)">${pgCelular()?'✕':`<span>Recolher</span>${ICO_SETA}`}</button></div>
     <div class="pg-lat-corpo">${o.corpo||''}</div>
     ${o.rodape?`<div class="pg-lat-pe">${o.rodape}</div>`:''}
   </aside>`;}
@@ -37,7 +39,7 @@ function pgLatAlterna(v){const ab=v==null?!pgLatAberta():!!v;
 function pgLatAplica(){const ab=pgLatAberta(),cel=pgCelular();
   document.querySelectorAll('#view .pg-lat').forEach(a=>{a.hidden=!ab;a.setAttribute('role',cel?'dialog':'group');});
   document.querySelectorAll('#view [data-pg-lat-fundo]').forEach(f=>{f.hidden=!(ab&&cel);});
-  document.querySelectorAll('#view [data-pg-lat-bt]').forEach(b=>b.setAttribute('aria-expanded',ab?'true':'false'));
+  document.querySelectorAll('#view [data-pg-lat-bt]').forEach(b=>{b.setAttribute('aria-expanded',ab?'true':'false');const t=b.querySelector('[data-pg-lat-txt]');if(t)t.textContent=pgLatBtTxt();});
   document.querySelectorAll('#view .pg-lay').forEach(l=>l.classList.toggle('pg-lat-on',ab&&!cel));
   if(ab&&!cel&&typeof abasAltPara==='function')document.querySelectorAll('#view .pg-lat').forEach(a=>{const v=document.getElementById('view'),rol=innerWidth<=900?null:v&&v.closest('.content');a.style.setProperty('--pg-lat-top',(abasAltPara(a,rol)+12)+'px');});   // presa abaixo das abas fixas
   if(typeof thfAjusta==='function')thfAjusta();}

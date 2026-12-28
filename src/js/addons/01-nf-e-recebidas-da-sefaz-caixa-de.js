@@ -474,12 +474,12 @@ function lancFiltrados(ym){
   const base=(finRangeAtivo()?(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte):lancMes(ym)).filter(l=>finVeReceita()||grupoTipo(l.grupo)!=='receita');
   const ls=base.filter(l=>
     (!fl.data||l.data===fl.data)&&
-    (!fl.grupo||l.grupo===fl.grupo)&&
-    (!fl.sub||lmNorm(l.sub).includes(lmNorm(fl.sub)))&&
+    finFCasa(fl.grupo,l.grupo)&&
+    finFCasa(fl.sub,l.sub,true)&&
     (!fl.desc||lmNorm(l.descricao).includes(lmNorm(fl.desc)))&&
     (!fl.nf||(nfKey(fl.nf)?nfKey(l.nfe).includes(nfKey(fl.nf)):true))&&
-    (!fl.fornecedor||lmNorm(l.fornecedor).includes(lmNorm(fl.fornecedor)))&&
-    (!fl.forma||(l.forma||'')===fl.forma)
+    finFCasa(fl.fornecedor,l.fornecedor,true)&&
+    finFCasa(fl.forma,l.forma)
   ).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||0);
   const filtTot=ls.reduce((s,l)=>s+(grupoTipo(l.grupo)==='receita'?(l.valor||0):-(l.valor||0)),0);
   return {ls,ativo,filtTot};

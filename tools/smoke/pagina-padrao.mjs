@@ -1,6 +1,7 @@
 // Padrão de página único, tela piloto Financeiro → Lançamentos → Lançamentos Realizados (#483). 1280 e 390 px; print em 390 px.
 //   - 1280 px: a lateral direita de filtros avançados nasce fechada, abre e fecha pelo botão Filtros; com 2 filtros avançados o
-//     botão mostra "2"; recarregar mantém aberta/fechada;
+//     botão mostra "2"; recarregar mantém aberta/fechada; subcategoria e fornecedor em lista com busca, mais de um por vez, e o
+//     Período da lateral é o mesmo do topo;
 //   - 390 px: Filtros abre a gaveta por cima da tela (com todos os filtros), o X e o fundo fecham; sem rolagem lateral;
 //   - indicadores: recolher mostra a faixa com Receitas, Despesas e Resultado (os mesmos números dos cartões); recarregar mantém;
 //     em 390 px começam recolhidos;
@@ -103,17 +104,40 @@ for (const largura of [1280, 390]) {
     checa(e.r && e.card && e.r.l >= e.card.r - 1, `${L}: a lateral devia ficar à direita da tabela, sem cobrir (${JSON.stringify(e)})`);
     checa(!e.fundo && !e.grupo, `${L}: no computador a lateral não tem fundo escuro e Categoria fica na barra (${JSON.stringify(e)})`);
     checa(await pag.locator("#view .fin-barra #ffGrupoDd").count() === 1 && await pag.locator("#view .fin-barra #ffFormaDd").count() === 1, `${L}: Categoria e Forma deviam ficar presas na barra`);
-    await pag.locator('#finFiltrosPainel [data-ff="sub"]').fill("a");
-    await pag.locator('#finFiltrosPainel [data-ff="fornecedor"]').fill("a");
-    await pag.waitForTimeout(900);
+    checa(nb(await pag.locator("#finFiltrosBt [data-pg-lat-txt]").textContent()) === "Recolher filtros" && /Recolher/.test(await pag.locator("#pgLatFechar").textContent()), `${L}: com a lateral aberta os botões deviam dizer "Recolher"`);
+    // subcategoria e fornecedor: lista com busca e caixas de marcar, mais de um por vez
+    const dois = await pag.evaluate(() => { const ls = lancFiltrados(curYM()).ls; const u = (k) => [...new Set(ls.map((l) => (l[k] || "").trim()).filter(Boolean))].slice(0, 2); return { sub: u("sub"), forn: u("fornecedor") }; });
+    const marcar = async (id, nomes) => { await pag.locator(`#${id} .msel-btn`).click(); await pag.waitForTimeout(200);
+      for (const n of nomes) { await pag.locator(`#${id}Q`).fill(n.toUpperCase()); await pag.waitForTimeout(120); await pag.evaluate(([i, k]) => [...document.querySelectorAll(`#${i} .msel-it`)].find((x) => x.dataset.k === k)?.click(), [id, n]); }
+      const pop = await pag.evaluate((i) => { const p = document.querySelector(`#${i} .msel-pop`), r = p.getBoundingClientRect(), b = p.querySelector(".msel-foot .btn").getBoundingClientRect(), f = p.querySelector(".msel-head input").getBoundingClientRect(); const topo = (q) => p.contains(document.elementFromPoint(q.left + 6, q.top + q.height / 2)); return { ok: r.left >= 0 && r.right <= innerWidth && topo(b) && topo(f), r: [r.left, r.right, r.top, r.bottom] }; }, id);
+      checa(pop.ok, `${L}: a lista de ${id} ficou cortada ou coberta (${JSON.stringify(pop)})`);
+      if (id === "ffSubDd") await pag.screenshot({ path: join(PRINTS, "pagina-padrao-lista-1280.png") });
+      await pag.locator(`#${id} .msel-foot .btn`).click(); await pag.waitForTimeout(400); };
+    await marcar("ffSubDd", dois.sub);
+    const s2 = await pag.evaluate((d) => { const r = lancFiltrados(curYM()).ls; return { subs: [...new Set(r.map((l) => l.sub))].sort(), n: r.length, tela: document.querySelectorAll("#lancTbody > tr").length }; }, dois);
+    checa(JSON.stringify(s2.subs) === JSON.stringify([...dois.sub].sort()) && s2.tela === s2.n, `${L}: marcar 2 subcategorias devia listar só as duas (${JSON.stringify(s2)})`);
+    await pag.evaluate(() => ffSubSet([])); await marcar("ffFornDd", dois.forn);
+    checa(await pag.evaluate((f) => { const r = lancFiltrados(curYM()).ls; return r.length > 0 && r.every((l) => f.includes((l.fornecedor || "").trim())) && f.every((x) => r.some((l) => (l.fornecedor || "").trim() === x)); }, dois.forn), `${L}: marcar 2 fornecedores devia listar só os dois`);
+    await pag.evaluate((x) => ffSubSet(x), dois.sub); await pag.waitForTimeout(300);
     e = await estado(pag);
     checa(e.n === "2" && e.nVis, `${L}: com 2 filtros avançados o botão devia mostrar "2" (mostra "${e.n}")`);
-    checa(await pag.evaluate(() => document.activeElement && document.activeElement.dataset.ff === "fornecedor"), `${L}: digitar no filtro avançado tirou o foco do campo`);
+    // o mesmo filtro continua valendo (e legível) nas outras abas do Financeiro
+    for (const tab of ["pagar", "fluxo"]) { const o = await pag.evaluate((t) => { finTab = t; viewFinanceiro(); const b = document.querySelector("#ffFornDd .msel-btn"); return { q: b && (b.querySelector(".q") || {}).textContent, l: JSON.stringify(lancFiltro.fornecedor) }; }, tab); checa(o.q === "2", `${L}: em ${tab} o filtro de 2 fornecedores não aparece na lista (${JSON.stringify(o)})`); }
+    await pag.evaluate(() => { finTab = "lanc"; lancLimparFiltro(); }); await pag.waitForTimeout(300);
+    // período na lateral = o do topo
+    checa(await pag.locator('#finFiltrosPainel [data-ff="data"]').count() === 0, `${L}: o campo "Dia" devia ter saído`);
+    const ym = await pag.evaluate(() => curYM());
+    await pag.locator('#finFiltrosPainel [data-ff-per="de"]').fill(ym + "-05"); await pag.locator('#finFiltrosPainel [data-ff-per="de"]').dispatchEvent("change"); await pag.waitForTimeout(300);
+    await pag.locator('#finFiltrosPainel [data-ff-per="ate"]').fill(ym + "-12"); await pag.locator('#finFiltrosPainel [data-ff-per="ate"]').dispatchEvent("change"); await pag.waitForTimeout(300);
+    const per = await pag.evaluate(() => ({ de: finDe, ate: finAte, topo: document.querySelector("#finPerDd .v").textContent, lat: document.querySelector("#ffPerDd .v").textContent, fora: lancFiltrados(curYM()).ls.filter((l) => l.data < finDe || l.data > finAte).length, n: lancFiltrados(curYM()).ls.length }));
+    checa(per.de === ym + "-05" && per.ate === ym + "-12" && per.topo === per.lat && !per.fora && per.n > 0, `${L}: o período da lateral devia valer na lista e no topo (${JSON.stringify(per)})`);
+    await pag.screenshot({ path: join(PRINTS, "pagina-padrao-lateral-1280.png") });
     await recarregar(pag);
     e = await estado(pag);
     checa(e.aberta, `${L}: recarregar não manteve a lateral aberta`);
     await pag.locator("#finFiltrosBt").click(); await pag.waitForTimeout(250);
     checa(!(await estado(pag)).aberta, `${L}: Filtros não fechou a lateral`);
+    checa(nb(await pag.locator("#finFiltrosBt [data-pg-lat-txt]").textContent()) === "Mais filtros", `${L}: com a lateral fechada o botão devia dizer "Mais filtros"`);
     await recarregar(pag);
     checa(!(await estado(pag)).aberta, `${L}: recarregar não manteve a lateral fechada`);
   } else {

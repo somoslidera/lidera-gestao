@@ -443,6 +443,19 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .pg-lat-x{width:44px;height:44px;margin:-8px -10px -8px 0;border:0;background:none;color:var(--soft);font-size:16px;cursor:pointer;border-radius:10px;flex:0 0 auto}
 .pg-lat-x:hover{background:var(--bg);color:var(--ink)}
 .pg-lat-corpo{display:flex;flex-direction:column;gap:12px}
+/* botão da lateral: a seta aponta para onde o painel vai (‹ abre, › recolhe) e, aberto, o botão fica preenchido */
+.fin-filtros-bt[data-pg-lat-bt]>svg:last-child{transform:rotate(90deg)}
+.fin-filtros-bt[data-pg-lat-bt][aria-expanded=true]>svg:last-child{transform:rotate(-90deg)}
+.fin-filtros-bt[data-pg-lat-bt][aria-expanded=true]{background:var(--bg);border-color:var(--navy);color:var(--navy)}
+@media(min-width:641px){.pg-lat-x{width:auto;height:32px;margin:0;padding:0 10px;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);color:var(--muted);font-family:inherit;font-size:12px;font-weight:600}
+  .pg-lat-x>svg{width:13px;height:13px;transform:rotate(-90deg)}
+  .pg-lat:has(.msel.open){overflow:visible;z-index:30}}   /* a lista aberta passa da largura da lateral, por cima da tabela */
+.fin-f-per{display:flex;flex-direction:column;gap:8px}
+.fin-f-per>.msel{display:block;width:100%}.fin-f-per>.msel>.msel-btn{width:100%;max-width:none;justify-content:space-between;font-weight:500}
+.fin-f-dts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.fin-f-dt{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:11.5px;color:var(--soft)}
+.fin-f-dt>.input{width:100%;min-width:0;height:40px;padding:0 6px;font-size:12.5px}
+.fin-f-dia{align-self:flex-start;min-height:32px;padding:0 10px;border:1px solid var(--navy);border-radius:999px;color:var(--navy);font-size:12.5px;font-weight:600}
 .pg-lat-pe{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px}
 .pg-lat-fundo{display:none}
 @media(min-width:641px){.fin-barra.fin-barra-lat .fin-busca{flex:1 1 180px;min-width:160px}}
@@ -475,7 +488,8 @@ body.dark .pg-pag-bt.on{background:var(--gold);border-color:var(--gold);color:#1
   .pg-lat{position:fixed;top:0;right:0;bottom:0;left:auto;width:min(88vw,360px);max-height:none;border-radius:18px 0 0 18px;z-index:461;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(15,26,54,.25)}
   .pg-lat[hidden]{display:none!important}
   .pg-lat-corpo{flex:1 1 auto;overflow:auto;min-height:0}
-  .pg-lat .fin-f>.input{height:44px;font-size:16px}
+  .pg-lat .fin-f>.input,.fin-f-dt>.input{height:44px;font-size:16px}
+  .fin-f-dia{min-height:44px}
   .pg-lat-pe .btn{min-height:44px}
   .pg-ind-faixa .pg-ind-it{flex-direction:column;gap:1px}
   .pg-ind-it>b{font-size:14px;max-width:100%}
