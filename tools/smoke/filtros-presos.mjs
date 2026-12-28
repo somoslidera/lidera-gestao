@@ -60,7 +60,7 @@ const TELAS = [
   { n: "Folha de Pagamento", js: "go('folha')", chave: "busca-lista" },
   { n: "Desperdícios", js: "go('desperdicio')", chave: "busca-lista", curta: [1280] },   // no computador a lista fica no fim da página e a tela acaba antes de a busca chegar ao topo
   { n: "Engenharia de Menu", js: "go('engenharia')", chave: "busca-lista" },
-  { n: "Financeiro › Lançamentos Realizados", js: FIN("lanc", "lancAba='feitos';"), chave: "financeiro", fin: true, exige: true },
+  { n: "Financeiro › Lançamentos Realizados", js: FIN("lanc", "lancAba='feitos';"), chave: "financeiro", fin: true, exige: true, lat: true },   // lat: padrão de página (#483), filtros na lateral direita / gaveta no celular
   { n: "Financeiro › Contas a Pagar", js: FIN("pagar"), chave: "financeiro", fin: true },
   { n: "Financeiro › Contas a Receber", js: FIN("receber"), chave: "financeiro", fin: true },
   { n: "Financeiro › Fluxo de Caixa", js: FIN("fluxo"), chave: "financeiro", fin: true, exige: true, duas: true },
@@ -186,13 +186,17 @@ async function conferirTela(pag, T, largura, completo, esperaSolta) {
   // ---- lista suspensa a partir da barra presa: por cima da tabela e do cabeçalho ----
   const yMeio = rola ? Math.min(fx.max, Math.round(fx.ini + (fx.fim - fx.ini) * 0.34)) : 0;
   await pag.evaluate((js) => { (0, eval)(js); }, T.js); await pag.waitForTimeout(400); await rolar(pag, yMeio);
-  const idLista = T.fin ? "ffGrupoDd" : T.msel;
+  const gaveta = !!T.lat && cel;   // #483: no celular os filtros de Lançamentos abrem numa gaveta por cima da tela (Categoria vai dentro dela, não na barra)
+  const idLista = gaveta ? "" : T.fin ? "ffGrupoDd" : T.msel;
   if (T.fin) {
     checa(await pag.locator("#finFiltrosBt").count() === 1, `${id}: sem o botão "Filtros" do Financeiro`);
     await pag.locator("#finFiltrosBt").click(); await pag.waitForTimeout(400);
     m = await medir(pag, T.chave);
     checa(await pag.evaluate(() => document.getElementById("finFiltrosBt").getAttribute("aria-expanded") === "true" && !document.getElementById("finFiltrosPainel").hidden), `${id}: o botão "Filtros" não abriu o painel`);
-    if (cel) {
+    if (gaveta) {
+      const g = await pag.evaluate(() => { const a = document.getElementById("finFiltrosPainel"), r = a.getBoundingClientRect(); return { fixa: getComputedStyle(a).position === "fixed", dir: Math.round(innerWidth - r.right), alto: Math.round(innerHeight - r.height), grupo: !!a.querySelector("#ffGrupoDd") }; });
+      checa(g.fixa && g.dir <= 1 && g.alto <= 2 && g.grupo, `${id}: a gaveta de filtros devia abrir por cima da tela, com Categoria dentro (${JSON.stringify(g)})`);
+    } else if (cel) {
       // painel alto (passa de 45% da tela): a barra solta e a tela volta para onde ela está; aberta, ela rola junto, como sempre foi
       checa(m.vista > m.alt * 0.5, `${id}: o painel aberto do Financeiro tem só ${m.vista} px (o teste espera o caso alto)`);
       checa(!m.presa && !m.cabe, `${id}: com o painel aberto (${m.vista} px de ${m.alt}) a barra continuou presa`);
@@ -263,7 +267,7 @@ async function conferirTela(pag, T, largura, completo, esperaSolta) {
     if (f) { checa(f.presa && f.cardTop < f.barFim && Math.abs(f.cabTop - f.barFim) <= 2 && f.porCima, `${id}: o nome do fornecedor não ficou preso logo abaixo da barra, à vista (${JSON.stringify(f)})`); if (f.porCima && Math.abs(f.cabTop - f.barFim) <= 2) fornecedores++; }
   }
   if (T.fin && cel) {
-    await pag.locator("#finFiltrosBt").click(); await pag.waitForTimeout(400);
+    await pag.locator(gaveta ? "#pgLatFechar" : "#finFiltrosBt").click(); await pag.waitForTimeout(400);
     if (rola) await rolar(pag, yMeio);
     m = await medir(pag, T.chave);
     checa(m.presa && m.vista <= 60 && m.busca && m.busca.naTela && m.busca.responde, `${id}: depois de recolher o painel, a faixa fina não voltou a prender (${JSON.stringify({ presa: m.presa, vista: m.vista })})`);
@@ -357,7 +361,7 @@ checa(presasComRolagem >= 40, `só ${presasComRolagem} conferências com a lista
 checa(listasConferidas >= 16, `só ${listasConferidas} listas suspensas conferidas a partir da barra presa (esperado 16 ou mais)`);
 checa(faixasCelular >= 60, `só ${faixasCelular} medições da faixa fina no celular (esperado 60 ou mais)`);
 checa(cabecalhos >= 20, `só ${cabecalhos} cabeçalhos de tabela conferidos logo abaixo da barra (esperado 20 ou mais)`);
-checa(soltas >= 4, `só ${soltas} telas do Financeiro com o painel alto solto no celular (esperado 4)`);
+checa(soltas >= 3, `só ${soltas} telas do Financeiro com o painel alto solto no celular (esperado 3; Lançamentos usa a gaveta do #483)`);
 checa(baixas === 1, `o caso da janela baixa não foi conferido`);
 checa(fornecedores === 2, `o nome do fornecedor preso abaixo da barra da Lista de Compras foi conferido ${fornecedores} vez(es) (esperado 2: computador e celular)`);
 checa(soltasJanela === 1, `o caso da Lista de Compras solta em 1024×768 não foi conferido (${soltasJanela})`);
