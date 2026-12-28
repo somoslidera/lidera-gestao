@@ -583,6 +583,15 @@
     try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('flow_aviso_ign:')===0)localStorage.removeItem(k);}}catch(e){}   // quem homologa vê tudo de novo a cada visita
     setTimeout(window.flowAvisosDemo,300);})();}
 
+  /* ?versao=obrigatoria (#582): a atualização do Flow como a pessoa vê. Cobre a tela com "Atualize o Flow para continuar"
+     (com janela aberta, espera fechar). "Atualizar agora" recarrega sem o parâmetro. */
+  var VERP=/[?&]versao=obrigatoria(&|$)/.test(location.search);
+  if(VERP){var tv=0;(function abrirVersao(){tv++;
+    var pronto=typeof DB!=='undefined'&&DB&&typeof verPendente==='function'&&document.getElementById('view')&&document.getElementById('view').children.length;
+    if(!pronto){if(tv<80)setTimeout(abrirVersao,250);return;}
+    try{sessionStorage.removeItem('flow_ver_tent');var u=new URL(location.href);u.searchParams.delete('versao');history.replaceState(history.state,'',u.toString());verPendente('maior','preview');
+      var es=document.createElement('style');es.textContent='@media(max-width:640px){#verBloqueio{padding-bottom:42px}}';document.head.appendChild(es);}catch(e){console.warn('[preview] aviso de versão não abriu',e);}})();}
+
   /* ?conflito=1: o aviso "Alterações ainda não salvas" (#307), que só aparece depois de 5 conflitos seguidos com a nuvem.
      No preview não há banco: "Sincronizar novamente" só fecha o aviso; "Descartar" recarrega. */
   if(/[?&]conflito=1(&|$)/.test(location.search)){var tc=0;(function abrirConflito(){tc++;
