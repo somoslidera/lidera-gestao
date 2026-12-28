@@ -551,11 +551,11 @@ function estAlertasHTML(items,chips){const h=hojeISO();const abaixo=items.filter
   return `<div class="card card-pad no-print" id="estPosStatus" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:14px;font-size:12.5px">
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">${partes.join('<span style="color:var(--line)">|</span>')}${chips||''}</div>
     <div style="font-size:11.5px;color:var(--soft)">${estMultiArm()?estArmazens().length+' armazéns · ':''}Automático: ${auto.length?auto.join(', '):'nada'} · <a onclick="estCfgModal()" style="color:var(--navy);cursor:pointer;font-weight:600">configurar</a></div></div>`;}
-/* Travas do estoque, por restaurante e desligadas por padrão: só dono e administrador ligam ou desligam. */
-function estCfgTrava(k,v){if(!souAdminConta()){toast('Só o administrador muda as travas');return estCfgModal();}estCfg()[k]=!!v;save();}
+/* Trava do estoque, por restaurante e desligada por padrão: só dono e administrador ligam ou desligam. */
+function estCfgTrava(k,v){if(k!=='semNegativo')return;if(!souAdminConta()){toast('Só o administrador muda a trava');return estCfgModal();}estCfg()[k]=!!v;save();}
 function estCfgTravasHTML(c){const adm=souAdminConta();
-  return `<div data-est-travas style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="font-size:13.5px;font-weight:600">Travas ${adm?'':'<span class="hint" style="font-weight:400">só o administrador muda</span>'}</div>
-    ${[['semNegativo','Não deixar o saldo ficar negativo','Saída, perda, transferência e requisição sem saldo no armazém não são registradas. Venda e produção continuam baixando, para o PDV não parar.'],['prodTravado','Só o administrador cadastra produto','A equipe continua usando e editando os produtos que existem. Para liberar uma pessoa: Equipe → acesso dela → Cadastrar produto novo. Preparados, nas Fichas Técnicas, não entram na trava.']].map(([k,t,d])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0 0;cursor:pointer"><input type="checkbox" data-trava="${k}" ${c[k]?'checked':''} ${adm?'':'disabled'} onchange="estCfgTrava('${k}',this.checked)" style="width:17px;height:17px;margin-top:2px;flex:0 0 auto"><div><div style="font-size:13.5px;font-weight:600">${t}</div><div style="font-size:12px;color:var(--muted)">${d}</div></div></label>`).join('')}</div>`;}
+  return `<div data-est-travas style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><div style="font-size:13.5px;font-weight:600">Trava ${adm?'':'<span class="hint" style="font-weight:400">só o administrador muda</span>'}</div>
+    ${[['semNegativo','Não deixar o saldo ficar negativo','Saída, perda, transferência e requisição sem saldo no armazém não são registradas. Venda e produção continuam baixando, para o PDV não parar.']].map(([k,t,d])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0 0;cursor:pointer"><input type="checkbox" data-trava="${k}" ${c[k]?'checked':''} ${adm?'':'disabled'} onchange="estCfgTrava('${k}',this.checked)" style="width:17px;height:17px;margin-top:2px;flex:0 0 auto"><div><div style="font-size:13.5px;font-weight:600">${t}</div><div style="font-size:12px;color:var(--muted)">${d}</div></div></label>`).join('')}</div>`;}
 function estCfgModal(){const c=estCfg();const arms=estArmazens();
   modal(`<div class="modal-head"><h3>Controle de estoque</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
@@ -609,7 +609,17 @@ function estMovDel(id){const arr=estMovs();const i=arr.findIndex(m=>m.id===id);i
 /* ----- Nova movimentação manual ----- */
 /* ----- Movimentação manual: vários produtos de uma vez (saída, entrada, perda, ajuste) ----- */
 let estMovDraft=null, estMovBulkQ='';
-const EST_MOV_TIPOS=[['saida','− Saída'],['entrada','+ Entrada'],['perda','Perda'],['ajuste','± Ajuste']];
+const EST_MOV_TIPOS=[['entrada','Entrada'],['saida','Saída'],['perda','Perda'],['ajuste','Ajuste']];
+/* #132: cada tipo com cor e ícone próprios (Transferir azul e em destaque, Entrada verde, Saída laranja, Perda vermelho, Ajuste cinza).
+   A janela aberta pelo botão geral começa sem tipo: a pessoa escolhe antes de seguir. */
+const EST_MOV_ICO={transf:'<path d="M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4"/>',entrada:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
+  saida:'<path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/>',perda:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  ajuste:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'};
+function estMovIco(k){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EST_MOV_ICO[k]||''}</svg>`;}
+function estMovTiposHTML(tipo,transf){
+  const t=transf?`<button type="button" class="em-tp em-tp-transf" data-tipo="transf" onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">${estMovIco('transf')}<span>Transferir</span></button>`:'';
+  return `<div class="em-tipos" role="group" aria-label="Tipo da movimentação">${t}${EST_MOV_TIPOS.map(([k,l])=>`<button type="button" class="em-tp em-tp-${k}${tipo===k?' on':''}" data-tipo="${k}" aria-pressed="${tipo===k}" onclick="estMovModal('${k}','',true)">${estMovIco(k)}<span>${l}</span></button>`).join('')}</div>`;}
+const EST_MOV_SEM_TIPO='Escolha o tipo da movimentação: Transferir, Entrada, Saída, Perda ou Ajuste.';
 /* #352: Ajuste e Contagem gravam o saldo por cima, então não têm armazém padrão: com mais de um que a pessoa possa usar, ela escolhe.
    Antes abriam no Estoque principal e quem contava a cozinha mexia no principal sem perceber. '' = falta escolher. */
 function estArmEscolher(){return estMultiArm()&&armazensPermitidos().length>1;}
@@ -650,10 +660,10 @@ function estNegTrocar(id){const c=document.getElementById('uxConfirm');if(c)c.re
 function estArmNaObs(obs,arm){if(!obs||!estMultiArm())return null;const t=' '+lmNorm(obs)+' ';const a=arm||EST_ARM_PRINCIPAL;
   return estArmazens().find(x=>x.id!==a&&x.id!==EST_ARM_PRINCIPAL&&lmNorm(x.nome).length>=3&&t.includes(' '+lmNorm(x.nome)+' '))||null;}
 /* arm: armazém já escolhido por quem chamou (o kardex filtrado). armOk = o armazém estava à vista quando a aba trocou para o Ajuste */
-function estMovModal(tipo,insId,manter,arm){tipo=tipo||'saida';const multi=estMultiArm();
+function estMovModal(tipo,insId,manter,arm){tipo=EST_MOV_TIPOS.some(x=>x[0]===tipo)?tipo:'';const multi=estMultiArm();
   if(manter&&estMovDraft){estMovLer();const d0=estMovDraft,veio=d0.tipo;d0.tipo=tipo;d0.motivo='';
-    /* Saída, Perda e Ajuste dividem o armazém; a Entrada tem o padrão próprio */
-    const fica=!!d0.arm&&!!estArm(d0.arm)&&(d0.armManual||(tipo!=='entrada'&&(d0.armOk||(veio!==tipo&&veio!=='entrada'))));
+    /* Saída, Perda e Ajuste dividem o armazém; a Entrada tem o padrão próprio. Sem tipo ainda (#132), o armazém não estava à vista: não conta como escolhido */
+    const fica=!!d0.arm&&!!estArm(d0.arm)&&(d0.armManual||(tipo!=='entrada'&&(d0.armOk||(veio&&veio!==tipo&&veio!=='entrada'))));
     if(!fica){d0.arm='';d0.armOk=false;}else if(tipo!=='entrada')d0.armOk=true;}
   else{estMovDraft={tipo,data:hojeISO(),arm:'',armManual:false,obs:'',motivo:'',itens:[]};estMovBulkQ='';if(arm&&estArm(arm)&&setorPermitido(arm)){estMovDraft.arm=arm;estMovDraft.armManual=true;}}
   const d=estMovDraft;
@@ -664,8 +674,9 @@ function estMovModal(tipo,insId,manter,arm){tipo=tipo||'saida';const multi=estMu
   const motivos=tipo==='saida'?EST_MOTIVOS_SAIDA:tipo==='perda'?DESP_MOTIVOS:null;
   modal(`<div class="modal-head"><h3>Nova movimentação</h3><button class="x" onclick="estMovDraft=null;closeModal()">${icoX}</button></div>
   <div class="modal-body">
+    ${estMovTiposHTML(tipo,multi||estTransfEntreUnidades())}
+    ${!tipo?`<div class="em-sem-tipo" id="em_sem_tipo">${EST_MOV_SEM_TIPO}</div>`:`
     ${tipo==='entrada'?`<div style="font-size:11.5px;color:var(--soft);margin:-4px 0 10px">Entrada é só de produtos primários (compra). Preparados e subprodutos entram pela <b>Produção</b>.</div>`:''}
-    <div class="pill-filter" style="margin-bottom:14px">${EST_MOV_TIPOS.map(([k,l])=>`<button class="${tipo===k?'on':''}" onclick="estMovModal('${k}','',true)">${l}</button>`).join('')}${(multi||estTransfEntreUnidades())?`<button onclick="estMovLer();estTransfModal((estMovDraft.itens.find(x=>x.insumoId)||{}).insumoId||'')">⇄ Transferir</button>`:''}</div>
     <div class="grid-2">
       <div class="field"><label>Data</label><input type="date" class="input" id="em_data" value="${d.data}" onchange="estMovDraft.data=this.value"></div>
       ${multi?`<div class="field"><label>Armazém${tipo==='ajuste'?' <span class="hint">o novo saldo vale para este armazém</span>':''}</label>${estArmSelect('em_arm',d.arm,`onchange="estMovDraft.arm=this.value;estMovDraft.armManual=true;this.style.borderColor='';estMovLer();estMovLinhas();estMovBulkLista()"`)}</div>`
@@ -678,11 +689,11 @@ function estMovModal(tipo,insId,manter,arm){tipo=tipo||'saida';const multi=estMu
     <div id="em_linhas"></div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:4px"><a class="gp-link" style="font-size:12.5px" onclick="estMovLer();estMovDraft.itens.push({insumoId:'',q:'',custo:0});estMovLinhas(true)">+ outro produto</a><a class="gp-link" style="font-size:12.5px" onclick="estMovBulkToggle()">☰ Adicionar vários de uma vez</a></div>
     <div id="em_bulk" style="display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px"></div>
-    <div class="field" style="margin-top:12px"><label>Observação <span class="hint">opcional</span></label><input class="input" id="em_obs" value="${esc(d.obs||'')}" placeholder="Ex.: uso no evento de sábado" oninput="estMovDraft.obs=this.value"></div>
+    <div class="field" style="margin-top:12px"><label>Observação <span class="hint">opcional</span></label><input class="input" id="em_obs" value="${esc(d.obs||'')}" placeholder="Ex.: uso no evento de sábado" oninput="estMovDraft.obs=this.value"></div>`}
   </div><div class="modal-foot"><span id="em_resumo" style="font-size:12.5px;color:var(--muted);margin-right:auto"></span><button class="btn btn-ghost" onclick="estMovDraft=null;closeModal()">Cancelar</button><button class="btn btn-primary" onclick="estMovSalvar()">Registrar</button></div>`,true);
   if(!d.motivo&&motivos)d.motivo=motivos[0];
   estMovLinhas(!insId);
-  if(insId){const qs=$('#em_linhas').querySelectorAll('.em-q');const i=d.itens.findIndex(x=>x.insumoId===insId);if(qs[i]&&!ehMobile())qs[i].focus();}}
+  if(insId&&$('#em_linhas')){const qs=$('#em_linhas').querySelectorAll('.em-q');const i=d.itens.findIndex(x=>x.insumoId===insId);if(qs[i]&&!ehMobile())qs[i].focus();}}
 function estMovCols(tipo){const m=ehMobile();return tipo==='entrada'&&podeVerValores()?(m?'minmax(0,1fr) 62px 78px 26px':'minmax(0,1fr) 92px 104px 30px'):(m?'minmax(0,1fr) 78px 26px':'minmax(0,1fr) 96px 30px');}
 function estMovLer(){const d=estMovDraft;if(!d)return;const box=$('#em_linhas');
   if(box)d.itens=[...box.querySelectorAll('.em-row')].map(r=>{const c=r.querySelector('.em-c');return {insumoId:r.dataset.id||'',nome:r.querySelector('.em-n').value,q:r.querySelector('.em-q').value,custo:c?parseNumBR(c.value):(+r.dataset.custo||0)};});
@@ -729,6 +740,7 @@ function estMovBulkSet(id,v){estMovLer();const d=estMovDraft;const i=d.itens.fin
 /* #352: ajuste e transferência lançados à mão avisam o administrador (a transferência da requisição e do retorno já tem o aviso dela) */
 function estAvisaAdmin(titulo,linhas){notificar({admin:true},titulo,linhas.slice(0,3).join(' · ')+(linhas.length>3?' · mais '+(linhas.length-3)+(linhas.length===4?' produto':' produtos'):'')+' · por '+(quemSou()||'sem nome'),{rota:'estoque',tab:'mov'});}
 function estMovSalvar(){estMovLer();const d=estMovDraft;if(!d)return closeModal();const tipo=d.tipo;
+  if(!EST_MOV_TIPOS.some(x=>x[0]===tipo)){const e=$('#em_sem_tipo');if(e){e.classList.remove('em-pisca');void e.offsetWidth;e.classList.add('em-pisca');}return toast(EST_MOV_SEM_TIPO);}
   const itens=estMovValidos();if(!itens.length)return toast('Escolha ao menos um produto da lista e informe a quantidade');
   const semProd=d.itens.filter(x=>!x.insumoId&&(x.nome||'').trim()).length;if(semProd&&!confirm(semProd+' linha(s) com produto que não está na lista serão ignoradas. Continuar?'))return;
   if(estMovSemArm(d))return estArmPede('#em_arm');

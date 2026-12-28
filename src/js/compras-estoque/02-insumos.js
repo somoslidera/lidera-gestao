@@ -853,7 +853,7 @@ function nfeAplicar(){
   d.itens.forEach(it=>{it._custo=nfeCustoItem(it,comImp);
     it._vUnCusto=(it.qtd>0)?+(it._custo/it.qtd).toFixed(4):it._custo;});
   if(!podeCriarProd()){const falta=d.itens.filter((it,idx)=>{const s=$('#nfe_map_'+idx),t=s?s.value:'';return t!=='ignorar'&&!grupoSemEstoque(it._grupo)&&!DB.insumos[t];}).length;
-    if(falta)return toast(falta+(falta===1?' item sem produto':' itens sem produto')+'. O cadastro está travado: escolha um produto da lista, ignore o item ou peça ao administrador para criar.',7000);}
+    if(falta)return toast(falta+(falta===1?' item sem produto':' itens sem produto')+'. Seu acesso não permite cadastrar produto novo: escolha um produto da lista, ignore o item ou peça ao administrador para criar.',7000);}
   // #361 no importador: a embalagem lembrada multiplicou a quantidade e o custo despencou? pergunta antes de dar a entrada
   if(!d._embOk&&$('#nfe_lanc')&&$('#nfe_lanc').checked&&((document.querySelector('input[name=nfe_modo]:checked')||{}).value||'item')==='item'){
     const sus=[];d.itens.forEach((it,idx)=>{const sel=$('#nfe_map_'+idx);const t=sel?sel.value:'novo';const ins=DB.insumos[t];

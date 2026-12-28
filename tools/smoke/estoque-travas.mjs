@@ -1,8 +1,8 @@
-// Travas do estoque (pedido do cliente piloto, 27/12/2026), desligadas por padrão no Controle de estoque.
-// (1) desligadas: tudo como antes (saída sem saldo oferece "Registrar assim mesmo"; membro cria produto);
+// Trava de saldo negativo (pedido do cliente piloto, 27/12/2026), desligada por padrão no Controle de estoque.
+// (1) desligada: tudo como antes (saída sem saldo oferece "Registrar assim mesmo");
 // (2) "Não deixar o saldo ficar negativo": saída, perda, transferência e requisição sem saldo não gravam; saída com saldo grava; venda (estMov) passa;
-// (3) "Só o administrador cadastra produto": membro não cria por nenhum caminho (cadastro, duplicar, planilha, nota, lançamento, ficha, PDV),
-//     continua editando; administrador e quem tem prod_criar criam; (4) membro não liga nem desliga as travas. 1280 e 390 px.
+// (3) membro não liga nem desliga a trava; a seção só tem essa trava e não fala de cadastro de produto (isso é permissão da pessoa, em Equipe:
+//     ver produto-permissao.mjs). 1280 e 390 px.
 //
 //   python3 ../preview_build.py && node estoque-travas.mjs
 import { chromium } from "playwright";
@@ -63,8 +63,10 @@ async function rodar(largura) {
   // liga pela tela
   await U(() => estCfgModal());
   await pag.locator('[data-trava="semNegativo"]').scrollIntoViewIfNeeded();
-  await pag.click('[data-trava="semNegativo"]'); await pag.click('[data-trava="prodTravado"]');
-  checa(await U(() => estCfg().semNegativo === true && estCfg().prodTravado === true), `${L}: as caixas não ligaram as travas`);
+  await pag.click('[data-trava="semNegativo"]');
+  checa(await U(() => estCfg().semNegativo === true), `${L}: a caixa não ligou a trava de saldo`);
+  checa(await U(() => !document.querySelector('[data-trava="prodTravado"]')), `${L}: o Controle de estoque não devia ter chave de cadastro de produto`);
+  checa(await U(() => { estCfgTrava("prodTravado", true); return estCfg().prodTravado === undefined; }), `${L}: a antiga chave geral não pode mais ser ligada`);
   const larg = await U(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   checa(larg <= 1, `${L}: a tela rola para o lado (${larg}px)`);
   await pag.waitForTimeout(300);
@@ -93,29 +95,15 @@ async function rodar(largura) {
   await fecha();
   checa(await U((id) => { const m = estMov("venda", id, 2, { arm: EST_ARM_PRINCIPAL, origem: "venda" }); return !!m && estSaldoArm(DB.insumos[id], EST_ARM_PRINCIPAL) === -2; }, id), `${L}: a venda não pode ser barrada`);
 
-  // (3) e (4) membro
-  const m = await U((id) => {
-    MEMBRO_PERMS = ["insumos", "estoque", "fichas", "financeiro"]; MEMBRO_SUB = { nota: true, mov: true }; MEMBRO_NIVEL = "personalizado"; MEMBRO_SETORES = null;
-    const n0 = Object.keys(DB.insumos).length, o = {};
-    go("insumos"); o.botao = /Novo produto/.test(document.querySelector("#topActions").textContent);
-    o.dup = !!document.querySelector('[onclick^="insDuplicar"]');
-    editInsumo(); o.modalNovo = !!document.querySelector("#i_nome");
-    insDuplicar(id); aplicarImportInsumos([["Produto", "Unidade"], ["Teste planilha", "kg"]]);
-    lancDraft = [{ desc: "Teste nota", qtd: 1, valor: 5, grupo: "CMV", fromIA: true }]; lmVincularModal(0);
-    o.lanc = !!document.querySelector("#lp_nome"); o.lancTxt = !!document.querySelector("[data-prod-travado]"); lmSalvarNovoProduto(0); closeModal();
-    salvarNovoInsumoFicha();
-    DB.vendasPendentes = [{ data: hojeISO(), itens: [{ nome: "Teste PDV", codigo: "zz9", qtd: 1 }] }]; pdvVincularPendente(0, 0, "__revenda__"); o.pdv = DB.vendasPendentes.length;
-    window._nfe = { fornecedor: "Fornecedor Demo", nNF: "990099", data: hojeISO(), total: 10, totalExtras: 0, itens: [{ desc: "Item sem cadastro zzq", qtd: 1, uCom: "UN", vUn: 10, vTotal: 10 }] };
-    const l0 = DB.lancamentos.length; nfeConfirmModal(window._nfe); const sel = document.querySelector("#nfe_map_0");
-    o.nfeNovo = !!sel.querySelector('option[value="novo"]'); o.nfeVazio = sel.value === ""; nfeAplicar(); o.nfeLanc = DB.lancamentos.length - l0; o.nfeAberta = !!document.querySelector("#nfe_map_0"); closeModal();
-    o.criou = Object.keys(DB.insumos).length - n0;
-    editInsumo(id); o.edita = !!document.querySelector("#i_nome"); closeModal();
-    estCfgModal(); o.travaPresa = document.querySelector('[data-trava="prodTravado"]').disabled; estCfgTrava("prodTravado", false); o.segue = estCfg().prodTravado === true; closeModal();
-    MEMBRO_SUB = { prod_criar: true }; o.marcado = podeCriarProd(); MEMBRO_SUB = null; o.antigo = podeCriarProd(); MEMBRO_NIVEL = "admin"; o.admin = podeCriarProd();
-    MEMBRO_PERMS = null; MEMBRO_NIVEL = ""; o.dono = podeCriarProd(); return o;
-  }, id);
-  const esperado = { botao: false, dup: false, modalNovo: false, lanc: false, lancTxt: true, pdv: 1, nfeNovo: false, nfeVazio: true, nfeLanc: 0, nfeAberta: true, criou: 0, edita: true, travaPresa: true, segue: true, marcado: true, antigo: false, admin: true, dono: true };
-  for (const k of Object.keys(esperado)) checa(m[k] === esperado[k], `${L} membro: ${k} = ${m[k]}, esperado ${esperado[k]}`);
+  // (3) membro não liga nem desliga a trava; a tela da trava não fala de cadastro de produto
+  const mb = await U(() => {
+    MEMBRO_PERMS = ["insumos", "estoque"]; MEMBRO_SUB = { mov: true }; MEMBRO_NIVEL = "personalizado"; MEMBRO_SETORES = null;
+    estCfgModal(); const o = { presa: document.querySelector('[data-trava="semNegativo"]').disabled }; estCfgTrava("semNegativo", false); o.segue = estCfg().semNegativo === true;
+    o.caixas = document.querySelectorAll("[data-est-travas] input[data-trava]").length; o.falaDeProduto = /produto/i.test(document.querySelector("[data-est-travas]").textContent); closeModal();
+    o.cadastra = podeCriarProd();   // a trava de saldo ligada não tira o cadastro de produto de ninguém
+    MEMBRO_PERMS = null; MEMBRO_SUB = null; MEMBRO_NIVEL = ""; return o;
+  });
+  checa(mb.presa && mb.segue && mb.caixas === 1 && !mb.falaDeProduto && mb.cadastra, `${L} membro: ${JSON.stringify(mb)}`);
 
   checa(!erros.length, `${L}: erro de JavaScript: ${erros[0]}`);
   await ctx.close();
