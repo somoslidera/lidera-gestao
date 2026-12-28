@@ -77,7 +77,7 @@ async function rodar(largura) {
       linhas: linhas.map((l) => ({ nome: txt(l.querySelector(".nm")), res: txt(l.querySelector("[data-gp-res]")), tipo: (l.querySelector("[data-gp-res]") || {}).dataset?.gpRes || "", tend: (l.querySelector("[data-gp-res-tend]") || {}).dataset?.gpResTend || "" })) };
   });
   let c = await cel_();
-  if (!cel) checa(c.tabela && c.cab.includes("Resultado"), `${rot}: coluna Resultado na tabela (${c.cab.join("|")})`);
+  if (!cel) checa(c.tabela && c.cab.some((t) => /^Resultado do mês fechado/.test(t)), `${rot}: coluna Resultado na tabela (${c.cab.join("|")})`);
   else checa(!c.tabela && c.linhas.length > 0, `${rot}: cartões no celular (${c.linhas.length})`);
   const lin = (n) => c.linhas.find((l) => l.nome === n) || {};
   checa(lin(QUEDA).tipo === "fora" && /CMV 34,0%/.test(lin(QUEDA).res) && /alvo 30%/.test(lin(QUEDA).res) && lin(QUEDA).tend === "piorando", `${rot}: célula do cliente em queda (${JSON.stringify(lin(QUEDA))})`);
