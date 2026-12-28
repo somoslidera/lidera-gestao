@@ -40,7 +40,7 @@ PROJETO_PROD = "fvcbxorfstqqeewocxkf"
 HOST_PROD = f"https://{PROJETO_PROD}.supabase.co"
 HOST_FALSO = "https://preview-sem-banco.invalid"
 
-COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev", "enviar"]
+COPIAR = ["index.html", "pdv", "versao.json", "assets", "dev", "enviar", "manifest.webmanifest", "sw.js"]
 
 FAIXA = """
 <!-- preview_build.py: faixa e demonstração do preview -->

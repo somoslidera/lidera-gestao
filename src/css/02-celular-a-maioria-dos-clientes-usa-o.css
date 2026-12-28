@@ -306,3 +306,15 @@ body.dark .hub-fundo{color:#fff;opacity:.05}
 .client-card:hover{border-color:var(--gold-soft)}
 .admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 
+/* ---- App instalado (#62): áreas seguras do aparelho (notch, Dynamic Island, barra de gestos) ----
+   Com viewport-fit=cover a página vai até a borda da tela; o env(safe-area-inset-*) vale 0 no computador e no navegador comum,
+   então nada muda fora do celular. Topo, menu lateral e fim do conteúdo ganham a folga da área segura. */
+.topbar{padding-top:env(safe-area-inset-top,0px);padding-left:calc(28px + env(safe-area-inset-left,0px));padding-right:calc(28px + env(safe-area-inset-right,0px))}
+.sidebar .brand{padding-top:calc(26px + env(safe-area-inset-top,0px))}
+.sidebar{padding-left:env(safe-area-inset-left,0px)}
+.side-foot{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.content{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));padding-right:calc(36px + env(safe-area-inset-right,0px))}
+@media(max-width:900px){.content{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));padding-left:calc(16px + env(safe-area-inset-left,0px));padding-right:calc(16px + env(safe-area-inset-right,0px))}}
+@media(max-width:640px){
+  .topbar{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .content{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}}
