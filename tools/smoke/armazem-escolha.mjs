@@ -54,7 +54,7 @@ async function rodar(largura) {
   const lateral = () => U(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   const digita = (v) => pag.locator("#em_linhas .em-q").first().fill(v);
   const registrar = async () => { await pag.locator("#modalRoot .modal-foot .btn-primary").click(); await pag.waitForTimeout(200); };
-  const aba = (t) => pag.locator("#modalRoot .pill-filter button", { hasText: t }).click();
+  const aba = (t) => pag.locator("#modalRoot .em-tipos .em-tp", { hasText: t }).click();
   const armVal = () => pag.locator("#em_arm").inputValue();
 
   // (1) Ajuste pelo kardex "todos": vazio, mostra os dois saldos e não grava sem escolher
@@ -83,16 +83,22 @@ async function rodar(largura) {
     await U((m) => { __zera(); window.__av = estCfg().armVendas; estCfg().armVendas = m === "padrão" ? "cozinha-quente" : EST_ARM_PRINCIPAL; estMovModal("saida", __id); }, modo);
     if (modo === "escolhida") await pag.locator("#em_arm").selectOption("cozinha-quente");
     await aba("Perda"); checa((await armVal()) === "cozinha-quente", `${L} (${modo}): Perda trocou o armazém`);
-    await aba("± Ajuste"); checa((await armVal()) === "cozinha-quente", `${L} (${modo}): Ajuste trocou o armazém para "${await armVal()}"`);
+    await aba("Ajuste"); checa((await armVal()) === "cozinha-quente", `${L} (${modo}): Ajuste trocou o armazém para "${await armVal()}"`);
     await digita("4"); await registrar();
     s = await U(() => { estCfg().armVendas = window.__av; return __saldo(); });
     checa(s[0] === 10 && s[1] === 4, `${L} (${modo}): saldos ${s}, esperado 10 e 4`);
   }
   // Ajuste vazio → Saída volta ao padrão das saídas; Entrada → Ajuste abre vazio
   await U(() => { __zera(); estMovModal("ajuste", __id); });
-  await aba("− Saída"); checa((await armVal()) === (await U(() => estCfg().armVendas)), `${L}: Ajuste vazio → Saída sem o padrão das saídas`);
+  await aba("Saída"); checa((await armVal()) === (await U(() => estCfg().armVendas)), `${L}: Ajuste vazio → Saída sem o padrão das saídas`);
   await U(() => { __zera(); estMovModal("entrada", __id); });
-  await aba("± Ajuste"); checa((await armVal()) === "", `${L}: Entrada → Ajuste devia abrir vazio`);
+  await aba("Ajuste"); checa((await armVal()) === "", `${L}: Entrada → Ajuste devia abrir vazio`);
+  // janela aberta sem tipo (#132): o armazém ainda não estava à vista, então o Ajuste também abre vazio
+  await U(() => { __zera(); window.__av = estCfg().armVendas; estCfg().armVendas = "cozinha-quente"; estMovModal("", __id); });
+  await aba("Ajuste"); checa((await armVal()) === "", `${L}: sem tipo → Ajuste devia abrir vazio, abriu "${await armVal()}"`);
+  await U(() => { __zera(); estMovModal("", __id); });
+  await aba("Saída"); checa((await armVal()) === "cozinha-quente", `${L}: sem tipo → Saída sem o padrão das saídas`);
+  await U(() => { estCfg().armVendas = window.__av; });
   // rascunho antigo de ajuste, com o principal posto pelo app: pede para escolher de novo
   await U(() => { __zera(); estMovDraft = { tipo: "ajuste", data: hojeISO(), arm: EST_ARM_PRINCIPAL, armManual: false, obs: "", motivo: "", itens: [{ insumoId: __id, q: "3", custo: 0 }] }; estMovModal("ajuste", "", true); });
   checa((await armVal()) === "", `${L}: rascunho antigo de ajuste voltou no principal`);
