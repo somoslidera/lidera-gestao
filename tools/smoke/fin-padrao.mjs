@@ -1,4 +1,5 @@
 // Financeiro: o mesmo padrão de indicadores, barra de filtros recolhível e cabeçalho em todas as abas (pedido de cliente, 18/12/2026).
+//   Lançamentos Realizados segue o padrão de página do #483 (lateral de filtros e indicadores recolhíveis): ver pagina-padrao.mjs.
 //   - indicadores: a faixa .fin-ind existe nas abas com número, com cartões da mesma altura mínima, 4 colunas no computador e 2 no celular;
 //   - barra de filtros: Contas a Pagar, Contas a Receber, Fluxo de Caixa e Lançamentos Realizados têm a pesquisa + o botão "Filtros";
 //     o painel nasce recolhido, abre e recolhe, o contador conta os filtros em uso, "Limpar filtros" zera sem tirar período nem pesquisa;
@@ -48,7 +49,7 @@ for (const largura of [1280, 390]) {
   // indicadores
   const alturas = [];
   for (const h of COM_IND) {
-    await vai(h, h.endsWith("lancamentos") ? "lancAba='feitos';viewFinanceiro()" : "");
+    await vai(h, h.endsWith("lancamentos") ? "lancAba='feitos';pgIndDefine('lanc',false);viewFinanceiro()" : "");   // Lançamentos: indicadores recolhíveis (#483), no celular nascem recolhidos
     const m = await pag.evaluate(() => {
       const g = document.querySelector("#view .fin-ind"); if (!g) return null;
       const ks = [...g.querySelectorAll(".kpi")], cols = getComputedStyle(g).gridTemplateColumns.split(" ").length;
@@ -80,7 +81,9 @@ for (const largura of [1280, 390]) {
     const dep = await pag.evaluate(() => ({ n: document.getElementById("finFiltrosN").textContent, v: !document.getElementById("finFiltrosN").hidden, l: !document.getElementById("finFiltrosLimpar").hidden, painel: !document.getElementById("finFiltrosPainel").hidden }));
     checa(dep.n === "1" && dep.v && dep.l, `${nome} ${largura}px: contador/Limpar não apareceram com 1 filtro (${JSON.stringify(dep)})`);
     checa(dep.painel, `${nome} ${largura}px: escolher um filtro fechou o painel`);
-    await pag.locator("#finFiltrosBt").click(); await pag.waitForTimeout(200);
+    // Lançamentos no celular (#483): os filtros abrem numa gaveta por cima da tela, que fecha pelo X
+    const fechar = mob && (await pag.locator("#pgLatFechar:visible").count()) ? pag.locator("#pgLatFechar") : pag.locator("#finFiltrosBt");
+    await fechar.click(); await pag.waitForTimeout(200);
     checa(await pag.evaluate(() => document.getElementById("finFiltrosPainel").hidden && document.getElementById("finFiltrosN").textContent === "1"), `${nome} ${largura}px: recolher devia manter o contador`);
     const per = await pag.evaluate(() => (document.querySelector("#view .fin-per") || {}).outerHTML || "");
     await pag.evaluate(() => lancLimparFiltro()); await pag.waitForTimeout(400);
