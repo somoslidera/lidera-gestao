@@ -333,21 +333,30 @@ function lmLoading(on,msg){let el=document.getElementById('lmLoad');
     <div style="font-size:12px;color:var(--muted);text-align:center">Isso pode levar alguns segundos. Não feche a janela.</div>
   </div>`;}
 /* Acha o insumo pelo nome OU por um apelido já aprendido de notas anteriores.
-   Fornecedor diferente => produto diferente (não vincula sozinho, mas sugere). */
+   #496: fornecedor diferente NÃO é mais produto diferente. O mesmo produto vindo de outro fornecedor ou marca vincula ao que já
+   existe (mesmoForn:true, para os chamadores vincularem como sempre; outroForn:true só informa). Entre os candidatos, vence o do
+   mesmo fornecedor; depois, o de nome ou apelido igual; depois, o primeiro que contém o nome. Assim a nota de outro fornecedor não
+   leva mais a cadastrar um segundo "Cream cheese". */
 function lmAcharInsumo(desc,fornecedor){
   const alvo=lmNorm(desc);if(!alvo)return null;
   const fn=lmNorm(fornecedor);const cands=[];
-  Object.values(DB.insumos||{}).forEach(ins=>{if(ins.tipo==='preparado')return;
+  Object.values(DB.insumos||{}).forEach(ins=>{if(!ins||ins.tipo==='preparado')return;
     const nm=lmNorm(ins.nome);
-    let hit=!!(nm&&(nm===alvo||nm.includes(alvo)||alvo.includes(nm)));
-    if(!hit)hit=(ins.apelidos||[]).some(a=>lmNorm(a)===alvo);
-    if(hit)cands.push(ins);});
+    const igual=!!(nm&&nm===alvo)||(ins.apelidos||[]).some(a=>lmNorm(a)===alvo);
+    const hit=igual||!!(nm&&(nm.includes(alvo)||alvo.includes(nm)));
+    if(hit)cands.push({ins,igual});});
   if(!cands.length)return null;
-  if(!fn)return {id:cands[0].id,mesmoForn:true};              // nota sem fornecedor: não aplica a regra
-  const mesmo=cands.find(ins=>lmNorm(ins.fornecedor)===fn);
-  if(mesmo)return {id:mesmo.id,mesmoForn:true};
-  return {id:cands[0].id,mesmoForn:false};                    // existe, mas de outro fornecedor
+  if(!fn)return {id:cands[0].ins.id,mesmoForn:true};              // nota sem fornecedor: não aplica a regra
+  const mesmo=cands.find(c=>lmNorm(c.ins.fornecedor)===fn);
+  if(mesmo)return {id:mesmo.ins.id,mesmoForn:true};
+  const c=cands.find(x=>x.igual)||cands[0];
+  return {id:c.ins.id,mesmoForn:true,outroForn:true};             // existe, de outro fornecedor: vincula ao mesmo produto
 }
+/* #496: produto com o mesmo nome (pela lmNorm) e a mesma categoria, para avisar antes de cadastrar um duplicado. Avisa, não bloqueia. */
+function insDuplicadoDe(nome,cat,exceto){const n=lmNorm(nome);if(!n)return null;const c=lmNorm(cat);
+  return Object.values(DB.insumos||{}).find(i=>i&&i.id!==exceto&&i.tipo!=='preparado'&&lmNorm(i.nome)===n&&lmNorm(i.cat)===c)||null;}
+function insDuplicadoPergunta(dup,usar,criar){
+  uxConfirma({titulo:'Já existe "'+esc(dup.nome)+'" (mesma categoria)',texto:'Usar o existente? Com um produto só para a mesma coisa, a ficha técnica, a baixa e a contagem ficam no mesmo lugar.'+(dup.fornecedor?' Fornecedor do existente: '+esc(dup.fornecedor)+'.':''),sim:'Usar o existente',nao:'Criar mesmo assim',aviso:true},usar,criar);}
 /* Guia, conta, folha e receita não são mercadoria: nunca viram produto nem entram no estoque.
    (a guia do FGTS lida como nota virou 7 "produtos" no estoque; contas de luz, água e imposto também, em vários clientes) */
 const GRUPOS_SEM_ESTOQUE=['mao-de-obra','encargos sociais','beneficios','impostos','terceiros','publicidade','despesas financeiras'];
@@ -491,7 +500,7 @@ function updLpEmb(){const on=$('#lp_emb_on')&&$('#lp_emb_on').value==='1';const 
   const r=lancDraft.find(x=>x&&x._lpAtivo)||null;const nNota=r?(+r.qtd||0):0;const per=on?parseFloat($('#lp_emb_qtd').value)||0:0;const c=$('#lp_emb_calc');
   if(on&&per>0&&nNota>0){$('#lp_qtd').value=+(nNota*per).toFixed(3);if(c)c.textContent=`${nNota} ${($('#lp_emb_nome').value||'embalagem').trim()}(s) × ${per} = ${+(nNota*per).toFixed(3)} ${uSym($('#lp_uni').value)}`;}
   else if(c)c.textContent='';}
-function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc();if(!podeCriarProd())return prodTravadoAviso();
+function lmSalvarNovoProduto(i,dupOk){const r=lancDraft[i];if(!r)return lmVoltarLanc();if(!podeCriarProd())return prodTravadoAviso();
   const nome=($('#lp_nome').value||'').trim();if(!nome)return toast('Informe o nome do produto');
   const embOn=$('#lp_emb_on')&&$('#lp_emb_on').value==='1';const embNome=embOn?($('#lp_emb_nome').value||'').trim():'';const embQtd=embOn?parseFloat($('#lp_emb_qtd').value)||0:0;
   if(embOn&&(!embNome||!(embQtd>0)))return toast('Informe a embalagem e quanto ela contém');
@@ -500,6 +509,8 @@ function lmSalvarNovoProduto(i){const r=lancDraft[i];if(!r)return lmVoltarLanc()
   let sub=$('#lp_sub')?$('#lp_sub').value.trim():''; if(sub==='__new__')sub='';
   const cat=sub||grupo||'Mercearia',uni=$('#lp_uni').value||'un';
   const qtd=parseFloat($('#lp_qtd').value)||1,preco=moneyVal('lp_preco'),forn=($('#lp_forn').value||'').trim();
+  const dup=dupOk?null:insDuplicadoDe(nome,cat);   // #496: já existe com o mesmo nome e categoria? pergunta antes
+  if(dup)return insDuplicadoPergunta(dup,()=>{const n=lmAplicarVinculo(i,dup.id);save();lancarModal(true);toast(n>1?('Vinculado a '+dup.nome+' · '+n+' linhas'):('Vinculado a '+dup.nome));},()=>lmSalvarNovoProduto(i,true));
   ensureFornecedor(forn);
   const nid=uid();const orig=(r.descOrig||'').trim();
   DB.insumos[nid]={id:nid,nome,cat,grupo,sub,tipo:'pronto',uni,qtd,preco,fornecedor:forn,embNome,embQtd,apelidos:(orig&&lmNorm(orig)!==lmNorm(nome))?[orig]:[]};

@@ -57,6 +57,7 @@ js/compras-estoque/05-estoque-compras.js
 js/compras-estoque/06-estoque-entradas-e-saidas-kardex.js
 js/cardapio-producao/06-ordem-de-producao-09-11-2026-pedido-do.js
 js/compras-estoque/07-retorno-ao-estoque-principal-com-aceite.js
+js/compras-estoque/08-unificar-produtos.js
 js/nucleo/04-helpers.js
 js/nucleo/05-mesclagem-3-way-multiusuario-combina.js
 js/nucleo/06-revisao-geral-de-12-11-2026-saude-dos.js

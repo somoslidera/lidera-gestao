@@ -12,6 +12,7 @@ function viewInsumos(){
   $('#topActions').innerHTML=(podeCriarProd()?`<button class="btn btn-primary" onclick="editInsumo()">${icoPlus} Novo produto</button>`:'')
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('insumo')">≡ Categorias</button>`
     +ddMais((podeArea('insumos')?`<button class="btn btn-ghost" id="insCatLoteBtn" onclick="insCatLoteAbrir()">☑ Mudar categoria de vários</button>`:'')
+    +(insUnifPode()?`<button class="btn btn-ghost" id="insUnifBtn" onclick="insUnifAbrir()">Unificar produtos</button>`:'')
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('fornecedor')">≡ Fornecedores e condições</button>`
     +`<button class="btn btn-ghost" onclick="baixarTemplateInsumos()">⬇ Baixar modelo (planilha)</button>`
     +`<label class="btn btn-ghost" style="cursor:pointer">⬆ Importar planilha<input type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarInsumos(this)"></label>`);
@@ -239,7 +240,7 @@ function updInsPreview(){const el=$('#i_preview');if(!el)return;const uni=$('#i_
   }else{const p=moneyVal('i_preco'),q=parseFloat($('#i_qtd').value)||1;const c=p/(q||1);
     const on=$('#i_emb_on')&&$('#i_emb_on').value==='1';const per=on?parseFloat($('#i_emb_qtd').value)||0:0;const nome=on?($('#i_emb_nome').value||'embalagem').trim():'';
     el.innerHTML=`Preço por ${uSym(uni)}: <b style="color:var(--navy)">${fmtBRLp(c)}</b>${per>0?` · por ${esc(nome)}: <b style="color:var(--navy)">${fmtBRL(c*per)}</b>`:''}`;if(typeof updDose==='function')updDose();}}
-function saveInsumo(id){const nome=$('#i_nome').value.trim();if(!nome)return toast('Informe o nome do insumo');
+function saveInsumo(id,dupOk){const nome=$('#i_nome').value.trim();if(!nome)return toast('Informe o nome do insumo');
   const uni=$('#i_uni').value;
   const conv=insConvLer(id);if(conv===false)return;   // unidade mudou de dimensão e o produto está em receitas: precisa do fator
   const grupo=$('#i_grupo')?$('#i_grupo').value.trim():'';
@@ -265,6 +266,8 @@ function saveInsumo(id){const nome=$('#i_nome').value.trim();if(!nome)return toa
     if(dOn&&!(obj.doseMl>0))return toast('Informe o tamanho da dose em ml');
     if(dOn&&obj.doseMl>=obj.embQtd*fb)return toast('A dose precisa ser menor que a '+(obj.embNome||'embalagem'));}
   if(!DB.insumos[obj.id]&&!podeCriarProd())return prodTravadoAviso();
+  if(!DB.insumos[obj.id]&&!dupOk&&obj.tipo!=='preparado'){const dup=insDuplicadoDe(nome,cat);   // #496: avisa do duplicado (não bloqueia)
+    if(dup)return insDuplicadoPergunta(dup,()=>{closeModal();editInsumo(dup.id);toast('Aberto o cadastro de '+dup.nome);},()=>saveInsumo(id,true));}
   DB.insumos[obj.id]=Object.assign({},DB.insumos[obj.id]||{},obj);
   if(conv)insConvAplicar(obj.id,conv);
   if(obj.revenda){const fcat=(($('#i_fcat')||{}).value||'').trim();revendaSync(DB.insumos[obj.id],{precoVenda:moneyVal('i_pv')||0,codPdv:(($('#i_codpdv')||{}).value||'').trim(),cat:fcat});
