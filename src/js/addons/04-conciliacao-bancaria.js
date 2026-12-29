@@ -173,7 +173,7 @@ function finConciliacao(){if(!((typeof sb!=='undefined'&&sb&&CLOUD&&ORG)||window
   setTimeout(()=>{if(concState.dados)concRender();if(!concState.dados||Date.now()-concState.em>CONC_VALIDADE)concCarregar();},30);
   return `<div class="card card-pad" style="max-width:1320px">
     <div class="section-head"><div><div class="ttl">Conciliação bancária</div><div class="desc">De um lado, o que saiu e entrou no banco. Do outro, o que existe no Flow. O que não existir no Flow você lança daqui; transferência entre contas suas não vira receita nem despesa.</div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="bancoSync()">⟳ Puxar extrato</button><button class="btn btn-ghost btn-sm" onclick="ofxImportar()">Importar OFX</button><button class="btn btn-ghost btn-sm" id="conc_btn_rg" onclick="concRegrasAbrir()" title="Ver, editar ou excluir o que o Flow aprendeu de cada favorecido">Favorecidos</button><button class="btn btn-primary btn-sm" onclick="concAuto()" title="Marca as linhas com sugestão segura e mostra o resumo antes de conciliar">✓ Conciliar sugestões</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="bancoSync()">⟳ Puxar extrato</button><button class="btn btn-ghost btn-sm" onclick="ofxImportar()">Importar OFX</button>${typeof corteBotaoHTML==='function'?corteBotaoHTML():''}<button class="btn btn-ghost btn-sm" id="conc_btn_rg" onclick="concRegrasAbrir()" title="Ver, editar ou excluir o que o Flow aprendeu de cada favorecido">Favorecidos</button><button class="btn btn-primary btn-sm" onclick="concAuto()" title="Marca as linhas com sugestão segura e mostra o resumo antes de conciliar">✓ Conciliar sugestões</button></div></div>
     <div class="conc-topo" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
       <div class="field" style="margin:0"><label>De</label><input type="date" class="input" value="${concState.de}" onchange="concPeriodo('de',this.value)"></div>
       <div class="field" style="margin:0"><label>Até</label><input type="date" class="input" value="${concState.ate}" onchange="concPeriodo('ate',this.value)"></div>
@@ -208,7 +208,7 @@ function concMotivo(c,t,n,nome){if(nome===undefined)nome=concNomeBate(t,c);
   return (c.parcial?'fecha o que resta da venda, já casada com '+c.nPartes+' linha(s) do banco':'mesmo valor')+' · '+concDistTxt(concDias(c.data,t.data))+(nome==='sim'?' · nome confere com o banco':nome==='nao'?' · o nome no banco é outro, confira':'')+(n>1?' · '+n+' opções com o mesmo valor':'');}
 function concTxBusca(t){return lmNorm([t.descricao,t.complemento,t.documento,fmtBRL(Math.abs(+t.valor)),String(Math.abs(+t.valor))].join(' '));}
 function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||!D)return;concState.pdvDesde=concPdvDesde();const todas=D.transacoes||[];
-  let txs=todas.filter(t=>!concState.conta||t.conexao_id===concState.conta);
+  let txs=todas.filter(t=>!concState.conta||t.conexao_id===concState.conta);const nCorte=txs.filter(corteEsconde).length;if(nCorte)txs=txs.filter(t=>!corteEsconde(t));   // #428: antes do corte em lote, o extrato fica escondido (Ver tudo mostra)
   const cands=concCandidatos();const sug=concSugerir(todas,cands);const ix=concIndiceFlow();const prob=concConferir(todas,ix);   // sugestão e conferência olham todas as contas: o filtro de conta só muda o que aparece
   Object.keys(prob).forEach(id=>{delete sug[id];});   // linha com pendência de conferência não recebe outra sugestão
   const pares=concParesTransf(todas,sug);
@@ -219,7 +219,7 @@ function concRender(){const D=concState.dados;const el=$('#conc_lista');if(!el||
   const saldoCon=(concState.conta?cons.filter(c=>c.id===concState.conta):cons).reduce((s,c)=>s+(+c.saldo||0),0);
   $('#conc_kpis').innerHTML=`<div class="dash-pill"><span>Linhas do banco</span><b>${tot.n}</b></div><div class="dash-pill"><span>Pendentes</span><b style="color:${tot.pend?'var(--amber)':'var(--green)'}">${tot.pend}</b></div><div class="dash-pill"><span>Com sugestão</span><b>${nSug}</b></div><div class="dash-pill"><span>Conciliadas</span><b style="color:var(--green)">${tot.conc}</b></div>${nConf?`<div class="dash-pill" style="cursor:pointer" onclick="concFiltro('conf')" title="Ver as linhas a conferir"><span>A conferir</span><b style="color:var(--amber)">${nConf}</b></div>`:''}<div class="dash-pill"><span>Entradas</span><b style="color:var(--green)">${fmtBRL(tot.ent)}</b></div><div class="dash-pill"><span>Saídas</span><b style="color:var(--red)">${fmtBRL(tot.sai)}</b></div>${cons.some(c=>c.saldo!=null)?`<div class="dash-pill"><span>Saldo no banco</span><b style="color:var(--navy)">${fmtBRL(saldoCon)}</b></div>`:''}`;
   const fl=$('#conc_filtros');if(fl)fl.outerHTML=concFiltrosHTML(nConf);
-  const av=$('#conc_aviso');if(av)av.innerHTML=(todas.length>=CONC_TETO?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div>O período tem mais linhas do que cabem de uma vez: aparecem as <b>${CONC_TETO} mais antigas</b>. Diminua o período para ver o restante.</div></div>`:'');
+  const av=$('#conc_aviso');if(av)av.innerHTML=corteAvisoHTML(nCorte)+(todas.length>=CONC_TETO?`<div class="alert alert-amber" style="margin-bottom:10px">${icoWarn}<div>O período tem mais linhas do que cabem de uma vez: aparecem as <b>${CONC_TETO} mais antigas</b>. Diminua o período para ver o restante.</div></div>`:'');
   /* #464: "a conferir" é pendência, vai para a região de avisos (o limite de linhas acima é estado da lista e fica na página) */
   concState.nConf=nConf;
   if(nConf&&concState.filtro!=='conf'&&current==='financeiro'&&finTab==='conc')aviso({id:'avConcConf',classe:'conc-conf-aviso',tipo:'atencao',fixo:true,titulo:nConf+(nConf===1?' linha':' linhas')+' da conciliação a conferir',
@@ -271,8 +271,9 @@ function concLinhaHTML(t){const v=+t.valor;const s=concState.sug[t.id];const pb=
     <div class="conc-flow"><div class="conc-sit">${sit}</div><div class="conc-acoes">${acoes}</div></div></div>`;}
 
 /* ----- gravação ----- */
-async function concGravar(itens){let ok=true;for(let i=0;i<itens.length;i+=100){const r=await concChamar({acao:'conciliar',itens:itens.slice(i,i+100)});if(!r.data||!r.data.ok){ok=false;   // o banco não gravou: a linha volta a pendente na tela; o que já foi marcado no Flow aparece em "A conferir" para confirmar de novo
-      itens.slice(i).forEach(it=>{const t=concTx(it.id);if(t){t.conc_tipo=null;t.conc_ref=null;t.conc_em=null;}});concRender();
+async function concGravar(itens,achar){achar=achar||concTx;let ok=true;   // achar: onde está a linha (o corte em lote grava linhas que não estão no período da tela)
+  for(let i=0;i<itens.length;i+=100){const r=await concChamar({acao:'conciliar',itens:itens.slice(i,i+100)});if(!r.data||!r.data.ok){ok=false;   // o banco não gravou: a linha volta a pendente na tela; o que já foi marcado no Flow aparece em "A conferir" para confirmar de novo
+      itens.slice(i).forEach(it=>{const t=achar(it.id);if(t){t.conc_tipo=null;t.conc_ref=null;t.conc_em=null;}});concRender();
       toast('O banco não gravou a conciliação ('+((r.data&&r.data.erro)||'sem resposta')+'). Veja em "A conferir" e confirme de novo.',9000);break;}}return ok;}
 async function concDesgravar(ids){const r=await concChamar({acao:'desconciliar',ids});if(!r.data||!r.data.ok){concState.em=0;toast('O banco não registrou o desfazer ('+((r.data&&r.data.erro)||'sem resposta')+'). Ao reabrir a tela, a linha aparece em "A conferir".',9000);}return !!(r.data&&r.data.ok);}
 /* marca o lado do Flow. Parcela em aberto recebe a baixa na data do banco (mesmo registro de Contas a Pagar: o Fluxo de Caixa passa a contar no dia certo). */
