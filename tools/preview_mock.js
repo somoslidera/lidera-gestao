@@ -792,6 +792,13 @@
       tx(diasSoma(h,-15),-77.7,'PAGTO FORNECEDOR EXCLUIDO',{conc_tipo:'lanc',conc_ref:'nao-existe-mais',conc_em:new Date().toISOString()});
       if(vista[1])tx(diasSoma(h,-13),-(+vista[1].valor||55),'PAGTO MARCA PERDIDA',{conc_tipo:'lanc',conc_ref:vista[1].id,conc_em:new Date().toISOString()});
       if(vista[2]){var to=tx(diasSoma(h,-11),-(+vista[2].valor||66),'PAGTO GRAVACAO INCOMPLETA');vista[2].conc={tx:to.id,data:to.data};}
+      // corte em lote (#428): restaurante que chegou de outro sistema. Extrato antigo (de 31 a 60 dias atrás, antes do período que a
+      // tela abre) com 30 linhas pendentes, e contas vencidas ainda em aberto no Flow (8 a pagar, 2 a receber). Só entra quando a
+      // Conciliação abre (o extrato é montado na primeira chamada), para não mexer nas outras telas do preview.
+      for(var kc=0;kc<30;kc++){var ent=kc%4===0;tx(diasSoma(h,-31-kc),ent?+(410+kc*17).toFixed(2):-(+(35+kc*11.3).toFixed(2)),(ent?'CRED SISTEMA ANTIGO ':'PAGTO SISTEMA ANTIGO ')+(kc+1));}
+      var cpv=DB.fin.contasPagar=DB.fin.contasPagar||[],crv=DB.fin.contasReceber=DB.fin.contasReceber||[];
+      for(var mc=1;mc<=8;mc++){var idc='prev-corte-cp-'+mc;if(!cpv.some(function(r){return r&&r.id===idc;}))cpv.push({id:idc,descricao:'Fornecedor do sistema antigo '+mc,grupo:g,sub:sb0,vencimento:diasSoma(h,-30-mc*3),valor:+(120+mc*35.5).toFixed(2),pago:false,forma:'Boleto'});}
+      for(var mr=1;mr<=2;mr++){var idr='prev-corte-cr-'+mr;if(!crv.some(function(r){return r&&r.id===idr;}))crv.push({id:idr,descricao:'Evento do sistema antigo '+mr,grupo:gr,sub:sr,vencimento:diasSoma(h,-33-mr*5),valor:900*mr,recebido:false,forma:'PIX'});}
       return out;}
     var real=window.chamarFn;
     window.chamarFn=async function(nome,body){if(nome!=='banco-sync')return real?real(nome,body):{status:0,data:{ok:false,erro:'sem banco no preview'}};
