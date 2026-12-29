@@ -519,6 +519,10 @@
     DB.insumos['mock-creme-leite']={id:'mock-creme-leite',nome:'Creme de leite (saída demo)',cat:'Laticínios',grupo:'CMV',sub:'Laticínios',tipo:'pronto',uni:'un',preco:4.9,qtd:1,fornecedor:'',noEstoque:true};
     try{estMov('entrada','mock-creme-leite',41,{custo:4.9,arm:'cozinha-quente',data:diasSoma(hojeISO(),-2),hora:'09:00',origem:'manual',motivo:'Compra',obs:'direto para a cozinha'});}catch(e){}
 
+    /* #496: o mesmo produto cadastrado duas vezes (um por fornecedor), para a ferramenta Produtos › ⋯ Mais › "Unificar produtos".
+       "Cream cheese" (2 kg a R$ 40/kg) e "Cream cheese B" (1 kg a R$ 46/kg); a "Torta de cream cheese (demo)" usa o B.
+       Unificar o B no primeiro dá 3 kg a R$ 42/kg e a torta passa a usar o que fica. ?nota=cream abre uma nota do fornecedor do B. */
+    creamCheese();
     /* limpa as marcas internas da simulação */
     Object.values(DB.insumos).forEach(function(i){delete i._f;delete i._p0;});
     void tomateSobe;
@@ -541,6 +545,22 @@
         embNome:'pacote',embQtd:12,apelidos:['GUARANA LATA 350ML'],noEstoque:true};DB.insumos[TROCA_ID]=ins;
       try{estMov('entrada',TROCA_ID,24,{custo:3.2,arm:estArmEntradaDe(ins),data:diasSoma(hojeISO(),-6),hora:'09:10',origem:'manual',motivo:'Compra',obs:'2 pacotes com 12 un'});}catch(e){}}
     return ins;}
+  var CREAM_A='mock-cream-cheese',CREAM_B='mock-cream-cheese-b',CREAM_FORN_B='Frios Exemplo';
+  function creamCheese(){if(typeof DB==='undefined'||!DB||!DB.insumos)return false;if(DB.insumos[CREAM_A])return true;
+    DB.insumos[CREAM_A]={id:CREAM_A,nome:'Cream cheese',cat:'Laticínios',grupo:'CMV',sub:'Laticínios',tipo:'pronto',uni:'kg',preco:40,qtd:1,fornecedor:'Laticínios Exemplo',noEstoque:true};
+    DB.insumos[CREAM_B]={id:CREAM_B,nome:'Cream cheese B',cat:'Laticínios',grupo:'CMV',sub:'Laticínios',tipo:'pronto',uni:'kg',preco:46,qtd:1,fornecedor:CREAM_FORN_B,noEstoque:true};
+    try{estMov('entrada',CREAM_A,2,{custo:40,arm:EST_ARM_PRINCIPAL,data:diasSoma(hojeISO(),-5),hora:'08:30',origem:'manual',motivo:'Compra',obs:'Laticínios Exemplo'});
+      estMov('entrada',CREAM_B,1,{custo:46,arm:EST_ARM_PRINCIPAL,data:diasSoma(hojeISO(),-3),hora:'08:40',origem:'manual',motivo:'Compra',obs:CREAM_FORN_B});}catch(e){}
+    DB.fichas['mock-ficha-torta-cream']={id:'mock-ficha-torta-cream',nome:'Torta de cream cheese (demo)',cat:'Sobremesas',porcoes:8,custoEmbalagem:0,precoVenda:18,precoIfood:0,precos:{},vendasMes:0,tempoPreparo:40,utensilios:'',modoPreparo:[],padraoFinalizacao:'',comps:[[CREAM_B,400]]};
+    return true;}
+  function notaCream(){if(typeof lmAbrirDoXml!=='function'||!creamCheese())return false;
+    var d={fornecedor:CREAM_FORN_B,cnpj:'00000000000000',nNF:'4960',data:hojeISO(),natOp:'VENDA',itens:[{desc:'CREAM CHEESE MARCA X 1,2KG',uCom:'UN',qtd:2,vUn:55.2,vTotal:110.4}]};
+    lmAbrirDoXml(d,{tipo:'compra'});return true;}
+  if(/[?&]nota=cream(&|$)/.test(location.search)){var tc=0;(function abrirC(){tc++;
+    var pronto=typeof DB!=='undefined'&&DB&&DB._previewMock&&typeof go==='function'&&document.getElementById('topActions');
+    if(!pronto){if(tc<80)setTimeout(abrirC,250);return;}
+    try{if(typeof current==='undefined'||current!=='financeiro')go('financeiro');}catch(e){}
+    setTimeout(notaCream,300);})();}
   function notaTroca(){if(typeof lmAbrirDoXml!=='function')return false;var novo=!(DB&&DB.insumos&&DB.insumos[TROCA_ID]);if(!guaranaLata())return false;if(novo)try{save();}catch(e){}
     var d={fornecedor:TROCA_FORN,cnpj:'00000000000000',nNF:'7152',data:hojeISO(),natOp:'TROCA PROD.IMPROPRIO',
       itens:[{desc:'GUARANA LATA 350ML',uCom:'UN',qtd:3,vUn:3.4,vTotal:10.2}]};
@@ -803,7 +823,7 @@
       return {status:200,data:{ok:false,erro:'sem banco no preview'}};};
   })();
 
-  window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar&&!NFE_SEM_CHAVE)nfpLigar();return ok;},notaTroca:notaTroca};
+  window.flowPreviewMock={montar:function(){var ok=montar();if(!NFE_PREV)sefazFicticia();else if(nfpLigar&&!NFE_SEM_CHAVE)nfpLigar();return ok;},notaTroca:notaTroca,notaCream:notaCream};
   /* o sino de notificações só aparece com nuvem; no preview rico ele aparece (gancho que o index.html já tem: window.__MOCK) */
   try{if(DB&&DB._previewMock){window.__MOCK=true;if(typeof renderBell==='function')renderBell();}}catch(e){}
   if(!NFE_PREV)sefazFicticia();
