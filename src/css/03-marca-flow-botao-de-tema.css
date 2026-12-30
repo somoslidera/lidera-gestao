@@ -471,6 +471,23 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .pg-ind-it{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
 .pg-ind-l{font-size:11.5px;color:var(--soft);font-weight:600}
 .pg-ind-it>b{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+/* item da faixa que filtra (#472): botão sem cara de botão, com o mesmo alvo do cartão; ligado = sublinhado na cor da marca */
+.pg-ind-it.pg-ind-ac{border:0;background:none;padding:4px 8px;margin:-4px -8px;border-radius:10px;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:32px;align-items:center}
+.pg-ind-it.pg-ind-ac:hover,.pg-ind-it.pg-ind-ac:focus-visible{background:color-mix(in srgb,var(--navy) 8%,transparent)}
+.pg-ind-it.pg-ind-ac.on{box-shadow:inset 0 -2px 0 var(--navy)}
+body.dark .pg-ind-it.pg-ind-ac.on{box-shadow:inset 0 -2px 0 var(--gold)}
+.lc-kpi-sec>.kpi-sec-cab>.pg-ind-bt{margin-right:auto}
+/* Lista e Histórico de compras recolhidos (#472): a faixa entra na linha do cabeçalho (Mostrar e as visões à direita), para o bloco
+   preso no tablet ficar numa linha só; o rótulo "Indicadores" sai da vista e continua no aria-label da seção */
+@media(min-width:641px){
+  .lc-kpi-sec.pg-ind-rec{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:8px 14px;margin-bottom:14px}
+  .lc-kpi-sec.pg-ind-rec>.kpi-sec-cab{display:contents}
+  .lc-kpi-sec.pg-ind-rec>.kpi-sec-cab>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lc-kpi-sec.pg-ind-rec>.pg-ind-faixa{order:1;flex:1 1 360px;min-width:0;display:flex;flex-wrap:wrap;gap:4px 28px}
+  .lc-kpi-sec.pg-ind-rec .pg-ind-it>b{overflow:visible}
+  .lc-kpi-sec.pg-ind-rec>.kpi-sec-cab>.pg-ind-bt{order:2;margin:0}
+  .lc-kpi-sec.pg-ind-rec>.kpi-sec-cab>.visoes{order:3}
+}
 .pg-pag{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--soft)}
 .pg-pag:empty{display:none}
 .pg-pag-info{font-family:var(--font-num);font-variant-numeric:tabular-nums}
@@ -492,6 +509,7 @@ body.dark .pg-pag-bt.on{background:var(--gold);border-color:var(--gold);color:#1
   .fin-f-dia{min-height:44px}
   .pg-lat-pe .btn{min-height:44px}
   .pg-ind-faixa .pg-ind-it{flex-direction:column;gap:1px}
+  .pg-ind-it.pg-ind-ac{min-height:44px;align-items:flex-start;justify-content:center}
   .pg-ind-it>b{font-size:14px;max-width:100%}
   .pg-ind-bt{height:34px}
   .pg-pag{justify-content:center}

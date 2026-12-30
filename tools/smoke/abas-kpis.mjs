@@ -89,7 +89,7 @@ const medir = () => {
   }
   const chip = document.querySelector("#estPosBar .pill-filter button, #view .op-st button, #view .pill-filter:not(.tabs):not(.subabas):not(.bd-per):not(.fx-visao) button");
   if (chip) { const c = getComputedStyle(chip); out.chip = { cantos: [c.borderTopLeftRadius, c.borderBottomLeftRadius].map(px), borda: px(c.borderTopWidth) > 0 && !transp(c.borderTopColor) }; }
-  const kpis = [...document.querySelectorAll("#view .kpi, #view .dsh-kpi")].filter((k) => k.offsetParent);
+  const kpis = [...document.querySelectorAll("#view .kpi, #view .dsh-kpi, #view .pg-ind-it")].filter((k) => k.offsetParent);   // .pg-ind-it: indicadores recolhidos na faixa (#483, #472)
   const sec = document.querySelector("#view .kpi-sec");
   out.kpi = { n: kpis.length, fora: kpis.filter((k) => !k.closest(".kpi-sec")).length };
   if (sec) {

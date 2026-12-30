@@ -348,8 +348,12 @@ function hcKpisHTML(k){
     card({id:'produtos',lbl:'Produtos',val:String(k.nProd),sub:`${k.nItens} ${k.nItens===1?'item comprado':'itens comprados'}`,js:`hcIr('produtos')`,dica:'Abre o resumo por produto.'}),
     card({id:'alta',lbl:'Preço subiu',val:String(k.nAlta),cor:k.nAlta?'var(--red)':'',sub:estHist.alta?'mostrando só estes · limpar':k.nBaixa?`${k.nBaixa} ${k.nBaixa===1?'caiu':'caíram'}`:'nenhum caiu',js:k.nAlta||estHist.alta?`hcAltaSet(${!estHist.alta})`:'',on:estHist.alta,
       dica:'Produtos cuja última compra no período saiu mais cara que a anterior, na mesma unidade. Clique para ver só eles.'})].join('');
-  return kpiSecHTML(`<div class="kpi-grid lc-kpis hc-kpis">${cards}</div>`,{cls:'lc-kpi-sec hc-kpi-sec kpi-fixa',
-    extra:estHist.sub==='compras'?visoesHTML([['notas','Notas','doc'],['itens','Item a item','list']],estHist.visao,v=>`hcVisaoSet('${v}')`):''});}
+  /* recolhidos (#472, padrão de página do #483): faixa fina com o total, as notas e o preço que subiu; o clique faz o mesmo que no cartão */
+  const faixa=pgIndFaixaHTML([{id:'total',rot:'Total comprado',val:fmtBRL(k.total)},
+    {id:'notas',rot:'Notas',val:String(k.nNotas),js:`hcIr('compras','notas')`,dica:'Abre a lista de notas do período.'},
+    {id:'alta',rot:'Preço subiu',val:String(k.nAlta),cor:k.nAlta?'var(--red)':'',js:k.nAlta||estHist.alta?`hcAltaSet(${!estHist.alta})`:'',on:estHist.alta,dica:estHist.alta?'Mostrando só os produtos que subiram. Clique para ver todos.':'Produtos cuja última compra saiu mais cara que a anterior. Clique para ver só eles.'}]);
+  return kpiSecHTML(`<div class="kpi-grid lc-kpis hc-kpis">${cards}</div>${faixa}`,{cls:'lc-kpi-sec hc-kpi-sec kpi-fixa'+pgIndCls('historico'),
+    extra:pgIndBtHTML('historico')+(estHist.sub==='compras'?visoesHTML([['notas','Notas','doc'],['itens','Item a item','list']],estHist.visao,v=>`hcVisaoSet('${v}')`):'')});}
 function hcToolsHTML(o){const {de,ate}=estHistPeriodo();
   return `<div class="card card-pad no-print lc-tools hc-tools" data-fixa="historico-compras" data-fixa-n="${estHist.forn?1:0}">
     <div class="lc-tools-top"><div class="lc-resumo" id="hcResumo">${hcResumoTxt(o.n,o.tipo)}</div>${o.tot!=null?`<div class="lc-resumo-tot">Total <b id="hcTot">${fmtBRL(o.tot)}</b></div>`:''}</div>
