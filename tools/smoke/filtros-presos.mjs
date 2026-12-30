@@ -292,6 +292,9 @@ async function rodar(largura, altura, completo, telas, escuro, soltasEsperadas) 
   await pag.waitForTimeout(500);
   // o botão "Simular" só existe no preview e flutua no canto de baixo, por cima da gaveta de opções do celular
   await pag.evaluate(() => { const e = document.getElementById("fsimBtn"); if (e) e.style.visibility = "hidden"; });
+  // o caso "solta" depende dos indicadores abertos (cartões altos): até 1279 px eles começam recolhidos numa faixa fina (#472),
+  // e aí a barra cabe e prende (kpi-tablet confere); aqui a pessoa abriu os cartões
+  if (soltasEsperadas) await pag.evaluate(() => { pgGravar("ind_compras", "0"); pgGravar("ind_historico", "0"); });
   if (escuro) { await pag.evaluate(() => { if (!document.body.classList.contains("dark")) (typeof toggleTheme === "function" ? toggleTheme() : document.body.classList.add("dark")); }); await pag.waitForTimeout(300); }
   for (const T of TELAS) { if (telas && !telas.includes(T.n)) continue; await conferirTela(pag, T, largura, completo, !!soltasEsperadas && soltasEsperadas.includes(T.n)); }
   // prints: Posição presa (faixa fina no celular) e Lista de Compras presa
@@ -317,6 +320,7 @@ async function janelaBaixa() {
   await pag.goto(`${BASE}/`, { waitUntil: "load" }); // demo: mock padrão (a Lista de Compras tem indicadores presos e vários fornecedores)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB && DB._previewMock);
   await pag.waitForTimeout(500);
+  await pag.evaluate(() => pgGravar("ind_compras", "0"));   // indicadores abertos pela pessoa (até 1279 px começam recolhidos, #472)
   await pag.evaluate((js) => { (0, eval)(js); }, T.js); await pag.waitForTimeout(450);
   const ler = () => pag.evaluate((sel) => { const b = document.querySelector(sel), r = b.getBoundingClientRect(), c = thfCorte(b);
     const abas = Math.max(0, ...[...document.querySelectorAll("#view>.aba-fixa")].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().bottom + (e.classList.contains("kpi-sec") ? parseFloat(getComputedStyle(e).marginBottom) || 0 : 0)));   // os indicadores cobrem também a folga de baixo
@@ -348,7 +352,7 @@ await rodar(390, 700, true);
 await janelaBaixa();
 // larguras do meio e o celular menor: só prender e rolar (sem repetir as listas suspensas)
 const MEIO = ["Produtos", "Estoque › Posição", "Estoque › Lista de Compras", "Estoque › Histórico de compras", "Financeiro › Lançamentos Realizados", "Financeiro › Fluxo de Caixa"];
-// 1024×768 (tablet deitado): os indicadores presos da Lista de Compras vão até 456 px e a barra dela tem 121 px; sobrariam 191 px
+// 1024×768 (tablet deitado), com os indicadores abertos pela pessoa: os indicadores presos da Lista de Compras vão até 456 px e a barra dela tem 121 px; sobrariam 191 px
 // para a lista, então ela fica solta. As outras telas prendem.
 await rodar(1024, 768, false, MEIO, false, ["Estoque › Lista de Compras"]);
 await rodar(768, 1024, false, MEIO);

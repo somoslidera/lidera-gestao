@@ -53,7 +53,8 @@ for (const w of (process.env.HC_LARGURAS || "1280,1024,390").split(",").map(Numb
   await pag.goto(BASE + "/#/estoque/historico-de-compras", { waitUntil: "load" });   // demo: mock (restaurante fictício completo: 3 meses de notas)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB);
   await pag.waitForTimeout(1500);
-  await tela(pag, () => { localStorage.removeItem("flow_hist"); Object.assign(estHist, { sub: "compras", visao: "notas", q: "", forn: "", per: "90", de: "", ate: "", alta: false }); estoqueTab = "historico"; go("estoque"); });
+  // indicadores abertos (até 1279 px eles começam recolhidos, #472; a faixa recolhida é conferida no kpi-tablet)
+  await tela(pag, () => { pgGravar("ind_historico", "0"); localStorage.removeItem("flow_hist"); Object.assign(estHist, { sub: "compras", visao: "notas", q: "", forn: "", per: "90", de: "", ate: "", alta: false }); estoqueTab = "historico"; go("estoque"); });
 
   // ---- ordem da tela e subabas ----
   const O = await pag.evaluate(() => {

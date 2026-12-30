@@ -44,7 +44,8 @@ for (const w of [1280, 390]) {
   await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício completo: lista, espera, comprados e notas da semana)
   await pag.waitForFunction(() => typeof go === "function" && typeof DB === "object" && DB);
   await pag.waitForTimeout(1500);
-  await pag.evaluate(() => { LC.sub = "comprar"; LC.visao = "pedido"; LC.todos = false; estoqueTab = "compras"; go("estoque"); });
+  // indicadores abertos (até 1279 px eles começam recolhidos, #472; a faixa recolhida é conferida no kpi-tablet)
+  await pag.evaluate(() => { pgGravar("ind_compras", "0"); LC.sub = "comprar"; LC.visao = "pedido"; LC.todos = false; estoqueTab = "compras"; go("estoque"); });
   await pag.waitForTimeout(700);
 
   // ---- indicadores ----

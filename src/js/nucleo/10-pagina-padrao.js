@@ -47,13 +47,17 @@ window.addEventListener('popstate',()=>{PG_LAT_CEL=false;});   // trocou de tela
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!PG_LAT_CEL||document.querySelector('#modalRoot .modal,#uxConfirm,.msel.open'))return;e.preventDefault();pgLatAlterna(false);});
 
 /* 2. indicadores recolhíveis */
-function pgIndRecolhido(tela){const v=pgLer('ind_'+tela);if(v==='1')return true;if(v==='0')return false;return innerWidth<=1024;}
+/* sem escolha, recolhe até 1024 px; a tela cujos cartões quebram em mais de uma linha abaixo de 1280 px (Lista e Histórico de compras, #472) põe o limite dela em PG_IND_ATE */
+const PG_IND_ATE={compras:1279,historico:1279};
+function pgIndRecolhido(tela){const v=pgLer('ind_'+tela);if(v==='1')return true;if(v==='0')return false;return innerWidth<=(PG_IND_ATE[tela]||1024);}
 function pgIndDefine(tela,rec){pgGravar('ind_'+tela,rec?'1':'0');pgIndAplica(tela);}
 function pgIndAlterna(tela){pgIndDefine(tela,!pgIndRecolhido(tela));}
 function pgIndBtTxt(rec){return rec?'Mostrar':'Recolher';}
 function pgIndBtHTML(tela){const rec=pgIndRecolhido(tela);
   return `<button type="button" class="pg-ind-bt no-print" aria-expanded="${rec?'false':'true'}" onclick="pgIndAlterna('${tela}')" title="Mostrar ou recolher os indicadores"><span>${pgIndBtTxt(rec)}</span>${ICO_SETA}</button>`;}
-function pgIndFaixaHTML(itens){return `<div class="pg-ind-faixa no-print">${(itens||[]).filter(Boolean).map(i=>`<div class="pg-ind-it"><span class="pg-ind-l">${esc(i.rot)}</span><b${i.cor?` style="color:${i.cor}"`:''}>${i.val}</b></div>`).join('')}</div>`;}
+/* item da faixa: {rot, val (HTML), cor}; com js vira botão que faz o mesmo que o cartão (ex.: filtrar os críticos), com on = filtro ligado e dica no title */
+function pgIndFaixaHTML(itens){return `<div class="pg-ind-faixa no-print">${(itens||[]).filter(Boolean).map(i=>{const tag=i.js?'button':'div';
+  return `<${tag}${i.js?` type="button" onclick="${i.js}" aria-pressed="${!!i.on}"`:''} class="pg-ind-it${i.js?' pg-ind-ac':''}${i.on?' on':''}"${i.id?` data-kpi="${i.id}"`:''}${i.dica?` title="${esc(i.dica)}"`:''}><span class="pg-ind-l">${esc(i.rot)}</span><b${i.cor?` style="color:${i.cor}"`:''}>${i.val}</b></${tag}>`;}).join('')}</div>`;}
 function pgIndCls(tela){return ' pg-ind pg-ind-'+tela+(pgIndRecolhido(tela)?' pg-ind-rec':'');}
 function pgIndAplica(tela){const rec=pgIndRecolhido(tela);
   document.querySelectorAll('#view .pg-ind-'+tela).forEach(s=>{s.classList.toggle('pg-ind-rec',rec);const b=s.querySelector('.pg-ind-bt');
