@@ -334,6 +334,29 @@ function orgDadosCache(orgId,dados,chaves){if(!chaves||!chaves.length||typeof AD
   chaves.forEach(k=>{if(k in dados)o.dados[k]=dados[k];else delete o.dados[k];});}
 function localBackupKey(){return 'flow_bkp_'+((ORG&&ORG.id)||'x');}
 function localBackupBaseKey(){return 'flow_bkp_base_'+((ORG&&ORG.id)||'x');}
+/* Cópia pendente de OUTRA sessão (31/12/2026). Antes havia uma cópia só: quem tocava em "Agora não" e lançava outra coisa
+   (ou qualquer gravação automática logo ao entrar) sobrescrevia o que ainda não tinha chegado à nuvem, e a gravação boa
+   seguinte apagava tudo. Agora cada cópia leva no começo do texto o sid de quem a gravou (a sessão: cada entrada num
+   restaurante, em cada aba). Antes de gravar a minha, a que não é minha é estacionada (cópia, base e marcas de envio em
+   dúvida) numa vaga própria, a chave de sempre + '#' + sid do dono, e só sai por decisão da pessoa (sincronizar ou
+   descartar), por não trazer nada além da nuvem, ou pela própria sessão que a gravou, quando ela consegue salvar. */
+let _bkpSidOrg=null,_bkpSidAtual='',_bkpAdotada=''; // adotada: a vaga que "Sincronizar" já trouxe para o DB; sai quando a minha cópia (ou a nuvem) já a leva
+function bkpSid(){if(_bkpSidOrg!==ORG||!_bkpSidAtual){_bkpSidOrg=ORG;_bkpAdotada='';_bkpBaseTs=null;_bkpSidAtual=Math.random().toString(36).slice(2,10)||'s';}return _bkpSidAtual;}
+function bkpDono(){let t=null;try{t=localStorage.getItem(localBackupKey());}catch(e){}   // null = não há cópia; 'antiga' = de antes do sid
+  if(!t)return null;const m=/^\{"v":\d,"sid":"(\w+)"/.exec(t.slice(0,60));return m?m[1]:'antiga';}
+function bkpChaves(vaga){return [localBackupKey()+vaga,localBackupBaseKey()+vaga,localBackupTalvezKey()+vaga];}
+function bkpApagar(vaga){bkpChaves(vaga).forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});}
+function bkpVagas(){const p=localBackupKey()+'#';try{return Object.keys(localStorage).filter(k=>k.startsWith(p)).map(k=>k.slice(p.length-1)).sort();}catch(e){return [];}}
+function bkpEstacionar(){ // true = a chave de sempre está livre para a minha cópia
+  const dono=bkpDono(),meu=bkpSid();if(dono===null||dono===meu)return true;
+  const de=bkpChaves(''),para=bkpChaves('#'+dono),txt=[];
+  try{de.forEach((k,i)=>{txt[i]=localStorage.getItem(k);});
+    de.concat(para).forEach(k=>localStorage.removeItem(k));               // tira antes de pôr: as duas juntas não cabem
+    para.forEach((k,i)=>{if(txt[i]!=null)localStorage.setItem(k,txt[i]);});
+    _bkpBaseTs=null;return true;}
+  catch(e){para.forEach(k=>{try{localStorage.removeItem(k);}catch(_){}});  // não coube: volta como estava
+    de.forEach((k,i)=>{try{if(txt[i]!=null)localStorage.setItem(k,txt[i]);}catch(_){}});return false;}}
+function bkpAdotadaSoltar(){if(_bkpAdotada){bkpApagar(_bkpAdotada);_bkpAdotada='';}}
 /* Cópia no aparelho do que ainda não chegou à nuvem (#255). Guarda também a BASE: a versão da nuvem de onde estas
    mudanças partiram (CLOUD_BASE, com o atualizado_em dela). É ela que permite juntar depois sem desfazer nada
    (restaurarBackup → merge3). A base fica numa chave própria e só é regravada quando muda; sem espaço para ela,
@@ -371,15 +394,16 @@ function bkpGravarZ(){ // compacta (a cópia, no modo _bkpZ, e) a base do DB atu
 async function _bkpZUma(){
   if(!ORG)return;
   const seq=_bkpSeq,org=ORG.id,kC=localBackupKey(),kB=localBackupBaseKey(),baseTs=CLOUD_TS||null;
-  const vale=()=>seq===_bkpSeq&&ORG&&ORG.id===org;   // nem bkpLimpar, nem troca de restaurante no meio
+  const sid=bkpSid(),vale=()=>seq===_bkpSeq&&ORG&&ORG.id===org&&bkpSid()===sid;   // nem bkpLimpar, nem troca de restaurante no meio
   if(_bkpZ){
     const copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
     let z;try{z=await _bkpGz(copia);}catch(e){if(vale()){bkpSemEspaco(Math.round(copia.length/1024),false);setSaveStatus(SAVE_STATE);}return;}
     if(!vale())return;
-    try{localStorage.setItem(kC,JSON.stringify({v:3,z}));if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+    if(!bkpEstacionar()){bkpSemEspaco(Math.round(z.length/1024),false);setSaveStatus(SAVE_STATE);return;}
+    try{localStorage.setItem(kC,JSON.stringify({v:3,sid,z}));bkpAdotadaSoltar();if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
     catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(kB)!=null;localStorage.removeItem(kB);}catch(_){}
       _bkpBaseTs='sem-espaco:'+baseTs;
-      try{localStorage.setItem(kC,JSON.stringify({v:3,z}));if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+      try{localStorage.setItem(kC,JSON.stringify({v:3,sid,z}));bkpAdotadaSoltar();if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
       catch(_){bkpSemEspaco(Math.round(z.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);}return;}}
   // a base: só quando mudou (com a cópia já no aparelho)
   if(!CLOUD_BASE||_bkpBaseTs===baseTs||_bkpBaseTs==='sem-espaco-z:'+baseTs)return;
@@ -388,10 +412,11 @@ async function _bkpZUma(){
   try{localStorage.setItem(kB,JSON.stringify({v:3,z:zb}));_bkpBaseTs=baseTs;}
   catch(e){try{localStorage.removeItem(kB);}catch(_){}_bkpBaseTs='sem-espaco-z:'+baseTs;}}
 function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o lugar a ela
+  if(!bkpEstacionar()){bkpSemEspaco(0,false);setSaveStatus(SAVE_STATE);return;}   // nunca por cima da cópia pendente de outra sessão
   if(_bkpZ){bkpGravarZ();return;}
-  const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,dados:DB,ts:Date.now(),baseTs});
-  try{localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
-  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs=null;localStorage.setItem(localBackupKey(),copia);if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+  const baseTs=CLOUD_TS||null,copia=JSON.stringify({v:2,sid:bkpSid(),dados:DB,ts:Date.now(),baseTs});
+  try{localStorage.setItem(localBackupKey(),copia);bkpAdotadaSoltar();if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
+  catch(e){let tinhaBase=false;try{tinhaBase=localStorage.getItem(localBackupBaseKey())!=null;localStorage.removeItem(localBackupBaseKey());_bkpBaseTs=null;localStorage.setItem(localBackupKey(),copia);bkpAdotadaSoltar();if(_bkpSemEspaco){_bkpSemEspaco=false;setSaveStatus(SAVE_STATE);}}
     catch(_){if(_bkpZPode()){_bkpZ=true;bkpGravarZ();return;}   // nem sem a base coube: daqui em diante vai compactada
       bkpSemEspaco(Math.round(copia.length/1024),tinhaBase);setSaveStatus(SAVE_STATE);return;}
     if(_bkpZPode()){bkpGravarZ();return;}                     // a cópia coube sem a base: a base vai compactada
@@ -401,13 +426,16 @@ function bkpGravar(){ // a cópia vem primeiro: faltando espaço, a base cede o 
     catch(e){try{localStorage.removeItem(localBackupBaseKey());}catch(_){}
       if(_bkpZPode())bkpGravarZ();else _bkpBaseTs='sem-espaco:'+baseTs;}}
 }
-function bkpLimpar(){_bkpSeq++;_bkpZDeNovo=false;try{localStorage.removeItem(localBackupKey());localStorage.removeItem(localBackupBaseKey());localStorage.removeItem(localBackupTalvezKey());}catch(e){}_bkpBaseTs=null;}
-async function bkpLer(){ // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
-  let bkp=null,b=null;try{bkp=await _bkpAbrir(localStorage.getItem(localBackupKey()));}catch(e){}
+function bkpLimpar(){ // a MINHA cópia já está na nuvem (ou foi descartada); a pendente de outra sessão fica
+  _bkpSeq++;_bkpZDeNovo=false;const meu=bkpSid(),dono=bkpDono();
+  if(dono===null||dono===meu)bkpApagar('');
+  bkpApagar('#'+meu);bkpAdotadaSoltar();_bkpBaseTs=null;}   // '#'+meu: outra aba estacionou a minha enquanto eu tentava salvar
+async function bkpLer(vaga){vaga=vaga||''; // → {dados,ts,baseTs,base?,talvez?} ou null; a base só vale se for a mesma de onde a cópia partiu
+  let bkp=null,b=null;try{bkp=await _bkpAbrir(localStorage.getItem(localBackupKey()+vaga));}catch(e){}
   if(!bkp||!bkp.dados)return null;
-  try{b=await _bkpAbrir(localStorage.getItem(localBackupBaseKey()));}catch(e){}
+  try{b=await _bkpAbrir(localStorage.getItem(localBackupBaseKey()+vaga));}catch(e){}
   if(b&&b.base&&bkp.baseTs&&b.baseTs===bkp.baseTs)bkp.base=b.base;
-  const tv=talvezMarcas();if(tv.length)bkp.talvez=tv;
+  const tv=talvezMarcas(vaga);if(tv.length)bkp.talvez=tv;
   return bkp;}
 /* Gravações em dúvida (#391): enviadas, mas a resposta não voltou (erro de rede). Podem ter chegado ao servidor.
    Na memória fica o que foi enviado (as 3 últimas), para o cloudCommit reconhecer a própria gravação ao reler a nuvem;
@@ -425,7 +453,7 @@ function _hashDado(v){ // cyrb53 sobre o JSON canônico (chaves ordenadas; undef
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
   h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
   return (h2>>>0).toString(36)+'-'+(h1>>>0).toString(36)+'-'+s.length.toString(36);}
-function talvezMarcas(){try{const l=JSON.parse(localStorage.getItem(localBackupTalvezKey()));return Array.isArray(l)?l:[];}catch(e){return [];}}
+function talvezMarcas(vaga){try{const l=JSON.parse(localStorage.getItem(localBackupTalvezKey()+(vaga||'')));return Array.isArray(l)?l:[];}catch(e){return [];}}
 function talvezAnotar(enviado){
   _CLOUD_TALVEZ=_CLOUD_TALVEZ.concat([enviado]).slice(-TALVEZ_MAX);
   try{localStorage.setItem(localBackupTalvezKey(),JSON.stringify(talvezMarcas().concat([_hashDado(enviado)]).slice(-TALVEZ_MAX)));}catch(e){}}

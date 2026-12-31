@@ -727,7 +727,8 @@ function admOrgAberta(){try{return sessionStorage.getItem('flow_adm_org')||null;
 function admOrgLembra(id){try{if(id)sessionStorage.setItem('flow_adm_org',id);else sessionStorage.removeItem('flow_adm_org');}catch(e){}}
 async function abrirCliente(orgId){let org=null;try{org=(await sb.from('organizacoes').select('*').eq('id',orgId).single()).data;}catch(e){}if(!org){admOrgLembra(null);return toast('Erro ao abrir');}if(org.dados&&org.dados._grupo){admOrgLembra(null);return toast('Este é o cliente-grupo: abra o app por uma das unidades.');}
   ORG=org;CLOUD_TS=org.atualizado_em||null;CLOUD_CONFLICT=false;SAVE_RETRY=0;CLOUD_BASE=_cloneDB(org.dados||{});DB=dbDaOrg(org);CLOUD=true;ADMIN_MODE=true;MEMBRO_PERMS=null;admOrgLembra(org.id);hideAdmin();applyTheme(temaApp(),true);bannerCloud();renderFoot();setSaveStatus('saved');
-  document.querySelectorAll('#nav a[data-route]').forEach(a=>a.style.display='');go('dashboard');}
+  document.querySelectorAll('#nav a[data-route]').forEach(a=>a.style.display='');go('dashboard');
+  setTimeout(checarBackupPendente,600);}   // a cópia que não chegou à nuvem também é oferecida a quem abre pelo painel (antes, era sobrescrita sem aviso)
 function voltarAdmin(){admOrgLembra(null);CLOUD=false;ADMIN_MODE=false;ORG=null;CLOUD_TS=null;CLOUD_CONFLICT=false;const ss=document.getElementById('saveStatus');if(ss)ss.style.display='none';const bn=document.getElementById('cloudBanner');if(bn)bn.style.display='none';showAdmin();}
 
 /* ---- SUPER ADMIN · Consultores (revenda) ---- */

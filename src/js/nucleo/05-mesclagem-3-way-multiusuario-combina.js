@@ -238,12 +238,20 @@ async function baseConferir(ler){ // ler(orgId) → {data,error}; o padrão lê 
    contexto (tamanho do que ia, tempo, tentativa, rede, aba visível) e vai para app_erros no próximo salvamento que der
    certo, quando há conexão com certeza. Repetições da mesma falha viram um contador. Nada de dado do restaurante. */
 function salvarFalhaChave(){return 'flow_salvar_falha_'+((ORG&&ORG.id)||'x');}
+/* O que estava esperando para ir à nuvem quando a gravação caiu: só a coleção e a quantidade de registros (ex.:
+   {"estoqueMov":2,"insumos":2}), nunca o conteúdo. Sem isso não dava para responder se uma falha antiga levou embora
+   um lançamento (31/12/2026). null = sem base para comparar; {} = nada mudou. */
+function salvarFalhaPend(){try{
+  const p=diferenca(CLOUD_BASE,DB);if(!p)return {};if(p.t!=='obj')return null;
+  const n=x=>x.t==='arr'?x.put.length+x.del.length:x.t==='obj'?Object.keys(x.k).length:1;
+  const l=Object.keys(p.k).map(c=>[c.slice(0,24),n(p.k[c])]).sort((a,b)=>b[1]-a[1]),out=Object.fromEntries(l.slice(0,8));
+  if(l.length>8)out.outras=l.length-8;return out;}catch(_){return null;}}
 function salvarFalhaReg(etapa,err,ms,att,status){try{
   const e=err||{};
   const msg='Salvar na nuvem falhou ('+etapa+'): '+String(e.message||e.msg||e||'sem mensagem').slice(0,200)+(e.code?' [código '+e.code+']':'')+(status?' [HTTP '+status+']':'');
   let kb=null;try{kb=Math.round(JSON.stringify(DB).length/1024);}catch(_){}
   const c=navigator.connection||{};
-  const det={etapa,http:status||null,kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString()};
+  const det={etapa,http:status||null,kb,ms:Math.round(ms||0),tentativa:att,online:navigator.onLine,rede:c.effectiveType||null,mbps:c.downlink||null,visivel:document.visibilityState,quando:new Date().toISOString(),pend:salvarFalhaPend()};
   const fundo=salvarFalhaDeFundo(e,status,det);
   const lista=salvarFalhaLer();
   const f=lista.find(x=>x.msg===msg);
@@ -588,11 +596,21 @@ function bkpJuntar(bkp,nuvem,nuvemTs){ // → {ok,dados}: a nuvem atual com as m
   const av=bkpAvaliar(bkp,nuvem,nuvemTs);
   if(av.modo!=='juntar')return {ok:av.modo==='vazio',dados:nuvem,modo:av.modo};
   return {ok:true,dados:merge3(_cloneDB(av.base),_cloneDB(bkp.dados),_cloneDB(nuvem)),modo:'juntar'};}
+let _bkpVaga=''; // a cópia que a janela está mostrando: '' = a chave de sempre; '#sid' = pendente de outra sessão
 async function checarBackupPendente(){
   if(!CLOUD||!ORG)return;
-  const org=ORG.id,bkp=await bkpLer();if(!bkp||!ORG||ORG.id!==org)return;   // bkpLer é assíncrono (cópia compactada): trocou de restaurante no meio → não mostra
-  const av=bkpAvaliar(bkp,CLOUD_BASE,CLOUD_TS);
-  if(av.modo==='vazio'){bkpLimpar();return;}
+  const org=ORG;let vaga='',bkp=null,av=null;
+  bkpEstacionar();   // a cópia de antes desta sessão sai do caminho do bkpGravar já, com a janela ainda aberta
+  // as pendentes primeiro; a da chave de sempre só se não for a desta sessão no meio de um salvamento
+  for(const v of bkpVagas().concat(['pending','saving','error','conflict'].includes(SAVE_STATE)&&bkpDono()===bkpSid()?[]:[''])){
+    const b=await bkpLer(v);if(ORG!==org)return;   // bkpLer é assíncrono (cópia compactada): trocou de restaurante no meio → não mostra
+    if(!b)continue;
+    const a=bkpAvaliar(b,CLOUD_BASE,CLOUD_TS);
+    if(a.modo==='vazio'){bkpApagar(v);continue;}
+    if(a.modo==='juntar'&&a.base!==b.base){await bkpFixarBase(v,b,a.base);if(ORG!==org)return;}
+    vaga=v;bkp=b;av=a;break;}
+  if(!bkp)return;
+  _bkpVaga=vaga;
   if(typeof avisoFechar==='function')avisoFechar('avBkp');   // o typeof é para os smokes que rodam só este trecho, sem a tela
   const quando=bkp.ts?new Date(bkp.ts):null;
   const qTxt=quando?(String(quando.getDate()).padStart(2,'0')+'/'+String(quando.getMonth()+1).padStart(2,'0')+' às '+String(quando.getHours()).padStart(2,'0')+':'+String(quando.getMinutes()).padStart(2,'0')):'';
@@ -612,7 +630,15 @@ async function checarBackupPendente(){
     <button class="btn btn-primary" onclick="descartarBackup()">Descartar a cópia</button>`}
   </div>`,true);
 }
-function descartarBackup(){bkpLimpar();closeModal();if(typeof avisoFechar==='function')avisoFechar('avBkp');}
+/* A base que vale para esta cópia só dá para saber AGORA (a nuvem ainda é a versão de onde ela partiu, ou é o meu envio em
+   dúvida, #391). Depois de "Agora não" a nuvem anda, e aí a cópia viraria 'sem_base' ou somaria o saldo de novo: grava já. */
+async function bkpFixarBase(vaga,bkp,base){if(!vaga||!bkp.baseTs)return;
+  const k=bkpChaves(vaga),txt=JSON.stringify({baseTs:bkp.baseTs,base});
+  const por=t=>{try{if(localStorage.getItem(k[0])==null)return true;localStorage.setItem(k[1],t);localStorage.removeItem(k[2]);return true;}catch(e){return false;}};
+  if(por(txt)||!_bkpZPode())return;
+  try{por(JSON.stringify({v:3,z:await _bkpGz(txt)}));}catch(e){}}
+function descartarBackup(){bkpApagar(_bkpVaga);if(!_bkpVaga)bkpLimpar();closeModal();if(typeof avisoFechar==='function')avisoFechar('avBkp');
+  if(bkpVagas().length)checarBackupPendente();}   // havia mais de uma: mostra a próxima
 /* "Agora não": a cópia continua no aparelho e o aviso guarda o caminho de volta para a mesma janela */
 function bkpDepois(){closeModal();aviso({id:'avBkp',tipo:'atencao',titulo:'Alterações que não chegaram à nuvem',texto:'Ficaram só neste aparelho. Sincronize antes de continuar lançando.',fixo:true,acoes:[{rotulo:'Ver alterações',primaria:true,fn:()=>{checarBackupPendente();}}]});}
 let _restaurando=false;
@@ -620,17 +646,24 @@ async function restaurarBackup(){
   if(_restaurando)return;_restaurando=true;closeModal();   // dois toques em "Juntar": um só (dois somariam o saldo duas vezes)
   try{await restaurarBackupUma();}finally{_restaurando=false;}}
 async function restaurarBackupUma(){
-  const bkp=await bkpLer();if(!bkp)return;
+  const vaga=_bkpVaga,org=ORG;
+  // a pessoa pode ter continuado trabalhando depois do "Agora não": o DB vai ser trocado pela nuvem + cópia, então o que
+  // ela fez agora precisa chegar à nuvem antes
+  if(vaga&&!(await salvarAntesDeSair())){toast('Ainda não deu para salvar o que você fez agora. A cópia continua no aparelho: tente de novo em instantes.');if(ORG===org)bkpDepois();return;}
+  const bkp=await bkpLer(vaga);if(!bkp||ORG!==org)return;
   setSaveStatus('saving');
   let cur=null;try{cur=await sb.from('organizacoes').select('atualizado_em,dados').eq('id',ORG.id).maybeSingle();}catch(e){}
-  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para sincronizar.');return;}
+  if(!cur||!cur.data){setSaveStatus('error');toast('Sem conexão com a nuvem agora. A cópia continua no aparelho: entre de novo para sincronizar.');if(vaga)bkpDepois();return;}
   const nuvem=cur.data.dados||{};const j=bkpJuntar(bkp,nuvem,cur.data.atualizado_em);
-  if(j.modo!=='juntar'){setSaveStatus('saved');if(j.modo==='vazio')bkpLimpar();return checarBackupPendente();}
+  if(j.modo!=='juntar'){setSaveStatus('saved');if(j.modo==='vazio')bkpApagar(vaga);return checarBackupPendente();}
   DB=j.dados;CLOUD_TS=cur.data.atualizado_em;CLOUD_BASE=_cloneDB(nuvem);CLOUD_CONFLICT=false;
   if(typeof normData==='function')normData();
+  if(vaga){_bkpAdotada=vaga;bkpGravar();}   // vira a MINHA cópia (com a nuvem de agora como base): se a gravação cair, não junta duas vezes
   renderFoot();go('dashboard');
   await cloudFlush();   // grava com a trava de sempre; se alguém salvou no meio, mescla de novo
+  if(vaga&&SAVE_STATE!=='saved'){toast('Alterações do aparelho juntadas. Falta salvar na nuvem: o Flow tenta de novo sozinho.');return;}
   toast('Alterações do aparelho sincronizadas');
+  if(bkpVagas().length)checarBackupPendente();
 }
 function aplicarAcessoMembro(){
   document.querySelectorAll('#nav a[data-route]').forEach(a=>{a.style.display=(MEMBRO_PERMS&&MEMBRO_PERMS.includes(a.dataset.route))?'':'none';});
