@@ -194,6 +194,9 @@
         "Motoboy / Delivery": 58898,
         "Informática / TI": 19900
       },
+      "Despesas Gerais": {
+        "Manutenção Geral · em aberto": 100000
+      },
       "Mão-de-Obra": {
         "Salários": 1593183,
         "Pró-labore": 712000
@@ -227,8 +230,8 @@
       }
     },
     "recTot": 5163287,
-    "despTot": 6672028,
-    "resultado": -1508741,
+    "despTot": 6772028,
+    "resultado": -1608741,
     "taxasRec": {
       "total": 107619
     }

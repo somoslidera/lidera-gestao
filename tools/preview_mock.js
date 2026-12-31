@@ -411,6 +411,14 @@
       {id:'mock-cr-3',descricao:'Festa de aniversário (buffet fechado)',grupo:'Receita',sub:'Outras Receitas',vencimento:diasSoma(HOJE,-15),valor:2100,recebido:true,forma:'PIX'}];
     f.contasReceber.forEach(function(c){if(c.recebido)syncContaLanc('contasReceber',c);});
 
+    /* ---------- conta recorrente (#354): a opção vem ligada na Demo, com um contrato de 10 meses em aberto a partir desta semana.
+       Nenhuma paga: conta paga entra no DRE e no Fluxo e mudaria os números de referência da Demo ---------- */
+    f.contaRepetir=true;f.contasPagar=f.contasPagar||[];
+    (function(){var ini=diasSoma(HOJE,3),n=10;for(var k=1;k<=n;k++){var v=mesesSoma(ini,k-1);
+      var c={id:'mock-rec-'+k,descricao:'Contrato de manutenção',fornecedor:'Fornecedor Demo Serviços',grupo:'Despesas Gerais',sub:((DB.categorias['Despesas Gerais']||{subs:[]}).subs[0])||'',vencimento:v,valor:1000,pago:false,forma:'Boleto',
+        recGrupo:'mock-rec',recK:k,recN:n,recIv:'M1',recIni:ini,recIniK:1};
+      f.contasPagar.push(c);}})();
+
     /* ---------- notas lançadas pelo fiscal aguardando o financeiro definir o pagamento (#135: contador em Contas a Pagar no menu).
        Sem produto vinculado (não mexem no estoque); a primeira tem 2 itens da mesma NF e conta como 1 nota ---------- */
     [['mock-pp-1',diasSoma(HOJE,-1),'Embalagens','Sacola kraft média',86.4,FORN.emb,'7101'],['mock-pp-2',diasSoma(HOJE,-1),'Embalagens','Pote com tampa 500 ml',64.9,FORN.emb,'7101'],

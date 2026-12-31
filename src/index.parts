@@ -38,6 +38,7 @@ js/financeiro/05-taxas-de-cartao-pix-automaticas-no-dre.js
 js/addons/01-nf-e-recebidas-da-sefaz-caixa-de.js
 js/financeiro/06-financeiro.js
 js/financeiro/07-contas-a-pagar-receber-em-lista-unica.js
+js/financeiro/08-conta-recorrente.js
 js/configuracoes/02-parametros-painel-de-configuracoes.js
 js/addons/02-bancos-santander-bradesco-ofx-e.js
 js/addons/04-conciliacao-bancaria.js
