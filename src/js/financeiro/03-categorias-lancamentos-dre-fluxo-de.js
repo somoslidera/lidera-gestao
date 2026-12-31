@@ -395,8 +395,10 @@ function liqDoMes(tipo,ym){ // tipo: 'pagar' | 'receber'
       if(!x.data){if(!x.pago)out.push({lanc:l,idx,liq:x,semData:true});return;}   // parcela pendente sem vencimento (#304): aparece sempre, como no Fluxo (#279)
       if(ymOf(x.data)===ym)out.push({lanc:l,idx,liq:x});});});           // só o mês escolhido
   return out.sort((a,b)=>liqDataExib(a).localeCompare(liqDataExib(b)));}
-/* quantas parcelas ficaram para tras sem baixa (aparecem no mes delas, nao aqui) */
-function liqAtrasadasAntes(tipo,ym){const ini=(ym||'').length>7?ym:ym+'-01';let n=0,v=0;
+/* quantas parcelas ficaram para tras sem baixa (aparecem no mes delas, nao aqui). Atrasada = venceu antes de hoje: com um período futuro
+   na tela, a parcela que vence entre hoje e o começo dele ainda não está em atraso. */
+function liqAtrasoCorte(ym){const ini=(ym||'').length>7?ym:ym+'-01',h=hojeISO();return ini<h?ini:h;}
+function liqAtrasadasAntes(tipo,ym){const ini=liqAtrasoCorte(ym);let n=0,v=0;
   (DB.lancamentos||[]).forEach(l=>{if(!Array.isArray(l.liquidacoes))return;
     const ehRec=grupoTipo(l.grupo)==='receita';if((tipo==='receber')!==ehRec)return;
     l.liquidacoes.forEach(x=>{if(x&&x.data&&!x.pago&&x.data<ini){n++;v+=liqCobr(x);}});});

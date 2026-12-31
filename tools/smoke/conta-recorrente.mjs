@@ -85,6 +85,10 @@ async function rodar(largura) {
   checa(s[9].d === "2027-09-20", L("a última conta não vence em 20/09/2027: " + s[9].d));
   const lista = await pag.locator("#cpLista").innerText();
   checa(/Contabilidade teste · 1\/10/.test(lista) && /RECORRENTE/.test(lista), L("a lista não mostra a etiqueta RECORRENTE e 1/10"));
+  checa(/no DRE, fora do Fluxo/.test(lista) && !/ainda fora do DRE/.test(lista), L("a lista diz que a conta em aberto está fora do DRE"));
+  // o aviso de atraso não cresce ao olhar um mês futuro: parcela que ainda vai vencer não está atrasada
+  const atr = await pag.evaluate(() => { const de = finRange().de; const r = { hoje: liqAtrasadasAntes("pagar", hojeISO()).n }; finPerMover(2); r.per = finRange().de; r.futuro = liqAtrasadasAntes("pagar", r.per).n; r.aviso = (document.querySelector(".cp-antes-aviso") || {}).textContent || ""; finPerMover(-2); r.volta = finRange().de === de; return r; }); await espera();
+  checa(atr.per > "2026-12-31" && atr.volta && atr.futuro === atr.hoje, L("em mês futuro, o atraso conta parcela que ainda não venceu: " + JSON.stringify(atr)));
   await pag.screenshot({ path: join(PRINTS, `conta-recorrente-lista-${largura}.png`) });
   await semLateral("lista");
 
