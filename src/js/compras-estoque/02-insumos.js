@@ -33,7 +33,7 @@ function viewInsumos(){
       <td class="num">${fmtN(i.qtd,i.qtd%1?2:0)} ${uSym(i.uni)}</td>
       <td class="num">${fmtBRL(custoInsumoBase(i)*(TO_BASE[i.uni]||1))} <span style="color:var(--soft);font-size:12px">/${uSym(i.uni)}</span></td>
       <td class="num"><input type="checkbox" ${i.noEstoque!==false?'checked':''} title="Incluir na contagem de estoque" onclick="DB.insumos['${i.id}'].noEstoque=this.checked;save()" style="width:17px;height:17px;cursor:pointer;accent-color:var(--navy)"></td>
-      <td><div class="row-actions"><button class="icon-btn" onclick="editInsumo('${i.id}')">${icoEdit}</button>${podeCriarProd()?`<button class="icon-btn" title="Duplicar" onclick="insDuplicar('${i.id}')">${icoCopy}</button>`:''}<button class="icon-btn del" onclick="delInsumo('${i.id}')">${icoTrash}</button></div></td></tr>`).join('')}</tbody></table></div>`
+      <td><div class="row-actions"><button class="icon-btn" onclick="editInsumo('${i.id}')">${icoEdit}</button>${podeCriarProd()?`<button class="icon-btn" title="Duplicar" onclick="insDuplicar('${i.id}')">${icoCopy}</button>`:''}${podeExcluirProd()?`<button class="icon-btn del" onclick="delInsumo('${i.id}')">${icoTrash}</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`
   :emptyState('Nenhum produto cadastrado','Cadastre os produtos que você compra. Os preparados ficam nas Fichas Técnicas.','editInsumo()')}</div>`;
   if(buscaProd){const _e=$('#prodBusca');if(_e)filtrarLinhas(_e,'#insumosTbody');}
 }
@@ -312,7 +312,7 @@ function insApagar(id){const ins=DB.insumos[id];if(!ins)return;
   if(insUsos(id).length){DB.insApagados=DB.insApagados||{};DB.insApagados[id]={nome:ins.nome||'',uni:ins.uni||'',em:hoje()};}   // lápide: a receita continua mostrando quem era
   Object.values(DB.fichas||{}).forEach(f=>{if(fRev(f)&&f.insumoId===id)delete DB.fichas[f.id];});delete DB.insumos[id];}
 function insRerender(){try{const r=ROUTES[current];if(r&&r.render)r.render();else viewInsumos();}catch(e){}}
-function delInsumo(id){const ins=DB.insumos[id];if(!ins)return;
+function delInsumo(id){const ins=DB.insumos[id];if(!ins)return;if(!podeExcluirProd())return prodExcluirAviso();
   if(insUsos(id).length)return insTrocaModal(id);
   uxConfirma({titulo:'Excluir o produto "'+bdHtml(ins.nome||'')+'"?',texto:'Ele sai do cadastro e do estoque. Não dá para desfazer.',sim:'Excluir produto',perigo:true},()=>{insApagar(id);save();closeModal();insRerender();toast('Produto removido');});}
 
@@ -375,10 +375,12 @@ function insTrocaAplicar(){const k=insTrocaCtx();if(!k)return;const para=DB.insu
   for(const d of [...new Set(k.usos.map(k.dimLinha))]){if(!insDimIncompat(d,dp)){mult[d]=1;continue;}
     const f=parseFloat(($('#tr_f_'+d)||{}).value)||0;if(!(f>0)){const el=$('#tr_f_'+d);if(el)el.focus();return toast('Informe a conversão para ajustar as quantidades');}
     mult[d]=insConvPergunta(d,dp).mult(f);}
+  if(k.ins&&!podeExcluirProd())return prodExcluirAviso();   // a troca que apaga o produto: mesma permissão de excluir
   const r=insTrocarEmReceitas(k.t.id,para.id,u=>mult[k.dimLinha(u)]||1,!k.ins);
   if(k.ins)insApagar(k.t.id);
   insTrocaFim(`${para.nome} no lugar em ${r.n} receita${r.n>1?'s':''}${r.limpas?` (${r.limpas} já ${r.limpas>1?'tinham':'tinha'} o produto na mesma quantidade: só saiu a linha antiga)`:''}${k.ins?'. Produto apagado':''}`,r.limpas?6500:4000);}
 function insTrocaSem(){const k=insTrocaCtx();if(!k)return;const s=k.nRec>1?'s':'';
+  if(k.ins&&!podeExcluirProd())return prodExcluirAviso();
   if(k.ins){insApagar(k.t.id);return insTrocaFim(`Produto apagado. ${k.nRec} receita${s} mostra${k.nRec>1?'m':''} o ingrediente como apagado até você escolher um substituto.`,6500);}
   if(!confirm(`Remover este ingrediente de ${k.nRec} receita${s}? A linha sai da receita e o custo deixa de contar com ela.`))return;
   const tira=r=>{if(r&&Array.isArray(r.comps))r.comps=r.comps.filter(c=>!c||c[0]!==k.t.id);};

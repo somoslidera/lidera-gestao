@@ -21,6 +21,12 @@ function setorPermitido(arm){const s=meusSetores();return !s||s.includes(arm||ES
 function prodCriarPadrao(){return !(DB.fin&&DB.fin.estoqueCfg&&DB.fin.estoqueCfg.prodTravado);}
 function prodNovoDe(sub){if(sub&&Object.prototype.hasOwnProperty.call(sub,'prod_novo'))return !!sub.prod_novo;if(sub&&sub.prod_criar===true)return true;return prodCriarPadrao();}
 function podeCriarProd(){if(!MEMBRO_PERMS||MEMBRO_NIVEL==='admin')return true;return prodNovoDe(MEMBRO_SUB);}
+/* Excluir produto também é permissão da pessoa: Equipe → acesso dela → "Excluir produto" (sub.prod_excluir). Dono e administrador
+   sempre excluem. Quem nunca teve a caixinha gravada segue como era: exclui. Vale para produto comprado e preparado: todo caminho
+   que apaga produto do cadastro passa por delInsumo. Excluir ficha técnica, nota ou lançamento não depende desta permissão. */
+function prodExcluirDe(sub){return !(sub&&Object.prototype.hasOwnProperty.call(sub,'prod_excluir'))||!!sub.prod_excluir;}
+function podeExcluirProd(){if(!MEMBRO_PERMS||MEMBRO_NIVEL==='admin')return true;return prodExcluirDe(MEMBRO_SUB);}
+function prodExcluirAviso(){toast('Seu acesso não permite excluir produto. Peça ao administrador.',6000);}
 function prodTravadoAviso(){toast('Seu acesso não permite cadastrar produto novo. Peça ao administrador para criar o produto.',6000);}
 function podeIdeal(){if(!MEMBRO_PERMS)return true;if(MEMBRO_NIVEL==='admin')return true;return !!(MEMBRO_SUB&&MEMBRO_SUB.ideal_editar===true);}
 function souDoPrincipal(){const s=meusSetores();return !s||s.includes(EST_ARM_PRINCIPAL);}

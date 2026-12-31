@@ -73,7 +73,7 @@ function datasAnoCorrigir(){if(!podeFinNota())return toast('Sem permissão para 
    - maior: obrigatória. A pessoa termina o que está fazendo e só continua depois de atualizar (decisão da Lidera: sem "Depois");
    - comum (qualquer publicação, sem marca): não avisa; a aba aberta há mais de 12 h recarrega sozinha quando ninguém está usando.
    Sozinho = tudo salvo, nada em andamento e 5 min sem toque. */
-const VER_MAIOR='2026-12-28';
+const VER_MAIOR='2026-12-30';
 const VER_OCIOSO=5*60e3, VER_CARENCIA=15*60e3, VER_IDADE=12*3600e3;
 let VER_ETAG=null, VER_PEND=null, VER_USO=Date.now();
 ['pointerdown','keydown','wheel','touchmove','input'].forEach(ev=>addEventListener(ev,()=>{VER_USO=Date.now();},{capture:true,passive:true}));
@@ -157,7 +157,10 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}},
   {id:'2026-12-22-metas-piso-alvo',ate:'2027-02-15',titulo:'Metas: Meta Piso e Meta Alvo',
   texto:'A Meta Base agora se chama Meta Piso e a Meta de Referência agora se chama Meta Alvo. A Super Meta continua com o mesmo nome. Só o nome mudou: os valores e as contas são os mesmos.',
-  rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}}];
+  rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}},
+  {id:'2026-12-30-excluir-produto',ate:'2027-02-28',titulo:'Equipe: quem pode excluir produto',
+  texto:'O acesso de cada pessoa da equipe ganhou a caixinha "Excluir produto". Ela vem marcada para quem já excluía. Desmarque para quem não deve apagar produto do cadastro: a lixeira some para a pessoa, em Produtos e nos preparados das Fichas Técnicas.',
+  rotulo:'Abrir a Equipe',pode:()=>podeArea('equipe'),ir:()=>{go('equipe');}}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
 function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);avisoFechar('novAviso');if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}

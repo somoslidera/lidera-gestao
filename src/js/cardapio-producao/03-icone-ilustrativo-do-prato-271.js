@@ -91,8 +91,8 @@ function preparadoCard(p){
     ${fcActsHTML(`editPreparado('${p.id}')`,[
       {k:'duplicar',l:'Duplicar',ic:icoCopy,on:`duplicarPreparado('${p.id}')`}]
       .concat(pz?[{k:'tamanho',l:'Outro tamanho',ic:icoCopy,on:`prepNovoTamanho('${p.id}')`,t:'Mesmo preparado com outra porção, como item separado no estoque'}]:[])
-      .concat([{k:'imprimir',l:'Imprimir',ic:'🖨️',on:`imprimirPreparado('${p.id}')`,t:'Ficha do preparado para deixar na cozinha'},
-      {k:'excluir',l:'Excluir',ic:icoTrash,on:`delInsumo('${p.id}')`,perigo:true}]))}</div>
+      .concat([{k:'imprimir',l:'Imprimir',ic:'🖨️',on:`imprimirPreparado('${p.id}')`,t:'Ficha do preparado para deixar na cozinha'}])
+      .concat(podeExcluirProd()?[{k:'excluir',l:'Excluir',ic:icoTrash,on:`delInsumo('${p.id}')`,perigo:true}]:[]))}</div>
   </div>`;
 }
 function duplicarFicha(id){const f=DB.fichas[id];if(!f)return;const c=JSON.parse(JSON.stringify(f));c.id=uid();c.nome=f.nome+' (cópia)';c.criada=hoje();delete c.revenda;delete c.revDose;delete c.nomeAuto;delete c.insumoId;DB.fichas[c.id]=c;save();viewFichas();toast('Ficha duplicada');}
@@ -170,7 +170,7 @@ function editPreparado(id){
         <button class="btn btn-ghost" onclick="closeModal()" style="color:var(--gold);border:0;background:transparent;padding-left:0">Cancelar</button>
         <div style="flex:1"></div>
         <button class="btn btn-ghost" onclick="imprimirPreparado('${id||''}')" aria-label="Imprimir" title="Imprimir">🖨️<span class="fx-bt"> Imprimir</span></button>
-        ${id?`<button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="delInsumo('${id}')">Excluir</button>`:''}
+        ${id&&podeExcluirProd()?`<button class="btn btn-ghost" style="color:var(--red);border-color:var(--red)" onclick="delInsumo('${id}')">Excluir</button>`:''}
         <button class="btn btn-gold" onclick="savePreparado('${id||''}')">${id?'Atualizar Preparado':'Criar Preparado'}</button>
       </div>
       </div>
