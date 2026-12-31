@@ -86,23 +86,36 @@ function estMovPesa(m){return !!m&&m.q>0&&(m.tipo==='entrada'||m.tipo==='produca
    - o custo médio de antes da entrada é o custo gravado no movimento anterior do produto (saída, venda, ajuste e transferência
      levam o custo médio do momento); entrada com o estoque zerado vale o custo dela;
    - entradas seguidas são refeitas a partir daí, com o saldo de cada momento (o de hoje menos tudo o que veio depois).
-   Devolve null quando o livro não tem de onde tirar: quem chama deixa o custo médio como está. 0 = produto sem custo médio
-   próprio (volta a valer o preço da última compra). */
+   Devolve null quando o livro não serve de base: quem chama deixa o custo médio como está. Isso acontece quando o livro não tem
+   de onde tirar, quando o custo médio de hoje não cabe no que o livro explica (produto que trocou de unidade ou de embalagem
+   depois das entradas, custo ajustado por fora) ou quando o resultado sai fora da escala das outras entradas do produto:
+   refazer a conta por um livro em outra escala trocaria um número certo por um errado.
+   0 = produto sem custo médio próprio (volta a valer o preço da última compra). */
 function estCmpRefaz(arr,i,custoNovo){const m=arr[i];const ins=m&&DB.insumos[m.insumoId];if(!ins||!estMovPesa(m))return null;
   const meus=[];let pos=-1;for(let k=0;k<arr.length;k++){const x=arr[k];if(x.insumoId!==m.insumoId)continue;if(k===i)pos=meus.length;meus.push(x);}
   const antes=new Array(meus.length);let s=+ins.estoqueAtual||0;for(let k=meus.length-1;k>=0;k--){s-=(+meus[k].q||0);antes[k]=estR(s,3);}   // saldo logo antes de cada movimento
   const pesa=(c,e,base,custo)=>{const b=Math.max(0,base);return (b*c+e.q*custo)/(b+e.q);};
-  const com=custoNovo>0;const baseM=antes[pos];const temDepois=meus.slice(pos+1).some(estMovPesa);
+  const depois=[];for(let k=pos+1;k<meus.length;k++)if(estMovPesa(meus[k]))depois.push(k);
+  const baseM=antes[pos],custoM=+m.custo||0,hoje=+ins.cmp||0;
+  // fecha a conta a partir do custo médio de antes de m: com m a `custo` (ou sem m, com null) e as entradas que vieram depois
+  const fecha=(c,custo)=>{if(custo!=null)c=pesa(c,m,baseM,custo);depois.forEach(k=>{c=pesa(c,meus[k],antes[k]-(custo!=null?0:m.q),+meus[k].custo||0);});return c;};
   let a=pos-1;while(a>=0&&estMovPesa(meus[a])&&antes[a]>0.0005)a--;   // volta pelas entradas seguidas até um ponto em que o livro diz o custo médio
   let c=a<0?null:(+meus[a].custo||0);
   if(c!=null)for(let k=a+1;k<pos;k++)c=pesa(c,meus[k],antes[k],+meus[k].custo||0);
   if(c==null){
     if(baseM<=0.0005)c=0;   // primeira entrada do livro, com o estoque zerado: antes dela o produto não tinha custo médio próprio
-    else{if(temDepois)return null;   // o livro começa com estoque que ele não viu entrar: só dá para fazer a conta de volta, e só na última entrada
-      const v=((baseM+m.q)*(+ins.cmp||0)-m.q*(+m.custo||0))/baseM;if(!(v>0)||!isFinite(v))return null;c=v;}}
-  if(com)c=pesa(c,m,baseM,custoNovo);
-  for(let k=pos+1;k<meus.length;k++){const e=meus[k];if(estMovPesa(e))c=pesa(c,e,antes[k]-(com?0:m.q),+e.custo||0);}   // refaz as entradas que vieram depois
-  return (c>0&&isFinite(c))?c:0;}
+    else{if(depois.length)return null;   // o livro começa com estoque que ele não viu entrar: só dá para fazer a conta de volta, e só na última entrada
+      const v=((baseM+m.q)*hoje-m.q*custoM)/baseM;if(!(v>0)||!isFinite(v))return null;c=v;}}
+  else if(hoje>0){   // o custo médio de hoje cabe no que o livro explica? (entre a conta do livro e o custo das entradas: a edição repetida da nota puxava a média para o custo dela)
+    const ref=[fecha(c,custoM),custoM].concat(depois.map(k=>+meus[k].custo||0));const lo=Math.min.apply(null,ref),hi=Math.max.apply(null,ref);
+    if(hoje<lo*0.995-0.0002||hoje>hi*1.005+0.0002)return null;}
+  c=fecha(c,custoNovo>0?custoNovo:null);
+  if(!(c>0&&isFinite(c)))return 0;
+  // o resultado cabe na escala das outras entradas do produto? (livro com entrada antiga lançada na unidade errada guarda um
+  // custo médio 100× fora: voltar para ele trocaria um custo médio bom por um ruim)
+  const outras=meus.filter((x,k)=>k!==pos&&estMovPesa(x)&&!x.gratis&&+x.custo>0).map(x=>+x.custo);
+  if(outras.length&&!outras.some(o=>c/o<=4&&o/c<=4))return null;
+  return c;}
 function estCmpGrava(ins,c){if(c==null)return;if(c>0)ins.cmp=estR(c,4);else delete ins.cmp;}
 /* desfaz os movimentos ligados a uma origem (lançamento apagado, desperdício apagado, baixa desfeita, transferência, produção).
    A entrada desfeita sai também do custo médio: antes, só a bonificação saía, e a compra excluída ou editada deixava o custo médio dela no produto. */
@@ -217,9 +230,9 @@ function estCompraReqHint(v,de){const el=$('#ra_compra');if(!el)return;const pi=
 function compraVale(l){return !!l&&!!l.insumoId&&+l.valor>0&&!l.autoTaxa&&!ehNotaGratis(l)&&grupoTipo(l.grupo)!=='receita';}
 function compraMovIdx(l,insId){return estMovs().findIndex(m=>m.origem==='lanc'&&m.refId===l.id&&m.tipo==='entrada'&&!m.gratis&&m.q>0&&m.insumoId===insId);}
 /* quantidade da compra na unidade do produto: a que entrou no livro; sem livro, a conta de novo, como a edição da nota faz.
-   0 = não dá para saber (nota em outra unidade, ou XML antigo importado pela tela de Produtos, que não guarda a quantidade). */
+   0 = não dá para saber (lançamento sem quantidade, ou XML antigo importado pela tela de Produtos, que não a guarda). */
 function compraQtd(l,ins){const i=compraMovIdx(l,ins.id);const noLivro=i>=0?+estMovs()[i].q:0;
-  const conta=l.fromNFe?0:(+lmQtdNaUnidade({qtd:+l.qtd>0?+l.qtd:1,uni:l.uni||'',embLanc:(l.embNome&&+l.embQtd>0)?{nome:l.embNome,qtd:+l.embQtd}:null},ins)||0);
+  const conta=(l.fromNFe||!(+l.qtd>0))?0:(+lmQtdNaUnidade({qtd:+l.qtd,uni:l.uni||'',embLanc:(l.embNome&&+l.embQtd>0)?{nome:l.embNome,qtd:+l.embQtd}:null},ins)||0);   // lançamento sem quantidade: não inventa 1
   if(noLivro>0)return (conta>0&&Math.abs(conta-noLivro)<=0.00051)?conta:noLivro;   // o livro arredonda em 3 casas: se bate, fica a conta exata
   return conta>0?conta:0;}
 /* compra mais recente do produto, fora as que estão saindo (pela data da nota; no empate, a lançada por último) */
@@ -228,6 +241,14 @@ function compraUltima(insId,fora){const ex=new Set(fora||[]);let u=null;
     if(!u||l.data>u.data||(l.data===u.data&&(l.lancEm||'')>=(u.lancEm||'')))u=l;});return u;}
 /* o produto ainda guarda o preço DESTA compra? (se já veio compra mais nova ou alguém digitou outro preço, não) */
 function compraEhPreco(ins,valor,q){return q>0&&Math.abs((+ins.preco||0)-(+valor||0))<0.005&&Math.abs((+ins.qtd||0)-q)<=0.00051;}
+/* A compra anterior serve para o produto como ele está hoje? Produto que trocou de unidade ou de embalagem depois dela tem a
+   compra antiga em outra escala (caixa × unidade): voltar para ela gravaria um custo 10× ou 100× fora, e a ficha técnica
+   herdaria. Serve quando o custo por unidade dela fica até 4× do custo da compra que sai OU do custo médio do produto sem
+   ela; fora disso o preço não é tocado e o aviso pede para conferir o cadastro. */
+function compraAntServe(l,ins,custoAnt){if(!(custoAnt>0))return false;const perto=(a,b)=>a>0&&b>0&&a/b<=4&&b/a<=4;
+  const q=compraQtd(l,ins);if(q>0&&perto(custoAnt,+l.valor/q))return true;
+  const i=compraMovIdx(l,ins.id);const c=i>=0?estCmpRefaz(estMovs(),i):null;
+  return perto(custoAnt,c==null?(+ins.cmp||0):c);}
 /* O que muda no cadastro do produto quando a compra `l` deixa de valer para ele (excluída, ou o item trocado de produto).
    Só mexe no que o produto ainda guarda desta compra. Chamar ANTES de desfazer a entrada no livro; `fora` = lançamentos que
    saem junto. Devolve null (nada a fazer) ou o plano para compraSaiAplicar. */
@@ -236,7 +257,7 @@ function compraSaiPrevia(l,fora){if(!compraVale(l))return null;const ins=DB.insu
   const ehForn=!!((l.fornecedor||'').trim()&&ins.fornecedor&&lmNorm(ins.fornecedor)===lmNorm(l.fornecedor));
   if(!ehPreco&&!ehForn)return null;
   const ant=compraUltima(ins.id,(fora||[]).concat(l.id));const qa=ant?compraQtd(ant,ins):0;const p={insId:ins.id,nome:ins.nome||''};
-  if(ehPreco){if(ant&&qa>0){p.preco=+ant.valor;p.qtd=qa;p.data=ant.data;}else p.semAnterior=true;}
+  if(ehPreco){if(ant&&qa>0&&compraAntServe(l,ins,+ant.valor/qa)){p.preco=+ant.valor;p.qtd=qa;p.data=ant.data;}else p.semAnterior=true;}
   if(ehForn&&ant&&(ant.fornecedor||'').trim()&&lmNorm(ant.fornecedor)!==lmNorm(ins.fornecedor))p.fornecedor=ant.fornecedor.trim();
   return (p.preco!=null||p.fornecedor||p.semAnterior)?p:null;}
 /* aplica o plano (depois de desfazer a entrada: o custo médio primeiro, o preço depois) e devolve o trecho do aviso */
@@ -250,11 +271,21 @@ function compraSaiTxt(p){if(!p)return '';if(p.preco!=null)return 'o preço de co
    preço do produto acompanham. Devolve true quando o preço do produto mudou. */
 function compraValorMudou(l,valorAntes){if(!compraVale(l))return false;const ins=DB.insumos[l.insumoId];if(!ins)return false;
   const arr=estMovs();const i=compraMovIdx(l,ins.id);const q=compraQtd(l,ins);const eh=compraEhPreco(ins,valorAntes,q);
-  if(i>=0){const m=arr[i];const custo=(+l.valor)/m.q;estCmpGrava(ins,estCmpRefaz(arr,i,custo));m.custo=estR(custo,4);m.valor=estR(m.q*custo,2);}   // o livro antes do preço
+  if(i>=0)estEntradaCusto(arr,i,(+l.valor)/arr[i].q);   // o livro antes do preço
   if(eh)ins.preco=+l.valor;return eh;}
 /* ----- integrações: compra, desperdício, venda ----- */
-function estEntradaDeLanc(nv,ins,qi,valor){if(ins&&qi>0)estCompraChegouNota(nv,ins);if(!estCfg().entradas||!ins||!(qi>0))return;estReverter('lanc',nv.id);
-  estMov('entrada',ins.id,qi,{custo:valor/qi,origem:'lanc',refId:nv.id,data:nv.data,arm:nv.arm||'',obs:(nv.fornecedor?nv.fornecedor:'')+(nv.nfe?' · NF '+nv.nfe:'')});}
+/* muda o custo de uma entrada que já está no livro, sem tirá-la do lugar: o custo médio é refeito como se ela tivesse entrado a esse custo */
+function estEntradaCusto(arr,i,custo){const m=arr[i];const ins=m&&DB.insumos[m.insumoId];if(!ins||!(custo>0)||Math.abs(estR(custo,4)-(+m.custo||0))<0.00005)return false;
+  estCmpGrava(ins,estCmpRefaz(arr,i,custo));m.custo=estR(custo,4);m.valor=estR(Math.abs(m.q)*custo,2);return true;}
+function estEntradaDeLanc(nv,ins,qi,valor){if(ins&&qi>0)estCompraChegouNota(nv,ins);if(!estCfg().entradas||!ins||!(qi>0))return;
+  const obs=(nv.fornecedor?nv.fornecedor:'')+(nv.nfe?' · NF '+nv.nfe:'');
+  // nota reaberta sem mudar produto, quantidade nem armazém: a entrada fica onde está no livro (mesma hora, mesmo autor) e só o custo, a
+  // data e o texto acompanham. Tirar e pôr de novo levava a entrada para o fim do livro e refazia a média com o saldo de hoje.
+  {const arr=estMovs();let i=-1,n=0;for(let k=0;k<arr.length;k++){if(arr[k].origem==='lanc'&&arr[k].refId===nv.id){i=k;n++;}}
+   const m=n===1?arr[i]:null;
+   if(m&&m.insumoId===ins.id&&m.tipo==='entrada'&&!m.gratis&&m.motivo!=='Troca'&&Math.abs(m.q-estR(qi,3))<0.0005&&(!nv.arm||nv.arm===m.arm)){estEntradaCusto(arr,i,valor/qi);m.data=nv.data||m.data;m.obs=obs;return;}}
+  estReverter('lanc',nv.id);
+  estMov('entrada',ins.id,qi,{custo:valor/qi,origem:'lanc',refId:nv.id,data:nv.data,arm:nv.arm||'',obs});}
 function estPerdaDeDesp(d){if(!estCfg().perdas)return;
   if(d.tipo==='insumo'){const ins=DB.insumos[d.refId];if(ins&&estEstocavel(ins))estMov('perda',ins.id,d.qtd,{origem:'desp',refId:d.id,data:d.data,arm:d.arm||estCfg().armVendas,motivo:d.motivo||'Desperdício',obs:d.acao||''});
     else if(ins&&ins.tipo==='preparado'){const rendBase=(ins.rendimento||1)*(TO_BASE[ins.uni]||1);const nRec=rendBase?(d.qtd*(TO_BASE[ins.uni]||1)/(rendBase)):0;   // qtd do preparado em sua unidade → receitas
