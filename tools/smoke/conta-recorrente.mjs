@@ -32,7 +32,7 @@ await mkdir(PRINTS, { recursive: true });
 
 async function rodar(largura) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: largura < 600 ? 844 : 900 } });
-  await fixarRelogio(ctx);
+  await fixarRelogio(ctx, { andando: true });   // a pergunta ao fechar espera 400 ms por Date.now()
   const pag = await ctx.newPage();
   const erros = [], banco = [];
   pag.on("pageerror", (e) => erros.push(String(e)));
@@ -40,6 +40,8 @@ async function rodar(largura) {
   await pag.goto(BASE + "/", { waitUntil: "load" });   // demo: mock (restaurante fictício, padrão do preview)
   const L = (m) => `${largura}: ${m}`;
   const espera = () => pag.waitForTimeout(250);
+  // espera pelo relógio da página: o dele anda um pouco atrás do real, e a pergunta mede os 400 ms por ele
+  const passaMs = async (ms) => { const t0 = await pag.evaluate(() => Date.now()); while (await pag.evaluate(() => Date.now()) - t0 < ms) await pag.waitForTimeout(50); };
   const semLateral = async (onde) => checa(await pag.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), L("rolagem lateral em " + onde));
   const serie = () => pag.evaluate(() => { const b = DB.fin.contasPagar.find((c) => c.descricao === "Contabilidade teste" && c.recGrupo); return b ? DB.fin.contasPagar.filter((c) => c.recGrupo === b.recGrupo).sort((x, y) => x.recK - y.recK).map((c) => ({ id: c.id, k: c.recK, v: c.valor, d: c.vencimento, pago: !!c.pago, f: c.fornecedor })) : []; });
   const abrir = (id) => pag.evaluate((x) => contaModal("contasPagar", DB.fin.contasPagar.findIndex((c) => c.id === x)), id);
@@ -77,7 +79,14 @@ async function rodar(largura) {
   // Fechar com "Repetir" marcado pergunta antes; o clique fora não perde nada
   await pag.locator(".modal-foot button", { hasText: /^Fechar$/ }).click(); await espera();
   checa(await pag.locator("#uxConfirm").count() === 1, L("fechar com Repetir marcado não perguntou"));
-  await pag.waitForTimeout(450);
+  await pag.locator("#uxConfirm [data-a='0']").waitFor(); await passaMs(450);
+  await pag.mouse.click(3, 3); await espera();
+  checa(await pag.locator("#uxConfirm").count() === 1, L("clicar fora fechou a pergunta"));
+  // toque duplo em Fechar: o 2º toque, que cai onde a pergunta abriu, não cria nem fecha nada
+  const duplo = await pag.evaluate(() => { document.getElementById("uxConfirm")?.remove(); contaModalFechar(); const b = document.querySelector("#uxConfirm [data-a='1']"); b.click(); document.querySelector("#uxConfirm [data-a='0']")?.click(); return { aberta: !!document.getElementById("uxConfirm"), criadas: DB.fin.contasPagar.filter((c) => c.recGrupo && c.descricao === "Contabilidade teste").length }; });
+  checa(duplo.aberta && duplo.criadas === 0, L("toque duplo em Fechar respondeu a pergunta: " + JSON.stringify(duplo)));
+  if (!duplo.aberta) { await ctx.close(); return; }
+  await passaMs(450);
   await pag.locator("#uxConfirm [data-a='1']").click(); await espera();
   let s = await serie();
   checa(s.length === 10 && s.every((c) => c.v === 1000 && !c.pago && c.f === "Fornecedor Demo Contábil"), L("não criou 10 contas de 1.000 em aberto: " + JSON.stringify(s)));
@@ -99,7 +108,7 @@ async function rodar(largura) {
   checa((await serie()).map((c) => c.v).join() === [1000, 1100, ...Array(8).fill(1000)].join(), L("editar uma conta mudou as outras"));
   await pag.locator("#ctRep").scrollIntoViewIfNeeded();
   await pag.screenshot({ path: join(PRINTS, `conta-recorrente-editar-${largura}.png`) });
-  await pag.click("#ct_rep_aplicar"); await pag.waitForTimeout(450);
+  await pag.click("#ct_rep_aplicar"); await passaMs(450);
   await pag.locator("#uxConfirm [data-a='1']").click(); await espera();
   s = await serie();
   checa(s[0].v === 1000 && s[0].pago && s.slice(1).every((c) => c.v === 1100), L("aplicar às próximas não levou o valor ou mexeu na paga: " + JSON.stringify(s.map((c) => c.v))));
