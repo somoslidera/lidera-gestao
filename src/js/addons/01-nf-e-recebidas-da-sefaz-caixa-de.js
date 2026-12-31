@@ -264,7 +264,7 @@ function editNota(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!l)retu
 /* Depois de gravar ou apagar um lançamento, redesenha a tela em que a pessoa está (#251): só o Financeiro desenha o Financeiro. */
 function finRedesenhar(){if(current==='financeiro')viewFinanceiro();else telaRedesenhar();}
 function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
-  const vivos=new Set();let n=0,prodAtu=0,novos=0,lastYM=null,estN=0;const semConv=[];
+  const vivos=new Set();let n=0,prodAtu=0,novos=0,lastYM=null,estN=0;const semConv=[];const voltou=[];
   {const validas=lancDraft.filter(lmLinhaOk);const numNota=(validas.find(r=>(r.nf||'').trim())||{}).nf||lmEdit.nf||'';
    if(numNota)validas.forEach(r=>{if(!(r.nf||'').trim()&&grupoTipo(r.grupo)!=='receita')r.nf=numNota;});else lmNumerarSemNF(validas);}
   const remov=lmEdit.ids.filter(id=>!lancDraft.some(r=>r._id===id&&lmLinhaOk(r)));
@@ -273,12 +273,18 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
   lancDraft.forEach(r=>{const valor=lmTotalLinha(r);if(!lmLinhaOk(r))return;
     let nv=r._id?DB.lancamentos.find(x=>x.id===r._id):null;
     if(!nv){nv={id:uid(),lancEm:new Date().toISOString()};DB.lancamentos.push(nv);novos++;}
+    const insAlvo=r.insumoId&&!grupoSemEstoque(r.grupo)&&DB.insumos[r.insumoId];
+    const insEra=nv.insumoId&&DB.insumos[nv.insumoId];const eraPreco=!!(insEra&&compraVale(nv)&&compraEhPreco(insEra,nv.valor,compraQtd(nv,insEra)));   // o produto guardava o preço deste item?
+    if(insEra&&(!insAlvo||insAlvo.id!==insEra.id)){const cs=compraSaiPrevia(nv,[nv.id]);estReverter('lanc',nv.id);const t=compraSaiAplicar(cs);if(t)voltou.push(t);}   // o item saiu deste produto: ele volta para a compra anterior
     Object.assign(nv,{data:r.data||hojeISO(),grupo:r.grupo,sub:subDoGrupo(r.grupo,r.sub),descricao:(r.desc||'').trim(),nfe:(r.nf||'').trim(),fornecedor:(r.fornecedor||'').trim(),valor,forma:r.forma||''});
     lmNotaMarca(nv,valor);
     if((+r.qtd||1)!==1){nv.qtd=+r.qtd;if(r.uni)nv.uni=r.uni;}else{delete nv.qtd;}
     if(r.embLanc&&+r.embLanc.qtd>0){nv.embNome=r.embLanc.nome;nv.embQtd=+r.embLanc.qtd;}else{delete nv.embNome;delete nv.embQtd;}
-    const ins=r.insumoId&&!grupoSemEstoque(r.grupo)&&DB.insumos[r.insumoId];
-    if(ins){nv.insumoId=r.insumoId;if(r.custoOk&&!lmGratis())nv.custoConf=r.custoOk;if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);ins.preco=valor;ins.qtd=qi;prodAtu++;}else semConv.push(ins.nome);}if(nv.fornecedor){ins.fornecedor=nv.fornecedor;delete ins.fornecedorCompra;}}else{if(nv.insumoId)estReverter('lanc',nv.id);delete nv.insumoId;delete nv.chegou;}
+    const ins=insAlvo;
+    // nota antiga reaberta não passa por cima de compra mais nova: o preço e o fornecedor do produto só mudam se o item é novo
+    // nele, se o produto ainda guardava o preço deste item, ou se esta é a compra mais recente do produto
+    const mandaNoProd=ins&&(!insEra||insEra.id!==ins.id||eraPreco||(()=>{const u=compraUltima(ins.id,[nv.id]);const d=r.data||hojeISO();return !u||d>=u.data;})());
+    if(ins){nv.insumoId=r.insumoId;if(r.custoOk&&!lmGratis())nv.custoConf=r.custoOk;if(lmGratis()){const qi=+r.qtd>0?lmQtdNaUnidade(r,ins):0;if(qi>0){lmEntradaGratis(nv,ins,qi);estN++;}else{estReverter('lanc',nv.id);if(+r.qtd>0)semConv.push(ins.nome);}}else if(valor>0&&r.qtd>0){const qi=lmQtdNaUnidade(r,ins);if(qi>0){estEntradaDeLanc(nv,ins,qi,valor);if(mandaNoProd){ins.preco=valor;ins.qtd=qi;prodAtu++;}}else semConv.push(ins.nome);}if(nv.fornecedor&&mandaNoProd){ins.fornecedor=nv.fornecedor;delete ins.fornecedorCompra;}}else{if(nv.insumoId)estReverter('lanc',nv.id);delete nv.insumoId;delete nv.chegou;}
     if(nv.fornecedor)ensureFornecedor(nv.fornecedor);
     const _m=meioDoLanc(nv);if(_m)nv.meioId=_m.id;else delete nv.meioId;
     {const ob=(lmObs||'').trim();if(ob)nv.obs=ob;else delete nv.obs;}if(r.obsPagto)nv.obsPagto=(''+r.obsPagto).trim();
@@ -288,12 +294,12 @@ function lancarModalSalvarEdicao(){DB.lancamentos=DB.lancamentos||[];
     else if(r.parcelasLista&&r.parcelasLista.length)nv.liquidacoes=r.parcelasLista.map(x=>Object.assign({data:x.data,valor:+x.valor||0},liqPagoDe(x),liqExtrasDe(x)));
     else{delete nv.liquidacoes;aplicarLiquidacoes(nv,{parcelas:r.parcelas,vencimento:r.vencimento});}
     syncTaxaLanc(nv);vivos.add(nv.id);n++;lastYM=ymOf(nv.data);});
-  remov.forEach(id=>{estReverter('lanc',id,true);const l0=DB.lancamentos.find(x=>x.id===id);if(l0&&typeof concAoExcluir==='function')concAoExcluir(l0);});   // item conciliado que sai da nota devolve a linha do banco para pendentes
+  remov.forEach(id=>{const l0=DB.lancamentos.find(x=>x.id===id);const cs=l0?compraSaiPrevia(l0,remov):null;estReverter('lanc',id,true);const t=compraSaiAplicar(cs);if(t)voltou.push(t);if(l0&&typeof concAoExcluir==='function')concAoExcluir(l0);});   // item conciliado que sai da nota devolve a linha do banco para pendentes
   if(remov.length)DB.lancamentos=DB.lancamentos.filter(l=>!remov.includes(l.id)&&!remov.includes(l.fromTaxa));
   if(lastYM&&lastYM!==curYM())lancYM=lastYM;
   lmEdit=null;save();closeModal();finRedesenhar();
   if(lmGratis())lmTipoNota='compra';
-  toast('Nota atualizada · '+n+' item(ns)'+(novos?' · '+novos+' novo(s)':'')+(remov.length?' · '+remov.length+' excluído(s)':'')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+lmSemConvMsg(semConv));}
+  toast('Nota atualizada · '+n+' item(ns)'+(novos?' · '+novos+' novo(s)':'')+(remov.length?' · '+remov.length+' excluído(s)':'')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+(voltou.length?' · '+voltou.join(' · '):'')+lmSemConvMsg(semConv),voltou.length?7000:undefined);}
 /* itens de CMV sem produto vinculado: pode ser decisão gerencial, então avisa no modal do Flow e deixa lançar */
 function lmCustoEmbOk(){const xs=(lancDraft||[]).filter(r=>lmLinhaOk(r)&&r.insumoId&&DB.insumos[r.insumoId]&&lmCustoEmbFora(r,DB.insumos[r.insumoId]));if(!xs.length)return true;
   const lista=xs.slice(0,8).map(r=>{const ins=DB.insumos[r.insumoId],cf=lmCustoEmbFora(r,ins);return `<li><span>${esc(ins.nome)}: ${fmtN(lmQtdNaUnidade(r,ins),0)} ${cf.u} a ${fmtBRLp(cf.cEmb)}/${cf.u}</span><b>costuma ${fmtBRLp(cf.ref)}</b></li>`;}).join('');
@@ -384,9 +390,16 @@ function lancarModalSalvar(semVinculoOk){DB.lancamentos=DB.lancamentos||[];
   if(lmGratis()){const tp=lmTipoNota;lmTipoNota='compra';toast((tp==='bonif'?'Bonificação':'Troca')+' registrada · '+n+' item(ns)'+(estN?' · '+estN+' com entrada no estoque':'')+' · fora do DRE e do caixa'+lmSemConvMsg(semConv),6000);return;}
   toast((n===1?'Lançamento registrado':n+' lançamentos registrados')+(prodAtu?' · '+prodAtu+' produto(s) com preço atualizado':'')+(nfGeradas.length?' · sem NF: nº interno '+nfGeradas.join(', ')+' gerado para agrupar a nota':'')+lmSemConvMsg(semConv));}
 function lmSemConvMsg(arr){return arr.length?' · custo NÃO atualizado em '+arr.join(', ')+': a nota veio em outra unidade. Defina o padrão de compra no produto.':'';}
+/* tira o lançamento do livro e do financeiro. Compra de produto: a entrada sai do estoque e do custo médio, e o preço de compra e o
+   fornecedor do produto voltam para a compra anterior (antes ficavam os da compra excluída, e as fichas seguiam com o custo dela).
+   Devolve o trecho do aviso sobre o produto ('' quando nada mudou nele). */
+function lancExcluirAplicar(id){const l0=(DB.lancamentos||[]).find(x=>x.id===id);if(!l0)return '';
+  const cs=compraSaiPrevia(l0,[id]);estReverter('lanc',id,true);const t=compraSaiAplicar(cs);
+  if(typeof concAoExcluir==='function')concAoExcluir(l0);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);return t;}
 function delLancamento(id){const l0=(DB.lancamentos||[]).find(x=>x.id===id);if(!l0)return;
-  uxConfirma({titulo:'Excluir este lançamento?',texto:bdHtml(l0.descricao||l0.sub||l0.grupo||'Lançamento')+' · '+fmtBRL(+l0.valor||0)+' · '+fmtDataBR(l0.data)+'<br>Ele sai do DRE e do Fluxo de Caixa'+(l0.insumoId?', e a entrada no estoque é desfeita':'')+'. Não dá para desfazer.',sim:'Excluir lançamento',perigo:true},
-    ()=>{estReverter('lanc',id,true);if(typeof concAoExcluir==='function')concAoExcluir(l0);DB.lancamentos=DB.lancamentos.filter(l=>l.id!==id&&l.fromTaxa!==id);save();finRedesenhar();toast('Lançamento excluído');});}
+  const cs=compraSaiPrevia(l0,[id]);const csTxt=cs?(cs.preco!=null?'<br>O preço de compra de '+bdHtml(cs.nome)+' volta para o da nota de '+fmtDataBR(cs.data)+'.':cs.semAnterior?'<br>'+bdHtml(cs.nome)+' fica com o preço desta nota: confira no cadastro do produto depois de excluir.':''):'';
+  uxConfirma({titulo:'Excluir este lançamento?',texto:bdHtml(l0.descricao||l0.sub||l0.grupo||'Lançamento')+' · '+fmtBRL(+l0.valor||0)+' · '+fmtDataBR(l0.data)+'<br>Ele sai do DRE e do Fluxo de Caixa'+(l0.insumoId?', e a entrada no estoque é desfeita':'')+'. Não dá para desfazer.'+csTxt,sim:'Excluir lançamento',perigo:true},
+    ()=>{const t=lancExcluirAplicar(id);save();finRedesenhar();toast('Lançamento excluído'+(t?' · '+t:''),t?7000:undefined);});}
 function formaSelect(val,onchange,lado){return `<select class="input" title="Forma de ${lado==='receber'?'recebimento':'pagamento'}" onchange="${onchange}">${formaOptsHTML(lado,val||'')}</select>`;}
 function formasEditRows(){const fs=DB.formasPagamento||[];
   if(!fs.length)return '<div style="color:var(--soft);font-size:12.5px;padding:6px 0">Nenhuma forma cadastrada. Adicione abaixo.</div>';
@@ -463,12 +476,13 @@ function saveLancamento(id){const l=(DB.lancamentos||[]).find(x=>x.id===id);if(!
   {const _d=($('#el_data')||{}).value||'';if(_d&&_d!==l.data&&dataForaDoComum(_d)&&!confirm('A data '+fmtDataBR(_d)+' está fora do comum e o lançamento ficaria fora do DRE deste ano. Salvar assim mesmo?'))return;}
   const valor=moneyVal('el_valor');if(!valor)return toast('Informe o valor');
   if(ehPermutaForma(($('#el_forma')||{}).value)&&!((($('#el_fornecedor')||{}).value)||'').trim())return toast('Lançamento em permuta precisa do fornecedor: é pelo nome dele que o saldo é controlado');
-  const nfAntes=l.nfe||'',fornAntes=l.fornecedor||'';const irmaos=nfKey(nfAntes)?notaItens(nfAntes,fornAntes).filter(x=>x.id!==id):[];
+  const nfAntes=l.nfe||'',fornAntes=l.fornecedor||'',valorAntes=+l.valor||0;const irmaos=nfKey(nfAntes)?notaItens(nfAntes,fornAntes).filter(x=>x.id!==id):[];
   l.data=$('#el_data').value||l.data;l.grupo=$('#el_grupo').value;l.sub=subDoGrupo(l.grupo,$('#el_sub').value);l.descricao=($('#el_desc').value||'').trim();l.nfe=($('#el_nfe')?($('#el_nfe').value||'').trim():(l.nfe||''));l.fornecedor=($('#el_fornecedor')?($('#el_fornecedor').value||'').trim():(l.fornecedor||''));l.valor=valor;l.forma=$('#el_forma').value||'';{const ob=(($('#el_obs')||{}).value||'').trim();if(ob)l.obs=ob;else delete l.obs;}
   if(irmaos.length&&nfKey(l.nfe)&&nfKey(l.nfe)!==nfKey(nfAntes)&&confirm('Esta nota tem mais '+irmaos.length+(irmaos.length===1?' item':' itens')+' com o número '+nfAntes+'.\n\nAplicar o novo número ('+l.nfe+') a todos, para continuarem agrupados?'))irmaos.forEach(x=>{x.nfe=l.nfe;});
   if(grupoTipo(l.grupo)==='receita'&&!l.conc&&!(l.liquidacoes||[]).some(x=>x&&x.pago)){const _m=meioDoLanc(l);   // lançamento conciliado com o banco já entrou no caixa: não ganha parcela a receber
     if(_m)l.meioId=_m.id;else delete l.meioId;delete l.liquidacoes;aplicarLiquidacoes(l,{});}
-  syncTaxaLanc(l);save();closeModal();finRedesenhar();toast('Lançamento atualizado');}
+  const precoMudou=Math.abs(valor-valorAntes)>0.004&&compraValorMudou(l,valorAntes);   // valor da compra corrigido: livro, custo médio e preço do produto acompanham
+  syncTaxaLanc(l);save();closeModal();finRedesenhar();toast('Lançamento atualizado'+(precoMudou?' · preço de compra de '+((DB.insumos[l.insumoId]||{}).nome||'produto')+' atualizado':''));}
 function lancFiltrados(ym){
   const fl=lancFiltro, ativo=fl.data||fl.grupo||fl.sub||fl.desc||fl.nf||fl.fornecedor||fl.forma;
   const base=(finRangeAtivo()?(DB.lancamentos||[]).filter(l=>l.data>=finDe&&l.data<=finAte):lancMes(ym)).filter(l=>finVeReceita()||grupoTipo(l.grupo)!=='receita');
