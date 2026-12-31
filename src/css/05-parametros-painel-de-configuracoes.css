@@ -399,6 +399,11 @@ table.tc tfoot td.cmv-tot,table.tc tfoot tr.cmv-tot td{font-weight:700;backgroun
 .pe-n span{color:var(--muted)}
 .pe-dash-graf .pe-graf{height:200px}
 .pe-tab-wrap{overflow-x:auto;max-width:100%}
+/* filtros avançados (#487): barra com o botão Filtros e o resumo; dia fora do filtro fica apagado no calendário */
+.pe-barra{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:2px}
+.pe-f-res{font-size:13px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.pe-f-nota{font-size:12px;color:var(--soft);line-height:1.45;margin:4px 0 0}
+.pe-cal-d.pe-fora{opacity:.18}
 @media(max-width:900px){.pe-2{grid-template-columns:minmax(0,1fr)}.pe-dash-corpo{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.pe-rel{gap:10px}.pe-2{gap:10px}.pe-graf,.pe-graf-dias,.pe-graf-meses{height:190px}.pe-graf-dow{height:190px}.pe-cal-mes{max-width:none}.pe-tab{font-size:12px}}
 /* ===== Padrão único do Financeiro (pedido de cliente, 18/12/2026): indicadores, barra de filtros recolhível e cabeçalho de lista =====
