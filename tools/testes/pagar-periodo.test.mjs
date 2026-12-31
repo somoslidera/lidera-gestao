@@ -437,3 +437,30 @@ test('Situação da lista (#491): padrão Em aberto, Pagas e Todas mudam a lista
     zera();
   });
 });
+
+/* ---------- atraso e DRE da conta em aberto (31/12/2026) ---------- */
+test('atraso: num período futuro só conta o que venceu antes de hoje; num passado, o que venceu antes dele', () => {
+  zera(); comDB(a, dbDaDemo(a), () => {
+  const n = (data) => jsonDe(a, `liqAtrasadasAntes('pagar','${data}')`);
+  a.avaliar("DB.lancamentos=[{id:'at1',data:'2026-11-01',grupo:'CMV',sub:'',valor:60,liquidacoes:[{data:'2026-11-20',valor:10,pago:false},{data:'2026-12-07',valor:20,pago:false},{data:'2026-12-08',valor:5,pago:false},{data:'2027-01-15',valor:25,pago:false}]}];true");
+  assert.deepEqual(n('2027-02-01'), { n: 2, v: 30 }, 'vence hoje ou depois de hoje não é atraso');
+  assert.deepEqual(n('2026-12-01'), { n: 1, v: 10 });
+  assert.deepEqual(n('2026-11-01'), { n: 0, v: 0 });
+  assert.equal(jsonDe(a, "liqAtrasoCorte('2027-02')"), HOJE);
+  });
+  zera();
+});
+
+test('a conta a pagar em aberto já soma no DRE do vencimento, e a tela diz isso; a receber, não', () => {
+  zera(); comDB(a, dbDaDemo(a), () => {
+  const dre = () => jsonDe(a, "(function(){const d=dreLanc('2027-05');return {desp:Math.round(d.despTot*100),rec:Math.round(d.recTot*100)};})()");
+  const antes = dre();
+  a.avaliar("DB.fin.contasPagar.push({id:'dre1',descricao:'Conta em aberto',grupo:'Despesas Gerais',sub:'X',vencimento:'2027-05-10',valor:100,pago:false});DB.fin.contasReceber=(DB.fin.contasReceber||[]);DB.fin.contasReceber.push({id:'dre2',descricao:'A receber em aberto',grupo:'Receita',sub:'X',vencimento:'2027-05-10',valor:70,recebido:false});true");
+  assert.deepEqual(dre(), { desp: antes.desp + 10000, rec: antes.rec });
+  a.avaliar("finDe='2027-05-01';finAte='2027-05-31'");
+  const lista = (k) => String(a.avaliar(`cpListaHTML('${k}',[],DB.fin.${k}.filter(c=>/em aberto$/.test(c.descricao)),()=>true)`));
+  assert.match(lista('contasPagar'), /no DRE, fora do Fluxo/); assert.doesNotMatch(lista('contasPagar'), /ainda fora do DRE|Ainda não está no DRE/);
+  assert.match(lista('contasReceber'), /ainda fora do DRE/);
+  });
+  zera();
+});
