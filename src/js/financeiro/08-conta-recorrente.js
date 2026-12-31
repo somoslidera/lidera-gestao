@@ -71,7 +71,7 @@ function contaRepAplicarClique(id){const row=recConta(id);if(!row)return;const p
     ()=>{const n=contaRepPropagar(id);save();contaRepReabrir(id);toast(n===1?'1 conta atualizada':n+' contas atualizadas');});}
 /* Fechar com "Repetir" marcado e sem ter criado: pergunta, para a repetição não se perder calada. true = a janela continua aberta */
 function contaRepAoFechar(){const row=CT_REP.on&&recConta(CT_REP.id);if(!row||row.recGrupo||contaRepFalta(row))return false;const id=row.id;
-  uxConfirma({titulo:'Criar as '+CT_REP.n+' contas?',sim:'Criar as contas',nao:'Fechar sem repetir',texto:contaRepPrevHTML(row)},()=>contaRepCriarClique(id,true),()=>{CT_REP.on=false;closeModal();viewFinanceiro();});
+  uxConfirma({titulo:'Criar as '+CT_REP.n+' contas?',sim:'Criar as contas',nao:'Fechar sem repetir',semFundo:true,texto:contaRepPrevHTML(row)},()=>contaRepCriarClique(id,true),()=>{CT_REP.on=false;closeModal();viewFinanceiro();});
   return true;}
 function contaRepExcluirModal(id){const row=recConta(id);if(!row)return;const q=recProximas(row).length;
   modal(`<div class="modal-head"><h3>Excluir conta recorrente</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
