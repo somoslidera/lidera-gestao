@@ -429,6 +429,7 @@ function syncContaLanc(key,conta){
     const novo={id:uid(),fromConta:conta.id,data:conta.vencimento||hojeISO(),
       grupo:conta.grupo||(key==='contasPagar'?'Despesas Gerais':'Receita'),sub:subDoGrupo(conta.grupo||(key==='contasPagar'?'Despesas Gerais':'Receita'),conta.sub),
       descricao:conta.descricao||'',valor:conta.valor||0,forma:conta.forma||''};
+    if(conta.fornecedor)novo.fornecedor=conta.fornecedor;
     if(conta.pagoEm)novo.caixaEm=conta.pagoEm;   // DRE no vencimento; Fluxo de Caixa na data em que foi paga (#25)
     DB.lancamentos.push(novo);syncTaxaLanc(novo);
   }

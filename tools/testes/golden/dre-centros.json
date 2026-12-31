@@ -106,8 +106,8 @@
     },
     {
       "id": "manut",
-      "total": 0,
-      "itens": 0
+      "total": 100000,
+      "itens": 1
     }
   ]
 }

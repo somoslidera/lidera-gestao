@@ -5,10 +5,11 @@
 function cpListaHTML(key,parc,all,noPer,okB){okB=okB||(()=>true);const isPagar=key==='contasPagar',cf=isPagar?'pago':'recebido',fLabel=isPagar?'Pago':'Recebido',hoje=hojeISO(),PR=finRange(),rng=finRangeAtivo(),mob=ehMobile();
   const grupos=window._liqG=liqAgrupar(parc);const itens=[];
   grupos.forEach((g,gi)=>itens.push({t:'nota',data:g.data||'',g,gi}));
-  all.forEach((row,i)=>{if(!row)return;if(((row.vencimento&&!noPer(row))||!finFiltroOk(row)||!okB(row))&&!cpMostrar.has(row.id))return;itens.push({t:row.fromRec?'fixo':'manual',data:row.vencimento||'',row,i});});
+  all.forEach((row,i)=>{if(!row)return;if(((row.vencimento&&!noPer(row))||!finFiltroOk(row)||!okB(row))&&!cpMostrar.has(row.id))return;itens.push({t:row.fromRec?'fixo':row.recGrupo?'rec':'manual',data:row.vencimento||'',row,i});});
   itens.sort((a,b)=>(a.data||'9999-99-99').localeCompare(b.data||'9999-99-99')||((a.t==='nota'?0:1)-(b.t==='nota'?0:1)));
   const gU='92px 1.8fr 112px 124px 1.1fr 112px 34px';
   const ET={nota:['NOTA','tag-gray','Veio de uma nota já lançada. O valor já está no DRE na data da nota: dar baixa move só o Fluxo de Caixa.'],vendas:['VENDAS','tag-gray','Vendas já lançadas. Dar baixa registra a entrada do dinheiro no Fluxo de Caixa.'],
+    rec:['RECORRENTE','tag-navy','Conta que se repete, criada em Contas a Pagar. Ainda não está no DRE: entra no DRE e no Fluxo quando você marca como '+fLabel.toLowerCase()+'.'],
     fixo:['CUSTO FIXO','tag-navy','Gerada pelo cadastro de Custos Fixos. Ainda não está no DRE: entra no DRE e no Fluxo quando você marca como '+fLabel.toLowerCase()+'.'],manual:['MANUAL','tag-gold','Conta lançada à mão. Ainda não está no DRE: entra no DRE e no Fluxo quando você marca como '+fLabel.toLowerCase()+'.']};
   const etq=k=>`<span class="tag ${ET[k][1]}" style="font-size:9px;letter-spacing:.3px;white-space:nowrap" title="${esc(ET[k][2])}">${ET[k][0]}</span>`;
   const btn=(feito,js,dica)=>`<button class="icon-btn" onclick="${js}" title="${esc(dica)}" style="white-space:nowrap;width:auto;padding:0 10px;${feito?'background:var(--green-bg);color:var(--green);border-color:var(--green)':''}">${feito?'✓ ':'○ '}${fLabel}</button>`;
@@ -18,9 +19,9 @@ function cpListaHTML(key,parc,all,noPer,okB){okB=okB||(()=>true);const isPagar=k
       mini=liqMiniInfo(g)+bolSelo(bolDeG(g))+(g.semData?` · <a href="#" class="cp-semdata-atalho" onclick="event.stopPropagation();${podeFinNota()?`semDataAbrir('${g.ids[0]}')`:`liqIrParaNota('${g.ids[0]}')`};return false" style="color:var(--red);font-weight:600">${podeFinNota()?'abrir a nota e informar a data':'ver a nota'}</a>`:'');
       valorH=fmtBRL(g.valor)+(g.extras?` <span class="tag tag-gold" style="font-size:9px;padding:0 5px" title="${esc('Nota '+fmtBRL(g.base)+' · '+liqExtrasTxt(g.itens.map(x=>x.liq).reduce((a,x)=>({juros:(+a.juros||0)+(+x.juros||0),multa:(+a.multa||0)+(+x.multa||0),desconto:(+a.desconto||0)+(+x.desconto||0)}),{}))+' = cobrança '+fmtBRL(g.valor))}">J/M/D</span>`:'')+(g.obs?` <span title="${esc(g.obs)}" style="cursor:help">📝</span>`:'');
       baixa=btn(feito,`liqTogglePagoMulti('${g.ids.join(',')}',${g.idx})`,(feito?'Desfazer a baixa':'Marcar como '+fLabel.toLowerCase())+(g.itens.length>1?' (todos os itens da nota)':''));}
-    else{const row=it.row;k=it.t;abre=`contaModal('${key}',${it.i})`;desc=row.descricao||'(sem descrição)';feito=!!row[cf];atras=!feito&&!!row.vencimento&&row.vencimento<hoje;
+    else{const row=it.row;k=it.t;abre=`contaModal('${key}',${it.i})`;desc=(row.descricao||'(sem descrição)')+(row.recGrupo?' · '+row.recK+'/'+row.recN:'');feito=!!row[cf];atras=!feito&&!!row.vencimento&&row.vencimento<hoje;
       venc=row.vencimento?fmtDataBR(row.vencimento):'<span style="color:var(--amber)">sem vencimento</span>';cat=(row.grupo||'')+(row.sub?' · '+row.sub:'');
-      mini=(feito?'já no DRE e no Fluxo':'ainda fora do DRE')+(row.forma?' · '+(feito&&row.pagoForma?'previsto: ':'')+esc(row.forma):'')+(feito&&row.pagoForma?' · '+(isPagar?'pago: ':'recebido: ')+esc(row.pagoForma)+(row.pagoEm?' em '+fmtDataBR(row.pagoEm):''):'')+(row.vencimento&&!noPer(row)?' · <span style="color:var(--gold)">vence em outro mês</span>':'')+bolSelo(bolDeConta(row.id));
+      mini=(row.fornecedor?esc(row.fornecedor)+' · ':'')+(feito?'já no DRE e no Fluxo':'ainda fora do DRE')+(row.forma?' · '+(feito&&row.pagoForma?'previsto: ':'')+esc(row.forma):'')+(feito&&row.pagoForma?' · '+(isPagar?'pago: ':'recebido: ')+esc(row.pagoForma)+(row.pagoEm?' em '+fmtDataBR(row.pagoEm):''):'')+(row.vencimento&&!noPer(row)?' · <span style="color:var(--gold)">vence em outro mês</span>':'')+bolSelo(bolDeConta(row.id));
       valorH=(+row.valor>0)?fmtBRL(row.valor):'<span style="color:var(--amber)">sem valor</span>';
       baixa=btn(feito,`contaToggle('${key}',${it.i})`,feito?'Desfazer a baixa':'Marcar como '+fLabel.toLowerCase()+': lança no DRE e no Fluxo');}
     const vencH=`<span style="${atras?'color:var(--red);font-weight:600':''}">${atras?'⚠ ':''}${venc}</span>`;
@@ -44,28 +45,31 @@ function cpListaHTML(key,parc,all,noPer,okB){okB=okB||(()=>true);const isPagar=k
     <div class="comp-row mob-head" style="grid-template-columns:${gU};font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--soft);padding:0 2px 4px"><span>Origem</span><span>Descrição</span><span>Vencimento</span><span>Valor</span><span>Categoria</span><span>Situação</span><span></span></div>
     ${itens.length?itens.map(linha).join(''):`<div style="font-size:13px;color:var(--soft);padding:10px 0 6px">Nenhuma conta ${cpSit(key)==='pagas'?(isPagar?'paga':'recebida'):cpSit(key)==='aberto'?'em aberto':(isPagar?'a pagar':'a receber')} ${rng?'neste período':'neste mês'}${finFiltroAtivo()?' com esses filtros':''}.${cpSit(key)==='aberto'?` <a class="gp-link" onclick="cpSitSet('${key}','todas')">Ver também as ${isPagar?'pagas':'recebidas'}</a>`:''}</div>`}
     <button class="btn btn-ghost btn-sm" onclick="finAddConta('${key}')" style="margin-top:10px">${icoPlus} Nova conta</button>
-    <details class="ux-ajuda"><summary>O que significam as etiquetas</summary><div style="font-size:11.5px;color:var(--soft);margin-top:10px;line-height:1.6">${isPagar?`${etq('nota')} já está no DRE desde a data da nota: dar baixa move só o Fluxo de Caixa. ${etq('fixo')} e ${etq('manual')} ainda não estão no DRE: entram no DRE e no Fluxo quando você marca como <b>pago</b>.`:`${etq('vendas')} e ${etq('nota')} já estão no DRE: dar baixa move só o Fluxo de Caixa. ${etq('manual')} ainda não está no DRE: entra no DRE e no Fluxo quando você marca como <b>recebido</b>.`}</div></details>`;}
+    <details class="ux-ajuda"><summary>O que significam as etiquetas</summary><div style="font-size:11.5px;color:var(--soft);margin-top:10px;line-height:1.6">${isPagar?`${etq('nota')} já está no DRE desde a data da nota: dar baixa move só o Fluxo de Caixa. ${etq('fixo')}, ${etq('rec')} e ${etq('manual')} ainda não estão no DRE: entram no DRE e no Fluxo quando você marca como <b>pago</b>.`:`${etq('vendas')} e ${etq('nota')} já estão no DRE: dar baixa move só o Fluxo de Caixa. ${etq('manual')} ainda não está no DRE: entra no DRE e no Fluxo quando você marca como <b>recebido</b>.`}</div></details>`;}
 function finAddConta(key){DB.fin[key]=DB.fin[key]||[];const r=FIN_TEMPLATES[key]();if(!r.id)r.id=uid();DB.fin[key].push(r);cpMostrar.add(r.id);save();viewFinanceiro();contaModal(key,DB.fin[key].length-1);}
-function contaModalFechar(){closeModal();viewFinanceiro();}
+function contaModalFechar(){if(contaRepAoFechar())return;closeModal();viewFinanceiro();}
 function contaModalExcluir(key,i){const row=((DB.fin||{})[key]||[])[i];if(!row)return;
   if(key==='contasPagar'&&row.fromRec){closeModal();deleteConta(key,i);return;}   // custo fixo: o próprio Flow pergunta se apaga só este mês ou a recorrência
+  if(key==='contasPagar'&&row.recGrupo)return contaRepExcluirModal(row.id);
   if(!confirm('Excluir a conta "'+(row.descricao||'sem descrição')+'"?'))return;closeModal();deleteConta(key,i);}
 function contaModal(key,i){const row=((DB.fin||{})[key]||[])[i];if(!row)return;if(!row.id){row.id=uid();save();}
   const pg=key==='contasPagar',cf=pg?'pago':'recebido',feito=!!row[cf],fixo=!!row.fromRec;BOL_ALVO={tipo:'conta',chave:key,id:row.id};
   const grupos=ordPt(Object.keys(DB.categorias||{})),subs=ordPt((DB.categorias[row.grupo]||{subs:[]}).subs);const at=v=>String(v==null?'':v).replace(/"/g,'&quot;');
   modal(`<div class="modal-head"><h3>${pg?'Conta a pagar':'Conta a receber'}</h3><button class="x" onclick="contaModalFechar()">${icoX}</button></div>
   <div class="modal-body">
-    <div style="font-size:12.5px;line-height:1.6;margin-bottom:14px"><span class="tag ${fixo?'tag-navy':'tag-gold'}" style="font-size:9px;letter-spacing:.3px">${fixo?'CUSTO FIXO':'MANUAL'}</span> ${fixo?'Gerada pelo cadastro de Custos Fixos'+(row.mesRef?' para '+esc(mesNomeYM(row.mesRef)):'')+'. Alterar aqui muda só este mês.':'Conta lançada à mão.'} ${feito?`<b style="color:var(--green)">${pg?'Paga':'Recebida'}: já está no DRE e no Fluxo.</b>${row.pagoForma?' '+(pg?'Pago':'Recebido')+' em <b>'+esc(row.pagoForma)+'</b>'+(row.pagoEm?' no dia '+fmtDataBR(row.pagoEm):'')+(row.forma&&row.forma!==row.pagoForma?' (previsto: '+esc(row.forma)+')':'')+'.':''}`:`Ainda não está no DRE: entra no DRE e no Fluxo quando você marcar como ${pg?'paga':'recebida'}.`}</div>
+    <div style="font-size:12.5px;line-height:1.6;margin-bottom:14px"><span class="tag ${fixo||row.recGrupo?'tag-navy':'tag-gold'}" style="font-size:9px;letter-spacing:.3px">${fixo?'CUSTO FIXO':row.recGrupo?'RECORRENTE':'MANUAL'}</span> ${fixo?'Gerada pelo cadastro de Custos Fixos'+(row.mesRef?' para '+esc(mesNomeYM(row.mesRef)):'')+'. Alterar aqui muda só este mês.':'Conta lançada à mão.'} ${feito?`<b style="color:var(--green)">${pg?'Paga':'Recebida'}: já está no DRE e no Fluxo.</b>${row.pagoForma?' '+(pg?'Pago':'Recebido')+' em <b>'+esc(row.pagoForma)+'</b>'+(row.pagoEm?' no dia '+fmtDataBR(row.pagoEm):'')+(row.forma&&row.forma!==row.pagoForma?' (previsto: '+esc(row.forma)+')':'')+'.':''}`:`Ainda não está no DRE: entra no DRE e no Fluxo quando você marcar como ${pg?'paga':'recebida'}.`}</div>
     <div class="field"><label>Descrição</label><input class="input" id="ct_desc" value="${at(row.descricao)}" placeholder="Ex.: Aluguel, energia, contador" oninput="DB.fin.${key}[${i}].descricao=this.value;contaResync('${key}',${i})"></div>
+    ${pg&&(contaRepLigado()||row.recGrupo||row.fornecedor)?`<div class="field"><label>Fornecedor <span class="hint">opcional</span></label><input class="input" id="ct_forn" list="forn_dl" value="${esc(row.fornecedor||'')}" placeholder="Para quem é o pagamento" oninput="DB.fin.${key}[${i}].fornecedor=this.value;contaResync('${key}',${i})">${fornDatalist()}</div>`:''}
     <div class="grid-2">
       <div class="field"><label>Categoria</label><select class="input" onchange="contaSetGrupo('${key}',${i},this.value);contaModal('${key}',${i})">${grupos.map(g=>`<option ${g===row.grupo?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
       <div class="field"><label>Subcategoria</label><select class="input" onchange="DB.fin.${key}[${i}].sub=this.value;contaResync('${key}',${i})">${subs.map(s=>`<option ${s===row.sub?'selected':''}>${esc(s)}</option>`).join('')||'<option value="">—</option>'}</select></div>
     </div>
     <div class="grid-2">
-      <div class="field"><label>Vencimento</label><input type="date" class="input" value="${at(row.vencimento)}" onchange="cpVenc('${key}',${i},this.value);bolSecRender()"></div>
-      <div class="field"><label>Valor</label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="numeric" value="${fmtMoneyInput(row.valor||0)}" oninput="DB.fin.${key}[${i}].valor=moneyMask(this);contaResync('${key}',${i})" onblur="bolSecRender()"></div></div>
+      <div class="field"><label>Vencimento</label><input type="date" class="input" value="${at(row.vencimento)}" onchange="cpVenc('${key}',${i},this.value);bolSecRender();contaRepPrev()"></div>
+      <div class="field"><label>Valor</label><div class="money-wrap"><span class="money-pre">R$</span><input class="input money-inp" inputmode="numeric" value="${fmtMoneyInput(row.valor||0)}" oninput="DB.fin.${key}[${i}].valor=moneyMask(this);contaResync('${key}',${i});contaRepPrev()" onblur="bolSecRender()"></div></div>
     </div>
     <div class="field"><label>Forma de pagamento</label>${formaSelect(row.forma,`DB.fin.${key}[${i}].forma=this.value;contaResync('${key}',${i})`,key==='contasReceber'?'receber':'pagar')}</div>
+    ${pg?`<div id="ctRep">${contaRepHTML(row)}</div>`:''}
     <div id="bolSec">${bolSecHTML()}</div>
   </div>
   <div class="modal-foot"><button class="btn btn-ghost" style="color:var(--red);margin-right:auto" onclick="contaModalExcluir('${key}',${i})">Excluir</button><button class="btn btn-ghost" onclick="contaModalFechar()">Fechar</button><button class="btn ${feito?'btn-ghost':'btn-primary'}" onclick="contaToggle('${key}',${i},'conta')">${feito?'Desfazer a baixa':(pg?'Marcar como paga':'Marcar como recebida')}</button></div>`,true,true);}
@@ -117,7 +121,7 @@ function buscaAlvoG(g){const txt=[g.nome,g.cat,g.obs,g.vendas?'vendas':'nota'],d
   try{const b=bolDeG(g);if(b)txt.push(b.linha,b.cod);}catch(e){}
   return buscaFecha(txt,datas,parc);}
 /* conta de custo fixo ou digitada à mão */
-function buscaAlvoConta(key,row){const txt=[row.descricao,row.grupo,row.sub,row.forma,row.pagoForma,row.obs,row.fornecedor,row.fromRec?'custo fixo':'manual'],parc=[];
+function buscaAlvoConta(key,row){const txt=[row.descricao,row.grupo,row.sub,row.forma,row.pagoForma,row.obs,row.fornecedor,row.fromRec?'custo fixo':row.recGrupo?'recorrente':'manual'],parc=[];if(row.recGrupo)parc.push(row.recK+'/'+row.recN);
   buscaValores(row.valor,txt);buscaDoc(row.fornecedor,txt);const m=/(\d{1,3})\/(\d{1,3})\s*$/.exec(row.descricao||'');if(m)parc.push((+m[1])+'/'+(+m[2]));
   try{const b=bolDeConta(row.id);if(b)txt.push(b.linha,b.cod);}catch(e){}
   return buscaFecha(txt,[row.vencimento,row.pagoEm],parc);}
@@ -202,7 +206,7 @@ function cpLinhasPeriodo(de,ate,modo,tipo){const out=[];const rec=(tipo||cpImp.t
     if(g.vendas){out.push({data:g.data,forn:g.nome,desc:ls.length+' venda'+(ls.length>1?'s':'')+' lançada'+(ls.length>1?'s':'')+' · '+[...new Set(ls.map(l=>l.data))].sort().map(fmtDataBR).slice(0,4).join(', '),nf:'',parcela:'',forma:g.nome,valor:g.valor,pago:g.pago,cat:g.cat,origem:'parcela'});return;}
     out.push({data:g.data,forn:(l0.fornecedor||'').trim(),desc:ls.length>1?(ls.length+' itens da nota: '+descs.slice(0,3).join(', ')+(descs.length>3?'…':'')):(l0.descricao||''),nf:(l0.nfe||'').trim(),parcela:g.n>1?((g.idx+1)+'/'+g.n):'única',forma:(ls.map(l=>l.forma).find(Boolean)||''),valor:g.valor,pago:g.pago,cat:g.cat,origem:'parcela'});});
   (DB.fin[rec?'contasReceber':'contasPagar']||[]).forEach(c=>{if(!c.vencimento||c.vencimento<de||c.vencimento>ate||(grupoTipo(c.grupo)==='receita')!==rec)return;
-    out.push({data:c.vencimento,forn:'',desc:c.descricao||'',nf:'',parcela:'',forma:c.forma||'',valor:+c.valor||0,pago:!!(rec?c.recebido:c.pago),cat:(c.grupo||'')+(c.sub?' · '+c.sub:''),origem:'avulsa'});});
+    out.push({data:c.vencimento,forn:c.fornecedor||'',desc:c.descricao||'',nf:'',parcela:c.recGrupo?c.recK+'/'+c.recN:'',forma:c.forma||'',valor:+c.valor||0,pago:!!(rec?c.recebido:c.pago),cat:(c.grupo||'')+(c.sub?' · '+c.sub:''),origem:'avulsa'});});
   return out.filter(x=>modo==='abertas'?!x.pago:modo==='pagas'?x.pago:true).sort((a,b)=>a.data.localeCompare(b.data)||(a.forn||a.desc).localeCompare(b.forn||b.desc,'pt'));}
 function cpImprimirModal(tipo){const h=hojeISO();cpImp.tipo=tipo==='receber'?'receber':'pagar';const rec=cpImp.tipo==='receber';cpImp.de=cpImp.de||h;cpImp.ate=cpImp.ate||h;
   modal(`<div class="modal-head"><h3>${rec?'Imprimir recebimentos':'Imprimir pagamentos'}</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
@@ -297,6 +301,7 @@ function contaParcelarExec(){const d=window._cpParc;if(!d)return closeModal();co
 function deleteConta(key,i){
   const row=DB.fin[key][i];if(!row)return;
   if(key==='contasPagar'&&row.fromRec){delContaRecorrente(i);return;} // recorrente → pergunta escopo
+  if(key==='contasPagar'&&row.recGrupo){contaRepExcluirModal(row.id);return;} // conta recorrente → pergunta se é só esta ou as próximas
   rmContaLanc(row.id);DB.fin[key].splice(i,1);save();viewFinanceiro();
 }
 function delContaRecorrente(i){

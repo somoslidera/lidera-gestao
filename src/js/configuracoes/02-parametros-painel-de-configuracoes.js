@@ -17,7 +17,7 @@ const PRM_SECOES=[
  {id:'impostos',nome:'Impostos e encargos',desc:'Regime, alíquota e encargos da folha',chaves:'imposto regime simples presumido lucro real mei das aliquota fgts inss encargo clt pro-labore prolabore socio ferias 13'},
  {id:'canais',nome:'Canais de venda',desc:'iFood, delivery próprio, balcão e o mix',chaves:'canal delivery ifood rappi 99 comissao mix balcao app proprio venda taxa'},
  {id:'recebimento',nome:'Meios de recebimento',desc:'Bandeiras, taxas e prazo do dinheiro',chaves:'bandeira cartao credito debito pix dinheiro voucher taxa prazo recebimento maquininha receita bruta liquida'},
- {id:'formas',nome:'Formas de pagamento',desc:'Opções do menu Forma nos lançamentos',chaves:'forma pagamento lancamento pix boleto transferencia dinheiro fiscal financeiro separar quem define pagamento juros multa desconto'},
+ {id:'formas',nome:'Formas de pagamento',desc:'Opções do menu Forma nos lançamentos',chaves:'forma pagamento lancamento pix boleto transferencia dinheiro fiscal financeiro separar quem define pagamento juros multa desconto repetir recorrente recorrencia mensalidade contrato'},
  {id:'categorias',nome:'Categorias',desc:'Grupos e subcategorias do DRE',chaves:'categoria grupo subcategoria dre receita despesa cmv utilidades pessoal'},
  {id:'metasfat',nome:'Metas de faturamento',desc:'Meta Piso, Meta Alvo e Super Meta por mês',chaves:'meta faturamento piso alvo base referencia super minimo realista desafiador dias trabalhados funcionamento compra semanal'},
  {id:'metas',nome:'Referências',desc:'CMV alvo, ponto de equilíbrio e a régua PLL',chaves:'referencia cmv alvo ponto de equilibrio margem pll lucro regua'},
@@ -78,7 +78,7 @@ function prmRecebimentoHTML(){return `<div class="card card-pad" style="max-widt
 function prmFormasHTML(){return `<div class="card card-pad" style="max-width:820px">
     <div class="section-head" style="margin-bottom:8px"><div><div class="ttl">Formas de pagamento e de recebimento</div><div class="desc">São as opções do menu "Forma" ao lançar. Despesa mostra as de pagar; receita, as de receber. "Pagar e receber" aparece nas duas. Cada bandeira cadastrada em Meios de recebimento entra aqui sozinha, só para receber; use esta lista para o que não é bandeira (boleto, transferência, permuta…). Lançamento antigo continua mostrando a forma que já tem.</div></div></div>
     ${finFormasInner()}
-    ${prmOnde(['Lançamentos','Contas a pagar e a receber','Custos fixos'])}</div>${prmSepHTML()}`;}
+    ${prmOnde(['Lançamentos','Contas a pagar e a receber','Custos fixos'])}</div>${prmSepHTML()}${prmRepetirHTML()}`;}
 function prmCategoriasHTML(){return `${finCategorias()}<div style="max-width:880px">${prmOnde(['Lançamentos (Grupo → Subcategoria)','DRE (linhas e centros PLL)','Custos fixos','Leitura de nota por IA'])}</div>`;}
 function prmMetasHTML(){const fin=DB.fin;const regua=reguaCentros();const custom=!!Object.keys(reguaPLL()).length;
   const NOMES={cmv:'CMV',cmo:'CMO (pessoal)',fixas:'Despesas fixas e operacionais',impostos:'Impostos',taxas:'Taxas de cartão',mkt:'Marketing',manut:'Manutenção'};
