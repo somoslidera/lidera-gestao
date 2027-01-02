@@ -12,6 +12,7 @@ function viewInsumos(){
   $('#topActions').innerHTML=(podeCriarProd()?`<button class="btn btn-primary" onclick="editInsumo()">${icoPlus} Novo produto</button>`:'')
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('insumo')">≡ Categorias</button>`
     +ddMais((podeArea('insumos')?`<button class="btn btn-ghost" id="insCatLoteBtn" onclick="insCatLoteAbrir()">☑ Mudar categoria de vários</button>`:'')
+    +(podeArea('insumos')?`<button class="btn btn-ghost" id="insCodLoteBtn" onclick="insCodLoteAbrir()">＃ Códigos dos produtos</button>`:'')
     +`<button class="btn btn-ghost" onclick="gerenciarCategorias('fornecedor')">≡ Fornecedores e condições</button>`
     +`<button class="btn btn-ghost" onclick="baixarTemplateInsumos()">⬇ Baixar modelo (planilha)</button>`
     +`<label class="btn btn-ghost" style="cursor:pointer">⬆ Importar planilha<input type="file" accept=".csv,.xlsx,.xls" style="display:none" onchange="importarInsumos(this)"></label>`);
@@ -25,7 +26,7 @@ function viewInsumos(){
   <div class="card">${list.length?`<div class="scroll-x"><table class="tc">
     <thead><tr>${thS('insumos','Produto','nome')}${thS('insumos','Categoria','grupo')}${thS('insumos','Subcategoria','sub')}${thS('insumos','Fornecedor','fornecedor')}${thS('insumos','Valor','preco',1)}${thS('insumos','Quantidade','qtd',1)}${thS('insumos','Custo por unidade','custo',1)}${thS('insumos','Estoque','noEstoque',1)}<th></th></tr></thead>
     <tbody id="insumosTbody">${filt.map(i=>`
-      <tr><td><b>${esc(i.nome)}</b></td>
+      <tr><td><b>${esc(i.nome)}</b>${insCod(i)?`<div class="ins-cod">cód. ${esc(insCod(i))}</div>`:''}</td>
       <td>${i.grupo?`<span class="tag tag-gray">${esc(i.grupo)}</span>`:'<span style="color:var(--soft)">—</span>'}</td>
       <td>${(i.sub||i.cat)?`<span style="font-size:12.5px">${esc(i.sub||i.cat)}</span>`:'<span style="color:var(--soft)">—</span>'}</td>
       <td>${i.fornecedor?`<span style="font-size:12.5px">${esc(i.fornecedor)}</span>`:'<span style="color:var(--soft)">—</span>'}</td>
@@ -82,6 +83,84 @@ function insCatLoteAplicar(){if(!podeArea('insumos'))return toast('Seu acesso n�
       const g=i.grupo;if(g&&DB.categorias&&DB.categorias[g]){const c=DB.categorias[g];c.subs=c.subs||[];if(!c.subs.includes(dest))c.subs.push(dest);}});   // como no cadastro: a subcategoria nova entra na lista do grupo
     _icSel=new Set();save();closeModal();toast(k+' produto(s) agora em '+dest,6000);if(current==='insumos')viewInsumos();});
   const u=document.getElementById('uxConfirm');if(u)u.style.zIndex=600;/* a confirmação ficaria atrás desta janela */}
+/* ===== CÓDIGO DO PRODUTO (pedido de cliente, jan/2027) =====
+   `ins.codigo` (texto livre, até 40 caracteres, só produto comprado) é o código do produto no sistema de compras ou de cotação do
+   restaurante. Não tem ligação com o "Código no PDV" da ficha (esse é o da venda). Sai na Lista de Compras (tela, impressão e
+   planilha), na lista de Produtos e na planilha de produtos. Dois caminhos para preencher, os dois em Produtos › ⋯ Mais ›
+   "Códigos dos produtos": trazer os códigos que já existem em outro sistema (digitar na lista ou importar uma planilha com as
+   colunas Produto e Código; casa pelo nome do produto ou por um apelido de nota) ou gerar (número em sequência, a partir de
+   INS_COD_INICIO ou do maior código numérico que já existe). A janela só grava em "Salvar códigos". Código repetido avisa,
+   não bloqueia. */
+const INS_COD_INICIO=1001;
+function insCod(i){return i&&i.codigo!=null?String(i.codigo).trim():'';}
+function insCodLimpa(v){return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,40);}
+function insCodChave(c){return String(c==null?'':c).trim().toLowerCase();}
+function insCodUsados(){return Object.values(DB.insumos||{}).filter(i=>i&&i.tipo!=='preparado').map(insCod).filter(Boolean);}
+function insCodRepetido(cod,menosId){const k=insCodChave(cod);if(!k)return null;return Object.values(DB.insumos||{}).find(i=>i&&i.id!==menosId&&i.tipo!=='preparado'&&insCodChave(insCod(i))===k)||null;}
+function insCodProximo(usados){let mx=INS_COD_INICIO-1;(usados||[]).forEach(c=>{c=String(c==null?'':c).trim();if(/^\d{1,9}$/.test(c)){const n=parseInt(c,10);if(n>mx)mx=n;}});return mx+1;}
+/* coluna do código numa planilha: o cabeçalho inteiro é "Código"/"Cód." ou começa por ele ("Código do produto") */
+function insCodColuna(head){return (head||[]).findIndex(h=>{h=lmNorm(h);return h==='codigo'||h==='cod'||h.startsWith('codigo ')||h.startsWith('cod ');});}
+function insCodGerarForm(){const el=$('#i_codigo');if(!el)return;if(el.value.trim())return toast('Este produto já tem código. Apague o campo para gerar outro.');
+  el.value=String(insCodProximo(insCodUsados()));el.focus();}
+let _icodQ='',_icodF='';
+function insCodLoteAbrir(){if(!podeArea('insumos'))return toast('Seu acesso não permite editar o cadastro de produtos');
+  const lista=insCatLoteLista();if(!lista.length)return toast('Nenhum produto cadastrado');
+  _icodQ='';_icodF='';
+  modal(`<div class="modal-head"><h3>Códigos dos produtos ${dicaHTML('O código de cada produto no seu sistema de compras ou de cotação. Ele sai na Lista de Compras, na impressão e na planilha. Já tem os códigos em outro sistema: digite na lista ou importe uma planilha com as colunas Produto e Código. Não tem: toque em Gerar e o Flow numera quem está sem. Nada é gravado antes de Salvar códigos.',{titulo:'Códigos dos produtos'})}</h3><button class="x" aria-label="Fechar" onclick="insCodLoteFechar()">${icoX}</button></div>
+<div class="modal-body">
+<div class="icod-bar">
+  <input class="input" id="icod_q" placeholder="Buscar produto ou código" aria-label="Buscar produto ou código" oninput="_icodQ=this.value;insCodLoteFiltrar()">
+  <select class="input" id="icod_f" aria-label="Mostrar" onchange="_icodF=this.value;insCodLoteFiltrar()"><option value="">Todos</option><option value="sem">Sem código</option><option value="com">Com código</option></select>
+  <button type="button" class="btn btn-ghost btn-sm" id="icod_gerar" onclick="insCodLoteGerar()">Gerar para os sem código</button>
+  <label class="btn btn-ghost btn-sm" style="cursor:pointer">Importar planilha<input type="file" id="icod_arq" accept=".csv,.xlsx,.xls" style="display:none" onchange="insCodLoteImportar(this)"></label>
+</div>
+<div id="icod_lista" class="icod-lista">${lista.map(i=>`<div class="icod-l" data-id="${esc(i.id)}"><label for="icod_${esc(i.id)}"><b>${esc(i.nome)}</b><span>${esc(i.sub||i.cat||'')}</span></label><input class="input icod-in" id="icod_${esc(i.id)}" maxlength="40" autocomplete="off" aria-label="Código de ${esc(i.nome)}" value="${esc(insCod(i))}" data-era="${esc(insCod(i))}" oninput="insCodLoteResumo()"></div>`).join('')}</div>
+<div id="icod_vazio" class="gp-mini" style="display:none;padding:14px 0;text-align:center">Nenhum produto com esse filtro.</div>
+<div id="icod_resumo" class="icod-resumo" role="status"></div>
+<div id="icod_aviso" class="gp-mini icod-aviso"></div>
+</div><div class="modal-foot"><button class="btn btn-ghost" onclick="insCodLoteFechar()">Cancelar</button><button class="btn btn-primary" id="icod_salvar" onclick="insCodLoteSalvar()">Salvar códigos</button></div>`,true,true);insCodLoteFiltrar();}
+function insCodLoteLinhas(){return [...document.querySelectorAll('#icod_lista .icod-l')].map(el=>({el,id:el.getAttribute('data-id'),inp:el.querySelector('input')}));}
+/* filtra no lugar (não perde o que foi digitado). Digitar não refaz o filtro: a linha não some debaixo do dedo em "Sem código". */
+function insCodLoteFiltrar(){const q=lmNorm((_icodQ||'').trim());let n=0;insCodLoteLinhas().forEach(({el,id,inp})=>{const i=DB.insumos[id];const c=insCodLimpa(inp.value);
+    const ok=!!i&&(!_icodF||(_icodF==='sem'?!c:!!c))&&(!q||lmNorm([i.nome,i.cat,i.sub,c].filter(Boolean).join(' ')).includes(q));el.style.display=ok?'':'none';if(ok)n++;});
+  const vz=document.getElementById('icod_vazio');if(vz)vz.style.display=n?'none':'block';insCodLoteResumo();}
+function insCodLoteEstado(){const ls=insCodLoteLinhas();const cont={};ls.forEach(l=>{const k=insCodChave(insCodLimpa(l.inp.value));if(k)cont[k]=(cont[k]||0)+1;});
+  let com=0,mud=0,rep=0;ls.forEach(l=>{const c=insCodLimpa(l.inp.value);if(c)com++;if(c!==(l.inp.getAttribute('data-era')||''))mud++;const d=!!c&&cont[insCodChave(c)]>1;if(d)rep++;l.inp.classList.toggle('icod-rep',d);});
+  return {total:ls.length,com,mud,rep};}
+function insCodLoteResumo(){const e=insCodLoteEstado();const el=document.getElementById('icod_resumo');
+  if(el)el.innerHTML=`<b id="icod_n">${e.com}</b> de ${e.total} produtos com código${e.mud?` · <b id="icod_mud">${e.mud}</b> ${e.mud===1?'alteração':'alterações'} por salvar`:''}${e.rep?` · <span class="icod-rep-t" id="icod_rep">${e.rep} com código repetido</span>`:''}`;
+  const g=document.getElementById('icod_gerar');if(g)g.disabled=e.com>=e.total;return e;}
+function insCodLoteFiltroTodos(){_icodF='';const s=document.getElementById('icod_f');if(s)s.value='';insCodLoteFiltrar();}
+function insCodLoteGerar(){const ls=insCodLoteLinhas();const sem=ls.filter(l=>!insCodLimpa(l.inp.value));if(!sem.length)return toast('Todos os produtos já têm código');
+  let n=insCodProximo(ls.map(l=>insCodLimpa(l.inp.value)));sem.forEach(l=>{l.inp.value=String(n++);});
+  insCodLoteFiltroTodos();toast(sem.length+(sem.length>1?' códigos gerados':' código gerado')+'. Confira e toque em Salvar códigos.',6000);}
+/* planilha → {porId:{idDoProduto:código}, fora:[nomes sem produto], n}. Casa pelo nome do produto; depois, pelos apelidos de nota. */
+function insCodLoteCasar(rows){rows=(rows||[]).filter(r=>r&&r.some(c=>(c==null?'':c).toString().trim()!==''));if(!rows.length)return {erro:'Planilha vazia'};
+  const head=rows[0].map(c=>(c==null?'':c).toString());const iCod=insCodColuna(head);const iNome=head.findIndex(h=>/^(produto|insumo|nome|descricao|item)( |$)/.test(lmNorm(h)));
+  if(iCod<0||iNome<0)return {erro:'A planilha precisa de uma coluna Produto e uma coluna Código, com esses nomes na primeira linha.'};
+  const idx={};const lista=insCatLoteLista();lista.forEach(i=>{const k=lmNorm(i.nome);if(k&&!(k in idx))idx[k]=i.id;});
+  lista.forEach(i=>(Array.isArray(i.apelidos)?i.apelidos:[]).forEach(a=>{const k=lmNorm(typeof a==='string'?a:(a&&a.nome)||'');if(k&&!(k in idx))idx[k]=i.id;}));
+  const porId={},fora=[];for(let r=1;r<rows.length;r++){const row=rows[r]||[];const nome=(row[iNome]==null?'':row[iNome]).toString().trim();const cod=insCodLimpa(row[iCod]);if(!nome||!cod)continue;
+    const id=idx[lmNorm(nome)];if(id)porId[id]=cod;else fora.push(nome);}
+  return {porId,fora,n:Object.keys(porId).length};}
+async function insCodLoteImportar(input){const f=input&&input.files&&input.files[0];if(input)input.value='';if(!f)return;let rows;
+  try{if(/\.xlsx?$/i.test(f.name)){const XLSX=await loadXLSX();const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});}else rows=parseCSV(await f.text());}
+  catch(e){return toast('Não foi possível ler o arquivo. Use Excel (.xlsx) ou CSV.');}
+  insCodLoteAplicarPlanilha(rows);}
+function insCodLoteAplicarPlanilha(rows){const r=insCodLoteCasar(rows);if(r.erro)return toast(r.erro,7000);
+  insCodLoteLinhas().forEach(l=>{if(r.porId[l.id]!=null)l.inp.value=r.porId[l.id];});insCodLoteFiltroTodos();
+  const av=document.getElementById('icod_aviso');if(av)av.innerHTML=r.fora.length?`<b>${r.fora.length}</b> ${r.fora.length===1?'linha da planilha não bateu':'linhas da planilha não bateram'} com o nome de nenhum produto do Flow: ${r.fora.slice(0,8).map(esc).join(', ')}${r.fora.length>8?' e mais '+(r.fora.length-8):''}. Digite o código desses na lista.`:'';
+  toast(r.n?(r.n+(r.n>1?' produtos encontrados':' produto encontrado')+' na planilha'+(r.fora.length?' · '+r.fora.length+' sem correspondência':'')+'. Confira e toque em Salvar códigos.'):'Nenhuma linha da planilha bateu com o nome de um produto do Flow',7000);}
+function insCodLoteSalvar(){if(!podeArea('insumos'))return toast('Seu acesso não permite editar o cadastro de produtos');
+  const e=insCodLoteEstado();if(!e.mud){closeModal();return toast('Nenhum código foi alterado');}
+  const grava=()=>{let k=0;insCodLoteLinhas().forEach(l=>{const i=DB.insumos[l.id];if(!i||i.tipo==='preparado')return;const c=insCodLimpa(l.inp.value);if(c!==insCod(i)){i.codigo=c;k++;}});
+    save();closeModal();if(current==='insumos')viewInsumos();toast(k+(k===1?' código gravado':' códigos gravados'),5000);};
+  if(!e.rep)return grava();
+  uxConfirma({titulo:'Salvar com código repetido?',texto:`<p><b>${e.rep}</b> produtos estão com um código que aparece em mais de um produto (marcados na lista).</p><p class="gp-mini">Código repetido confunde na hora de ligar a lista com o outro sistema.</p>`,sim:'Salvar assim mesmo',nao:'Voltar e corrigir'},grava);
+  const u=document.getElementById('uxConfirm');if(u)u.style.zIndex=600;}
+function insCodLoteFechar(){const e=insCodLoteEstado();if(!e.mud)return closeModal();
+  uxConfirma({titulo:'Sair sem salvar?',texto:`<p><b>${e.mud}</b> ${e.mud===1?'código alterado não foi salvo':'códigos alterados não foram salvos'}.</p>`,sim:'Sair sem salvar',nao:'Continuar editando'},()=>closeModal());
+  const u=document.getElementById('uxConfirm');if(u)u.style.zIndex=600;}
 let editingInsId=null, draftInsTipo='pronto', draftInsComps=[];
 let catGrupoIns='CMV';let estoqueArmF='';
 /* Lista de compras: agrupamento escolhido na hora (fornecedor ou categoria) + filtro de quais grupos puxar. Estrutura aberta para outros agrupamentos. */
@@ -124,7 +203,10 @@ function editInsumo(id){
   editingInsId=id||null; draftInsTipo='pronto'; draftInsComps=[];
   modal(`<div class="modal-head"><h3>${id?'Editar produto':'Novo produto'}</h3><button class="x" onclick="closeModal()">${icoX}</button></div>
   <div class="modal-body">
-    <div class="field"><label>Nome</label><input class="input" id="i_nome" value="${(i.nome||'').replace(/"/g,'&quot;')}" placeholder="Ex.: Peito de frango"></div>
+    <div class="ins-nome-cod">
+      <div class="field"><label>Nome</label><input class="input" id="i_nome" value="${(i.nome||'').replace(/"/g,'&quot;')}" placeholder="Ex.: Peito de frango"></div>
+      <div class="field"><label for="i_codigo">Código <span class="hint">opcional</span> ${dicaHTML('O código deste produto no seu sistema de compras ou de cotação. Sai na Lista de Compras, na impressão e na planilha. Sem código em outro sistema, toque em Gerar e o Flow cria um número.',{titulo:'Código do produto'})}<a class="gp-link ins-cod-gerar" id="i_codigo_gerar" role="button" tabindex="0" onclick="insCodGerarForm()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();insCodGerarForm();}">Gerar</a></label><input class="input" id="i_codigo" maxlength="40" autocomplete="off" value="${esc(insCod(i))}" placeholder="Ex.: 10234"></div>
+    </div>
     <div class="grid-2">
       <div class="field"><label>Categoria</label><select class="input" id="i_grupo" onchange="insSubRefresh()">${insGrupoOptions(gruSel)}</select></div>
       <div class="field"><label>Subcategoria</label><select class="input" id="i_sub" onchange="insSubMaybeNew()">${insSubOptions(gruSel,subSel)}</select></div>
@@ -258,6 +340,7 @@ function saveInsumo(id){const nome=$('#i_nome').value.trim();if(!nome)return toa
   const setoresSel=[...document.querySelectorAll('input.i_setor:checked')].map(c=>c.value);if(document.querySelector('input.i_setor:not([disabled])'))obj.setores=setoresSel;
   if(podeIdeal()){if($('#i_estmin'))obj.estoqueMin=parseFloat($('#i_estmin').value)||0;if($('#i_estminalta'))obj.estoqueMinAlta=parseFloat($('#i_estminalta').value)||0;if($('#i_estcrit'))obj.estoqueCrit=parseFloat($('#i_estcrit').value)||0;}if($('#i_prazorep'))obj.prazoRep=parseInt($('#i_prazorep').value)||0;
   // merge: preserva estoque, mínimo, apelidos e outros campos que o modal não edita
+  if($('#i_codigo'))obj.codigo=insCodLimpa($('#i_codigo').value);
   const eraRevenda=!!(DB.insumos[obj.id]&&DB.insumos[obj.id].revenda);if($('#i_revenda'))obj.revenda=!!$('#i_revenda').checked;
   if($('#i_revenda')&&obj.tipo==='pronto'){const fb=TO_BASE[uni]||1,frac=(BASE[uni]||'un')!=='un';
     if(obj.revenda&&frac&&!(obj.embQtd>0))return toast('Produto de revenda em '+uSym(uni)+': informe em "Como você compra" quanto tem cada unidade vendida (ex.: garrafa com 750 ml)',7000);
@@ -269,7 +352,8 @@ function saveInsumo(id){const nome=$('#i_nome').value.trim();if(!nome)return toa
   if(conv)insConvAplicar(obj.id,conv);
   if(obj.revenda){const fcat=(($('#i_fcat')||{}).value||'').trim();revendaSync(DB.insumos[obj.id],{precoVenda:moneyVal('i_pv')||0,codPdv:(($('#i_codpdv')||{}).value||'').trim(),cat:fcat});
     revendaDoseSync(DB.insumos[obj.id],{precoVenda:$('#i_dose_pv')?moneyVal('i_dose_pv')||0:0,codPdv:(($('#i_dose_cod')||{}).value||'').trim(),cat:fcat});}else if(eraRevenda)revendaDesfazer(obj.id);
-  save();closeModal();viewInsumos();toast(obj.revenda?(obj.doseMl>0?'Produto de revenda salvo · fichas da unidade e da dose atualizadas':'Produto de revenda salvo · ficha técnica espelho atualizada'):id?'Insumo atualizado':'Insumo adicionado');}
+  const codRep=insCodRepetido(obj.codigo,obj.id);
+  save();closeModal();viewInsumos();toast((obj.revenda?(obj.doseMl>0?'Produto de revenda salvo · fichas da unidade e da dose atualizadas':'Produto de revenda salvo · ficha técnica espelho atualizada'):id?'Insumo atualizado':'Insumo adicionado')+(codRep?' · o código '+obj.codigo+' também está em '+codRep.nome:''),codRep?7000:undefined);}
 /* ===== INGREDIENTE APAGADO E TROCA DE UNIDADE (10/11/2026, caso do cliente piloto)
    Receita guarda comps=[insumoId, qtd na unidade-base, unidade de exibição]. Produto apagado deixava a linha órfã e o custo a
    ignorava em silêncio; unidade trocada de dimensão (peso/volume ↔ un) deixava a quantidade valendo outra coisa.
@@ -574,17 +658,17 @@ function baixarTemplateInsumos(){
   </div>`);
 }
 function insumoAOA(modo){
-  const header=['Produto/Insumo','Grupo','Fornecedor','Peso/Conteúdo','Unidade','Valor Embalagem'];
+  const header=['Produto/Insumo','Grupo','Fornecedor','Peso/Conteúdo','Unidade','Valor Embalagem','Código'];
   if(modo==='modelo')return [header];   // modelo em branco, só o cabeçalho
   const prontos=Object.values(DB.insumos).filter(i=>i.tipo!=='preparado');
-  return [header,...prontos.map(i=>[i.nome,i.cat,i.fornecedor||'',i.qtd,uSym(i.uni),i.preco])];
+  return [header,...prontos.map(i=>[i.nome,i.cat,i.fornecedor||'',i.qtd,uSym(i.uni),i.preco,insCod(i)])];
 }
 async function exportarInsumos(modo,fmt){const aoa=insumoAOA(modo);const arq=modo==='modelo'?'modelo-insumos':'meus-insumos';
   if(fmt==='csv'){
     const csv=aoa.map(r=>r.map(c=>{let s=(typeof c==='number')?String(c).replace('.',','):String(c);return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(';')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));a.download=arq+'.csv';a.click();
   }else{
-    try{const XLSX=await loadXLSX();const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:26},{wch:16},{wch:14},{wch:16},{wch:10},{wch:16}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Insumos');XLSX.writeFile(wb,arq+'.xlsx');}
+    try{const XLSX=await loadXLSX();const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:26},{wch:16},{wch:14},{wch:16},{wch:10},{wch:16},{wch:14}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Insumos');XLSX.writeFile(wb,arq+'.xlsx');}
     catch(e){return toast('Não foi possível gerar o Excel. Tente CSV.');}
   }
   closeModal();toast(modo==='modelo'?'Modelo baixado':'Insumos exportados');
@@ -614,8 +698,9 @@ function aplicarImportInsumos(rows){if(!podeCriarProd())return prodTravadoAviso(
   const head=rows[0].map(c=>(c||'').toString().toLowerCase());
   const find=(...keys)=>head.findIndex(h=>keys.some(k=>h.indexOf(k)>=0));
   let iNome=find('produto','insumo','nome'),iCat=find('grupo','categ'),iForn=find('fornec'),iUni=find('unidade','unid','und'),iQtd=find('peso','conteúdo','conteudo','quant','qtd','compra'),iVal=find('embalagem','valor','preç','pre');
+  let iCod=insCodColuna(head);
   let start=1;
-  if(iNome<0){iNome=0;iCat=1;iForn=-1;iUni=2;iQtd=3;iVal=4;start=0;}
+  if(iNome<0){iNome=0;iCat=1;iForn=-1;iUni=2;iQtd=3;iVal=4;iCod=-1;start=0;}
   DB.fin=DB.fin||{};DB.fin.fornecedores=DB.fin.fornecedores||[];
   let n=0;
   for(let r=start;r<rows.length;r++){const row=rows[r]||[];const nome=(row[iNome]||'').toString().trim();if(!nome)continue;
@@ -625,6 +710,7 @@ function aplicarImportInsumos(rows){if(!podeCriarProd())return prodTravadoAviso(
     const qtd=parseNumBR(iQtd>=0?row[iQtd]:1)||1;
     const preco=parseNumBR(iVal>=0?row[iVal]:0);
     const nid=uid();DB.insumos[nid]={id:nid,nome,cat,grupo:'CMV',sub:cat,tipo:'pronto',uni,qtd,preco,fornecedor:forn};
+    const codImp=iCod>=0?insCodLimpa(row[iCod]):'';if(codImp)DB.insumos[nid].codigo=codImp;
     if(cat){nfeEnsureCats();const g=DB.categorias['CMV'];if(g&&!g.subs.includes(cat))g.subs.push(cat);} // a subcategoria da planilha entra na mesma lista dos Lançamentos
     if(forn&&!DB.fin.fornecedores.some(f=>(f.nome||'').toLowerCase()===forn.toLowerCase()))DB.fin.fornecedores.push({id:uid(),nome:forn,contato:''});
     n++;}
