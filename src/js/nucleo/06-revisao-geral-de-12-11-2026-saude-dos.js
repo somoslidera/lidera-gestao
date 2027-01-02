@@ -160,7 +160,10 @@ const NOVIDADES=[{id:'2026-11-16-boletos-fornecedor',ate:'2026-12-20',titulo:'No
   rotulo:'Abrir as metas',pode:()=>podeMetas(),ir:()=>{paramSec='metasfat';finTab='param';go('financeiro');}},
   {id:'2026-12-30-excluir-produto',ate:'2027-02-28',titulo:'Equipe: quem pode excluir produto',
   texto:'O acesso de cada pessoa da equipe ganhou a caixinha "Excluir produto". Ela vem marcada para quem já excluía. Desmarque para quem não deve apagar produto do cadastro: a lixeira some para a pessoa, em Produtos e nos preparados das Fichas Técnicas.',
-  rotulo:'Abrir a Equipe',pode:()=>podeArea('equipe'),ir:()=>{go('equipe');}}];
+  rotulo:'Abrir a Equipe',pode:()=>podeArea('equipe'),ir:()=>{go('equipe');}},
+  {id:'2027-01-02-codigo-produto',ate:'2027-03-02',titulo:'Produtos: código para o sistema de compras',
+  texto:'Cada produto pode ter um código, o mesmo do seu sistema de compras ou de cotação. Ele sai na Lista de Compras, na impressão e na planilha nova (botão Planilha, em Excel ou CSV). Para preencher de uma vez, abra Produtos, Mais, Códigos dos produtos: digite, importe uma planilha ou gere os códigos.',
+  rotulo:'Abrir os Produtos',pode:()=>podeArea('insumos'),ir:()=>{go('insumos');}}];
 function novChave(n){return 'flow_nov_'+n.id+'_'+String((PERFIL&&PERFIL.id)||'')+'_'+String(MEMBRO_NOME||'');}
 function novVista(n){try{return localStorage.getItem(novChave(n))==='1';}catch(e){return true;}}   // sem armazenamento no navegador, não insiste
 function novFechar(id,ir){const n=NOVIDADES.find(x=>x.id===id);avisoFechar('novAviso');if(!n)return;try{localStorage.setItem(novChave(n),'1');}catch(e){}if(ir){try{n.ir();}catch(e){}}}
